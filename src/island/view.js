@@ -87,13 +87,39 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   function spawnMobs() { for (const m of mobs) world.remove(m.o); mobs.length = 0;
     for (const q of cfg.mobs || []) { if (!MOBS[q.k]) continue; const o = mdl(MOBS[q.k](), .26); o.scale.setScalar(SZ * 1.15); o.position.set(q.x, 0, q.z); world.add(o); mobs.push({ q, o, x: q.x, z: q.z, tx: q.x, tz: q.z, w: Math.random() * 2 }) } }
   function mobTick(dt, T) { let hit = null; grace = Math.max(0, grace - dt);
-    for (const m of mobs) { const vis = cfg.seenAt(m.x, m.z); m.o.visible = vis; const d = Math.hypot(m.x - pos.x, m.z - pos.y), run = vis && !frozen && grace <= 0 && d < MOB_SEE;
+    for (const m of mobs) { const vis = cfg.seenAt(m.x, m.z); m.o.visible = vis; const d = Math.hypot(m.x - pos.x, m.z - pos.y), run = vis && !frozen && !anim && grace <= 0 && d < MOB_SEE;
       if (run) { m.tx = pos.x; m.tz = pos.y } else if ((m.w -= dt) < 0) { m.w = 1.5 + Math.random() * 2.5; m.tx = m.q.x + (Math.random() - .5) * MOB_HOME * 2; m.tz = m.q.z + (Math.random() - .5) * MOB_HOME * 2 }
       const dx = m.tx - m.x, dz = m.tz - m.z, l = Math.hypot(dx, dz), st = Math.min(l, (run ? MOB_SPD : .8) * dt * (frozen ? 0 : 1));
       if (l > .1 && st > 0) { const nx = m.x + dx / l * st, nz = m.z + dz / l * st; if (cfg.walkAt(nx, nz)) { m.x = nx; m.z = nz } else m.w = 0; m.o.rotation.y = Math.atan2(dx, dz) }
       m.o.position.set(m.x, Math.abs(Math.sin(T * (run ? 12 : 7) + m.q.x)) * .06, m.z);
       if (run && d < .8 && !hit) hit = m }
     if (hit) { grace = 99; hooks.onMob && hooks.onMob(hit.q) } }
+  // ---------- ✨ ท่าใช้ของเปิดทาง (ผู้ออกแบบ 6 ธ.ค.): ชาวสวนหันไปทำงาน · ของลอยเหนือหัว · เอฟเฟกต์ตามชนิด → อุปสรรคเปลี่ยนเป็นแบบเปิด (เด้ง + ฝุ่น) ----------
+  const FX = { cliff: 'rope', door: 'key', gate: 'key', rubble: 'smash', boulder: 'smash', vine: 'fire', fire: 'water', cave: 'light', bridge: 'build', swamp: 'purify' };
+  const FXC = { rope: [0xc89a5a, 0xffe08a], key: [0xffd84a, 0xfff6c0], smash: [0x9e9a90, 0x7a756c, 0xc8bfa8], fire: [0xff7a2a, 0xffc83a, 0xff4a2a], water: [0x5ab4e8, 0x9ad8ff], light: [0xfff2a0, 0xffd84a], build: [0xb07a44, 0x8a5a30], purify: [0x7ae86a, 0xd8ffb0] };
+  const sparks = [], pG = new THREE.IcosahedronGeometry(1, 0), pM = {}, pmat = c => pM[c] || (pM[c] = new THREE.MeshBasicMaterial({ color: c }));
+  const spark = (x, y, z, vx, vy, vz, c, life, g = -7, sz = .08) => { const m = new THREE.Mesh(pG, pmat(c)); m.position.set(x, y, z); sz *= 1.6; m.scale.setScalar(sz); scene.add(m); sparks.push({ m, v: new THREE.Vector3(vx, vy, vz), life, t: 0, g, sz }) };
+  const R = (a = 1) => (Math.random() - .5) * 2 * a, pick = a => a[Math.floor(Math.random() * a.length)];
+  function sparkTick(dt) { for (let i = sparks.length - 1; i >= 0; i--) { const q = sparks[i]; q.t += dt; q.v.y += q.g * dt; q.m.position.addScaledVector(q.v, dt); if (q.m.position.y < .02 && q.g < 0) { q.m.position.y = .02; q.v.set(q.v.x * .5, 0, q.v.z * .5) } q.m.scale.setScalar(q.sz * Math.max(0, 1 - q.t / q.life)); q.m.rotation.x += dt * 4; if (q.t >= q.life) { scene.remove(q.m); sparks.splice(i, 1) } } }
+  let anim = null; const USE_T = 1.15, END_T = 1.9;
+  function useAnim(id, ic) { const o = I.obs.find(q => q.id === id); if (!o) return Promise.resolve(); if (anim) anim.res();
+    const el = document.createElement('div'); el.className = 'iUse'; el.textContent = ic || o.ic; ui.appendChild(el); path = null; goal = null; setDest(null); face = Math.atan2(o.at[0] - pos.x, o.at[1] - pos.y);
+    return new Promise(res => { anim = { o, fx: FX[id] || 'key', t: 0, el, swap: false, emit: 0, res: () => { el.remove(); anim = null; res() } } }) }
+  function animTick(dt) { const a = anim, [ox, oz] = a.o.at, C = FXC[a.fx], m = objs.obs[a.o.id]; a.t += dt; a.emit -= dt;
+    const fx = pos.x + Math.sin(face) * .45, fz = pos.y + Math.cos(face) * .45; /* มือชาวสวน */
+    if (!a.swap && a.emit <= 0) { a.emit = .05;
+      if (a.fx === 'fire') for (let i = 0; i < 3; i++) spark(ox + R(.9), .2 + Math.random() * .6, oz + R(.9), R(.3), 1.5 + Math.random(), R(.3), pick(C), .7, 1.2, .09);
+      else if (a.fx === 'water') for (let i = 0; i < 2; i++) { const dx = ox - fx, dz = oz - fz; spark(fx, .9, fz, dx * 1.4 + R(.3), 3.2 + R(.4), dz * 1.4 + R(.3), pick(C), .9, -8, .07) }
+      else if (a.fx === 'smash') { if (Math.floor(a.t / .28) !== Math.floor((a.t - dt) / .28)) for (let i = 0; i < 9; i++) spark(ox + R(.4), .6, oz + R(.4), R(2.4), 2 + Math.random() * 2, R(2.4), pick(C), 1, -9, .08 + Math.random() * .06) }
+      else if (a.fx === 'light') { const k = Math.random() * 6.3; spark(ox + Math.cos(k) * .4, .5 + Math.random(), oz + Math.sin(k) * .4, Math.cos(k) * 1.6, R(.4), Math.sin(k) * 1.6, pick(C), .8, 0, .07) }
+      else if (a.fx === 'build') { if (Math.floor(a.t / .3) !== Math.floor((a.t - dt) / .3)) for (let i = 0; i < 4; i++) spark(ox + R(.8), .3, oz + R(.8), R(1), 2.6, R(1), pick(C), .8, -8, .1) }
+      else if (a.fx === 'purify') for (let i = 0; i < 2; i++) spark(ox + R(1.1), .1, oz + R(1.1), 0, 1.2 + Math.random(), 0, pick(C), .9, .5, .07);
+      else { const k = a.t * 9; spark(ox + Math.cos(k) * .8, .8 + Math.sin(a.t * 5) * .3, oz + Math.sin(k) * .8, 0, .4, 0, pick(C), .6, 0, .07) } }
+    if (m && !a.swap) { const sh = a.fx === 'smash' ? .06 : a.fx === 'fire' ? .025 : .012; m.position.x = ox + Math.sin(a.t * 60) * sh; m.rotation.z = Math.sin(a.t * 37) * sh * .6 }
+    if (!a.swap && a.t >= USE_T) { a.swap = true; refresh(); for (let i = 0; i < 16; i++) { const k = i / 16 * 6.3; spark(ox + Math.cos(k) * .5, .3, oz + Math.sin(k) * .5, Math.cos(k) * 2.2, .8 + Math.random(), Math.sin(k) * 2.2, i % 2 ? 0xffffff : 0xe8dcc0, .6, -2, .13) } }
+    const n = objs.obs[a.o.id]; if (a.swap && n) { const u = Math.min(1, (a.t - USE_T) / .35), c1 = 1.70158; n.scale.setScalar(.3 + .7 * (1 + (c1 + 1) * (u - 1) ** 3 + c1 * (u - 1) ** 2)) } /* เด้งขึ้น (easeOutBack) */
+    const [sx, sy] = scr(pos.x, 1.6 + Math.min(.5, a.t * .8), pos.y); a.el.style.left = sx + 44 + 'px'; a.el.style.top = sy + 'px'; a.el.style.opacity = a.t > END_T - .4 ? (END_T - a.t) / .4 : 1;
+    if (a.t >= END_T) a.res() }
   // อุปสรรค/หีบ เปลี่ยนสถานะ → สร้างโมเดลใหม่ · ป้ายจุดด่านตามสถานะ
   function refresh() {
     for (const o of I.obs) { const open = cfg.isOpen(o.id); if (objs.obs[o.id] && objs.obs[o.id].userData.open === open) continue; if (objs.obs[o.id]) world.remove(objs.obs[o.id]);
@@ -133,13 +159,13 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   // ---------- เดิน / กล้อง ----------
   function update(dt) {
     if (!I) return; const T = performance.now() / 1000; let moving = false;
-    if (path && !frozen) { const [tx, tz] = path[0], dx = tx - pos.x, dz = tz - pos.y, l = Math.hypot(dx, dz), st = Math.min(l, SPEED * dt);
+    if (path && !frozen && !anim) { const [tx, tz] = path[0], dx = tx - pos.x, dz = tz - pos.y, l = Math.hypot(dx, dz), st = Math.min(l, SPEED * dt);
       if (l < .05) { path.shift(); if (!path.length) { path = null; setDest(null); if (goal) { const q = goal; goal = null; face = Math.atan2(q.p[0] - pos.x, q.p[1] - pos.y); hooks.onArrive(q) } } }
       else { pos.x += dx / l * st; pos.y += dz / l * st; walked += st; face = Math.atan2(dx, dz); moving = true } }
     sp += ((moving ? 1 : 0) - sp) * Math.min(1, dt * 8);
-    farmer.yawT = face; farmer.root.position.set(pos.x, 0, pos.y); animFarmer(farmer, sp, dt, {}); dust.update(dt, pos.x, pos.y, sp);
+    farmer.yawT = face; farmer.root.position.set(pos.x, 0, pos.y); animFarmer(farmer, sp, dt, { work: !!anim && !anim.swap && !['key', 'rope'].includes(anim.fx) }); dust.update(dt, pos.x, pos.y, sp);
     if (pet) { const bx = pos.x - Math.sin(face) * 1, bz = pos.y - Math.cos(face) * 1, dx = bx - petP.x, dz = bz - petP.y, l = Math.hypot(dx, dz); if (l > .15) { petP.x += dx * Math.min(1, dt * 3); petP.y += dz * Math.min(1, dt * 3); pet.rotation.y = Math.atan2(dx, dz) } pet.position.set(petP.x, Math.abs(Math.sin(T * 9)) * .06 * Math.min(1, l), petP.y) }
-    mobTick(dt, T);
+    if (anim) animTick(dt); sparkTick(dt); mobTick(dt, T);
     if (mark.visible) mark.position.y = .12 + Math.abs(Math.sin(T * 5)) * .3;
     if (moving && T - lastStep > .15) { lastStep = T; if (hooks.onStep(pos.x, pos.y)) fogSync() }
   }
@@ -157,7 +183,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     if (big) for (const o of I.obs) { if (cfg.isOpen(o.id) || !cfg.seenAt(...o.at)) continue; const [a, b] = P2(...o.at); c.font = '13px sans-serif'; c.textAlign = 'center'; c.fillText(o.ic, a, b) }
     const [a, b] = P2(pos.x, pos.y); c.fillStyle = '#fff'; c.strokeStyle = '#e8503a'; c.lineWidth = 2; c.beginPath(); c.arc(a, b, big ? 6 : 3.5, 0, 7); c.fill(); c.stroke() }
   return {
-    start, update, render, refresh, fogSync, scr, drawMap,
+    start, update, render, refresh, useAnim, get animating() { return !!anim }, fogSync, scr, drawMap,
     resize: (w, h) => { cam.aspect = w / h; cam.fov = w / h < .7 ? 50 : 45; cam.updateProjectionMatrix() },
     setActive: b => { active = b; ui.style.display = b ? '' : 'none'; if (!b) { down = null; pts.clear(); pinch = null } },
     freeze: b => { frozen = b; if (b) { path = null; goal = null; setDest(null) } },

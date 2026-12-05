@@ -308,7 +308,7 @@ function islArrive(q) {
   const use = (o.need || []).map(k => `${IITEMS[k].ic} ${IITEMS[k].t}`).join(' + ') || `น้องธาตุ${ELEM[o.el]}`;
   pop(`<h2>${o.ic} ${o.t}</h2><div class="s" style="text-align:center;margin:8px 0 12px">ใช้ ${use} เปิดทาง?${(o.need || []).some(k => !IITEMS[k].tool) ? '<br><small>ของที่ใช้แล้วหมด</small>' : ''}</div>
     <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">ไว้ก่อน</div><div class="btn big" data-use style="flex:2">✨ ใช้เลย</div></div>`,
-    e => { if (!e.target.closest('[data-use]')) return; close(); IL.use(S, kid, q.id, IL.teamEls(S)); iv.pop(...o.at, `${o.ic} เปิดทางแล้ว!`); islSync() });
+    e => { if (!e.target.closest('[data-use]')) return; close(); IL.use(S, kid, q.id, IL.teamEls(S)); save(S); const ic = (o.need || []).map(k => IITEMS[k].ic).join('') || '✨'; iv.useAnim(q.id, ic).then(() => { iv.pop(...o.at, `${o.ic} เปิดทางแล้ว!`); islSync() }) });
 }
 // 🍲 ป้อนอาหารฟื้นเลือด (ผู้ออกแบบ 6 ธ.ค.): แตะน้องในแถบทีม · เลือกน้อง → แตะอาหาร · ใช้อาหารจากครัว (S.food) · ฟื้นน้องที่หมดแรงได้ · go = อาณาจักรที่จะเข้าต่อเมื่อทีมฟื้น (เปิดจากปุ่มผจญภัย)
 const hpCol = h => h > .5 ? '#5aa83a' : h > .2 ? '#e8b030' : '#e8503a';

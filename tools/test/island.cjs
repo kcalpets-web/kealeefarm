@@ -46,7 +46,8 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   // แตะหน้าผา → ใช้เชือก → เปิดทาง → ไปด่าน 2 ได้
   await go(await ev(() => __kf.iv.targets().find(q => q.id === 'cliff') || { t: 'obs', id: 'cliff', p: [-11, -2.2] }), 15000);
   ok((await modal()).includes('หน้าผา'), 'แตะหน้าผาไม่ขึ้นป๊อปอัป'); await shot('04-cliff');
-  await p.click('[data-use]').catch(() => errs.push('ไม่มีปุ่มใช้')); await p.waitForTimeout(600);
+  await p.click('[data-use]').catch(() => errs.push('ไม่มีปุ่มใช้')); await p.waitForTimeout(500); ok(await ev(() => __kf.iv.animating && !!document.querySelector('.iUse')), 'ใช้ของแล้วไม่มีท่า'); await shot('04b-use');
+  await p.waitForFunction(() => !__kf.iv.animating, null, { timeout: 5000 }).catch(() => errs.push('ท่าใช้ของไม่จบ')); await p.waitForTimeout(200);
   ok(await ev(() => __kf.islLogic.isOpen(__kf.S, 'k1', 'cliff') && __kf.islLogic.reachable(__kf.S, 'k1', [-5, -12.5])), 'ใช้เชือกแล้วยังไปด่าน 2 ไม่ได้');
   // เดินไปด่าน 2 (ทางไกล) แล้วแพ้เพราะเลือดหมด (ตั้งเลือดใกล้หมด) → กลับฟาร์ม
   await go({ t: 'node', n: 2, p: [-5, -12.5], y: .5 });
