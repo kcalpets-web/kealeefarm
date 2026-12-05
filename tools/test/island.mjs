@@ -56,5 +56,8 @@ IL.savePos(s5, K, [1.234, 2]); ok(IL.entry(s5, K)[0] === 1.23, 'จำตำแ�
 // 👾 มอนสเตอร์เดินในทาง: อยู่บนทางเดิน · ห่างจุดด่าน · เลเวลตามด่าน
 const MS = IL.mobSpots(K), gm = IL.grid(K); ok(MS.length >= 6 && MS.every(m => gm.walk[gm.at(m.x, m.z)]), 'มอนสเตอร์อยู่นอกทาง');
 ok(MS.every(m => Object.values(I.nodes).every(q => Math.hypot(q[0] - m.x, q[1] - m.z) > 2)) && MS.every(m => m.lv >= 1 && m.lv <= 10 && m.k), 'มอนสเตอร์ใกล้จุดด่าน/ข้อมูลผิด');
+// 🍲 ป้อนอาหารฟื้นเลือด
+const s6 = { stat: {}, inv: {}, food: { kibble: 1, stew: 1 } }; ok(!IL.eat(s6, 1, 'kibble'), 'เลือดเต็มไม่ต้องกิน'); IL.setHp(s6, 1, 0);
+ok(Math.abs(IL.eat(s6, 1, 'kibble').hp - .25) < 1e-6 && s6.food.kibble === 0 && !IL.eat(s6, 1, 'kibble'), 'ขนมเม็ด +25% · หมดแล้วกินไม่ได้'); ok(IL.eat(s6, 1, 'stew').hp === 1 && !IL.eat(s6, 1, 'nope'), 'สตูว์ฟื้นเต็ม');
 ok(JSON.stringify(s3).length < 4000, 'เซฟไม่ใหญ่เกิน');
 console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); if (errs.length) process.exit(1);

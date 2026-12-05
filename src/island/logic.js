@@ -1,7 +1,7 @@
 // KEALEE FARM · ตรรกะเกาะผจญภัย (ไม่มีภาพ · ทดสอบใน node ได้) · ข้อมูล src/data/islands.js
 // s.isl = { items: { ของ: จำนวน }, [kid]: { fog: hex (ช่องที่เปิดแล้ว), used: [id อุปสรรคที่ใช้ของแล้ว], chest: [id], frag, pos: [x,z]|null, got: [ด่านที่รับของแล้ว] } }
 // s.hpf = { petId: เลือดที่เหลือ 0–1 } (ไม่มี = เต็ม) · เลือดค้างข้ามการต่อสู้ · ฟื้นเฉพาะตอนอยู่ฟาร์ม (healTick) หรือป้อนอาหาร
-import { ISLANDS, ITEMS, FRAG_AT, FRAG_NEED, WALK_R, OBS_R, FOG_R, HEAL_SEC, CHEST_GIVE } from '../data/islands.js';
+import { ISLANDS, ITEMS, FRAG_AT, FRAG_NEED, WALK_R, OBS_R, FOG_R, HEAL_SEC, CHEST_GIVE, HEAL_FOOD } from '../data/islands.js';
 import { KINGDOMS, STAGES, mobOf, mobKinds } from '../data/stages.js';
 import { SPECIES } from '../data/pets.js';
 import * as SL from '../stage/logic.js';
@@ -111,6 +111,8 @@ export function setHp(s, id, f) { ensure(s); f = Math.max(0, Math.min(1, f)); if
 export function healTick(s, dt) { ensure(s); for (const id of Object.keys(s.hpf)) setHp(s, id, s.hpf[id] + dt / HEAL_SEC) }
 export const heal = (s, id, f) => setHp(s, id, hp(s, id) + f);
 // ทีมล้มหมด = กลับฟาร์ม (ครั้งหน้าเริ่มที่ท่าเรือ)
+// 🍲 ป้อนอาหารฟื้นเลือด · คืน { hp ใหม่ } | null (ไม่มีอาหาร / เลือดเต็มแล้ว)
+export function eat(s, id, k) { const f = HEAL_FOOD[k]; if (!f || !(s.food && s.food[k] > 0) || hp(s, id) >= 1) return null; s.food[k]--; setHp(s, id, hp(s, id) + f); return { hp: hp(s, id) } }
 export const teamDown = (s, team) => team.length > 0 && team.every(id => hp(s, id) <= 0);
 export function lose(s, kid) { savePos(s, kid, null) }
 // ธาตุของน้องในทีม (ที่ยังไม่ล้ม)

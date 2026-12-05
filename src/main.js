@@ -21,7 +21,7 @@ import * as EL from './explore/logic.js';
 import { createExploreView } from './explore/view.js';
 import * as IL from './island/logic.js';
 import { createIslandView } from './island/view.js';
-import { ISLANDS, ITEMS as IITEMS, FRAG_NEED, FRAG_AT, HEAL_SEC } from './data/islands.js';
+import { ISLANDS, ITEMS as IITEMS, FRAG_NEED, FRAG_AT, HEAL_SEC, HEAL_FOOD } from './data/islands.js';
 import { SPECIES, ELEM, RAR, BORDER, STARS, UP_SHARD, STARTERS, EGGS, FOODS, TEAM, petExpNeed, eggName, capOf, isMaxUp } from './data/pets.js';
 import { EL_INFO } from './art/monsters.js';
 import { PETS } from './art/creatures.js';
@@ -287,7 +287,7 @@ function islCfg(kid) {
 }
 function islEnter(kid) {
   if (!S.team.some(id => S.pets.find(p => p.id === id))) return toast('ยังไม่มีสัตว์ในทีม');
-  if (IL.teamDown(S, S.team)) return toast('😴 น้องในทีมหมดแรง · พักในฟาร์มให้เลือดฟื้นก่อน (หรือป้อนอาหาร)');
+  if (IL.teamDown(S, S.team)) return islFeedPop(null, kid); /* ทีมหมดแรง → ป้อนอาหารให้ฟื้น หรือรอพักในฟาร์ม */
   IL.ensure(S, kid); closeStages(); stg = null; $('stgUi').className = ''; if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
   if (!iv) iv = createIslandView({ renderer: R, canvas: cv, overlay: ov, hooks: { onStep: islStep, onArrive: islArrive, onMob: islMob, onFar: () => toast('🌫️ ยังไปทางนั้นไม่ได้') } });
   isl = { kid, blk: IL.blocked(S, kid), saveT: 0, dead: new Set() }; const p = IL.entry(S, kid); IL.reveal(S, kid, ...p); iv.start(kid, islCfg(kid)); iv.fogSync();
@@ -309,6 +309,22 @@ function islArrive(q) {
   pop(`<h2>${o.ic} ${o.t}</h2><div class="s" style="text-align:center;margin:8px 0 12px">ใช้ ${use} เปิดทาง?${(o.need || []).some(k => !IITEMS[k].tool) ? '<br><small>ของที่ใช้แล้วหมด</small>' : ''}</div>
     <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">ไว้ก่อน</div><div class="btn big" data-use style="flex:2">✨ ใช้เลย</div></div>`,
     e => { if (!e.target.closest('[data-use]')) return; close(); IL.use(S, kid, q.id, IL.teamEls(S)); iv.pop(...o.at, `${o.ic} เปิดทางแล้ว!`); islSync() });
+}
+// 🍲 ป้อนอาหารฟื้นเลือด (ผู้ออกแบบ 6 ธ.ค.): แตะน้องในแถบทีม · เลือกน้อง → แตะอาหาร · ใช้อาหารจากครัว (S.food) · ฟื้นน้องที่หมดแรงได้ · go = อาณาจักรที่จะเข้าต่อเมื่อทีมฟื้น (เปิดจากปุ่มผจญภัย)
+const hpCol = h => h > .5 ? '#5aa83a' : h > .2 ? '#e8b030' : '#e8503a';
+function islFeedPop(sel, go) {
+  const team = teamPets(); if (!team.length) return; if (!team.some(p => p.id === sel)) sel = team.slice().sort((a, b) => IL.hp(S, a.id) - IL.hp(S, b.id))[0].id;
+  const foods = Object.keys(HEAL_FOOD).filter(k => (S.food || {})[k] > 0), p0 = team.find(p => p.id === sel), full = IL.hp(S, sel) >= 1, down = IL.teamDown(S, S.team);
+  pop(`<h2>🍲 ป้อนอาหาร ฟื้นเลือด</h2>${down ? `<div class="s" style="text-align:center;margin-bottom:6px">😴 น้องในทีมหมดแรงทั้งทีม · ป้อนอาหาร หรือพักในฟาร์ม (เต็มใน ${HEAL_SEC / 60} นาที)</div>` : ''}
+    <div class="list">${team.map(p => { const h = IL.hp(S, p.id); return `<div class="row tap ${p.id === sel ? 'on' : ''}" data-fp="${p.id}" style="${p.id === sel ? 'outline:2px solid #e8a030' : ''}"><span class="ic">${pic(p.sp, 30)}</span><div style="flex:1"><b>${SPECIES[p.sp].name} Lv ${p.lv}</b>
+      <div class="bbar"><span>HP</span><i class="hp"><i style="width:${h * 100}%;background:${hpCol(h)}"></i></i><span>${Math.round(h * 100)}%</span></div></div>${h <= 0 ? '<span class="s">หมดแรง</span>' : ''}</div>` }).join('')}</div>
+    <div class="s" style="margin:8px 2px 4px">ป้อน ${SPECIES[p0.sp].name} ${full ? '· เลือดเต็มแล้ว' : ''}</div>
+    ${foods.length ? `<div class="grid">${foods.map(k => `<div class="cell tap ${full ? 'off' : ''}" data-ff="${k}"><span>${FOODS[k].ic}</span><b>×${S.food[k]}</b><small>+${Math.round(HEAL_FOOD[k] * 100)}% ❤️</small></div>`).join('')}</div>` : '<div class="s" style="text-align:center;margin:6px 0">ไม่มีอาหาร · ทำได้ที่ 🏚️ ยุ้ง / 🍳 ครัว หรือซื้อในร้าน</div>'}
+    <div style="display:flex;gap:8px;margin-top:10px"><div class="btn big sec" data-x style="flex:1">ปิด</div>${go && !down ? '<div class="btn big" data-fgo style="flex:2">🏝️ ไปผจญภัย</div>' : ''}</div>`,
+    e => { const a = e.target.closest('[data-fp],[data-ff],[data-fgo]'); if (!a) return;
+      if (a.hasAttribute('data-fgo')) { close(); return islEnter(go) }
+      if (a.dataset.fp) return islFeedPop(+a.dataset.fp || a.dataset.fp, go);
+      const r = IL.eat(S, sel, a.dataset.ff); if (!r) return toast(full ? 'เลือดเต็มแล้ว' : 'ไม่มีอาหารนี้'); toast(`${FOODS[a.dataset.ff].ic} ${SPECIES[p0.sp].name} ❤️ ${Math.round(r.hp * 100)}%`); save(S); if (isl) islHud(); islFeedPop(sel, go) });
 }
 // 👾 ชนมอนสเตอร์เดินในทาง → สู้ 1 ตัว (ลูกกระจ๊อก) · ได้ EXP เหรียญ วัตถุดิบ · เลือดค้างเหมือนจุดด่าน
 function islMob(m) {
@@ -360,11 +376,12 @@ function islHud() {
   setH(q('.iName'), `🏝️ ${I.name} · ${done}/10 · ⭐ ${SL.stars(S, kid)}`); setH(q('.iFrag'), `🗺️ ${k.frag}/${FRAG_NEED}`);
   const bag = Object.entries(IITEMS).filter(([id]) => items[id] > 0).map(([id, it]) => `<span title="${it.t}">${it.ic}${items[id] > 1 ? `<b>${items[id]}</b>` : ''}<small>${it.t}</small></span>`).join('');
   setH(q('.iBag'), `<b>🎒</b>${bag || '<small class="s">ยังไม่มีของผจญภัย · ผ่านด่านเพื่อรับของ</small>'}`);
-  setH(q('.iTeam'), teamPets().map(p => { const h = IL.hp(S, p.id); return `<span>${pic(p.sp, 20)}<i class="ihp"><i style="width:${h * 100}%;background:${h > .5 ? '#5aa83a' : h > .2 ? '#e8b030' : '#e8503a'}"></i></i></span>` }).join(''));
+  setH(q('.iTeam'), teamPets().map(p => { const h = IL.hp(S, p.id); return `<span class="tap" data-ih="feed" data-pid="${p.id}">${pic(p.sp, 20)}<i class="ihp"><i style="width:${h * 100}%;background:${hpCol(h)}"></i></i></span>` }).join('') + '<span class="tap iFeed" data-ih="feed">🍲</span>');
   iv.drawMap(q('.iMini'), false);
 }
 $('islHud').addEventListener('click', e => {
   const a = e.target.closest('[data-ih]'); if (!a || !isl || mode !== 'island') return;
+  if (a.dataset.ih === 'feed') return islFeedPop(a.dataset.pid && (+a.dataset.pid || a.dataset.pid));
   if (a.dataset.ih === 'home') return islLeave('🏡 กลับฟาร์มแล้ว · กลับไปเกาะได้ที่ปุ่ม ⚔️ ผจญภัย (เดินต่อจากที่ค้างไว้)');
   if (a.dataset.ih === 'world') { islLeave(); return openStages(isl ? isl.kid : 'k1') }
   if (a.dataset.ih === 'map') { pop(`<h2>🗺️ ${ISLANDS[isl.kid].name}</h2><canvas class="iBig" width="560" height="680"></canvas><div class="s" style="text-align:center">สำรวจแล้ว ${Math.round(IL.explored(S, isl.kid) * 100)}% · 🔴 ตัวเรา · 🟡 ผ่านแล้ว</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`); iv.drawMap(modal.querySelector('.iBig'), true) }
@@ -1050,7 +1067,7 @@ function feedPop(id, back) { /* ป้อนจากคลัง: อาหา�
 // ---------- ป๊อปอัป ----------
 const modal = $('modal');
 function pop(html, onClick) { modal.innerHTML = `<div class="card">${html}</div>`; modal.classList.add('on'); modal.onclick = e => { if (e.target === modal || e.target.closest('[data-x]')) close(); else onClick && onClick(e) } }
-function close() { modal.classList.remove('on'); modal.innerHTML = '' }
+function close() { modal.classList.remove('on'); modal.innerHTML = ''; if (mode === 'island' && iv) iv.grace(1.5) /* ปิดป๊อปอัปบนเกาะ = มอนสเตอร์รอแป๊บ ไม่ชนทันที */ }
 function toast(t) { const d = document.createElement('div'); d.textContent = t; $('toast').appendChild(d); setTimeout(() => d.remove(), 2200); while ($('toast').children.length > 3) $('toast').firstChild.remove() }
 function sellPop() {
   const have = Object.entries(CROPS).filter(([k]) => S.inv[k] > 0), total = have.reduce((a, [k, c]) => a + S.inv[k] * c.sell, 0);
@@ -1252,7 +1269,7 @@ addEventListener('resize', relayout); addEventListener('orientationchange', rela
 addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0) });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore' || mode === 'island')) { if (isl) IL.savePos(S, isl.kid, iv.pos); save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

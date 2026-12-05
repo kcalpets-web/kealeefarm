@@ -64,7 +64,16 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   // ฟื้นเลือดในฟาร์ม
   const h0 = await ev(() => __kf.islLogic.hp(__kf.S, __kf.S.team[0])); await p.waitForTimeout(2500); const h1 = await ev(() => __kf.islLogic.hp(__kf.S, __kf.S.team[0]));
   ok(h1 > h0, 'เลือดไม่ฟื้นในฟาร์ม');
-  await ev(() => { for (const id of __kf.S.team) __kf.islLogic.setHp(__kf.S, id, 1) });
+  // 🍲 ทีมหมดแรง → ปุ่มผจญภัย = ป๊อปอัปป้อนอาหาร → ฟื้น → ไปผจญภัย
+  await ev(() => { for (const id of __kf.S.team) __kf.islLogic.setHp(__kf.S, id, 0); __kf.S.food = __kf.S.food || {}; __kf.S.food.stew = 5; __kf.S.food.kibble = 2;
+    for (const id of __kf.S.team) __kf.islLogic.setHp(__kf.S, id, 0); document.querySelector('[data-tab="adv"]').click() }); /* ฟาร์มฟื้นเลือดทุกเฟรม → ตั้ง 0 แล้วกดทันที */ await p.waitForTimeout(500);
+  ok(!(await ev(() => !!__kf.isl)) && (await modal()).includes('ป้อนอาหาร'), 'ทีมหมดแรงแล้วไม่ขึ้นป้อนอาหาร'); await shot('07b-feed');
+  await p.click('[data-ff="kibble"]'); await p.waitForTimeout(200); ok(Math.abs((await ev(() => Math.max(...__kf.S.team.map(id => __kf.islLogic.hp(__kf.S, id))))) - .25) < .01 && (await ev(() => __kf.S.food.kibble)) === 1, 'ป้อนขนมเม็ดไม่ฟื้น 25%');
+  await p.click('[data-fgo]').catch(() => errs.push('ไม่มีปุ่มไปผจญภัยหลังฟื้น')); await p.waitForTimeout(1200); ok(await ev(() => !!__kf.isl), 'ฟื้นแล้วกดไปผจญภัยไม่เข้าเกาะ');
+  // บนเกาะ: แตะ 🍲 ในแถบทีม → ป้อนสตูว์ให้ครบทุกตัว
+  for (let i = 0; i < 3; i++) { await p.click('.iTeam .iFeed'); await p.waitForTimeout(200); await p.click('[data-ff="stew"]').catch(() => {}); await p.waitForTimeout(150); await p.click('#modal [data-x]').catch(() => {}) }
+  ok(await ev(() => __kf.S.team.every(id => __kf.islLogic.hp(__kf.S, id) >= 1)), 'ป้อนสตูว์บนเกาะไม่ฟื้นเต็ม'); await shot('07c-full');
+  await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500);
   // เข้าใหม่ = เริ่มท่าเรือ · ของยังอยู่ · หมอกจำไว้
   await ev(() => document.querySelector('[data-tab="adv"]').click()); await p.waitForTimeout(1500);
   ok(await ev(() => __kf.isl && Math.abs(__kf.iv.pos[1] - 14.5) < .6 && __kf.islLogic.seen(__kf.S, 'k1', -5, -12.5) && __kf.iv.mobs().some(m => m.id === 'm0')), 'เข้าเกาะใหม่ผิด (มอนสเตอร์ต้องเกิดใหม่)'); await shot('08-again');
