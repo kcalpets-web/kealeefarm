@@ -8,7 +8,7 @@ import { valOf, give, gainXp } from '../farm/logic.js';
 import { islandOpen } from '../island/logic.js';
 
 export const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() };
-const isls = s => ['k1', 'k2', 'k3'].filter(k => k === 'k1' || islandOpen(s, k));
+const isls = s => ['k1', 'k2', 'k3', 'k4'].filter(k => k === 'k1' || islandOpen(s, k));
 const ri = (rnd, a, b) => a + Math.floor(rnd() * (b - a + 1));
 const pick = (rnd, L) => L[Math.floor(rnd() * L.length)];
 // มูลค่าต่อชิ้น: ผัก/วัตถุดิบ = ราคาขาย · อาหาร = ราคาผักที่ใช้ทำ ÷ จำนวนที่ได้

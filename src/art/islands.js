@@ -2,6 +2,8 @@
 // ฉาก = รายการชิ้นส่วน (part) ของทั้งเกาะ → view รวมเป็นก้อนใหญ่ไม่กี่ก้อน (เร็วบนมือถือ)
 import { part as P } from './kit.js';
 import { BUILD_PARTS, DEBRIS_PARTS, SCENERY, CROP_PARTS, farmerParts } from './models.js';
+import { K4_OBS } from './k4.js';
+import { k4Scene } from './k4town.js';
 import { K3_OBS, k3Scene, K3_REPAIR, K3_MOVE, stumpHouse, shroomGarden, gullyBridge, fireflyPond, basketLift } from './k3town.js';
 import { K2_OBS, k2Scene, K2_REPAIR, K2_HATS, K2_MOVE, lotusHouse, lotusPond, brookBridge, lampPier, skyAltar } from './k2town.js';
 
@@ -55,7 +57,7 @@ export const OBS_ART = {
   boulder: { shut: () => place(DEBRIS_PARTS.bigRock(), 0, 0, 1.6), open: rocksSmall },
 };
 // ทิศอุปสรรค (หมุนให้ขวางทาง) · ทางลงล่าง/ขึ้นบน = 0 · ทางซ้าย-ขวา = π/2
-Object.assign(OBS_ART, K2_OBS, K3_OBS); /* อุปสรรคเกาะ 2 (หันตามทางอัตโนมัติ) */
+Object.assign(OBS_ART, K2_OBS, K3_OBS, K4_OBS); /* อุปสรรคเกาะ 2 (หันตามทางอัตโนมัติ) */
 export const OBS_ROT = { cliff: .25, door: Math.PI / 2, rubble: 0, vine: Math.PI / 2, fire: 0, cave: -.2, bridge: 0, swamp: 0, gate: 0, slide: .8, log: Math.PI / 2 + .05, boulder: .5 };
 
 // ---------- ฉากเกาะ: ผนังทาง (ของที่ผ่านไม่ได้) + ของประจำเกาะ ----------
@@ -87,6 +89,7 @@ export const SCENES = {
   },
   k2: k2Scene,
   k3: k3Scene,
+  k4: k4Scene,
 };
 
 // ---------- 🏘️ หมู่บ้านประจำเกาะ (ผู้ออกแบบ 7 ธ.ค.): จุดซ่อม = สภาพพัง (broken) → ซ่อมแล้ว (fixed) · ซ่อมเสร็จปลดล็อกของแต่งฟาร์มธีมเกาะ ----------

@@ -6,7 +6,8 @@ export const ORD_WHO = {
   k1: ['👴 ผู้ใหญ่บ้านต้นกล้า', '👵 ป้าแปลงผัก', '🧒 หนูน้อยเมล็ดถั่ว'],
   k2: ['🧓 ผู้เฝ้าศาลบัว', '🎣 ลุงคนหาปลา', '👧 สาวน้อยดอกบัว'],
   k3: ['🦉 ผู้เฒ่าต้นไม้', '🍄 ป้าเก็บเห็ด', '🏹 นายพรานป่าลึก'],
+  k4: ['🧔 ช่างตีเหล็กเฒ่า', '🔥 ผู้เฝ้าเปลวไฟ', '⛏️ คนขุดหินลาวา'],
 };
 // จำนวนผักตามเวลาโต (วินาที) · [เวลาโตไม่เกิน, ต่ำสุด, สูงสุด]
 export const ORD_CROP_N = [[180, 6, 12], [900, 3, 6], [3600, 2, 4], [Infinity, 1, 2]];
-export const ORD_RAW = ['wood', 'stone', 'fiber'], ORD_ISL_MAT = { k2: ['reed', 'clay'], k3: ['hardwood', 'mushroom'] }, ORD_MADE = ['plank', 'brick', 'rope'];
+export const ORD_RAW = ['wood', 'stone', 'fiber'], ORD_ISL_MAT = { k2: ['reed', 'clay'], k3: ['hardwood', 'mushroom'], k4: ['lavastone', 'ember'] }, ORD_MADE = ['plank', 'brick', 'rope'];

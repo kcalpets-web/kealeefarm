@@ -41,6 +41,10 @@ export const FOES = {
   owl: { name: 'นกฮูกตาโต', ic: '🦉', el: 'wind', st: { hp: 48, atk: 12, def: 9, spd: 10 }, skills: [0, 1], drop: { mushroom: 2 }, coin: 14 }, /* อาณาจักร 3 ป่าลึก (ผู้ออกแบบ 5 ธ.ค.) */
   beetle: { name: 'ด้วงเขาใบไม้', ic: '🪲', el: 'leaf', st: { hp: 56, atk: 12, def: 12, spd: 6 }, skills: [0, 1], drop: { hardwood: 2 }, coin: 16 },
   stag: { name: 'เจ้าป่ากวางเขาเรือง', ic: '🦌', el: 'leaf', st: { hp: 78, atk: 13, def: 13, spd: 8 }, skills: [0, 1, 2, 3], drop: { hardwood: 10, mushroom: 8 }, coin: 300, boss: 1 },
+  salamander: { name: 'ซาลาแมนเดอร์ไฟ', ic: '🦎', el: 'fire', st: { hp: 50, atk: 13, def: 10, spd: 10 }, skills: [0, 1], drop: { ember: 2 }, coin: 18 }, /* อาณาจักร 4 ภูเขาไฟมังกร (ผู้ออกแบบ 7 ธ.ค.) */
+  golem: { name: 'โกเลมหินลาวา', ic: '🧌', el: 'earth', st: { hp: 60, atk: 12, def: 13, spd: 5 }, skills: [0, 1], drop: { lavastone: 2 }, coin: 18 },
+  ashbat: { name: 'ค้างคาวเถ้า', ic: '🦇', el: 'wind', st: { hp: 46, atk: 13, def: 9, spd: 12 }, skills: [0, 1], drop: { ember: 1, lavastone: 1 }, coin: 18 },
+  flameDragon: { name: 'มังกรไฟเฒ่า', ic: '🐉', el: 'fire', st: { hp: 82, atk: 14, def: 13, spd: 9 }, skills: [0, 1, 2, 3], drop: { lavastone: 12, ember: 10 }, coin: 400, boss: 1 },
   kingTurtle: { name: 'ราชาเต่าบึง', ic: '🐢', el: 'water', st: { hp: 76, atk: 13, def: 13, spd: 7 }, skills: [0, 1, 2, 3], drop: { clay: 10, reed: 8 }, coin: 200, boss: 1 },
   kingStump: { name: 'ราชาตอไม้', ic: '👑', el: 'earth', st: { hp: 70, atk: 13, def: 12, spd: 8 }, skills: [0, 1, 2, 3], drop: { wood: 10, stone: 6 }, coin: 120, boss: 1 },
 };

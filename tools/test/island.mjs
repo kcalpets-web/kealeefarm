@@ -91,6 +91,13 @@ for (const [K, first, deco] of [['k1', 'house', 'pumpkinHouse'], ['k2', 'lotusA'
   ok(IL.isOpen(t, K3, 'vineGate') && IL.ensure(t, K3).frag === FRAG_NEED, 'k3 ทางลัดเปิด · เศษแผนที่ครบ');
   const old = { stat: {}, inv: {}, isl: { items: { rope: 1 } }, stg: { best: { 'k3-1': 2, 'k3-2': 3, 'k3-3': 1, 'k3-4': 1 }, v: 2 } }; IL.ensure(old, K3);
   ok(IL.reachable(old, K3, J.nodes[4]) && !IL.reachable(old, K3, J.nodes[5]) && IL.items(old).honey === 1 && IL.check(old, K3, 'bear').ok, 'k3 เซฟเก่าย้ายมาได้ (ถึงด่าน 4 · มีน้ำผึ้งปลุกหมี)') }
+{ const K4 = 'k4', J = ISLANDS[K4], g4 = IL.grid(K4); ok(Object.keys(J.nodes).length === 10, 'เกาะ 4 จุดด่านครบ');
+  for (const o of J.obs) { ok((o.need || []).every(it => ITEMS[it]), 'k4 ' + o.id + ' ของไม่มีจริง'); ok(g4.obsCells[o.id].length > 0, 'k4 ' + o.id + ' ไม่อยู่บนทาง') }
+  for (const p of [...Object.values(J.nodes), ...J.chests.map(c => c.at), J.start, ...J.mobs.map(m => [m[0], m[1]])]) ok(g4.walk[g4.at(...p)], 'k4 ไม่อยู่บนทาง ' + p);
+  const t = { stat: {}, inv: {}, isl: { items: { rope: 1 } } }, cn = n => IL.reachable(t, K4, J.nodes[n]);
+  for (let n = 1; n <= 10; n++) { ok(cn(n), 'k4 ไปด่าน ' + n + ' ได้'); for (let m = n + 1; m <= 10; m++) ok(!cn(m), `k4 ยังไม่ควรไปด่าน ${m} (อยู่ ${n})`); SL.record(t, K4, n, 1); IL.grant(t, K4, n); if (n < 10) ok(IL.use(t, K4, J.obs.find(o => o.to === n + 1).id).ok, 'k4 เปิดทางไปด่าน ' + (n + 1)) }
+  ok(IL.isOpen(t, K4, 'sdoor') && IL.ensure(t, K4).frag === FRAG_NEED, 'k4 ทางลัดเปิด · เศษแผนที่ครบ'); }
+  ok(IL.islandOpen({ stat: {}, inv: {}, isl: { k3: { fog: '', used: [], chest: [], frag: 4, pos: null, got: [] } }, stg: { best: {}, v: 2 } }, 'k4'), 'เศษแผนที่เกาะ 3 ครบ → เปิดเกาะ 4');
   ok(IL.islandOpen({ stat: {}, inv: {}, isl: { k2: { fog: '', used: [], chest: [], frag: 4, pos: null, got: [] } }, stg: { best: {}, v: 2 } }, 'k3'), 'เศษแผนที่เกาะ 2 ครบ → เปิดเกาะ 3');
 ok(JSON.stringify(s3).length < 4000, 'เซฟไม่ใหญ่เกิน');
 console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); if (errs.length) process.exit(1);

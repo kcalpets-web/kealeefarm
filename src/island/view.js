@@ -8,9 +8,9 @@ import { PETS, MOBS } from '../art/creatures.js';
 import { SCENES, OBS_ART, OBS_ROT, chestParts, place, campfire, REPAIR_ART, villager } from '../art/islands.js';
 import { ISLANDS, MOB_SEE, MOB_SPD, MOB_HOME } from '../data/islands.js';
 
-const SZ = .8, SPEED = 3.6, WDC = 0x8a5a2e, CAMP_R = 1.9, FOG_C = new THREE.Color(0x161a2c), GROUND = { forest: [0x8a6a48, 0xa07c52], dirt: [0xb08452, 0xcfa46a], grass: [0x8fd46a, 0xa6e07c], marsh: [0x8a7452, 0xa8905e] };
+const SZ = .8, SPEED = 3.6, WDC = 0x8a5a2e, CAMP_R = 1.9, FOG_C = new THREE.Color(0x161a2c), GROUND = { forest: [0x8a6a48, 0xa07c52], dirt: [0xb08452, 0xcfa46a], grass: [0x8fd46a, 0xa6e07c], marsh: [0x8a7452, 0xa8905e], ash: [0x8a7468, 0xb09a88] };
 /* โทนฉากต่อเกาะ (เกาะ 2 = พลบค่ำ) */
-const THEMES = { night: { sky: 0x16284a, sea: 0x1e3a5e, hemi: [0xd8ecff, 0x34503e, 1.55], sun: [0xc8dcff, 1.35], lake: 0x2a6a8a, grass: [0x3e8e58, 0x388452], sand: [0x8a8060, 0x7e7456] }, day: { sky: 0x4aa0d8, sea: 0x4aa0d8, hemi: [0xfaf6ff, 0x8a9a70, 1.5], sun: [0xfff0d8, 1.9], lake: 0x4aa8e0, grass: [0x7cc65a, 0x72bc52], sand: [0xd6c7a4, 0xcbb994] }, dusk: { sky: 0x7a5a9a, sea: 0x3a6aa0, hemi: [0xffe0f0, 0x5a5a8a, 1.45], sun: [0xffb888, 1.6], lake: 0x3a8ac8, grass: [0x6ab878, 0x5eae70], sand: [0xb8b08a, 0xaaa27e] } };
+const THEMES = { night: { sky: 0x16284a, sea: 0x1e3a5e, hemi: [0xd8ecff, 0x34503e, 1.55], sun: [0xc8dcff, 1.35], lake: 0x2a6a8a, grass: [0x3e8e58, 0x388452], sand: [0x8a8060, 0x7e7456] }, day: { sky: 0x4aa0d8, sea: 0x4aa0d8, hemi: [0xfaf6ff, 0x8a9a70, 1.5], sun: [0xfff0d8, 1.9], lake: 0x4aa8e0, grass: [0x7cc65a, 0x72bc52], sand: [0xd6c7a4, 0xcbb994] }, volcano: { sky: 0x3a1e2e, sea: 0x2a2236, hemi: [0xffe0d0, 0x4a3438, 1.55], sun: [0xffb07a, 1.7], lake: 0xff6a1a, grass: [0x4e3e3c, 0x463838], sand: [0x5e4a44, 0x56443e], beach: 0x4a4048, rim: 0x3a3236, tuft: [0x8a6a4a, 0xa8804a], map: ['#b09a88', '#4e3e3c'] }, dusk: { sky: 0x7a5a9a, sea: 0x3a6aa0, hemi: [0xffe0f0, 0x5a5a8a, 1.45], sun: [0xffb888, 1.6], lake: 0x3a8ac8, grass: [0x6ab878, 0x5eae70], sand: [0xb8b08a, 0xaaa27e] } };
 export function createIslandView({ renderer, canvas, overlay, hooks }) {
   const scene = new THREE.Scene(), SEA = new THREE.Color(0x4aa0d8); scene.background = SEA;
   const hemi = new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5); scene.add(hemi); const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(3, 6, 4); scene.add(sun);
@@ -46,7 +46,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     const g = c.grid; FU.uO.value.set(-I.hx, -I.hz); FU.uS.value.set(g.W, g.H); fogData = new Uint8Array(g.W * g.H * 4); fogTex = new THREE.DataTexture(fogData, g.W, g.H); fogTex.magFilter = fogTex.minFilter = THREE.LinearFilter; FU.uFog.value = fogTex; fogSync();
     const TH = THEMES[I.theme] || THEMES.day; SEA.set(TH.sky); hemi.color.set(TH.hemi[0]); hemi.groundColor.set(TH.hemi[1]); hemi.intensity = TH.hemi[2]; sun.color.set(TH.sun[0]); sun.intensity = TH.sun[1];
     scene.background = c.snap ? null : SEA; FU.uFC.value.set(c.snap ? 0xeef3f8 : FOG_C); FU.uFA.value = c.snap ? .12 : .1; /* ภาพแผนที่โลก: ที่ยังไม่สำรวจ = เมฆขาว */ if (!c.snap) { const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: TH.sea })); sea.rotation.x = -Math.PI / 2; sea.position.y = -.4; world.add(sea) }
-    slab(1.4, .4, 0xf2dca0, -.05); slab(0, .45, 0x7cc65a, -.02);
+    slab(1.4, .4, TH.beach || 0xf2dca0, -.05); slab(0, .45, TH.rim || 0x7cc65a, -.02);
     // พื้น (ผู้ออกแบบ 7 ธ.ค.): ทางดินเนียนในร่อง · ตลิ่งลาดขึ้นสองข้าง (หิน/ทราย → หญ้าบนสัน) · ลำธารผ่ากลางตลิ่ง · ลานเรียบไม่มีตลิ่ง
     const dSeg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) };
     const rSeg = []; if (I.river) for (let i = 0; i < I.river.length - 1; i++) rSeg.push([I.river[i], I.river[i + 1]]);
@@ -66,14 +66,14 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       /* สีทีละสามเหลี่ยม (ขอบคม แบบ low-poly) · ทาง = ดิน · ขอบทาง = ดินเข้ม · ตลิ่ง = หินทราย · สัน = หญ้า */
       const P3 = geo.attributes.position, col = [], c = new THREE.Color(), [, mid] = GROUND[I.ground] || GROUND.dirt;
       for (let i = 0; i < P3.count; i += 3) { const x = (P3.getX(i) + P3.getX(i + 1) + P3.getX(i + 2)) / 3, z = (P3.getZ(i) + P3.getZ(i + 1) + P3.getZ(i + 2)) / 3, h = (P3.getY(i) + P3.getY(i + 1) + P3.getY(i + 2)) / 3, dp = dPath(x, z), dr = dRiv(x, z), n = Math.sin(x * 12.9 + z * 78.2) * 43758.5, r = n - Math.floor(n);
-        if (!inIsland(x, z)) c.setHex(0xf2dca0); else if (dIsle(x, z) < 0) c.setHex(dp < 1.05 ? 0xe8dcc0 : r < .5 ? 0xd8ccb0 : 0xccc0a4); else if (dLake(x, z) < 0) c.setHex(0x4a7a8a); else if (dLake(x, z) < 1.2) c.setHex(r < .5 ? 0xd8c08a : 0xcbb37e); else if (dr < dp && dr < 1.2) c.setHex(h < -.05 ? 0x5ab4e8 : 0xd8c08a); else if (flat(x, z) || onPad(x, z)) c.setHex(dp < 1.05 ? mid : 0x8acc5e);
+        if (!inIsland(x, z)) c.setHex(TH.beach || 0xf2dca0); else if (dIsle(x, z) < 0) c.setHex(dp < 1.05 ? 0xe8dcc0 : r < .5 ? 0xd8ccb0 : 0xccc0a4); else if (dLake(x, z) < 0) c.setHex(0x4a7a8a); else if (dLake(x, z) < 1.2) c.setHex(r < .5 ? 0xd8c08a : 0xcbb37e); else if (dr < dp && dr < 1.2) c.setHex(h < -.05 ? 0x5ab4e8 : 0xd8c08a); else if (flat(x, z) || onPad(x, z)) c.setHex(dp < 1.05 ? mid : 0x8acc5e);
         else if (dp < 1.05) c.setHex(mid); else if (h < (I.bank || 1.5) * .7) c.setHex(r < .5 ? TH.sand[0] : TH.sand[1]); else c.setHex(r < .5 ? TH.grass[0] : TH.grass[1]);
         for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b) }
       geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, fogify(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))); world.add(m); this_h = height;
       /* กรวดริมทาง + หญ้าบนตลิ่ง (รวมเป็นก้อนเดียว) */ let sd2 = 5; const r2 = () => (sd2 = sd2 * 16807 % 2147483647) / 2147483647, pb = [];
       for (const [a, b] of g.segs) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx2 = -(b[1] - a[1]) / L, nz2 = (b[0] - a[0]) / L; for (let t = 0; t < L; t += .55) { const side = r2() < .5 ? -1 : 1, o = 1.0 + r2() * .35, x = a[0] + (b[0] - a[0]) * t / L + nx2 * o * side, z = a[1] + (b[1] - a[1]) * t / L + nz2 * o * side; if (flat(x, z) || dPath(x, z) < .9 || dRiv(x, z) < 1.2 || dLake(x, z) < 1 || dIsle(x, z) < .5) continue;
         if (r2() < .6) pb.push(...place([P('rbox', [.16 + r2() * .14, .09, .13 + r2() * .1], [0, .04, 0], r2() < .5 ? 0x9e9a90 : 0xb8b2a4, { k: .7 })], x, z, 1, r2() * 3, height(x, z)));
-        else pb.push(...place([P('cone', [.1, .3, .1], [-.06, .15, 0], 0x6ab84a), P('cone', [.09, .24, .09], [.07, .12, .03], 0x7ac85a)], x + nx2 * side * .5, z + nz2 * side * .5, 1, 0, height(x + nx2 * side * .5, z + nz2 * side * .5))) } }
+        else pb.push(...place([P('cone', [.1, .3, .1], [-.06, .15, 0], (TH.tuft || [0x6ab84a])[0]), P('cone', [.09, .24, .09], [.07, .12, .03], (TH.tuft || [, 0x7ac85a])[1])], x + nx2 * side * .5, z + nz2 * side * .5, 1, 0, height(x + nx2 * side * .5, z + nz2 * side * .5))) } }
       world.add(mdl(pb, 0));
       /* ทางดินขอบเนียน: แถบ 2 ชั้นวางทับพื้น (ขอบเข้ม · กลางอ่อน) ตามเส้นหัก + วงกลมที่ข้อต่อ */
       const wetSeg = ([a, b]) => inWater((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
@@ -88,7 +88,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
         world.add(mdl(bw, 0)) } }
     // ฉาก (สุ่มแบบตายตัวต่อเกาะ) → รวมเป็นก้อนละช่อง 8×8
     let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-    const sc = (SCENES[k] || (() => ({ parts: [], water: [] })))({ dPath, inIsland, dLake, dIsle, isle: IS, tree: I.tree, start: I.start, h: this_h, vil: pads.map(([x, z, r]) => [x - r, z - r, x + r, z + r]) }, rnd), bins = new Map();
+    const sc = (SCENES[k] || (() => ({ parts: [], water: [] })))({ dPath, inIsland, dLake, dIsle, isle: IS, tree: I.tree, peak: I.peak, start: I.start, h: this_h, vil: pads.map(([x, z, r]) => [x - r, z - r, x + r, z + r]) }, rnd), bins = new Map();
     /* ✨ แสงเรือง (หิ่งห้อย ดอกบัว โคม): sprite บวกแสง · ซ่อนในหมอก (glowTick) */
     glows.length = 0; for (const [x, y, z, col, r] of sc.glow || []) addGlow(x, y, z, col, r);
     for (const q of sc.parts) { const key = Math.floor(q.p[0] / 8) + ',' + Math.floor(q.p[2] / 8); if (!bins.has(key)) bins.set(key, []); bins.get(key).push(q) }
@@ -131,7 +131,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       if (run && d < .8 && !hit) hit = m }
     if (hit) { grace = 99; hooks.onMob && hooks.onMob(hit.q) } }
   // ---------- ✨ ท่าใช้ของเปิดทาง (ผู้ออกแบบ 6 ธ.ค.): ชาวสวนหันไปทำงาน · ของลอยเหนือหัว · เอฟเฟกต์ตามชนิด → อุปสรรคเปลี่ยนเป็นแบบเปิด (เด้ง + ฝุ่น) ----------
-  const FX = { cliff: 'rope', door: 'key', gate: 'key', rubble: 'smash', boulder: 'smash', vine: 'fire', fire: 'water', cave: 'light', bridge: 'build', swamp: 'purify' };
+  const FX = { cliff: 'rope', door: 'key', gate: 'key', rubble: 'smash', boulder: 'smash', vine: 'fire', fire: 'water', cave: 'light', bridge: 'build', swamp: 'purify', lavaflow: 'water', ash: 'light', rockfall: 'smash', cbridge: 'build', geyser: 'water', sgolem: 'light', spikes: 'smash', nest: 'fire', dgate: 'key', smoke: 'light' };
   const FXC = { rope: [0xc89a5a, 0xffe08a], key: [0xffd84a, 0xfff6c0], smash: [0x9e9a90, 0x7a756c, 0xc8bfa8], fire: [0xff7a2a, 0xffc83a, 0xff4a2a], water: [0x5ab4e8, 0x9ad8ff], light: [0xfff2a0, 0xffd84a], build: [0xb07a44, 0x8a5a30], purify: [0x7ae86a, 0xd8ffb0] };
   const sparks = [], pG = new THREE.IcosahedronGeometry(1, 0), pM = {}, pmat = c => pM[c] || (pM[c] = new THREE.MeshBasicMaterial({ color: c }));
   const spark = (x, y, z, vx, vy, vz, c, life, g = -7, sz = .08) => { const m = new THREE.Mesh(pG, pmat(c)); m.position.set(x, y, z); sz *= 1.6; m.scale.setScalar(sz); scene.add(m); sparks.push({ m, v: new THREE.Vector3(vx, vy, vz), life, t: 0, g, sz }) };
@@ -278,7 +278,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   // แผนที่ (เล็ก/ใหญ่): ทางที่เปิดแล้ว · จุดด่าน · ตัวเรา
   function drawMap(cv, big) { const g = cfg.grid, k = cv.width / Math.max(g.W, g.H), c = cv.getContext('2d'), ox = (cv.width - g.W * k) / 2, oy = (cv.height - g.H * k) / 2;
     c.fillStyle = '#1e2232'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#2e3a48'; c.fillRect(ox, oy, g.W * k, g.H * k);
-    for (let i = 0; i < g.W * g.H; i++) { if (!cfg.seen(i)) continue; c.fillStyle = g.walk[i] ? '#d8b078' : '#5a9a4a'; c.fillRect(ox + (i % g.W) * k, oy + Math.floor(i / g.W) * k, k + .5, k + .5) }
+    for (let i = 0; i < g.W * g.H; i++) { if (!cfg.seen(i)) continue; c.fillStyle = g.walk[i] ? ((THEMES[I.theme] || {}).map || ['#d8b078'])[0] : ((THEMES[I.theme] || {}).map || [, '#5a9a4a'])[1]; c.fillRect(ox + (i % g.W) * k, oy + Math.floor(i / g.W) * k, k + .5, k + .5) }
     const P2 = (x, z) => [ox + (x + I.hx) * k, oy + (z + I.hz) * k];
     for (const [n, p] of Object.entries(I.nodes)) { if (!cfg.seenAt(...p) || (objs.node[n] && objs.node[n].gone)) continue; const [a, b] = P2(...p), st = cfg.nodeState(+n); c.fillStyle = st.cls.includes('done') ? '#ffd24a' : st.cls.includes('cur') ? '#ff6a4a' : '#fffdf5'; c.beginPath(); c.arc(a, b, big ? 9 : 4, 0, 7); c.fill();
       if (big) { c.fillStyle = '#3a3020'; c.font = 'bold 11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(+n === 10 ? '👑' : n, a, b + .5) } }

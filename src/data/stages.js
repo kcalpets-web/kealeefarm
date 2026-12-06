@@ -3,7 +3,7 @@
 // mat = วัตถุดิบประจำด่าน [ของ, จำนวน] · เจอบ่อยกว่าวัตถุดิบอื่นบนแผนที่ของด่านนั้น
 // m = ตัวคูณความแรงทั้งด่าน (HP ×m · พลัง ×1+(m-1)×.3) · foe: [ชนิด, เลเวล] หรือ ['pet', เลเวล, สายพันธุ์] · g = ตัวคุม (HP/พลังคูณ)
 /* ขั้นพลังศัตรู (ผู้ออกแบบ 6 ธ.ค.): ทุกเกาะเพดาน Lv 30 เหมือนน้อง · เกาะ 1 บอส Lv 10 · เกาะ 2 Lv 20 · เกาะ 3 Lv 30 เทา · เกาะ 4 = เทา★1 (tier 1) · เกาะ 5 ★2 … ขั้นละพลัง +10% (STAR_BONUS) · KINGDOMS[].tier */
-export const KINGDOMS = [{ id: 'k1', name: 'ทุ่งต้นกล้า', ic: '🌿' }, { id: 'k2', name: 'บึงริมน้ำ', ic: '🪷', need: ['k1', 10] }, { id: 'k3', name: 'ป่าลึก', ic: '🌲', need: ['k2', 10] }]; /* need = ต้องผ่านด่านนี้ก่อนถึงเปิด */
+export const KINGDOMS = [{ id: 'k1', name: 'ทุ่งต้นกล้า', ic: '🌿' }, { id: 'k2', name: 'บึงริมน้ำ', ic: '🪷', need: ['k1', 10] }, { id: 'k3', name: 'ป่าลึก', ic: '🌲', need: ['k2', 10] }, { id: 'k4', name: 'ภูเขาไฟมังกร', ic: '🌋', need: ['k3', 10], tier: 1 }]; /* need = ต้องผ่านด่านนี้ก่อนถึงเปิด */
 // ผู้ออกแบบ 4 ธ.ค.: อาณาจักรละ 10 ด่าน · ตัวคุม ⚔️ ด่าน 3 6 9 · บอส 👑 ด่าน 10 · ไม่มีแบบแปลนแล้ว (ของปลดล็อกตามเลเวลผู้เล่น) · ชนะตัวคุม/บอสครั้งแรก = 💎 FIRST_GEM
 export const STAGES = {
   k1: [
@@ -44,6 +44,19 @@ export const STAGES = {
     { foes: [['beetle', 28], ['owl', 27], ['beetle', 27]], mat: ['mushroom', 8], g: { hp: 2.9, pow: 1.2 }, turns: 24, q: [['dig', 3], ['chest', 2]] },
     { foes: [['stag', 30], ['owl', 29], ['beetle', 29]], mat: ['hardwood', 10], g: { hp: 2, pow: 1.1 }, boss: 1, turns: 27, q: [['chest', 3], ['mob', 5]] },
   ],
+  // อาณาจักร 4 ภูเขาไฟมังกร (ผู้ออกแบบ 7 ธ.ค.): ด่าน 31–40 · ศัตรู Lv 30 ขั้นเทา★1 (tier 1 = พลัง +10%) · ตัวคูณ m ค่อยๆ เพิ่ม · วัตถุดิบ หินลาวา/ถ่านไฟ · บอสมังกรไฟเฒ่า
+  k4: [
+    { foes: [['salamander', 30], ['ashbat', 30]], mat: ['ember', 3], turns: 12, q: [['mat', 6], ['chest', 1]] },
+    { foes: [['golem', 30], ['salamander', 30], ['ashbat', 30]], mat: ['lavastone', 3], turns: 14, q: [['mob', 2], ['dig', 1]] },
+    { foes: [['salamander', 30], ['golem', 30]], mat: ['lavastone', 4], g: { hp: 3, pow: 1.2 }, turns: 12, q: [['chest', 2], ['lost', 1]] },
+    { foes: [['pet', 30, 19], ['ashbat', 30], ['salamander', 30]], mat: ['ember', 4], m: 1.1, turns: 14, q: [['lost', 1], ['dig', 2]] },
+    { foes: [['golem', 30], ['ashbat', 30], ['golem', 30]], mat: ['lavastone', 5], m: 1.15, turns: 15, q: [['mat', 10], ['mob', 3]] },
+    { foes: [['ashbat', 30], ['salamander', 30]], mat: ['ember', 6], g: { hp: 3.2, pow: 1.25 }, turns: 12, q: [['chest', 2], ['mob', 3]] },
+    { foes: [['salamander', 30], ['golem', 30], ['ashbat', 30]], mat: ['ember', 6], m: 1.25, turns: 16, q: [['chest', 3], ['mat', 12]] },
+    { foes: [['pet', 30, 22], ['golem', 30], ['salamander', 30]], mat: ['lavastone', 6], m: 1.35, turns: 17, q: [['lost', 2], ['mob', 4]] },
+    { foes: [['golem', 30], ['ashbat', 30], ['salamander', 30]], mat: ['ember', 8], g: { hp: 2.4, pow: 1.15 }, turns: 24, q: [['dig', 3], ['chest', 2]] },
+    { foes: [['flameDragon', 30], ['salamander', 30], ['golem', 30]], mat: ['lavastone', 10], g: { hp: 2.1, pow: 1.15 }, boss: 1, turns: 27, q: [['chest', 3], ['mob', 5]] },
+  ],
 };
 // เซฟเก่าที่มีอาณาจักรละ 15 ด่าน → 10 ด่าน (stage/logic ensure): ด่านใหม่ n ใช้ดาวของด่านเดิม ceil(n × 1.5)
 export const OLD_LEN = 15;
@@ -69,9 +82,9 @@ export const mobOf = (st, k) => ({ k, lv: Math.min(...st.foes.map(f => f[1])) })
 export const mobKinds = st => { const a = [...new Set(st.foes.filter(f => f[0] !== 'pet' && !FOES[f[0]].boss).map(f => f[0]))]; return a.length ? a : ['shroom'] };
 import { FOES } from './battle.js';
 // ของบนแผนที่: ต้นไม้/หิน/หญ้า = ทำงานแบบในฟาร์ม (แตะ/เดินชน → ค้างทำ → ได้ของ) RES[ชนิด] = [จำนวน, วินาที] (วัตถุดิบประจำด่านเจอบ่อยกว่า) · ขุด = ค้าง DIG_SEC · หีบ = เหรียญ + วัตถุดิบประจำด่าน · ขุด = วัตถุดิบประจำด่าน · น้องหลงทาง = เหรียญ
-export const RES = { wood: [3, 1.6], stone: [2, 1.3], fiber: [2, .8], clay: [2, 1.3], reed: [2, .9], hardwood: [2, 1.8], mushroom: [2, 1] }, DIG_SEC = 1.2;
+export const RES = { wood: [3, 1.6], stone: [2, 1.3], fiber: [2, .8], clay: [2, 1.3], reed: [2, .9], hardwood: [2, 1.8], mushroom: [2, 1], lavastone: [2, 1.8], ember: [2, 1.1] }, DIG_SEC = 1.2;
 // ของชิ้นใหญ่ในฉาก (ผู้ออกแบบ 6 ธ.ค.): ต้นไม้ใหญ่/หินก้อนใหญ่เก็บได้ · ได้มากกว่า แต่ใช้เวลานานกว่า · [ตัวคูณจำนวน, ตัวคูณเวลา] (ต้นไม้คูณขนาดต้นด้วย) · ออโต้ไม่เก็บเอง ต้องแตะ
 // ⚡ พลังแนะนำ: เลเวลทีม 3 ตัว (ระดับ B ไม่มีดาว) ที่ชนะหัวหน้าด่าน ≥60% จาก node tools/sim-stages.mjs (6 ธ.ค.) · เปลี่ยนสมดุลแล้วรันใหม่
-export const REC_LV = { k1: [1, 1, 4, 4, 4, 5, 5, 8, 9, 13], k2: [10, 12, 15, 14, 15, 15, 16, 16, 19, 23], k3: [23, 22, 21, 23, 23, 23, 24, 27, 25, 30] }; /* k3-10 บอส Lv 30: ทีม B Lv 30 ชนะ ~74% · Lv 29 ~52% · เทา★1 ~99% */
+export const REC_LV = { k1: [1, 1, 4, 4, 4, 5, 5, 8, 9, 13], k2: [10, 12, 15, 14, 15, 15, 16, 16, 19, 23], k3: [23, 22, 21, 23, 23, 23, 24, 27, 25, 30], k4: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30] }; /* k4 (7 ธ.ค.): ทีม B Lv 30 ไม่มีดาว ผ่านถึงด่าน 8 ~50% · ด่าน 9 ต้อง ★1 (~82%) · บอส ★1 ~40% · ★2 ~98% */ /* k3-10 บอส Lv 30: ทีม B Lv 30 ชนะ ~74% · Lv 29 ~52% · เทา★1 ~99% */
 export const BIG = { wood: [2, 3.75], stone: [3, 4.6] }; /* v0.26.5 จำลองแล้ว: ~1 ชิ้น/วิ · ไม้มากสุด ~90/รอบ (เดิม ~60) */
 export const PICK = { chest: n => ({ coin: 10 + n * 2, mat: 2 }), dig: { mat: 3 }, lost: { coin: 15 } };

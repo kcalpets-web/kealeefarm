@@ -77,3 +77,28 @@ export function k4TownScene(ok = 1) { const out = { parts: [], glow: [] };
   for (const [x, z, s] of [[-4.5, 7, 1], [4.8, 6.6, .9], [-3, -6, 1.3], [3.6, -6.5, 1.1], [-19, -3, 1.4], [19, -2, 1.3]]) add(out, fireCrystal(s, ok), x, 0, z);
   for (const [x, z] of [[-2.6, 5.6], [2.6, 5.6], [-2.4, 12], [2.4, 12]]) add(out, brazier(ok), x, 0, z);
   return out }
+
+// ---------- 🌋 ฉากเกาะ 4: ไหล่เขาภูเขาไฟ · หินออบซิเดียน คริสตัลไฟ ปล่องควัน บ่อลาวา ต้นไม้ไหม้ · ภูเขาไฟใหญ่ท้ายเกาะ (I.peak) · ท่าเรือ ----------
+import { K4_DECO } from './k4.js';
+const charTree = () => [P('cyl', [.24, 1.6, .24], [0, .8, 0], 0x3a2e2a), ...[-1, 1].map(k => P('cyl', [.1, .8, .1], [k * .3, 1.4, 0], 0x3a2e2a, { r: [0, 0, -k * .7] })), P('cyl', [.08, .5, .08], [.1, 1.75, .15], 0x2e2422, { r: [.6, 0, 0] })];
+const boulders = () => [P('rbox', [1.3, .9, 1.1], [0, .4, 0], ROCK, { k: .5 }), P('rbox', [.8, .6, .7], [.6, .3, .4], ROCK3, { k: .5 }), P('box', [.6, .04, .05], [-.1, .5, .56], LAVA, { r: [0, 0, .4] })];
+export function k4Scene(api, rnd) {
+  const out = [], glow = [], add = (p, x, z, s = 1, ry = 0, y = api.h(x, z) - .04) => { const r = typeof p === 'function' ? p() : p; out.push(...off(r.parts || r, 0, 0, 0, 1).map(q => { const c = Math.cos(ry), n = Math.sin(ry), px = q.p[0] * s, pz = q.p[2] * s; return { ...q, z: q.z.map(v => v * s), p: [x + px * c + pz * n, y + q.p[1] * s, z - px * n + pz * c], r: [(q.r || [0, 0, 0])[0], ((q.r || [0, 0, 0])[1]) + ry, (q.r || [0, 0, 0])[2]] } }));
+    for (const [a, b, cc, col, rr] of r.glow || []) glow.push([x + a * s, y + b * s, z + cc * s, col, rr * s * 1.3]) };
+  const K = api.peak || [-2, -19.5], nearPeak = (x, z) => Math.hypot((x - K[0]) / 1.2, z - K[1]) < 7.5;
+  { const v = volcano(1); out.push(...off(v.parts, K[0], -.3, K[1] - 1.5, .85)); glow.push(...gl(v.glow, K[0], -.3, K[1] - 1.5, .85)) }
+  for (let gx = -19; gx <= 19; gx += 1.5) for (let gz = -22; gz <= 22; gz += 1.5) {
+    const x = gx + (rnd() - .5) * .8, z = gz + (rnd() - .5) * .8, d = api.dPath(x, z), k = rnd(), s = rnd(), ry = rnd() * 6.28;
+    if (!api.inIsland(x, z) || nearPeak(x, z) || (api.vil || []).some(([x0, z0, x1, z1]) => x > x0 - .8 && x < x1 + .8 && z > z0 - .8 && z < z1 + 2.6)) continue;
+    if (d < 2.3) { if (d > 1.4 && k < .22) add(K4_DECO.vent, x, z, .5 + s * .3, ry); continue }
+    const tall = api.dPath(x, z - 2.2) > 2 && api.dPath(x, z - 4.4) > 2; /* ของสูงห้ามอยู่ฝั่งกล้อง (ใต้) ของทาง */
+    if (k < .045) { add(K4_DECO.lavaPool, x, z, 1 + s * .5, ry); glow.push([x, .4, z, LAVA, 1.6 + s]) }
+    else if (k < .3) add(K4_DECO.obsidian, x, z, tall ? 1.2 + s * .9 : .6 + s * .3, ry);
+    else if (k < .42) { add(K4_DECO.fireCrystal, x, z, tall ? 1 + s * .6 : .6, ry); glow.push([x, .7, z, FCRY, .9]) }
+    else if (k < .62) add(tall ? charTree : boulders, x, z, tall ? .9 + s * .5 : .5 + s * .3, ry);
+    else if (k < .8) add(boulders, x, z, tall ? .8 + s * .6 : .5 + s * .25, ry);
+    else if (k < .86) add(K4_DECO.vent, x, z, .8 + s * .4, ry);
+  }
+  for (let i = 0; i < 4; i++) out.push(...off([P('box', [1.6, .1, .9], [0, .05, 0], 0x6a5040)], api.start ? api.start[0] : -2, 0, (api.start ? api.start[1] : 19.5) + .4 + i * .9));
+  return { parts: out, water: [], glow };
+}
