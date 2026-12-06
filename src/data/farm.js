@@ -87,6 +87,12 @@ export const BUILD = {
   sunMill: { name: 'กังหันทานตะวัน', ic: '🌻', w: 2, d: 2, cost: { wood: 10, stone: 5, coin: 500 }, fix: 'k1:mill', cat: 'deco' },
   canFountain: { name: 'น้ำพุบัวรดน้ำ', ic: '🪣', w: 2, d: 2, cost: { stone: 10, coin: 500 }, fix: 'k1:well', cat: 'deco' },
   veggieGarden: { name: 'แปลงผักต้นกล้า', ic: '🥕', w: 2, d: 2, cost: { fiber: 8, coin: 300 }, fix: 'k1:field', cat: 'deco' },
+  lotusHut: { name: 'บ้านบัวชมพู', ic: '🪷', w: 2, d: 2, cost: { reed: 10, coin: 600 }, fix: 'k2:lotusA', cat: 'deco' },
+  lotusPond: { name: 'สระบัวเรืองแสง', ic: '🌸', w: 2, d: 2, cost: { clay: 8, coin: 600 }, fix: 'k2:pond', cat: 'deco' },
+  lanternBridge: { name: 'สะพานโคมข้ามธาร', ic: '🌉', w: 2, d: 2, cost: { plank: 4, coin: 800 }, fix: 'k2:bridge', cat: 'deco' },
+  lampPier: { name: 'ท่าโคมลอย', ic: '🏮', w: 2, d: 2, cost: { plank: 4, reed: 8, coin: 800 }, fix: 'k2:pier', cat: 'deco' },
+  skyAltar: { name: 'แท่นน้ำตกลอยฟ้า', ic: '💧', w: 2, d: 2, cost: { brick: 6, clay: 10, coin: 1200 }, fix: 'k2:altar', cat: 'deco' },
+  lotusHutV: { name: 'บ้านบัวม่วง', ic: '🪻', w: 2, d: 2, cost: { reed: 12, coin: 900 }, fix: 'k2:lotusB', cat: 'deco' },
   windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 600 }, lv: 7, cat: 'deco' },
   shed: { name: 'โรงงานและคลัง', ic: '🏭', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 1, cat: 'farm' }, /* 🏭 เก็บวัตถุดิบ + แปรรูป (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะช่าง) */
   granary: { name: 'ยุ้ง', ic: '🏚️', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 2, cat: 'farm' }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */

@@ -114,6 +114,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.click('[data-use]').catch(() => errs.push('เกาะ 2 ไม่มีปุ่มใช้')); await p.waitForFunction(() => !__kf.iv.animating, null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(900);
   ok(await ev(() => __kf.iv.cine), 'เกาะ 2 เปิดทางไม่มีคัตซีน'); await shot('10b-cine'); await p.waitForFunction(() => !__kf.iv.cine, null, { timeout: 8000 }).catch(() => errs.push('คัตซีนเกาะ 2 ไม่จบ'));
   ok(await ev(() => __kf.S.isl.k2.used.includes('gap')), 'เกาะ 2 ใช้แพแล้วไม่บันทึก'); await p.click('#modal [data-x]').catch(() => {});
+  // 🔨 ซ่อมบ้านบัวท่าน้ำ (เกาะ 2) → คัตซีน → ปลดล็อกบ้านบัวชมพู
+  await ev(() => { const S = __kf.S; S.inv.reed = 99; S.inv.clay = 99; S.inv.coin = 9999; S.stg.best['k2-1'] = 1; for (let x = -9; x < 1; x++) for (let z = 12; z < 21; z++) __kf.islLogic.reveal(S, 'k2', x, z, 1.5); __kf.iv.fogSync(); __kf.iv.tp(-2, 16.5); __kf.iv.campLock(99) });
+  await ev(() => __kf.iv.goTo({ t: 'fix', id: 'lotusA', p: [-4.6, 17.2], y: 1 })); await p.waitForTimeout(3000);
+  ok((await modal()).includes('บ้านบัวท่าน้ำ') && (await modal()).includes('ผู้เฝ้าศาลบัว'), 'เกาะ 2 แตะจุดซ่อมไม่ขึ้นป๊อปอัป'); await shot('11-k2fix');
+  await p.click('[data-fix]'); await p.waitForTimeout(2600); ok(await ev(() => __kf.iv.cine), 'เกาะ 2 ซ่อมแล้วไม่มีคัตซีน'); await shot('11a-k2cine'); await p.waitForFunction(() => !__kf.iv.cine, null, { timeout: 12000 }).catch(() => errs.push('คัตซีนซ่อมเกาะ 2 ไม่จบ')); await p.waitForTimeout(400);
+  ok(await ev(() => __kf.islLogic.isFixed(__kf.S, 'k2', 'lotusA')) && (await modal()).includes('บ้านบัวชมพู'), 'เกาะ 2 ซ่อมแล้วไม่ปลดล็อก'); await shot('11b-k2fixed'); await p.click('#modal [data-x]').catch(() => {});
   await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500);
   console.log('👾 สู้มอนสเตอร์ระหว่างทาง', mobFights, 'ครั้ง'); console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); await b.close(); if (errs.length) process.exit(1);
 })();

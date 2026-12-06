@@ -2,7 +2,7 @@
 // ฉาก = รายการชิ้นส่วน (part) ของทั้งเกาะ → view รวมเป็นก้อนใหญ่ไม่กี่ก้อน (เร็วบนมือถือ)
 import { part as P } from './kit.js';
 import { BUILD_PARTS, DEBRIS_PARTS, SCENERY, CROP_PARTS, farmerParts } from './models.js';
-import { K2_OBS, k2Scene } from './k2town.js';
+import { K2_OBS, k2Scene, K2_REPAIR, K2_HATS, K2_MOVE, lotusHouse, lotusPond, brookBridge, lampPier, skyAltar } from './k2town.js';
 
 // วางชิ้นส่วนชุดหนึ่งที่ (x,z) หมุน ry ย่อขยาย s (ใช้รวมหลายโมเดลเป็นก้อนเดียว)
 export const place = (parts, x, z, s = 1, ry = 0, y = 0) => { const c = Math.cos(ry), n = Math.sin(ry);
@@ -154,4 +154,10 @@ Object.assign(BUILD_PARTS, { pumpkinHouse: () => place(withMove(pumpkinHouse(1),
 const HATS = { none: 0, leaf: () => [P('cyl', [.05, .22, .05], [0, 1.14, 0], 0x4a8a3a), P('sphere', [.34, .05, .18], [.15, 1.26, 0], 0x6ab84a, { r: [0, 0, .4] }), P('sphere', [.3, .05, .16], [-.13, 1.24, 0], 0x8ad06a, { r: [0, 0, -.4] })],
   wreath: () => [P('ring', [.7, .7, .7], [0, 1.0, 0], 0x6ab84a, { r: [1.57, 0, 0] }), ...[0, 1, 2, 3, 4, 5].map(i => P('sphere', [.12, .1, .12], [Math.cos(i * 1.05) * .3, 1.03, Math.sin(i * 1.05) * .3], [0xff6a8a, 0xffd84a, 0xffffff][i % 3]))], bun: () => [P('sphere', [.22, .2, .22], [0, 1.12, -.12], 0xe8e8e8)], scarf: () => [P('rbox', [.66, .16, .56], [0, 1.02, -.02], 0xd84a5a, { k: .5 }), P('cone', [.12, .2, .06], [0, .95, -.3], 0xd84a5a, { r: [2.6, 0, 0] })],
   cap: () => [P('cyl', [.34, .14, .34], [0, 1.08, 0], 0x3a6ac8), P('box', [.34, .04, .22], [0, 1.02, .28], 0x3a6ac8)] };
+Object.assign(HATS, K2_HATS);
 export const villager = look => farmerParts({ ...look, hat: HATS[look.hat || 'none'] });
+/* 🪷 เกาะ 2: จุดซ่อม + ของแต่งฟาร์มที่ปลดล็อก (ชิ้นขยับรวมเป็นก้อนเดียว) */
+Object.assign(REPAIR_ART, K2_REPAIR);
+const mv2 = (r, k) => { const m = K2_MOVE[k](); return [...r.parts, ...place(m.parts, m.at[0], m.at[2], 1, 0, m.at[1])] };
+Object.assign(BUILD_PARTS, { lotusHut: () => place(mv2(lotusHouse(1), 'lotus'), 0, 0, .62), lotusHutV: () => place(mv2(lotusHouse(1, 0xc8a8ff, 0xe8d8ff), 'lotus'), 0, 0, .62), lotusPond: () => place(mv2(lotusPond(1), 'pond'), 0, 0, .5),
+  lanternBridge: () => place(mv2(brookBridge(1), 'bridge'), 0, 0, .42), lampPier: () => place(mv2(lampPier(1), 'pier'), 0, 0, .48), skyAltar: () => place(mv2(skyAltar(1), 'altar'), 0, 0, .55) });

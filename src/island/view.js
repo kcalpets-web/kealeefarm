@@ -30,7 +30,8 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   let this_h = () => 0, kid = null, I = null, cfg = null, world = null, farmer = null, pet = null, active = false, frozen = false, fogTex = null, fogData = null;
   const pos = new THREE.Vector2(), petP = new THREE.Vector2(), safe = new THREE.Vector2(); let campLock = 0; let face = 0, sp = 0, path = null, goal = null, walked = 0, zoom = 1, lastStep = 0;
   const glows = []; let GT = null; const glowTex = () => { if (GT) return GT; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return GT = new THREE.CanvasTexture(c) };
-  function glowTick(T) { for (const q of glows) { q.m.visible = cfg.seenAt(q.x, q.z); if (!q.m.visible) continue; if (q.r < .6) { q.m.position.set(q.x + Math.sin(T * .7 + q.ph) * .4, q.y + Math.sin(T * 1.3 + q.ph) * .25, q.z + Math.cos(T * .6 + q.ph) * .4); q.m.material.opacity = .5 + .4 * Math.sin(T * 3 + q.ph) } } }
+  function addGlow(x, y, z, col, r, still) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, blending: THREE.AdditiveBlending, transparent: true, opacity: .8, depthWrite: false })); m.position.set(x, y, z); m.scale.setScalar(r); world.add(m); const g = { m, x, y, z, r, still, ph: Math.random() * 6 }; glows.push(g); return g }
+  function glowTick(T) { for (const q of glows) { q.m.visible = cfg.seenAt(q.x, q.z); if (!q.m.visible) continue; if (q.r < .6 && !q.still) { q.m.position.set(q.x + Math.sin(T * .7 + q.ph) * .4, q.y + Math.sin(T * 1.3 + q.ph) * .25, q.z + Math.cos(T * .6 + q.ph) * .4); q.m.material.opacity = .5 + .4 * Math.sin(T * 3 + q.ph) } } }
   const objs = { obs: {}, chest: {}, node: {}, fix: {}, folk: [] }, labels = new Map(), mobs = []; let grace = 0;
 
   // ---------- สร้างเกาะ ----------
@@ -52,7 +53,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     const dPath = (x, z) => Math.min(...g.segs.map(([a, b]) => dSeg(x, z, a, b))), dRiv = (x, z) => rSeg.length ? Math.min(...rSeg.map(([a, b]) => dSeg(x, z, a, b))) : 99;
     const flat = (x, z) => (I.flat || []).some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1), ss = t => t * t * (3 - 2 * t);
     /* 🏘️ ลานรอบจุดซ่อม (บนตลิ่ง): ยอดเรียบ PAD_H รัศมี R แล้วค่อยๆ กลืนกับพื้นรอบข้าง */
-    const pads = ((I.village || {}).spots || []).map(q => [q.at[0], q.at[1], 1.5 * (q.s || 1)]), PAD_H = 1.5, onPad = (x, z) => pads.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + .2);
+    const pads = ((I.village || {}).spots || []).map(q => [q.at[0], q.at[1], 1.5 * (q.s || 1)]), PAD_H = I.padH ?? 1.5, onPad = (x, z) => pads.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + .2);
     /* 🏞️ ทะเลสาบกลางเกาะ (I.lake) + เกาะกลางน้ำ (I.isle) · dLake < 0 = ในน้ำ · ทางที่ผ่านน้ำ = สะพานไม้ */
     const LK = I.lake, IS = I.isle, dLake = (x, z) => LK ? (Math.hypot((x - LK[0]) / LK[2], (z - LK[1]) / LK[3]) - 1) * Math.min(LK[2], LK[3]) : 99, dIsle = (x, z) => IS ? Math.hypot(x - IS[0], z - IS[1]) - IS[2] : 99;
     const inWater = (x, z) => dLake(x, z) < 0 && dIsle(x, z) > 0;
@@ -89,7 +90,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
     const sc = (SCENES[k] || (() => ({ parts: [], water: [] })))({ dPath, inIsland, dLake, dIsle, isle: IS, h: this_h, vil: pads.map(([x, z, r]) => [x - r, z - r, x + r, z + r]) }, rnd), bins = new Map();
     /* ✨ แสงเรือง (หิ่งห้อย ดอกบัว โคม): sprite บวกแสง · ซ่อนในหมอก (glowTick) */
-    glows.length = 0; for (const [x, y, z, col, r] of sc.glow || []) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, blending: THREE.AdditiveBlending, transparent: true, opacity: .8, depthWrite: false })); m.position.set(x, y, z); m.scale.setScalar(r); world.add(m); glows.push({ m, x, y, z, r, ph: Math.random() * 6 }) }
+    glows.length = 0; for (const [x, y, z, col, r] of sc.glow || []) addGlow(x, y, z, col, r);
     for (const q of sc.parts) { const key = Math.floor(q.p[0] / 8) + ',' + Math.floor(q.p[2] / 8); if (!bins.has(key)) bins.set(key, []); bins.get(key).push(q) }
     for (const parts of bins.values()) world.add(mdl(parts, 0));
     const wm = flatMat(0x5ab4e8); for (const [x, z, l, w, r] of sc.water) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, .04, l), wm); m.position.set(x, .03, z); m.rotation.y = r; world.add(m) }
@@ -172,6 +173,8 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       if (v.kind === 'spin') o.rotation.z = -T * 1.6;
       else if (v.kind === 'sway') { o.rotation.z = Math.sin(T * 1.3 + v.sd) * .06; o.rotation.x = Math.sin(T * .9 + v.sd) * .03 }
       else if (v.kind === 'smoke') { const u = (T * .4 + v.sd * .1) % 1; o.position.set(v.at[0] + u * .2, v.at[1] + u * .9, v.at[2]); o.scale.setScalar((.5 + u) * (u < .8 ? 1 : (1 - u) / .2)) }
+      else if (v.kind === 'orbit') { o.rotation.y = T * .8 + v.sd; o.position.y = v.at[1] + Math.sin(T * 1.6 + v.sd) * .12 }
+      else if (v.kind === 'bob') { o.position.y = v.at[1] + Math.sin(T * 1.4 + v.sd) * .08; o.rotation.y = Math.sin(T * .5 + v.sd) * .08 }
       else if (v.kind === 'drip') o.position.set(v.at[0] + ((T * 1.4) % 1) * .03, v.at[1] - ((T * 1.4) % 1) * .17, v.at[2]) } }
   /* 🔨 ซ่อมเสร็จ: กล้องไปที่จุดซ่อม → ช่างทำงาน (ไม้/หินกระเด็น · สั่น) → ฝุ่นฟุ้ง → ของใหม่เด้งขึ้น + ประกาย → ทำงานได้ + คำบรรยาย */
   function fixAnim(id) { const q = ((I.village || {}).spots || []).find(v => v.id === id); if (!q) return Promise.resolve(); const A = REPAIR_ART[q.art], [x, z] = q.at, y = this_h(x, z);
@@ -195,9 +198,10 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     for (const o of I.obs) { const open = cfg.isOpen(o.id); if (objs.obs[o.id] && objs.obs[o.id].userData.open === open) continue; if (objs.obs[o.id]) world.remove(objs.obs[o.id]);
       const A = OBS_ART[o.id] || OBS_ART.boulder, m = mdl((open ? A.open : A.shut)(), 0); m.position.set(o.at[0], 0, o.at[1]); m.rotation.y = OBS_ROT[o.id] ?? segRot(o.at); m.userData.open = open; world.add(m); objs.obs[o.id] = m }
     /* 🏘️ หมู่บ้าน: จุดซ่อม พัง/ซ่อมแล้ว · ชาวบ้านโผล่ตามที่ซ่อม */
-    const V = I.village; if (V) { for (const q of V.spots) { const ok = !!(cfg.fixed && cfg.fixed(q.id)); if (objs.fix[q.id] && objs.fix[q.id].userData.ok === ok) continue; if (objs.fix[q.id]) world.remove(objs.fix[q.id]);
+    const V = I.village; if (V) { for (const q of V.spots) { const ok = !!(cfg.fixed && cfg.fixed(q.id)); if (objs.fix[q.id] && objs.fix[q.id].userData.ok === ok) continue; if (objs.fix[q.id]) { world.remove(objs.fix[q.id]); for (const g of objs.fix[q.id].userData.gl || []) { world.remove(g.m); glows.splice(glows.indexOf(g), 1) } }
         const A = REPAIR_ART[q.art], m = mdl((ok ? A.fixed : A.broken)(), .35); m.scale.setScalar(q.s || 1); m.position.set(q.at[0], this_h(...q.at) - .02, q.at[1]); m.rotation.y = q.ry || 0; m.userData.ok = ok;
-        if (ok && A.move) { const mv = A.move(), o = mdl(mv.parts, 0); o.position.set(...mv.at); m.add(o); m.userData.mv = { o, kind: mv.kind, at: mv.at, sd: q.at[0] } } world.add(m); objs.fix[q.id] = m }
+        if (ok && A.move) { const mv = A.move(), o = mdl(mv.parts, 0); o.position.set(...mv.at); m.add(o); m.userData.mv = { o, kind: mv.kind, at: mv.at, sd: q.at[0] } } if (ok && A.glow) { const c = Math.cos(q.ry || 0), n = Math.sin(q.ry || 0), k = q.s || 1, y0 = m.position.y; m.userData.gl = A.glow().map(([gx, gy, gz, col, r]) => addGlow(q.at[0] + (gx * c + gz * n) * k, y0 + gy * k, q.at[1] + (-gx * n + gz * c) * k, col, r * k, 1)) } /* ✨ แสงเรืองของจุดที่ซ่อมแล้ว (ซ่อนในหมอกเหมือนแสงอื่น) */
+        world.add(m); objs.fix[q.id] = m }
       if (!objs.folk.length) for (const [x, z, look, ry, need] of V.folk) { const m = mdl(villager(look), .3); m.scale.setScalar(SZ); m.position.set(x, this_h(x, z), z); m.rotation.y = ry; world.add(m); objs.folk.push({ m, need }) }
       for (const f of objs.folk) f.m.visible = !f.need || !!(cfg.fixed && cfg.fixed(f.need)) }
     for (const ch of I.chests) { const op = cfg.chestOpen(ch.id); if (objs.chest[ch.id] && objs.chest[ch.id].userData.open === op) continue; if (objs.chest[ch.id]) world.remove(objs.chest[ch.id]);

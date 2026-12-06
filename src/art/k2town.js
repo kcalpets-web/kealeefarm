@@ -3,12 +3,12 @@
 // ชิ้นส่วนคืน { parts, glow } · glow = [x, y, z, สี, ขนาด] จุดเรืองแสง (ฉากใส่ sprite แบบบวกแสง)
 import { part as P } from './kit.js';
 
-const PAD = 0x4aa86a, PAD2 = 0x6ac884, PETAL = 0xf6a8c8, PETAL2 = 0xffd0e4, PETAL_D = 0xa87888, GOLD = 0xf0c040, WOODB = 0x8a5a3a, STONE = 0xc8d0d8, STONE2 = 0xa8b4c0, TEAL = 0x3aa8a0, TEAL2 = 0x2a8a88, ROCK = 0x8a8278, LAMP = 0xffd870;
+const PETAL0 = 0xf6a8c8, PETAL20 = 0xffd0e4, PAD = 0x4aa86a, PAD2 = 0x6ac884, PETAL = 0xf6a8c8, PETAL2 = 0xffd0e4, PETAL_D = 0xa87888, GOLD = 0xf0c040, WOODB = 0x8a5a3a, STONE = 0xc8d0d8, STONE2 = 0xa8b4c0, TEAL = 0x3aa8a0, TEAL2 = 0x2a8a88, ROCK = 0x8a8278, LAMP = 0xffd870;
 const off = (a, x, y, z, s = 1) => a.map(q => ({ ...q, z: q.z.map(v => v * s), p: [x + q.p[0] * s, y + q.p[1] * s, z + q.p[2] * s] }));
 const gl = (g, x, y, z, s = 1) => g.map(([a, b, c, col, r]) => [x + a * s, y + b * s, z + c * s, col, r * s]);
 
 /* 🪷 บ้านดอกบัวตูมบนใบบัวยักษ์ · ok = ซ่อมแล้ว (ดอกบัวสดเรืองแสง) / พัง (ใบขาด ดอกเหี่ยว) */
-export function lotusHouse(ok = 1) { const a = [], glow = [];
+export function lotusHouse(ok = 1, PETAL = PETAL0, PETAL2 = PETAL20) { const a = [], glow = [];
   a.push(P('cyl', [3, .12, 3], [0, .06, 0], ok ? PAD : 0x6a7a4a), P('cyl', [2.6, .13, 2.6], [0, .07, 0], ok ? PAD2 : 0x7a8a5a), P('box', [1.2, .14, .12], [.9, .07, .6], ok ? 0x3a8a5a : 0x5a6a4a, { r: [0, -.6, 0] }));
   if (ok) { for (let i = 0; i < 8; i++) { const g = i / 8 * 6.283; a.push(P('drop', [.9, 1.9, .55], [Math.cos(g) * .55, .95, Math.sin(g) * .55], i % 2 ? PETAL : PETAL2, { r: [Math.sin(g) * .32, 0, -Math.cos(g) * .32] })) }
     for (let i = 0; i < 5; i++) { const g = i / 5 * 6.283 + .3; a.push(P('drop', [.6, 1.5, .4], [Math.cos(g) * .2, 1.6, Math.sin(g) * .2], PETAL2, { r: [Math.sin(g) * .15, 0, -Math.cos(g) * .15] })) }
@@ -117,19 +117,61 @@ export function k2Scene(api, rnd) {
   const out = [], glow = [], add = (p, x, z, s = 1, ry = 0, y = api.h(x, z) - .04) => { const r = typeof p === 'function' ? p() : p; out.push(...plc(r.parts || r, x, z, s, ry, y)); for (const [a, b, c, col, rr] of r.glow || []) glow.push([x + a * s, y + b * s, z + c * s, col, rr * s * 1.3]) };
   for (let gx = -17; gx <= 17; gx += 1.4) for (let gz = -20; gz <= 20; gz += 1.4) {
     const x = gx + (rnd() - .5) * .7, z = gz + (rnd() - .5) * .7, d = api.dPath(x, z), dl = api.dLake(x, z), k = rnd(), s = rnd(), ry = rnd() * 6.28;
-    if (!api.inIsland(x, z) || api.dIsle(x, z) < 1) continue;
+    if (!api.inIsland(x, z) || api.dIsle(x, z) < 1 || (api.vil || []).some(([x0, z0, x1, z1]) => x > x0 - .8 && x < x1 + .8 && z > z0 - .8 && z < z1 + 2.6)) continue; /* จุดซ่อม + ฝั่งกล้องโล่ง */
     if (dl < -1.2) { if (k < .18 && d > 1.6) add(k < .07 ? glowLotus(k < .035 ? 0xc8a8ff : 0xf6a8c8) : [P('cyl', [1, .05, 1], [0, 0, 0], 0x4aa86a), P('box', [.5, .06, .1], [.25, 0, .3], 0x3a8a5a, { r: [0, -.6, 0] })], x, z, .7 + s * .5, ry, .005); continue }
     if (d < 2.3 || dl < 1.3) { if (d > 1.3 && dl > -.3 && k < .35) add(() => reedTuft(0, 0, 1 + s * .5), x, z, 1, ry); continue }
     if (k < .07) glow.push([x, 1 + s * 1.5, z, s < .5 ? 0xfff2a0 : 0xa8ffe0, .45]); /* หิ่งห้อย */
-    const tall = api.dPath(x, z - 2.2) > 2 && api.dPath(x, z - 4.4) > 2 && api.dLake(x, z - 3) > 0; /* ต้นหลิวสูง: ห้ามอยู่ฝั่งกล้อง (ใต้) ของทาง/ทะเลสาบ ไม่งั้นบัง */
+    const tall = api.dPath(x, z - 2.2) > 2 && api.dPath(x, z - 4.4) > 2 && api.dLake(x, z - 3) > 0 && !(api.vil || []).some(([x0, z0, x1, z1]) => x > x0 - 2.5 && x < x1 + 2.5 && z > z0 && z < z1 + 6.5); /* ต้นหลิวสูง: ห้ามอยู่ฝั่งกล้อง (ใต้) ของทาง/ทะเลสาบ ไม่งั้นบัง */
     if (k < .3) tall ? add(willow, x, z, .8 + s * .4, ry) : add(() => reedTuft(0, 0, 1 + s * .4), x, z, 1, ry); else if (k < .42) add(mossRock, x, z, tall ? .8 + s * .5 : .45 + s * .2, ry);
     else if (k < .62 && d > 2.9) add([P('cyl', [1.6 + s, .06, 1.3 + s * .6], [0, .03, 0], 0x4a90b8), P('cyl', [1.2 + s * .7, .065, .9 + s * .4], [0, .035, 0], 0x6aaed0), P('cyl', [.5, .07, .5], [.3, .04, .1], 0x4aa86a)], x, z, 1, ry); /* แอ่งน้ำ */
     else if (k < .85) add(() => [...reedTuft(-.3, 0, 1.3), ...reedTuft(.3, .2, 1.1), ...reedTuft(0, -.3, 1.5)], x, z, 1, ry);
     else if (k < .92 || !tall) add(glowShroom, x, z, .9 + s * .4, ry); else add(willow, x, z, 1.1, ry);
   }
   const sh = waterShrine(0); add(sh.parts, api.isle[0], api.isle[1] - 1.4, .42, 0, 0);
-  for (const [x, z, ry] of [[-3.5, 18.6, .3], [3.8, 19.2, -.4], [-15.5, 10, .8], [15.5, 12, -.8]]) add(lotusHouse(0).parts, x, z, .75, ry);
+  for (const [x, z, ry] of [[3.8, 19.2, -.4], [15.5, 12, -.8]]) add(lotusHouse(0).parts, x, z, .75, ry);
   for (let i = 0; i < 4; i++) out.push(...plc([P('box', [1.6, .1, .9], [0, .05, 0], 0x9a7048)], 0, 19.6 + i * .9, 1, 0, 0));
   add(skyFalls(9, 0).parts, -15, -27, .8, 0, 0);
   return { parts: out, water: [], glow };
 }
+
+// ---------- 🔨 จุดซ่อมเกาะ 2 (ผู้ออกแบบ: ซ่อมเมือง → ปลดล็อกของแต่งฟาร์ม · คัตซีนทุกจุด) · broken/fixed = { parts, glow } · move = ชิ้นที่ขยับหลังซ่อม ----------
+const pondBase = (rx, rz, ok) => [P('cyl', [rx + .5, .1, rz + .5], [0, .05, 0], 0x8a7a5a), P('cyl', [rx, .12, rz], [0, .06, 0], ok ? WATER : 0x6a5a40), P('cyl', [rx * .7, .125, rz * .7], [0, .065, 0], ok ? WATER2 : 0x7a6a4a),
+  ...Array.from({ length: 9 }, (_, i) => { const g = i / 9 * 6.283; return P('rbox', [.4, .22, .34], [Math.cos(g) * (rx / 2 + .2), .11, Math.sin(g) * (rz / 2 + .2)], i % 2 ? STONE : STONE2, { k: .7 }) })];
+/* 🌸 สวนบัวเรืองแสง: แอ่งน้ำ + บัวยักษ์ 3 ดอก + หินเหยียบ · พัง = แอ่งแห้ง ก้านบัวเหี่ยว */
+export function lotusPond(ok = 1) { const a = pondBase(3.4, 2.6, ok), glow = [];
+  if (ok) { for (const [x, z, s, c] of [[-.7, -.3, 1, PETAL0], [.8, .2, .8, 0xc8a8ff], [0, .75, .6, PETAL0]]) { const g = glowLotus(c); a.push(...off(g.parts, x, .1, z, s)); glow.push(...gl(g.glow, x, .1, z, s)) }
+    for (const [x, z] of [[-1.5, .9], [1.5, -.8], [.2, -.95]]) a.push(P('cyl', [.55, .05, .55], [x, .14, z], PAD2)) }
+  else for (const [x, z] of [[-.7, -.3], [.8, .2], [0, .75]]) a.push(P('cyl', [.05, .6, .05], [x, .35, z], 0x6a5a3a, { r: [0, 0, .5] }), P('sphere', [.3, .2, .3], [x + .2, .6, z], PETAL_D));
+  return { parts: a, glow } }
+/* 🌉 สะพานโคมข้ามธาร: ลำธารสั้น + สะพานโค้ง */
+export function brookBridge(ok = 1) { const b = lanternBridge(3.4, ok), a = [P('box', [1.6, .1, 4.4], [0, .05, 0], ok ? WATER : 0x6a5a40), P('box', [.8, .11, 4.4], [0, .055, 0], ok ? WATER2 : 0x7a6a4a), ...[-1, 1].flatMap(k => [P('box', [.3, .2, 4.4], [k * .95, .1, 0], STONE2), ...reedTuft(k * 1.2, k * 1.5, 1)]), ...b.parts.map(q => ({ ...q, p: [q.p[0], q.p[1] - .25, q.p[2]] }))];
+  return { parts: a, glow: b.glow.map(([x, y, z, c, r]) => [x, y - .25, z, c, r]) } }
+/* 🏮 ท่าโคมลอย: แอ่งน้ำ + ท่าไม้ + เสาโคม · ซ่อมแล้ว = โคมดอกบัวลอยน้ำ (move) */
+export function lampPier(ok = 1) { const a = pondBase(3.6, 3, ok), glow = [];
+  for (let i = 0; i < 4; i++) if (ok || i % 2) a.push(P('box', [.55, .1, 1.3], [-1.6 + i * .55, .3, 0], i % 2 ? PLANK : 0x9a6a3a));
+  for (const z of [-.6, .6]) a.push(P('cyl', [.12, .6, .12], [-1.85, .2, z], PLANK_D), P('cyl', [.12, .6, .12], [-.2, .2, z], PLANK_D));
+  for (const z of [-.75, .75]) { a.push(P('cyl', [.07, 1.3, .07], [-1.3, .9, z], WOODB)); if (ok) { a.push(P('sphere', [.3, .38, .3], [-1.3, 1.6, z], LAMP), P('cone', [.36, .16, .36], [-1.3, 1.85, z], TEAL2)); glow.push([-1.3, 1.6, z, LAMP, 1.5]) } else a.push(P('sphere', [.26, .3, .26], [-1.1, .2, z * 1.3], 0x5a4a3a)) }
+  if (ok) glow.push([.8, .4, -.5, 0xffd890, 1.3], [.4, .4, .6, 0xffd890, 1.3], [1.3, .4, .3, 0xffd890, 1.3]);
+  return { parts: a, glow } }
+/* 💧 แท่นเรียกน้ำ: แท่นหินหกเหลี่ยม + อ่าง · ซ่อมแล้ว = เกาะลอยจิ๋วเหนืออ่าง น้ำตกตกลงอ่าง (move ลอยขึ้นลง) · พัง = เกาะจิ๋วตกพื้น อ่างแห้ง */
+export function skyAltar(ok = 1) { const a = [P('hex', [3.2, .35, 3.2], [0, .17, 0], STONE2), P('hex', [2.5, .35, 2.5], [0, .5, 0], STONE), P('cyl', [1.8, .3, 1.8], [0, .8, 0], STONE2), P('cyl', [1.4, .32, 1.4], [0, .82, 0], ok ? WATER2 : 0x7a6a4a)], glow = [];
+  for (let i = 0; i < 4; i++) { const g = i / 4 * 6.283 + .78; a.push(P('cyl', [.24, ok ? 1.7 : .9, .24], [Math.cos(g) * 1.3, ok ? 1.15 : .75, Math.sin(g) * 1.3], ok ? 0xe8e0d0 : 0x9a9488)); if (ok) { a.push(P('sphere', [.26, .26, .26], [Math.cos(g) * 1.3, 2.1, Math.sin(g) * 1.3], 0x9af0ff)); glow.push([Math.cos(g) * 1.3, 2.1, Math.sin(g) * 1.3, 0x9af0ff, 1.1]) } }
+  if (ok) glow.push([0, 1, 0, 0xa8e8ff, 2.2]); else a.push(...off(skyFalls(2.4, 0).parts, 2.1, -.5, .2, .3)); /* เกาะจิ๋วตกจมดินข้างแท่น */
+  return { parts: a, glow } }
+const ALTAR_ISLE = () => { const f = skyFalls(2.4, 1); return { parts: off(f.parts, -.42, 0, -.75, .3), glow: gl(f.glow, -.42, 0, -.75, .3) } }; /* น้ำตกของ skyFalls อยู่ที่ x 1.4 z 2.5 → เลื่อนให้ตกลงกลางอ่าง */
+export const K2_MOVE = {
+  lotus: () => ({ at: [0, 1.7, 0], kind: 'orbit', parts: [0, 1, 2, 3, 4].map(i => P('sphere', [.13, .13, .13], [Math.cos(i * 1.26) * 1.1, Math.sin(i * 2.1) * .35, Math.sin(i * 1.26) * 1.1], i % 2 ? 0xfff2a0 : 0xa8ffe0)) }),
+  pond: () => ({ at: [0, .12, 0], kind: 'bob', parts: [[-1.2, -.8], [1.3, .9]].flatMap(([x, z]) => off(floatLamp().parts, x, 0, z, .8)) }),
+  bridge: () => ({ at: [0, .12, 0], kind: 'bob', parts: [[-.1, -1.5], [.2, 1.6]].flatMap(([x, z]) => off(floatLamp().parts, x, 0, z, .7)) }),
+  pier: () => ({ at: [0, .12, 0], kind: 'bob', parts: [[.8, -.5], [.4, .6], [1.3, .3]].flatMap(([x, z]) => off(floatLamp().parts, x, 0, z, 1)) }),
+  altar: () => ({ at: [0, 1.75, 0], kind: 'bob', parts: ALTAR_ISLE().parts }),
+};
+const G = (fn, ok) => fn(ok).glow;
+export const K2_REPAIR = {
+  lotusA: { broken: () => lotusHouse(0).parts, fixed: () => lotusHouse(1).parts, glow: () => G(lotusHouse, 1), move: K2_MOVE.lotus, done: 'บ้านบัวบานสะพรั่ง โคมสว่างอีกครั้ง!' },
+  lotusB: { broken: () => lotusHouse(0).parts, fixed: () => lotusHouse(1, 0xc8a8ff, 0xe8d8ff).parts, glow: () => lotusHouse(1, 0xc8a8ff, 0xe8d8ff).glow, move: K2_MOVE.lotus, done: 'บ้านบัวม่วงเรืองแสงทั่วฝั่งตะวันออก!' },
+  pond: { broken: () => lotusPond(0).parts, fixed: () => lotusPond(1).parts, glow: () => G(lotusPond, 1), move: K2_MOVE.pond, done: 'น้ำกลับมา บัวยักษ์เรืองแสงบานแล้ว!' },
+  bridge: { broken: () => brookBridge(0).parts, fixed: () => brookBridge(1).parts, glow: () => G(brookBridge, 1), move: K2_MOVE.bridge, done: 'โคมบนสะพานสว่างไสว ข้ามธารได้แล้ว!' },
+  pier: { broken: () => lampPier(0).parts, fixed: () => lampPier(1).parts, glow: () => G(lampPier, 1), move: K2_MOVE.pier, done: 'โคมดอกบัวลอยเต็มท่าน้ำ!' },
+  altar: { broken: () => skyAltar(0).parts, fixed: () => skyAltar(1).parts, glow: () => [...G(skyAltar, 1), ...ALTAR_ISLE().glow.map(([x, y, z, c, r]) => [x, y + 1.75, z, c, r])], move: K2_MOVE.altar, done: 'เกาะลอยกลับขึ้นฟ้า น้ำตกไหลลงแท่นอีกครั้ง!' },
+};
