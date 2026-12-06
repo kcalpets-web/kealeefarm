@@ -3,7 +3,7 @@
 import { part as P } from './kit.js';
 import { BUILD_PARTS, DEBRIS_PARTS, SCENERY, CROP_PARTS, farmerParts } from './models.js';
 import { K4_OBS } from './k4.js';
-import { k4Scene } from './k4town.js';
+import { k4Scene, K4_REPAIR, K4_MOVE, forgeHouse, brazierPlaza, lavaArch, crystalGarden, spireTower } from './k4town.js';
 import { K3_OBS, k3Scene, K3_REPAIR, K3_MOVE, stumpHouse, shroomGarden, gullyBridge, fireflyPond, basketLift } from './k3town.js';
 import { K2_OBS, k2Scene, K2_REPAIR, K2_HATS, K2_MOVE, lotusHouse, lotusPond, brookBridge, lampPier, skyAltar } from './k2town.js';
 
@@ -162,7 +162,7 @@ const HATS = { none: 0, leaf: () => [P('cyl', [.05, .22, .05], [0, 1.14, 0], 0x4
 Object.assign(HATS, K2_HATS);
 export const villager = look => farmerParts({ ...look, hat: HATS[look.hat || 'none'] });
 /* 🪷 เกาะ 2: จุดซ่อม + ของแต่งฟาร์มที่ปลดล็อก (ชิ้นขยับรวมเป็นก้อนเดียว) */
-Object.assign(REPAIR_ART, K2_REPAIR, K3_REPAIR);
+Object.assign(REPAIR_ART, K2_REPAIR, K3_REPAIR, K4_REPAIR);
 const mv2 = (r, k) => { const m = K2_MOVE[k](); return [...r.parts, ...place(m.parts, m.at[0], m.at[2], 1, 0, m.at[1])] };
 Object.assign(BUILD_PARTS, { lotusHut: () => place(mv2(lotusHouse(1), 'lotus'), 0, 0, .62), lotusHutV: () => place(mv2(lotusHouse(1, 0xc8a8ff, 0xe8d8ff), 'lotus'), 0, 0, .62), lotusPond: () => place(mv2(lotusPond(1), 'pond'), 0, 0, .5),
   lanternBridge: () => place(mv2(brookBridge(1), 'bridge'), 0, 0, .42), lampPier: () => place(mv2(lampPier(1), 'pier'), 0, 0, .48), skyAltar: () => place(mv2(skyAltar(1), 'altar'), 0, 0, .55) });
@@ -170,3 +170,7 @@ Object.assign(BUILD_PARTS, { lotusHut: () => place(mv2(lotusHouse(1), 'lotus'), 
 const mv3 = (r, k) => { const m = K3_MOVE[k](); return [...r.parts, ...place(m.parts, m.at[0], m.at[2], 1, 0, m.at[1])] };
 Object.assign(BUILD_PARTS, { stumpHut: () => place(mv3(stumpHouse(1), 'house'), 0, 0, .42), stumpHutP: () => place(mv3(stumpHouse(1, 0xc85a8a), 'house'), 0, 0, .42), shroomGarden: () => place(mv3(shroomGarden(1), 'shroom'), 0, 0, .5),
   gullyBridge: () => place(mv3(gullyBridge(1), 'bridge'), 0, 0, .42), fireflyPond: () => place(mv3(fireflyPond(1), 'pond'), 0, 0, .5), basketLift: () => place(mv3(basketLift(1), 'lift'), 0, 0, .4) });
+/* 🌋 เกาะ 4: ของแต่งฟาร์มจากนครเตาหลอม */
+const mv4 = (r, k) => { const m = K4_MOVE[k](); return [...r.parts, ...place(m.parts, m.at[0], m.at[2], 1, 0, m.at[1])] };
+Object.assign(BUILD_PARTS, { forgeHut: () => place(mv4(forgeHouse(1), 'forge'), 0, 0, .55), forgeHutB: () => place(mv4(forgeHouse(1, 0x3a6ab8), 'forge'), 0, 0, .55), brazierPlaza: () => place(mv4(brazierPlaza(1), 'plaza'), 0, 0, .5),
+  lavaArch: () => place(mv4(lavaArch(1), 'arch'), 0, 0, .45), crystalGarden: () => place(mv4(crystalGarden(1), 'garden'), 0, 0, .55), obsSpire: () => place(mv4(spireTower(1), 'spire'), 0, 0, .5) });

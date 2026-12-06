@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>k4village</title>
+<style>.c img{display:block}body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:14px;width:420px}h3{margin:10px 0 6px;font-size:16px}.g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.c{background:#fffdf5;border-radius:14px;padding:6px 2px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.12)}.c small{display:block;font-size:12px;font-weight:700}</style></head><body>
+<!-- 🏙️ จุดซ่อมเกาะ 3 (พัง → ซ่อมแล้ว → ของแต่งฟาร์ม) -->
+<h3>🌋 นครเตาหลอมมังกร: พัง → ซ่อมแล้ว → ของแต่งฟาร์ม</h3><div class="g" id="k"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { REPAIR_ART, withMove } from '../../src/art/islands.js';
+import { BUILD_PARTS } from '../../src/art/models.js';
+import { BUILD } from '../../src/data/farm.js';
+import { ISLANDS } from '../../src/data/islands.js';
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setClearColor(0, 0);
+const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
+const cam = new THREE.OrthographicCamera(-1.1, 1.1, 1.1, -1.1, .1, 20); cam.position.set(1.6, 1.9, 3); cam.lookAt(0, .32, 0);
+const box = new THREE.Box3(), v = new THREE.Vector3();
+const ground = () => [{ s: 'box', z: [3.2, .04, 3.2], p: [0, -.02, 0], r: [0, 0, 0], c: 0x6a5650 }];
+function shot(fn, sz) { R.setSize(sz, sz); setLineRes(sz * .55, sz * .55); const m = model(THREE, [...ground(), ...fn()], { shadow: 0 }); m.rotation.y = .5; m.scale.setScalar(.21); m.position.set(0, -.25, 0); sc.add(m); R.render(sc, cam); const u = R.domElement.toDataURL(); sc.remove(m); return u }
+const add = (u, n) => document.getElementById('k').insertAdjacentHTML('beforeend', `<div class="c"><img src="${u}" style="width:100%"><small>${n}</small></div>`);
+const mv = (q, A) => { const m = A.move(); return [...A.fixed(), ...m.parts.map(p => ({ ...p, p: [p.p[0] + m.at[0], p.p[1] + m.at[1], p.p[2] + m.at[2]] }))] };
+for (const q of ISLANDS.k4.village.spots) { const A = REPAIR_ART[q.art]; add(shot(A.broken, 280), q.ic + ' ' + q.t); add(shot(() => mv(q, A), 280), 'ซ่อมแล้ว'); add(shot(() => BUILD_PARTS[q.deco]().map(p => ({ ...p, p: [p.p[0] * 2.4, p.p[1] * 2.4, p.p[2] * 2.4], z: p.z.map(v => v * 2.4) })), 280), '🏡 ' + BUILD[q.deco].name) }
+document.title = 'ready';
+</script></body></html>

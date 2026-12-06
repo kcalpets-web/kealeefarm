@@ -107,6 +107,12 @@ export const BUILD = {
   fireflyPond: { name: 'บ่อหิ่งห้อย', ic: '✨', w: 2, d: 2, cost: { brick: 6, mushroom: 8, coin: 1100 }, fix: 'k3:pond', cat: 'deco' },
   basketLift: { name: 'ลิฟต์ตะกร้า', ic: '🧺', w: 2, d: 2, cost: { rope: 6, hardwood: 14, coin: 1400 }, fix: 'k3:lift', cat: 'deco' },
   stumpHutP: { name: 'บ้านตอไม้ชมพู', ic: '🌸', w: 2, d: 2, cost: { hardwood: 16, coin: 1300 }, fix: 'k3:hutB', cat: 'deco' },
+  forgeHut: { name: 'บ้านช่างตีเหล็ก', ic: '🏯', w: 2, d: 2, cost: { lavastone: 12, coin: 1100 }, fix: 'k4:forgeA', cat: 'deco' }, /* 🌋 เกาะ 4 นครเตาหลอม (ผู้ออกแบบ 7 ธ.ค.) */
+  brazierPlaza: { name: 'ลานกระถางไฟ', ic: '⚱️', w: 2, d: 2, cost: { ember: 10, brick: 4, coin: 1200 }, fix: 'k4:plaza', cat: 'deco' },
+  lavaArch: { name: 'สะพานหินข้ามลาวา', ic: '🌁', w: 2, d: 2, cost: { lavastone: 10, brick: 6, coin: 1300 }, fix: 'k4:arch', cat: 'deco' },
+  crystalGarden: { name: 'สวนคริสตัลไฟ', ic: '🔺', w: 2, d: 2, cost: { ember: 10, lavastone: 8, coin: 1500 }, fix: 'k4:garden', cat: 'deco' },
+  obsSpire: { name: 'หอออบซิเดียน', ic: '🗻', w: 2, d: 2, cost: { lavastone: 16, rope: 6, coin: 1800 }, fix: 'k4:spire', cat: 'deco' },
+  forgeHutB: { name: 'บ้านช่างหลังคาฟ้า', ic: '🏤', w: 2, d: 2, cost: { lavastone: 16, ember: 8, coin: 1700 }, fix: 'k4:forgeB', cat: 'deco' },
   windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 600 }, lv: 7, cat: 'deco' },
   shed: { name: 'โรงงานและคลัง', ic: '🏭', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 1, cat: 'farm' }, /* 🏭 เก็บวัตถุดิบ + แปรรูป (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะช่าง) */
   granary: { name: 'ยุ้ง', ic: '🏚️', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 2, cat: 'farm' }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */

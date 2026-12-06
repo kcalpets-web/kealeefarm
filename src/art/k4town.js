@@ -89,7 +89,7 @@ export function k4Scene(api, rnd) {
   { const v = volcano(1); out.push(...off(v.parts, K[0], -.3, K[1] - 1.5, .85)); glow.push(...gl(v.glow, K[0], -.3, K[1] - 1.5, .85)) }
   for (let gx = -19; gx <= 19; gx += 1.5) for (let gz = -22; gz <= 22; gz += 1.5) {
     const x = gx + (rnd() - .5) * .8, z = gz + (rnd() - .5) * .8, d = api.dPath(x, z), k = rnd(), s = rnd(), ry = rnd() * 6.28;
-    if (!api.inIsland(x, z) || nearPeak(x, z) || (api.vil || []).some(([x0, z0, x1, z1]) => x > x0 - .8 && x < x1 + .8 && z > z0 - .8 && z < z1 + 2.6)) continue;
+    if (!api.inIsland(x, z) || nearPeak(x, z) || (api.folk || []).some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 1.8) || (api.vil || []).some(([x0, z0, x1, z1]) => x > x0 - .8 && x < x1 + .8 && z > z0 - .8 && z < z1 + 2.6)) continue;
     if (d < 2.3) { if (d > 1.4 && k < .22) add(K4_DECO.vent, x, z, .5 + s * .3, ry); continue }
     const tall = api.dPath(x, z - 2.2) > 2 && api.dPath(x, z - 4.4) > 2; /* ของสูงห้ามอยู่ฝั่งกล้อง (ใต้) ของทาง */
     if (k < .045) { add(K4_DECO.lavaPool, x, z, 1 + s * .5, ry); glow.push([x, .4, z, LAVA, 1.6 + s]) }
@@ -102,3 +102,46 @@ export function k4Scene(api, rnd) {
   for (let i = 0; i < 4; i++) out.push(...off([P('box', [1.6, .1, .9], [0, .05, 0], 0x6a5040)], api.start ? api.start[0] : -2, 0, (api.start ? api.start[1] : 19.5) + .4 + i * .9));
   return { parts: out, water: [], glow };
 }
+
+/* 🏘️ จุดซ่อมนครเตาหลอม เกาะ 4 (ผู้ออกแบบ 7 ธ.ค.): บ้านช่างตีเหล็ก 2 หลัง · ลานกระถางไฟ · สะพานหินข้ามลาวา · สวนคริสตัลไฟ · หอออบซิเดียน
+   สูงไม่เกิน ~5 (กล้องมองจากทิศใต้) · ok 0 = พัง (ไฟดับ หินแตก คริสตัลหม่น) · move = ส่วนที่ขยับ */
+const sparks = (n, r, c = LAVA2) => Array.from({ length: n }, (_, i) => P('sphere', [.08, .08, .08], [Math.cos(i * 2.4) * r * (.6 + (i % 3) * .2), Math.sin(i * 1.7) * .35, Math.sin(i * 2.4) * r * (.6 + (i % 3) * .2)], i % 2 ? c : FIRE));
+/* 🔥 ลานกระถางไฟ: ลานหินหกเหลี่ยม + กระถางไฟ 4 มุม + ทั่งกลางลาน + ธงมังกร · พัง = กระถางล้ม ไฟดับ */
+export function brazierPlaza(ok = 1) { const a = [P('hex', [3.6, .12, 3.6], [0, .06, 0], ok ? STONE : 0x8a8078), P('hex', [2.4, .13, 2.4], [0, .065, 0], ok ? STONE2 : 0x7a7068)], glow = [];
+  for (let i = 0; i < 4; i++) { const g = i / 4 * 6.283 + .785, x = Math.cos(g) * 1.35, z = Math.sin(g) * 1.35, b = brazier(ok);
+    if (ok || i % 2) { a.push(...off(b.parts, x, 0, z, .7)); glow.push(...gl(b.glow, x, 0, z, .7)) } else a.push(...off(b.parts.map(q => ({ ...q, r: [0, 0, 1.4] })), x, .3, z, .7)) }
+  a.push(P('box', [.7, .35, .4], [0, .3, 0], 0x4a4a52), P('box', [.45, .2, .3], [0, .55, 0], 0x5a5a64), P('cone', [.2, .25, .2], [.42, .55, 0], 0x4a4a52, { r: [0, 0, 1.57] }));
+  for (const k of [-1, 1]) { a.push(P('cyl', [.07, 2, .07], [k * 1.6, 1, -1.4], BRASS2)); if (ok) a.push(P('box', [.6, .9, .03], [k * 1.6 + .3, 1.5, -1.4], ROOF), P('sphere', [.12, .1, .02], [k * 1.6 + .3, 1.6, -1.38], FCRY2)) }
+  return { parts: a, glow } }
+/* 🌉 สะพานหินโค้งข้ามธารลาวา · พัง = กลางสะพานหัก ลาวาเย็นดำ */
+export function lavaArch(ok = 1) { const a = [P('box', [4, .08, 1.6], [0, .03, 0], ROCK2), P('box', [4, .1, 1.1], [0, .04, 0], ok ? LAVA : LAVA_D), P('box', [4, .11, .45], [.3, .05, 0], ok ? LAVA2 : 0x5a4440)], glow = [];
+  const s = stoneArch(3.4, ok); a.push(...s.parts); /* สะพานตามแกน z ข้ามธารลาวาแกน x */
+  for (const x of [-1.7, 1.7]) for (const z of [-.75, .75]) { a.push(P('cyl', [.2, 1, .2], [x, .5, z], STONE2)); if (ok) { a.push(P('cone', [.22, .3, .22], [x, 1.15, z], FIRE)); glow.push([x, 1.15, z, FIRE, .8]) } }
+  if (ok) glow.push([-1, .3, 0, LAVA, 1.6], [1, .3, 0, LAVA, 1.6]);
+  return { parts: a, glow } }
+/* 💎 สวนคริสตัลไฟ: แปลงหินดำ + คริสตัล 3 กอ + หินเหยียบ · พัง = คริสตัลหม่น แตก */
+export function crystalGarden(ok = 1) { const a = [P('cyl', [3.2, .12, 3.2], [0, .06, 0], ROCK2), P('cyl', [2.6, .13, 2.6], [0, .065, 0], ok ? 0x3a2a30 : 0x5a5450)], glow = [];
+  for (let i = 0; i < 12; i++) { const g = i / 12 * 6.283; a.push(P('rbox', [.42, .26, .34], [Math.cos(g) * 1.55, .12, Math.sin(g) * 1.55], i % 2 ? STONE : STONE2, { k: .7, r: [0, g, 0] })) }
+  for (const [x, z, s] of [[-.6, -.4, 1.1], [.7, -.2, .8], [0, .6, .65]]) { const c = fireCrystal(s, ok); a.push(...off(c.parts, x, 0, z)); glow.push(...gl(c.glow, x, 0, z)) }
+  if (!ok) a.push(...[[.4, .9], [-.9, .5], [1, .7]].map(([x, z], i) => P('pent', [.2, .1, .2], [x, .16, z], DEAD, { r: [1.2, i, 0] })));
+  return { parts: a, glow } }
+/* 🗼 หอออบซิเดียน: หอหินดำ ยอดคริสตัลไฟ + วงคริสตัลลอยหมุน (move 'ring') · พัง = ยอดหัก */
+export function spireTower(ok = 1) { const s = obsidianSpire(3, ok), a = [P('hex', [2.6, .3, 2.6], [0, .15, 0], STONE2), ...off(s.parts, 0, .3, 0)];
+  if (!ok) a.push(P('pyr', [1, 1.2, 1], [1.2, .5, .8], OBS2, { r: [1.3, 0, .4] }), ...[0, 1, 2].map(i => P('pent', [.3, .2, .3], [-.8 + i * .5, .35, 1.1], OBS, { r: [1, i, 0] })));
+  return { parts: a, glow: gl(s.glow, 0, .3, 0) } }
+const crystalRing = () => Array.from({ length: 6 }, (_, i) => { const g = i / 6 * 6.283; return P('pyr', [.22, .4, .22], [Math.cos(g) * 1, 0, Math.sin(g) * 1], i % 2 ? FCRY : FCRY2) });
+export const K4_MOVE = {
+  forge: () => ({ at: [.8, 3.45, -.5], kind: 'smoke', parts: [P('sphere', [.34, .3, .34], [0, 0, 0], 0x8a8488), P('sphere', [.24, .2, .24], [.1, .2, .04], 0xa8a2a4)] }),
+  plaza: () => ({ at: [0, 1.6, 0], kind: 'orbit', parts: sparks(8, 1.5) }),
+  arch: () => ({ at: [0, .9, 0], kind: 'orbit', parts: sparks(6, 1.4) }),
+  garden: () => ({ at: [0, 1.3, 0], kind: 'orbit', parts: sparks(7, 1.3, FCRY2) }),
+  spire: () => ({ at: [0, 3.1, 0], kind: 'ring', parts: crystalRing() }),
+};
+export const K4_REPAIR = {
+  k4forgeA: { broken: () => forgeHouse(0).parts, fixed: () => forgeHouse(1).parts, glow: () => forgeHouse(1).glow, move: K4_MOVE.forge, done: 'เตาหลอมลุกโชนอีกครั้ง เสียงค้อนดังทั่วนคร!' },
+  k4plaza: { broken: () => brazierPlaza(0).parts, fixed: () => brazierPlaza(1).parts, glow: () => brazierPlaza(1).glow, move: K4_MOVE.plaza, done: 'กระถางไฟทั้งสี่สว่าง ลานกลางเมืองอบอุ่นอีกครั้ง!' },
+  k4arch: { broken: () => lavaArch(0).parts, fixed: () => lavaArch(1).parts, glow: () => lavaArch(1).glow, move: K4_MOVE.arch, done: 'สะพานหินโค้งข้ามธารลาวาได้แล้ว!' },
+  k4garden: { broken: () => crystalGarden(0).parts, fixed: () => crystalGarden(1).parts, glow: () => crystalGarden(1).glow, move: K4_MOVE.garden, done: 'คริสตัลไฟเรืองแสง ประกายลอยทั่วสวน!' },
+  k4spire: { broken: () => spireTower(0).parts, fixed: () => spireTower(1).parts, glow: () => spireTower(1).glow, move: K4_MOVE.spire, done: 'ยอดหอออบซิเดียนส่องแสงเตือนภัยได้อีกครั้ง!' },
+  k4forgeB: { broken: () => forgeHouse(0).parts, fixed: () => forgeHouse(1, 0x3a6ab8).parts, glow: () => forgeHouse(1, 0x3a6ab8).glow, move: K4_MOVE.forge, done: 'บ้านช่างหลังคาฟ้าสว่างไสว ชาวนครกลับบ้านได้แล้ว!' },
+};
