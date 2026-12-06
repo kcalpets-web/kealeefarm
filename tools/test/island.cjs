@@ -53,7 +53,8 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(n => { __kf.S.stg.best['k1-1'] = n; __kf.iv.refresh() }, st1);
   ok(await ev(() => document.getElementById('islHud').classList.contains('on') && document.querySelector('.iCnt').innerText === '1'), 'HUD ไม่นับของ');
   ok(await ev(() => !__kf.iv.mobs || true) && !(await ev(() => !!__kf.bat)), 'ชนะแล้วแคมป์ยังเรียกสู้ซ้ำ');
-  await p.click('[data-ih="bag"]'); await p.waitForTimeout(200); ok((await modal()).includes('เชือก') && (await modal()).includes('หน้าผา'), '🎒 กระเป๋าไม่แสดงเชือก'); await shot('03b-bag'); await p.click('#modal [data-x]'); await p.waitForTimeout(200);
+  await p.click('[data-ih="bag"]'); await p.waitForTimeout(200); ok((await modal()).includes('ป้อน') && (await ev(() => document.querySelectorAll('#modal [data-fp]').length)) === (await ev(() => __kf.S.team.length)), '🎒 แท็บน้องไม่มีทีม/ป้อน'); await shot('03a-bagpet');
+  await p.click('[data-bt="item"]'); await p.waitForTimeout(200); ok((await modal()).includes('เชือก') && (await modal()).includes('หน้าผา'), '🎒 กระเป๋าไม่แสดงเชือก'); await shot('03b-bag'); await p.click('#modal [data-x]'); await p.waitForTimeout(200);
   // แตะหน้าผา → ใช้เชือก → เปิดทาง → ไปด่าน 2 ได้
   await go(await ev(() => __kf.iv.targets().find(q => q.id === 'cliff') || { t: 'obs', id: 'cliff', p: [-11, -2.2] }), 15000);
   ok((await modal()).includes('หน้าผา'), 'แตะหน้าผาไม่ขึ้นป๊อปอัป'); await shot('04-cliff');
