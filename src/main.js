@@ -317,7 +317,7 @@ function islEnter(kid) {
   if (!S.team.some(id => S.pets.find(p => p.id === id))) return toast('ยังไม่มีสัตว์ในทีม');
   if (IL.teamDown(S, S.team)) return islFeedPop(null, kid); /* ทีมหมดแรง → ป้อนอาหารให้ฟื้น หรือรอพักในฟาร์ม */
   IL.ensure(S, kid); closeStages(); stg = null; $('stgUi').className = ''; if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
-  if (!iv) iv = createIslandView({ renderer: R, canvas: cv, overlay: ov, hooks: { onStep: islStep, onArrive: islArrive, onMob: islMob, onCamp: n => islFight(n), onFar: () => toast('🌫️ ยังไปทางนั้นไม่ได้') } });
+  if (!iv) iv = createIslandView({ renderer: R, canvas: cv, overlay: ov, hooks: { onStep: islStep, onArrive: islArrive, onMob: islMob, onCamp: n => islFight(n), onCine: on => { const h = $('islHud'); h.style.transition = 'opacity .4s'; h.style.opacity = on ? 0 : ''; h.style.pointerEvents = on ? 'none' : '' }, onFar: () => toast('🌫️ ยังไปทางนั้นไม่ได้') } });
   isl = { kid, blk: IL.blocked(S, kid), saveT: 0, dead: new Set() }; const p = IL.entry(S, kid); IL.reveal(S, kid, ...p); iv.start(kid, islCfg(kid)); iv.fogSync();
   mode = 'island'; iv.setActive(true); resize(); $('islHud').classList.add('on'); $('islHud').innerHTML = ''; islHud(); save(S);
   toast(`🏝️ ${ISLANDS[kid].name} · แตะพื้นเพื่อเดิน แตะ ⭕ จุดด่านเพื่อสู้`);
@@ -336,8 +336,8 @@ function islFixPop(id) {
     <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">ไว้ก่อน</div><div class="btn big ${ok ? '' : 'sec'}" data-fix style="flex:2">🔨 ซ่อมเลย</div></div>`,
     e => { if (!e.target.closest('[data-fix]')) return; if (!F.pay(S, q.cost)) return toast('ของไม่พอ: ' + cost(q.cost)); close(); const r = IL.repair(S, kid, id);
       if (r && r.all) for (const [k, v] of Object.entries(V.done)) S.inv[k] = (S.inv[k] || 0) + v;
-      save(S); islSync(); iv.pop(...q.at, `${q.ic} ซ่อมเสร็จ!`); hud();
-      setTimeout(() => pop(`<h2>✨ ${q.t} กลับมาแล้ว!</h2>${B ? `<div style="text-align:center;font-size:46px;margin:6px 0">${bic(q.deco)}</div><div class="s" style="text-align:center;margin-bottom:10px">ปลดล็อก <b>${B.name}</b> · สร้างได้ที่ 🔨 สร้าง → ตกแต่ง</div>` : ''}${r && r.all ? `<div class="s" style="text-align:center;background:#fff7e0;border-radius:12px;padding:8px;margin-bottom:10px">🎉 ${V.thanks}<br>${cost(V.done)}</div>` : ''}<div class="btn big" data-x>เยี่ยม!</div>`), 700) });
+      save(S); hud(); iv.fixAnim(id).then(() => { if (!isl) return; islSync();
+      pop(`<h2>✨ ${q.t} กลับมาแล้ว!</h2>${B ? `<div style="text-align:center;font-size:46px;margin:6px 0">${bic(q.deco)}</div><div class="s" style="text-align:center;margin-bottom:10px">ปลดล็อก <b>${B.name}</b> · สร้างได้ที่ 🔨 สร้าง → ตกแต่ง</div>` : ''}${r && r.all ? `<div class="s" style="text-align:center;background:#fff7e0;border-radius:12px;padding:8px;margin-bottom:10px">🎉 ${V.thanks}<br>${cost(V.done)}</div>` : ''}<div class="btn big" data-x>เยี่ยม!</div>`) }) });
 }
 function islArrive(q) {
   const kid = isl.kid, I = ISLANDS[kid];
@@ -351,7 +351,7 @@ function islArrive(q) {
   const use = (o.need || []).map(k => `${IITEMS[k].ic} ${IITEMS[k].t}`).join(' + ') || `น้องธาตุ${ELEM[o.el]}`;
   pop(`<h2>${o.ic} ${o.t}</h2><div class="s" style="text-align:center;margin:8px 0 12px">ใช้ ${use} เปิดทาง?${(o.need || []).some(k => !IITEMS[k].tool) ? '<br><small>ของที่ใช้แล้วหมด</small>' : ''}</div>
     <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">ไว้ก่อน</div><div class="btn big" data-use style="flex:2">✨ ใช้เลย</div></div>`,
-    e => { if (!e.target.closest('[data-use]')) return; close(); IL.use(S, kid, q.id, IL.teamEls(S)); save(S); const ic = (o.need || []).map(k => IITEMS[k].ic).join('') || '✨'; iv.useAnim(q.id, ic).then(() => { iv.pop(...o.at, `${o.ic} เปิดทางแล้ว!`); islSync() }) });
+    e => { if (!e.target.closest('[data-use]')) return; close(); IL.use(S, kid, q.id, IL.teamEls(S)); save(S); const ic = (o.need || []).map(k => IITEMS[k].ic).join('') || '✨'; iv.useAnim(q.id, ic).then(() => { islSync(); return iv.openCine(q.id) }).then(() => { if (isl) iv.pop(...o.at, `${o.ic} เปิดทางแล้ว!`) }) });
 }
 // 🍲 ป้อนอาหารฟื้นเลือด (ผู้ออกแบบ 6 ธ.ค.): แตะน้องในแถบทีม · เลือกน้อง → แตะอาหาร · ใช้อาหารจากครัว (S.food) · ฟื้นน้องที่หมดแรงได้ · go = อาณาจักรที่จะเข้าต่อเมื่อทีมฟื้น (เปิดจากปุ่มผจญภัย)
 const hpCol = h => h > .5 ? '#5aa83a' : h > .2 ? '#e8b030' : '#e8503a';

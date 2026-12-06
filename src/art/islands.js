@@ -96,16 +96,14 @@ const pumpkinHouse = ok => { const a = [], C = ok ? PUMP : PUMP_D;
   if (ok) { a.push(P('cyl', [.2, .42, .2], [0, 1.42, 0], 0x6a8a3a, { r: [0, 0, .15] }), P('sphere', [.7, .07, .36], [.38, 1.38, .05], LEAF2, { r: [0, .3, -.25] }), P('ring', [.4, .4, .4], [-.28, 1.5, 0], LEAF3, { r: [1.57, 0, .4] }),
       P('rbox', [.5, .66, .1], [0, .36, .98], DOOR, { k: .3 }), P('sphere', [.5, .5, .1], [0, .68, .98], DOOR), P('sphere', [.06, .06, .04], [.14, .38, 1.04], 0xffd040),
       ...[-1, 1].flatMap(k => [P('sphere', [.36, .36, .08], [k * .55, .86, .82], CREAM), P('sphere', [.27, .27, .08], [k * .55, .86, .86], GLASS), P('box', [.4, .1, .14], [k * .55, .63, .88], DOOR), ...fl(k * .45, .9, FLC[k + 1], .6), ...fl(k * .64, .9, FLC[k + 2], .6)]),
-      P('cyl', [.2, .45, .2], [-.45, 1.38, -.35], 0xa86a4a), P('cyl', [.26, .08, .26], [-.45, 1.62, -.35], 0x8a4a3a), P('sphere', [.22, .18, .22], [-.5, 1.95, -.38], 0xe8e8f0), P('sphere', [.16, .14, .16], [-.42, 2.2, -.3], 0xf4f4f8),
+      P('cyl', [.2, .45, .2], [-.45, 1.38, -.35], 0xa86a4a), P('cyl', [.26, .08, .26], [-.45, 1.62, -.35], 0x8a4a3a), 
       P('cyl', [.05, .7, .05], [.62, .35, 1.12], 0x5a4a3a), P('sphere', [.2, .24, .2], [.62, .78, 1.12], 0xffd84a), ...[0, 1, 2].map(i => P('disc', [.32, .04, .26], [-.05 + i * .06, .02, 1.3 + i * .32], 0xd8ccb0)), ...fl(-.75, 1.05, 0xff6a8a), ...fl(.95, .7, 0xffffff), ...fl(-.95, .55, 0xffd84a)) }
   else a.push(P('sphere', [.6, 1, .6], [.3, .62, .3], 0x2a1e14), P('cyl', [.18, .4, .18], [.8, .1, .9], 0x6a6a3a, { r: [1.57, .6, 0] }), P('box', [.5, .7, .06], [-.1, .32, 1.0], 0x5a4030, { r: [-.25, 0, .2] }),
       P('sphere', [.5, .06, .3], [-.9, .05, .5], DEAD, { r: [0, .7, 0] }), ...[0, 1, 2].map(i => P('box', [.05, .5, .04], [-.2 + i * .25, .9, .9 - i * .05], 0x3a2a1a, { r: [.3, 0, .4 - i * .4] })));
   return a };
 const sprout = ok => { const a = [P('hex', [2.5, .08, 2.5], [0, .04, 0], ok ? 0xe0d4b8 : 0xb8ac94)];
   for (let i = 0; i < 12; i++) { const g = i / 12 * 6.283; a.push(P('rbox', [.36, .1, .26], [Math.cos(g) * 1.2, .06, Math.sin(g) * 1.2], i % 2 ? 0xc8bca0 : 0xd8ccb0, { k: .6, r: [0, -g, 0] })) }
-  if (ok) { a.push(P('cyl', [.3, 1.1, .3], [0, .6, 0], LEAF2), P('cyl', [.24, 1, .24], [.08, 1.5, 0], LEAF3, { r: [0, 0, -.12] }), P('sphere', [.34, .3, .34], [.14, 2.02, 0], LEAF3),
-      P('sphere', [1.5, .14, .7], [-.78, 2.05, 0], LEAF2, { r: [0, 0, .32] }), P('sphere', [1.5, .14, .7], [.95, 2.15, 0], LEAF3, { r: [0, 0, -.28] }), P('box', [1.2, .04, .05], [-.78, 2.12, 0], 0x4a9a3a, { r: [0, 0, .32] }), P('box', [1.2, .04, .05], [.95, 2.22, 0], 0x5aa84a, { r: [0, 0, -.28] }));
-    for (const [x, y, c] of [[-1.3, 1.85, 0xffd84a], [-.65, 2.05, 0xff8a5a], [.75, 2.1, 0xffd84a], [1.45, 1.95, 0xff6a8a]]) a.push(P('cyl', [.02, .4, .02], [x, y - .2, .1], 0x3a3a3a), P('sphere', [.2, .26, .2], [x, y - .52, .1], c), P('cyl', [.1, .06, .1], [x, y - .37, .1], 0x8a5a34));
+  if (ok) { a.push(P('cyl', [.3, 1.1, .3], [0, .6, 0], LEAF2));
     for (let i = 0; i < 8; i++) { const g = i / 8 * 6.283 + .2; a.push(...fl(Math.cos(g) * .55, Math.sin(g) * .55, FLC[i % 5], .08)) }
     a.push(P('box', [.9, .1, .3], [0, .3, 1.75], 0xb07a44), ...[-.35, .35].map(x => P('box', [.08, .28, .26], [x, .14, 1.75], 0x8a5a34))) }
   else a.push(P('cyl', [.26, 1.2, .26], [.25, .55, 0], 0x8a8a4a, { r: [0, 0, -.5] }), P('sphere', [1.4, .1, .6], [1.2, .08, .2], DEAD, { r: [0, .4, 0] }), P('sphere', [1.2, .1, .55], [-.9, .08, -.3], 0x8a7448, { r: [0, -.5, 0] }),
@@ -113,8 +111,7 @@ const sprout = ok => { const a = [P('hex', [2.5, .08, 2.5], [0, .04, 0], ok ? 0x
   return a };
 const sunMill = ok => { const a = [P('hex', [1.1, .25, 1.1], [0, .12, 0], 0xa8a090), P('hex', [.95, 1.7, .95], [0, 1.05, 0], ok ? 0xf0e0b8 : 0xb8a888), P('box', [.34, .55, .06], [0, .48, .45], ok ? DOOR : 0x3a2a1a)];
   if (ok) { a.push(P('cone', [1.25, .8, 1.25], [0, 2.3, 0], LEAF2), P('sphere', [.24, .24, .24], [0, 2.75, 0], LEAF3), P('sphere', [.2, .2, .06], [0, 1.4, .46], GLASS), P('cyl', [.1, .3, .1], [0, 1.95, .55], 0x6a4a2a, { r: [1.57, 0, 0] }),
-      P('disc', [.62, .14, .62], [0, 1.95, .72], 0x7a4a2a, { r: [1.57, 0, 0] }), P('disc', [.4, .15, .4], [0, 1.95, .74], 0x5a3a1a, { r: [1.57, 0, 0] }));
-    for (let i = 0; i < 12; i++) { const g = i / 12 * 6.283; a.push(P('drop', [.2, .6, .08], [Math.cos(g) * .55, 1.95 + Math.sin(g) * .55, .7], i % 2 ? 0xffc83a : 0xffd84a, { r: [0, 0, g - 1.57] })) }
+);
     a.push(...[-1, 1].map(k => P('sphere', [.5, .06, .26], [k * .55, .7, .2], LEAF2, { r: [0, 0, k * -.5] })), ...fl(-.6, .7, 0xff6a8a), ...fl(.65, .55, 0xffffff)) }
   else { a.push(P('cone', [1.2, .7, 1.2], [1.1, .3, -.3], 0x8a8a5a, { r: [0, 0, 1.9] }), P('disc', [.62, .1, .62], [-.3, .06, 1.0], 0x5a3a1a));
     for (let i = 0; i < 6; i++) { const g = i * 1.1; a.push(P('drop', [.18, .55, .05], [-.3 + Math.cos(g) * .7, .04, 1.0 + Math.sin(g) * .5], 0xa89050, { r: [1.57, 0, g] })) } }
@@ -123,7 +120,6 @@ const canFountain = ok => { const a = [P('cyl', [2, .3, 2], [0, .15, 0], 0xb8b2a
   if (ok) { a.push(...[[.5, .4], [-.3, .6], [.2, -.55]].map(([x, z]) => P('disc', [.34, .04, .34], [x, .34, z], 0x5aa84a)), ...fl(.5, .4, 0xff8ab0, .3),
       P('cyl', [.7, .8, .7], [-.4, .85, -.3], 0x4ab0a8, { r: [0, 0, -.35] }), P('cyl', [.74, .1, .74], [-.27, 1.22, -.3], 0x3a9a92, { r: [0, 0, -.35] }), P('ring', [.5, .5, .5], [-.75, 1.0, -.3], 0x3a9a92, { r: [0, 0, -.35] }),
       P('cyl', [.12, .9, .12], [.15, 1.0, -.3], 0x4ab0a8, { r: [0, 0, -1.05] }), P('cone', [.3, .3, .3], [.55, 1.24, -.3], 0x3a9a92, { r: [0, 0, -1.05] }), P('disc', [.26, .04, .26], [.63, 1.29, -.3], 0xdaf0f0, { r: [0, 0, -1.05] }));
-    for (let i = 0; i < 6; i++) a.push(P('sphere', [.09, .14, .09], [.68 + i * .03, 1.18 - i * .17, -.3 + (i % 2 ? .06 : -.06)], 0x9ad8ff));
     a.push(P('ring', [.4, .4, .2], [.85, .34, -.3], 0xdaf4ff, { r: [1.57, 0, 0] })) }
   else a.push(...[0, 1, 2, 3].map(i => P('box', [.5, .02, .05], [-.4 + i * .3, .34, -.2 + (i % 2) * .4], 0x5a4a3a, { r: [0, i, 0] })), P('cyl', [.7, .8, .7], [.95, .38, .8], 0x8a9a98, { r: [1.57, .3, 0] }), P('cyl', [.12, .8, .12], [1.4, .2, 1.3], 0x7a8a88, { r: [1.57, -.4, 0] }));
   return a };
@@ -133,12 +129,24 @@ const garden = ok => { const a = [P('box', [2.6, .14, 1.9], [0, .07, 0], ok ? 0x
     else if (k === 1) a.push(...[-.08, .08].map(d => P('cone', [.1, .3, .1], [x + d, .3, z], 0x5aa84a)), P('cone', [.12, .14, .12], [x, .16, z], 0xff8a2a, { r: [Math.PI, 0, 0] }));
     else a.push(...[0, 1, 2, 3, 4].map(j => P('sphere', [.2, .26, .14], [x + Math.sin(j * 1.26) * .1, .28, z + Math.cos(j * 1.26) * .1], j % 2 ? 0xf08a2a : 0xe0761c)), P('cyl', [.04, .12, .04], [x, .45, z], 0x6a8a3a)) });
   const sx = .95, sz = .6; a.push(P('cyl', [.05, 1.4, .05], [sx, .7, sz], 0x8a5a34), P('box', [.8, .06, .06], [sx, 1.05, sz], 0x8a5a34), P('rbox', [.4, .45, .2], [sx, .95, sz], ok ? 0x5a8ac8 : 0x6a6a5a), P('sphere', [.3, .3, .3], [sx, 1.4, sz], ok ? 0xf0d8a0 : 0xa89878), P('cone', [.5, .3, .5], [sx, 1.6, sz], ok ? 0xe8c060 : 0x6a5a4a));
-  if (ok) a.push(...[[-1.45, -.95], [-1.45, -.4]].flatMap(([x, z]) => [P('cyl', [.04, 1.3, .04], [x, .65, z], 0x4a8a3a), P('disc', [.42, .08, .42], [x, 1.32, z + .08], 0xffc83a, { r: [1.3, 0, 0] }), P('disc', [.22, .1, .22], [x, 1.33, z + .12], 0x6a4a2a, { r: [1.3, 0, 0] })]));
   return a };
-export const REPAIR_ART = { house: { broken: () => pumpkinHouse(0), fixed: () => pumpkinHouse(1) }, sprout: { broken: () => sprout(0), fixed: () => sprout(1) }, mill: { broken: () => sunMill(0), fixed: () => sunMill(1) },
-  well: { broken: () => canFountain(0), fixed: () => canFountain(1) }, field: { broken: () => garden(0), fixed: () => garden(1) }, bunting: { broken: () => [], fixed: () => bunting(-1.1, 0, 1.1, 0, 1.6) } };
+/* ส่วนที่ขยับได้หลังซ่อม (หมุน/แกว่ง/ควัน/น้ำไหล) · at = จุดหมุน · พิกัดชิ้นส่วนนับจากจุดหมุน */
+const MOVE = {
+  mill: () => ({ at: [0, 1.95, .72], kind: 'spin', parts: [P('disc', [.62, .14, .62], [0, 0, 0], 0x7a4a2a, { r: [1.57, 0, 0] }), P('disc', [.4, .15, .4], [0, 0, .02], 0x5a3a1a, { r: [1.57, 0, 0] }),
+    ...Array.from({ length: 12 }, (_, i) => { const g = i / 12 * 6.283; return P('drop', [.2, .6, .08], [Math.cos(g) * .55, Math.sin(g) * .55, -.02], i % 2 ? 0xffc83a : 0xffd84a, { r: [0, 0, g - 1.57] }) })] }),
+  house: () => ({ at: [-.45, 1.75, -.35], kind: 'smoke', parts: [P('sphere', [.24, .2, .24], [0, 0, 0], 0xeef0f4), P('sphere', [.16, .14, .16], [.08, .14, .04], 0xf8f8fa)] }),
+  sprout: () => ({ at: [0, 1.15, 0], kind: 'sway', parts: place([P('cyl', [.24, 1, .24], [.08, 1.5, 0], LEAF3, { r: [0, 0, -.12] }), P('sphere', [.34, .3, .34], [.14, 2.02, 0], LEAF3),
+    P('sphere', [1.5, .14, .7], [-.78, 2.05, 0], LEAF2, { r: [0, 0, .32] }), P('sphere', [1.5, .14, .7], [.95, 2.15, 0], LEAF3, { r: [0, 0, -.28] }), P('box', [1.2, .04, .05], [-.78, 2.12, 0], 0x4a9a3a, { r: [0, 0, .32] }), P('box', [1.2, .04, .05], [.95, 2.22, 0], 0x5aa84a, { r: [0, 0, -.28] }),
+    ...[[-1.3, 1.85, 0xffd84a], [-.65, 2.05, 0xff8a5a], [.75, 2.1, 0xffd84a], [1.45, 1.95, 0xff6a8a]].flatMap(([x, y, c]) => [P('cyl', [.02, .4, .02], [x, y - .2, .1], 0x3a3a3a), P('sphere', [.2, .26, .2], [x, y - .52, .1], c), P('cyl', [.1, .06, .1], [x, y - .37, .1], 0x8a5a34)])], 0, 0, 1, 0, -1.15) }),
+  well: () => ({ at: [.68, 1.18, -.3], kind: 'drip', parts: Array.from({ length: 7 }, (_, i) => P('sphere', [.09, .14, .09], [i * .03, -i * .17, i % 2 ? .06 : -.06], 0x9ad8ff)) }),
+  field: () => ({ at: [-1.45, 0, -.65], kind: 'sway', parts: [[0, -.3], [0, .25]].flatMap(([x, z]) => [P('cyl', [.04, 1.3, .04], [x, .65, z], 0x4a8a3a), P('disc', [.42, .08, .42], [x, 1.32, z + .08], 0xffc83a, { r: [1.3, 0, 0] }), P('disc', [.22, .1, .22], [x, 1.33, z + .12], 0x6a4a2a, { r: [1.3, 0, 0] })]) }),
+};
+export const withMove = (base, k) => { const m = MOVE[k](); return [...base, ...place(m.parts, m.at[0], m.at[2], 1, 0, m.at[1])] };
+export const REPAIR_ART = { house: { broken: () => pumpkinHouse(0), fixed: () => pumpkinHouse(1), move: MOVE.house, done: 'ปล่องไฟมีควันลอยอีกครั้ง!' }, sprout: { broken: () => sprout(0), fixed: () => sprout(1), move: MOVE.sprout, done: 'ต้นกล้าแม่ฟื้นแล้ว โคมสว่างทั่วลาน!' },
+  mill: { broken: () => sunMill(0), fixed: () => sunMill(1), move: MOVE.mill, done: 'กังหันทานตะวันหมุนอีกครั้ง!' }, well: { broken: () => canFountain(0), fixed: () => canFountain(1), move: MOVE.well, done: 'น้ำพุไหลแล้ว บ่อกลับมาใส!' },
+  field: { broken: () => garden(0), fixed: () => garden(1), move: MOVE.field, done: 'แปลงผักงอกงามอีกครั้ง!' } };
 /* ของแต่งฟาร์มที่ปลดล็อกจากการซ่อม (2×2 ช่อง) */
-Object.assign(BUILD_PARTS, { pumpkinHouse: () => place(pumpkinHouse(1), 0, 0, .85), sproutLamp: () => place(sprout(1), 0, 0, .72), sunMill: () => place(sunMill(1), 0, 0, .85), canFountain: () => place(canFountain(1), 0, 0, .85), veggieGarden: () => place(garden(1), 0, 0, .7) });
+Object.assign(BUILD_PARTS, { pumpkinHouse: () => place(withMove(pumpkinHouse(1), 'house'), 0, 0, .85), sproutLamp: () => place(withMove(sprout(1), 'sprout'), 0, 0, .72), sunMill: () => place(withMove(sunMill(1), 'mill'), 0, 0, .85), canFountain: () => place(withMove(canFountain(1), 'well'), 0, 0, .85), veggieGarden: () => place(withMove(garden(1), 'field'), 0, 0, .7) });
 // ชาวบ้าน (ตัวนิ่ง · farmerParts หน้าตาต่างกัน)
 const HATS = { none: 0, leaf: () => [P('cyl', [.05, .22, .05], [0, 1.14, 0], 0x4a8a3a), P('sphere', [.34, .05, .18], [.15, 1.26, 0], 0x6ab84a, { r: [0, 0, .4] }), P('sphere', [.3, .05, .16], [-.13, 1.24, 0], 0x8ad06a, { r: [0, 0, -.4] })],
   wreath: () => [P('ring', [.7, .7, .7], [0, 1.0, 0], 0x6ab84a, { r: [1.57, 0, 0] }), ...[0, 1, 2, 3, 4, 5].map(i => P('sphere', [.12, .1, .12], [Math.cos(i * 1.05) * .3, 1.03, Math.sin(i * 1.05) * .3], [0xff6a8a, 0xffd84a, 0xffffff][i % 3]))], bun: () => [P('sphere', [.22, .2, .22], [0, 1.12, -.12], 0xe8e8e8)], scarf: () => [P('rbox', [.66, .16, .56], [0, 1.02, -.02], 0xd84a5a, { k: .5 }), P('cone', [.12, .2, .06], [0, .95, -.3], 0xd84a5a, { r: [2.6, 0, 0] })],

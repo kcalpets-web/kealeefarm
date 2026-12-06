@@ -97,6 +97,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, c.look || {}, { scale: SZ }); scene.add(farmer.root); farmer.root.visible = !c.snap;
     if (pet) scene.remove(pet); pet = null; if (c.pet != null && PETS[c.pet] && !c.snap) { pet = model(THREE, PETS[c.pet][2](), { shadow: .3 }); pet.scale.setScalar(SZ * .9); scene.add(pet) }
     spawnMobs();
+    camC.x = c.pos[0]; camC.z = c.pos[1]; camC.y = 0; camC.zm = zoom; camC.on = false; camC.blend = false; fixFx = null;
     pos.set(...c.pos); safe.set(...c.pos); campLock = 1; grace = 1.5; petP.set(c.pos[0] - .8, c.pos[1] + .6); path = null; goal = null; walked = 0; frozen = false; setDest(null);
   }
   // 👾 มอนสเตอร์เดินในทาง: เดินเล่นรอบจุดเกิด · เห็นเรา (ใกล้ MOB_SEE + พ้นหมอก) = วิ่งเข้าหา (ช้ากว่าคน หนีทัน) · ชน = hooks.onMob
@@ -136,13 +137,47 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     const n = objs.obs[a.o.id]; if (a.swap && n) { const u = Math.min(1, (a.t - USE_T) / .35), c1 = 1.70158; n.scale.setScalar(.3 + .7 * (1 + (c1 + 1) * (u - 1) ** 3 + c1 * (u - 1) ** 2)) } /* เด้งขึ้น (easeOutBack) */
     const [sx, sy] = scr(pos.x, 1.6 + Math.min(.5, a.t * .8), pos.y); a.el.style.left = sx + 44 + 'px'; a.el.style.top = sy + 'px'; a.el.style.opacity = a.t > END_T - .4 ? (END_T - a.t) / .4 : 1;
     if (a.t >= END_T) a.res() }
+  // ---------- 🎬 คัตซีน (ผู้ออกแบบ 7 ธ.ค.): กล้องเลื่อนไปที่ของ · แถบดำบนล่าง + คำบรรยาย · ซ่อมเสร็จ = ของกลับมาทำงาน · เปิดทาง = กล้องเลื่อนไปตามทางที่เปิด ----------
+  const camC = { x: 0, z: 0, y: 0, zm: 1, on: false, blend: false }, camF = { x: 0, z: 0, y: 0, zm: 1 }, waits = []; let cine = null, fixFx = null;
+  const wait = t => new Promise(r => waits.push({ t, r }));
+  const focus = (x, z, y = 0, zm = .7) => { Object.assign(camF, { x, z, y, zm }); camC.on = true };
+  const ease = t => 1 - (1 - t) ** 3, back = u => { const c1 = 1.70158; return 1 + (c1 + 1) * (u - 1) ** 3 + c1 * (u - 1) ** 2 };
+  function cineRun(fn) { if (cine) return cine; const wasF = frozen; frozen = true; path = null; goal = null; setDest(null);
+    const el = document.createElement('div'); el.className = 'iCine'; el.innerHTML = '<i></i><i></i><p></p>'; ui.appendChild(el); requestAnimationFrame(() => el.classList.add('on')); hooks.onCine && hooks.onCine(true);
+    const cap = t => { const p = el.querySelector('p'); p.textContent = t; p.classList.toggle('on', !!t) };
+    return cine = (async () => { try { await fn(cap) } finally { cap(''); camC.on = false; camC.blend = true; el.classList.remove('on'); await wait(.7); el.remove(); frozen = wasF; grace = Math.max(grace, 1.5); campLock = Math.max(campLock, 1); cine = null; hooks.onCine && hooks.onCine(false) } })() }
+  function camTick(dt) { for (let i = waits.length - 1; i >= 0; i--) if ((waits[i].t -= dt) <= 0) { waits[i].r(); waits.splice(i, 1) }
+    const t = camC.on ? camF : { x: pos.x, z: pos.y, y: 0, zm: zoom }; if (!camC.on && !camC.blend) { Object.assign(camC, { x: t.x, z: t.z, y: t.y, zm: t.zm }); return }
+    const k = 1 - Math.exp(-dt * 2.6); for (const q of ['x', 'z', 'y', 'zm']) camC[q] += (t[q] - camC[q]) * k; if (!camC.on && Math.hypot(t.x - camC.x, t.z - camC.z) + Math.abs(t.zm - camC.zm) < .03) camC.blend = false }
+  /* ของที่ซ่อมแล้วขยับ: กังหันหมุน · ต้นกล้า/ทานตะวันแกว่ง · ควันลอย · น้ำไหล */
+  function moveTick(T) { for (const m of Object.values(objs.fix)) { const v = m.userData.mv; if (!v) continue; const o = v.o;
+      if (v.kind === 'spin') o.rotation.z = -T * 1.6;
+      else if (v.kind === 'sway') { o.rotation.z = Math.sin(T * 1.3 + v.sd) * .06; o.rotation.x = Math.sin(T * .9 + v.sd) * .03 }
+      else if (v.kind === 'smoke') { const u = (T * .4 + v.sd * .1) % 1; o.position.set(v.at[0] + u * .2, v.at[1] + u * .9, v.at[2]); o.scale.setScalar((.5 + u) * (u < .8 ? 1 : (1 - u) / .2)) }
+      else if (v.kind === 'drip') o.position.set(v.at[0] + ((T * 1.4) % 1) * .03, v.at[1] - ((T * 1.4) % 1) * .17, v.at[2]) } }
+  /* 🔨 ซ่อมเสร็จ: กล้องไปที่จุดซ่อม → ช่างทำงาน (ไม้/หินกระเด็น · สั่น) → ฝุ่นฟุ้ง → ของใหม่เด้งขึ้น + ประกาย → ทำงานได้ + คำบรรยาย */
+  function fixAnim(id) { const q = ((I.village || {}).spots || []).find(v => v.id === id); if (!q) return Promise.resolve(); const A = REPAIR_ART[q.art], [x, z] = q.at, y = this_h(x, z);
+    return cineRun(async cap => { focus(x, z + .4, y + .5, .6); cap(`${q.ic} กำลังซ่อม${q.t}…`); await wait(1.1);
+      fixFx = { x, z, y, t: 0, m: objs.fix[id] }; await wait(1.5); fixFx = null; refresh(); const n = objs.fix[id], s0 = q.s || 1;
+      for (let i = 0; i < 26; i++) { const k = i / 26 * 6.283; spark(x + Math.cos(k) * .6, y + .3, z + Math.sin(k) * .6, Math.cos(k) * 2.6, 1 + Math.random() * 1.5, Math.sin(k) * 2.6, i % 3 ? 0xffffff : 0xe8dcc0, .7, -2, .14) }
+      for (let i = 0; i < 18; i++) spark(x + R(.8), y + 1 + Math.random(), z + R(.8), R(1.2), 2 + Math.random() * 2, R(1.2), pick([0xffd84a, 0xfff2a0, 0xff9ad0, 0x9af07a]), 1.4, -3, .08);
+      const folk = objs.folk.filter(f => f.need === id && f.m.visible); let u = 0; while (u < 1) { await wait(.016); u = Math.min(1, u + .016 / .45); if (n) n.scale.setScalar(s0 * (.2 + .8 * back(u))); for (const f of folk) f.m.scale.setScalar(SZ * back(u)) }
+      cap(`${q.ic} ${A.done || q.t + ' ซ่อมเสร็จ!'}`); focus(x, z + .4, y + .7, .72); await wait(2.6) }) }
+  function fixTick(dt) { const f = fixFx; if (!f) return; f.t += dt; const m = f.m; if (m) { m.position.x = f.x + Math.sin(f.t * 55) * .04; m.rotation.z = Math.sin(f.t * 31) * .02 }
+    if (Math.floor(f.t / .22) !== Math.floor((f.t - dt) / .22)) for (let i = 0; i < 6; i++) spark(f.x + R(.7), f.y + .5 + Math.random() * .6, f.z + R(.7), R(2), 2 + Math.random() * 2, R(2), pick([0xb07a44, 0x8a5a30, 0x9e9a90, 0xc8bfa8]), .9, -9, .07 + Math.random() * .06) }
+  /* 🚪 เปิดทางแล้ว: กล้องเลื่อนจากอุปสรรคไปตามทางสู่ด่านถัดไป · ประกายนำทาง */
+  function openCine(id) { const o = I.obs.find(q => q.id === id); if (!o || !o.to || !I.nodes[o.to]) return Promise.resolve(); const [ox, oz] = o.at, [nx, nz] = I.nodes[o.to], d = Math.hypot(nx - ox, nz - oz) || 1, L = Math.min(d, 7), ux = (nx - ox) / d, uz = (nz - oz) / d;
+    return cineRun(async cap => { focus(ox, oz, 0, .7); cap(`${o.ic} ${o.t} เปิดแล้ว!`); await wait(1);
+      for (let i = 0; i <= 12; i++) { const t = i / 12, px = ox + ux * L * t, pz = oz + uz * L * t; setTimeout(() => { spark(px, .25, pz, 0, 1.4, 0, 0xfff2a0, 1.1, 0, .1); spark(px + R(.3), .15, pz + R(.3), 0, .9, 0, 0xffd84a, .9, 0, .07) }, i * 90) }
+      focus(ox + ux * L, oz + uz * L, 0, .85); cap(`ไปต่อได้แล้ว → ด่าน ${o.to}`); await wait(2) }) }
   // อุปสรรค/หีบ เปลี่ยนสถานะ → สร้างโมเดลใหม่ · ป้ายจุดด่านตามสถานะ
   function refresh() {
     for (const o of I.obs) { const open = cfg.isOpen(o.id); if (objs.obs[o.id] && objs.obs[o.id].userData.open === open) continue; if (objs.obs[o.id]) world.remove(objs.obs[o.id]);
       const A = OBS_ART[o.id] || OBS_ART.boulder, m = mdl((open ? A.open : A.shut)(), 0); m.position.set(o.at[0], 0, o.at[1]); m.rotation.y = OBS_ROT[o.id] || 0; m.userData.open = open; world.add(m); objs.obs[o.id] = m }
     /* 🏘️ หมู่บ้าน: จุดซ่อม พัง/ซ่อมแล้ว · ชาวบ้านโผล่ตามที่ซ่อม */
     const V = I.village; if (V) { for (const q of V.spots) { const ok = !!(cfg.fixed && cfg.fixed(q.id)); if (objs.fix[q.id] && objs.fix[q.id].userData.ok === ok) continue; if (objs.fix[q.id]) world.remove(objs.fix[q.id]);
-        const A = REPAIR_ART[q.art], m = mdl((ok ? A.fixed : A.broken)(), .35); m.scale.setScalar(q.s || 1); m.position.set(q.at[0], this_h(...q.at) - .02, q.at[1]); m.rotation.y = q.ry || 0; m.userData.ok = ok; world.add(m); objs.fix[q.id] = m }
+        const A = REPAIR_ART[q.art], m = mdl((ok ? A.fixed : A.broken)(), .35); m.scale.setScalar(q.s || 1); m.position.set(q.at[0], this_h(...q.at) - .02, q.at[1]); m.rotation.y = q.ry || 0; m.userData.ok = ok;
+        if (ok && A.move) { const mv = A.move(), o = mdl(mv.parts, 0); o.position.set(...mv.at); m.add(o); m.userData.mv = { o, kind: mv.kind, at: mv.at, sd: q.at[0] } } world.add(m); objs.fix[q.id] = m }
       if (!objs.folk.length) for (const [x, z, look, ry, need] of V.folk) { const m = mdl(villager(look), .3); m.scale.setScalar(SZ); m.position.set(x, this_h(x, z), z); m.rotation.y = ry; world.add(m); objs.folk.push({ m, need }) }
       for (const f of objs.folk) f.m.visible = !f.need || !!(cfg.fixed && cfg.fixed(f.need)) }
     for (const ch of I.chests) { const op = cfg.chestOpen(ch.id); if (objs.chest[ch.id] && objs.chest[ch.id].userData.open === op) continue; if (objs.chest[ch.id]) world.remove(objs.chest[ch.id]);
@@ -186,7 +221,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     sp += ((moving ? 1 : 0) - sp) * Math.min(1, dt * 8);
     farmer.yawT = face; farmer.root.position.set(pos.x, 0, pos.y); animFarmer(farmer, sp, dt, { work: !!anim && !anim.swap && !['key', 'rope'].includes(anim.fx) }); dust.update(dt, pos.x, pos.y, sp);
     if (pet) { const bx = pos.x - Math.sin(face) * 1, bz = pos.y - Math.cos(face) * 1, dx = bx - petP.x, dz = bz - petP.y, l = Math.hypot(dx, dz); if (l > .15) { petP.x += dx * Math.min(1, dt * 3); petP.y += dz * Math.min(1, dt * 3); pet.rotation.y = Math.atan2(dx, dz) } pet.position.set(petP.x, Math.abs(Math.sin(T * 9)) * .06 * Math.min(1, l), petP.y) }
-    if (anim) animTick(dt); sparkTick(dt); mobTick(dt, T);
+    if (anim) animTick(dt); sparkTick(dt); mobTick(dt, T); fixTick(dt); moveTick(T); camTick(dt);
     if (mark.visible) mark.position.y = .12 + Math.abs(Math.sin(T * 5)) * .3;
     /* ⛺ เดินเข้ารัศมีแคมป์ที่ยังไม่ผ่าน = สู้ · จำจุดปลอดภัยล่าสุด (หนี/แพ้ = ถอยกลับไปที่นั่น) */
     if (!frozen && !anim && cfg.camp) { let inC = null, nearC = false; for (const [n, C] of Object.entries(objs.node)) { if (!C.lead || !C.lead.visible) continue; const d = Math.hypot(C.x - pos.x, C.z - pos.y); if (!C.done) { if (d < CAMP_R + .9) nearC = true; if (d < CAMP_R && !inC) inC = +n }
@@ -198,7 +233,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   function drawUi() { const W = overlay.clientWidth, H = overlay.clientHeight;
     for (const [k, L] of labels) { const t = k[0], show = cfg.seenAt(L.x, L.z) && (t === 'n' ? !objs.node[k.slice(1)].gone : (t === 'o' ? !cfg.isOpen(k.slice(1)) : t === 'f' ? !cfg.fixed(k.slice(1)) : !cfg.chestOpen(k.slice(1)))); if (!show) { L.el.style.display = 'none'; continue }
       const [a, b] = scr(L.x, L.y, L.z); if (a < -40 || b < -40 || a > W + 40 || b > H + 40) { L.el.style.display = 'none'; continue } L.el.style.display = ''; L.el.style.left = a + 'px'; L.el.style.top = b + 'px' } }
-  function render() { cam.position.set(pos.x, 10 * zoom, pos.y + 9 * zoom); cam.lookAt(pos.x, 0, pos.y - .2); renderer.render(scene, cam); if (active) drawUi() }
+  function render() { cam.position.set(camC.x, camC.y + 10 * camC.zm, camC.z + 9 * camC.zm); cam.lookAt(camC.x, camC.y, camC.z - .2); renderer.render(scene, cam); if (active) drawUi() }
   // แผนที่ (เล็ก/ใหญ่): ทางที่เปิดแล้ว · จุดด่าน · ตัวเรา
   function drawMap(cv, big) { const g = cfg.grid, k = cv.width / Math.max(g.W, g.H), c = cv.getContext('2d'), ox = (cv.width - g.W * k) / 2, oy = (cv.height - g.H * k) / 2;
     c.fillStyle = '#1e2232'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#2e3a48'; c.fillRect(ox, oy, g.W * k, g.H * k);
@@ -209,7 +244,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     if (big) for (const o of I.obs) { if (cfg.isOpen(o.id) || !cfg.seenAt(...o.at)) continue; const [a, b] = P2(...o.at); c.font = '13px sans-serif'; c.textAlign = 'center'; c.fillText(o.ic, a, b) }
     const [a, b] = P2(pos.x, pos.y); c.fillStyle = '#fff'; c.strokeStyle = '#e8503a'; c.lineWidth = 2; c.beginPath(); c.arc(a, b, big ? 6 : 3.5, 0, 7); c.fill(); c.stroke() }
   return {
-    start, update, render, refresh, useAnim,
+    start, update, render, refresh, useAnim, fixAnim, openCine, get cine() { return !!cine },
     /* 🗺️ ภาพเกาะทั้งเกาะ (แผนที่โลก · ผู้ออกแบบ 7 ธ.ค.): มุมสูงเอียง · พื้นหลังโปร่งใส (start(..., { snap: 1 })) */
     snapshot(w, h) { const c2 = new THREE.PerspectiveCamera(34, w / h, .1, 300); c2.position.set(0, 52, 34); c2.lookAt(0, 0, 1.5); mark.visible = false; renderer.render(scene, c2) }, get animating() { return !!anim }, fogSync, scr, drawMap,
     resize: (w, h) => { cam.aspect = w / h; cam.fov = w / h < .7 ? 50 : 45; cam.updateProjectionMatrix() },
