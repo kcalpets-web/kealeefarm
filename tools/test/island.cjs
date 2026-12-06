@@ -127,5 +127,16 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.waitForFunction(() => !__kf.iv.cine, null, { timeout: 15000 }).catch(() => errs.push('ฉากจบไม่จบ')); ok(await ev(() => __kf.islLogic.finDone(__kf.S, 'k2')), 'ฉากจบไม่บันทึก');
   await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500); await ev(() => __kf.islEnter('k2')); await p.waitForTimeout(1500); ok(!(await ev(() => __kf.iv.cine)), 'ฉากจบเล่นซ้ำ');
   await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500);
+  // 🌳 เกาะ 3 นครต้นไม้ยักษ์: เศษแผนที่เกาะ 2 ครบ → เข้าได้ · ใช้ขวานตัดรากไม้ → คัตซีน
+  await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500);
+  await ev(() => { __kf.S.isl.k2.frag = 4 }); ok(await ev(() => __kf.islLogic.islandOpen(__kf.S, 'k3')), 'เศษเกาะ 2 ครบแล้วเกาะ 3 ไม่เปิด');
+  await ev(() => __kf.islEnter('k3')); await p.waitForTimeout(1500); ok(await ev(() => __kf.isl && __kf.isl.kid === 'k3'), 'เข้าเกาะ 3 ไม่ได้'); await shot('13-k3');
+  await ev(() => { const S = __kf.S; __kf.islLogic.items(S).axe = 1; for (const m of __kf.iv.mobs()) __kf.iv.removeMob(m.id); for (let x = -14; x < 0; x++) for (let z = 8; z < 20; z++) __kf.islLogic.reveal(S, 'k3', x, z, 1.5); __kf.iv.fogSync(); __kf.iv.tp(-6, 15.5); __kf.iv.campLock(99) });
+  await go(await ev(() => __kf.iv.targets().find(q => q.id === 'roots')), 15000); await p.waitForTimeout(300);
+  ok((await modal()).includes('ขวาน'), 'อุปสรรคเกาะ 3 ไม่ขึ้นป๊อปอัป'); await shot('13a-roots');
+  await p.click('[data-use]').catch(() => errs.push('เกาะ 3 ไม่มีปุ่มใช้')); await p.waitForFunction(() => !__kf.iv.animating, null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(900);
+  ok(await ev(() => __kf.iv.cine), 'เกาะ 3 เปิดทางไม่มีคัตซีน'); await shot('13b-cine'); await p.waitForFunction(() => !__kf.iv.cine, null, { timeout: 8000 }).catch(() => errs.push('คัตซีนเกาะ 3 ไม่จบ'));
+  ok(await ev(() => __kf.S.isl.k3.used.includes('roots')), 'เกาะ 3 ใช้ขวานแล้วไม่บันทึก'); await p.click('#modal [data-x]').catch(() => {});
+  await ev(() => document.querySelector('[data-ih="world"]').click()); await p.waitForTimeout(2500); await shot('13c-world'); await p.click('#modal [data-x]').catch(() => {});
   console.log('👾 สู้มอนสเตอร์ระหว่างทาง', mobFights, 'ครั้ง'); console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); await b.close(); if (errs.length) process.exit(1);
 })();

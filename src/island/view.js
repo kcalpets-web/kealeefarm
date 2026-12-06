@@ -8,9 +8,9 @@ import { PETS, MOBS } from '../art/creatures.js';
 import { SCENES, OBS_ART, OBS_ROT, chestParts, place, campfire, REPAIR_ART, villager } from '../art/islands.js';
 import { ISLANDS, MOB_SEE, MOB_SPD, MOB_HOME } from '../data/islands.js';
 
-const SZ = .8, SPEED = 3.6, WDC = 0x8a5a2e, CAMP_R = 1.9, FOG_C = new THREE.Color(0x161a2c), GROUND = { dirt: [0xb08452, 0xcfa46a], grass: [0x8fd46a, 0xa6e07c], marsh: [0x8a7452, 0xa8905e] };
+const SZ = .8, SPEED = 3.6, WDC = 0x8a5a2e, CAMP_R = 1.9, FOG_C = new THREE.Color(0x161a2c), GROUND = { forest: [0x8a6a48, 0xa07c52], dirt: [0xb08452, 0xcfa46a], grass: [0x8fd46a, 0xa6e07c], marsh: [0x8a7452, 0xa8905e] };
 /* โทนฉากต่อเกาะ (เกาะ 2 = พลบค่ำ) */
-const THEMES = { day: { sky: 0x4aa0d8, sea: 0x4aa0d8, hemi: [0xfaf6ff, 0x8a9a70, 1.5], sun: [0xfff0d8, 1.9], lake: 0x4aa8e0, grass: [0x7cc65a, 0x72bc52], sand: [0xd6c7a4, 0xcbb994] }, dusk: { sky: 0x7a5a9a, sea: 0x3a6aa0, hemi: [0xffe0f0, 0x5a5a8a, 1.45], sun: [0xffb888, 1.6], lake: 0x3a8ac8, grass: [0x6ab878, 0x5eae70], sand: [0xb8b08a, 0xaaa27e] } };
+const THEMES = { night: { sky: 0x16284a, sea: 0x1e3a5e, hemi: [0xd8ecff, 0x34503e, 1.55], sun: [0xc8dcff, 1.35], lake: 0x2a6a8a, grass: [0x3e8e58, 0x388452], sand: [0x8a8060, 0x7e7456] }, day: { sky: 0x4aa0d8, sea: 0x4aa0d8, hemi: [0xfaf6ff, 0x8a9a70, 1.5], sun: [0xfff0d8, 1.9], lake: 0x4aa8e0, grass: [0x7cc65a, 0x72bc52], sand: [0xd6c7a4, 0xcbb994] }, dusk: { sky: 0x7a5a9a, sea: 0x3a6aa0, hemi: [0xffe0f0, 0x5a5a8a, 1.45], sun: [0xffb888, 1.6], lake: 0x3a8ac8, grass: [0x6ab878, 0x5eae70], sand: [0xb8b08a, 0xaaa27e] } };
 export function createIslandView({ renderer, canvas, overlay, hooks }) {
   const scene = new THREE.Scene(), SEA = new THREE.Color(0x4aa0d8); scene.background = SEA;
   const hemi = new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5); scene.add(hemi); const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(3, 6, 4); scene.add(sun);
@@ -88,7 +88,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
         world.add(mdl(bw, 0)) } }
     // ฉาก (สุ่มแบบตายตัวต่อเกาะ) → รวมเป็นก้อนละช่อง 8×8
     let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-    const sc = (SCENES[k] || (() => ({ parts: [], water: [] })))({ dPath, inIsland, dLake, dIsle, isle: IS, h: this_h, vil: pads.map(([x, z, r]) => [x - r, z - r, x + r, z + r]) }, rnd), bins = new Map();
+    const sc = (SCENES[k] || (() => ({ parts: [], water: [] })))({ dPath, inIsland, dLake, dIsle, isle: IS, tree: I.tree, start: I.start, h: this_h, vil: pads.map(([x, z, r]) => [x - r, z - r, x + r, z + r]) }, rnd), bins = new Map();
     /* ✨ แสงเรือง (หิ่งห้อย ดอกบัว โคม): sprite บวกแสง · ซ่อนในหมอก (glowTick) */
     glows.length = 0; for (const [x, y, z, col, r] of sc.glow || []) addGlow(x, y, z, col, r);
     for (const q of sc.parts) { const key = Math.floor(q.p[0] / 8) + ',' + Math.floor(q.p[2] / 8); if (!bins.has(key)) bins.set(key, []); bins.get(key).push(q) }
