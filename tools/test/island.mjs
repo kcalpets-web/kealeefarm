@@ -59,5 +59,9 @@ ok(MS.every(m => Object.values(I.nodes).every(q => Math.hypot(q[0] - m.x, q[1] -
 // 🍲 ป้อนอาหารฟื้นเลือด
 const s6 = { stat: {}, inv: {}, food: { kibble: 1, stew: 1 } }; ok(!IL.eat(s6, 1, 'kibble'), 'เลือดเต็มไม่ต้องกิน'); IL.setHp(s6, 1, 0);
 ok(Math.abs(IL.eat(s6, 1, 'kibble').hp - .25) < 1e-6 && s6.food.kibble === 0 && !IL.eat(s6, 1, 'kibble'), 'ขนมเม็ด +25% · หมดแล้วกินไม่ได้'); ok(IL.eat(s6, 1, 'stew').hp === 1 && !IL.eat(s6, 1, 'nope'), 'สตูว์ฟื้นเต็ม');
+// ⛺ แคมป์ 3★ + รับเศษสัปดาห์นี้แล้ว = หาย · สัปดาห์หน้ากลับมา
+{ const sc = { stat: {}, inv: {}, stg: { best: { 'k1-1': 3, 'k1-2': 2 }, v: 2 } }, t0 = new Date(2026, 11, 9).getTime(); ok(!IL.campGone(sc, K, 1, t0), '3★ ยังไม่รับรางวัลสัปดาห์นี้ = ยังอยู่');
+  SL.claimShard(sc, K, 1, t0); SL.claimShard(sc, K, 2, t0); ok(IL.campGone(sc, K, 1, t0) && !IL.campGone(sc, K, 2, t0), '3★ รับแล้ว = หาย · 2★ ยังอยู่');
+  ok(!IL.campGone(sc, K, 1, t0 + 7 * 864e5), 'สัปดาห์หน้ากลับมา') }
 ok(JSON.stringify(s3).length < 4000, 'เซฟไม่ใหญ่เกิน');
 console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); if (errs.length) process.exit(1);

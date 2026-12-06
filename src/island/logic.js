@@ -113,6 +113,8 @@ export const heal = (s, id, f) => setHp(s, id, hp(s, id) + f);
 // ทีมล้มหมด = กลับฟาร์ม (ครั้งหน้าเริ่มที่ท่าเรือ)
 // 🍲 ป้อนอาหารฟื้นเลือด · คืน { hp ใหม่ } | null (ไม่มีอาหาร / เลือดเต็มแล้ว)
 export function eat(s, id, k) { const f = HEAL_FOOD[k]; if (!f || !(s.food && s.food[k] > 0) || hp(s, id) >= 1) return null; s.food[k]--; setHp(s, id, hp(s, id) + f); return { hp: hp(s, id) } }
+// ⛺ แคมป์ 3★ ที่รับรางวัลสัปดาห์นี้แล้ว = หายไป (ผู้ออกแบบ 7 ธ.ค.) · จันทร์ 00:00 กลับมาให้สู้ใหม่ (รอบเดียวกับเศษน้องรายสัปดาห์)
+export const campGone = (s, kid, n, t = Date.now()) => SL.best(s, kid, n) >= 3 && SL.shardSp(kid, n) != null && !SL.shardReady(s, kid, n, t);
 export const teamDown = (s, team) => team.length > 0 && team.every(id => hp(s, id) <= 0);
 export function lose(s, kid) { savePos(s, kid, null) }
 // ธาตุของน้องในทีม (ที่ยังไม่ล้ม)

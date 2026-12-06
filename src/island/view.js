@@ -79,11 +79,13 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, tx = x + Math.cos(a) * 1.9, tz = z + Math.sin(a) * 1.9; if (inIsland(tx, tz)) cand.push([dPath(tx, tz), tx, tz, a]) }
       cand.sort((p, q) => q[0] - p[0]); const picks = []; for (const q of cand) { if (q[0] < 1.15) break; if (picks.every(p => Math.abs(Math.atan2(Math.sin(p[3] - q[3]), Math.cos(p[3] - q[3]))) > 1.2)) picks.push(q); if (picks.length >= 2) break }
       const parts = []; picks.forEach(([, tx, tz, a], i) => parts.push(...place([P('cone', [.95, 1.1, .95], [0, .55, 0], i ? tc : 0xe8d8b0), P('cone', [.3, .5, .3], [0, .3, .42], 0x3a2a1a), P('cyl', [.04, .4, .04], [0, 1.2, 0], WDC)], tx, tz, st.boss ? 1.25 : 1, -a + 1.57, this_h(tx, tz) - .05)));
-      const [fx, fz] = picks[0] ? [x + (picks[0][1] - x) * .45, z + (picks[0][2] - z) * .45] : [x + .9, z]; parts.push(...place(campfire(), fx, fz, .7, 0, this_h(fx, fz)));
-      const fl = picks[1] || picks[0]; if (fl) { const gx = x + (fl[1] - x) * .55, gz = z + (fl[2] - z) * .55; parts.push(...place([P('cyl', [.05, 1.8, .05], [0, .9, 0], WDC), P('box', [.6, .36, .04], [.3, 1.6, 0], st.boss ? 0x6a2a4a : 0xc8503a)], gx, gz, 1, 0, this_h(gx, gz))); campPts.push([+n, gx, gz]) }
+      /* กองไฟ + ธง ข้างเต็นท์ (นอกทาง · ผู้ออกแบบ 7 ธ.ค.: กองไฟไม่ขวางทางเดิน) */
+      const side = (q, da, r) => { for (const k of [1, -1]) { const a = q[3] + da * k, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (inIsland(px, pz) && dPath(px, pz) > 1.25) return [px, pz] } return null };
+      const fp = picks[0] && side(picks[0], .55, 2.3); if (fp) parts.push(...place(campfire(), fp[0], fp[1], .6, 0, this_h(...fp)));
+      const fl = picks[1] || picks[0], gp = fl && side(fl, -.5, 2.2); if (gp) { parts.push(...place([P('cyl', [.05, 1.8, .05], [0, .9, 0], WDC), P('box', [.6, .36, .04], [.3, 1.6, 0], st.boss ? 0x6a2a4a : 0xc8503a)], gp[0], gp[1], 1, 0, this_h(...gp))) }
       const o = new THREE.Group(), base = mdl(parts, .3); o.add(base); world.add(o);
       let lead = null; if (st.lead) { lead = mdl(st.lead(), .35); lead.scale.setScalar(SZ * (st.boss ? 1.9 : st.g ? 1.6 : 1.35)); lead.position.set(x, 0, z); lead.rotation.y = Math.atan2(c.pos[0] - x, c.pos[1] - z); world.add(lead) }
-      const won = mdl([P('box', [.6, .36, .04], [.3, 1.6, 0], 0x5aa83a)], 0); world.add(won); won.visible = false; if (fl) won.position.set(x + (fl[1] - x) * .55, this_h(x + (fl[1] - x) * .55, z + (fl[2] - z) * .55) + .01, z + (fl[2] - z) * .55);
+      const won = mdl([P('box', [.6, .36, .04], [.3, 1.6, 0], 0x5aa83a)], 0); world.add(won); won.visible = false; if (gp) won.position.set(gp[0], this_h(...gp) + .01, gp[1]);
       objs.node[n] = { o, lead, won, x, z }; label('n' + n, 'iNode', x, z, st.boss ? 2.9 : 2.4) }
     for (const o of I.obs) label('o' + o.id, 'iObs', o.at[0], o.at[1], 2.4, o.ic);
     for (const ch of I.chests) label('c' + ch.id, 'iChest', ch.at[0], ch.at[1], 1.1, '🎁');
@@ -136,7 +138,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       const A = OBS_ART[o.id] || OBS_ART.boulder, m = mdl((open ? A.open : A.shut)(), 0); m.position.set(o.at[0], 0, o.at[1]); m.rotation.y = OBS_ROT[o.id] || 0; m.userData.open = open; world.add(m); objs.obs[o.id] = m }
     for (const ch of I.chests) { const op = cfg.chestOpen(ch.id); if (objs.chest[ch.id] && objs.chest[ch.id].userData.open === op) continue; if (objs.chest[ch.id]) world.remove(objs.chest[ch.id]);
       const m = mdl(chestParts(op), .35); m.position.set(ch.at[0], 0, ch.at[1]); m.userData.open = op; world.add(m); objs.chest[ch.id] = m }
-    for (const n of Object.keys(I.nodes)) { const st = cfg.nodeState(+n), el = labels.get('n' + n).el, C = objs.node[n], done = st.cls.includes('done'); el.className = 'iNode ' + st.cls; el.innerHTML = st.html; if (C.lead) C.lead.visible = !done; C.won.visible = done }
+    for (const n of Object.keys(I.nodes)) { const st = cfg.nodeState(+n), el = labels.get('n' + n).el, C = objs.node[n], done = st.cls.includes('done'); el.className = 'iNode ' + st.cls; el.innerHTML = st.html; C.gone = !!st.gone; C.done = done; C.o.visible = !C.gone; if (C.lead) C.lead.visible = !C.gone; C.won.visible = done && !C.gone } /* ⛺ 3★ สัปดาห์นี้ = แคมป์หาย · ผ่านแล้ว = ธงเขียว หัวหน้ายังอยู่ (แตะ = สู้ซ้ำ) */
   }
   function fogSync() { const g = cfg.grid; for (let i = 0; i < g.W * g.H; i++) { const v = cfg.seen(i) ? 255 : 0; fogData[i * 4] = fogData[i * 4 + 1] = fogData[i * 4 + 2] = v; fogData[i * 4 + 3] = 255 } fogTex.needsUpdate = true }
   function label(key, cls, x, z, y, html = '') { const el = document.createElement('div'); el.className = cls; el.innerHTML = html; ui.appendChild(el); labels.set(key, { el, x, z, y }) }
@@ -155,7 +157,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   function scr(x, y, z) { v3.set(x, y, z).project(cam); const r = canvas.getBoundingClientRect(), o = overlay.getBoundingClientRect(); return [(v3.x + 1) / 2 * r.width + r.left - o.left, (1 - v3.y) / 2 * r.height + r.top - o.top] }
   function groundPt(x, y) { const r = canvas.getBoundingClientRect(), o = overlay.getBoundingClientRect(); ray.setFromCamera({ x: (x + o.left - r.left) / r.width * 2 - 1, y: -((y + o.top - r.top) / r.height * 2 - 1) }, cam); return ray.ray.intersectPlane(GP, hit) ? [hit.x, hit.z] : null }
   // ของที่แตะได้ (เห็นแล้วเท่านั้น): จุดด่าน · อุปสรรคที่ยังปิด · หีบที่ยังไม่เปิด
-  const targets = () => [...Object.entries(I.nodes).map(([n, p]) => ({ t: 'node', n: +n, p, y: .5 })), ...I.obs.filter(o => !cfg.isOpen(o.id)).map(o => ({ t: 'obs', id: o.id, p: o.at, y: 1 })), ...I.chests.filter(c => !cfg.chestOpen(c.id)).map(c => ({ t: 'chest', id: c.id, p: c.at, y: .4 }))].filter(q => cfg.seenAt(...q.p));
+  const targets = () => [...Object.entries(I.nodes).filter(([n]) => !(objs.node[n] && objs.node[n].gone)).map(([n, p]) => ({ t: 'node', n: +n, p, y: .5 })), ...I.obs.filter(o => !cfg.isOpen(o.id)).map(o => ({ t: 'obs', id: o.id, p: o.at, y: 1 })), ...I.chests.filter(c => !cfg.chestOpen(c.id)).map(c => ({ t: 'chest', id: c.id, p: c.at, y: .4 }))].filter(q => cfg.seenAt(...q.p));
   function tap(x, y) {
     if (frozen) return; let best = null, bd = 46; for (const q of targets()) { const [a, b] = scr(q.p[0], q.y, q.p[1]), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = q } }
     if (best) return goTo(best);
@@ -178,14 +180,14 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     if (anim) animTick(dt); sparkTick(dt); mobTick(dt, T);
     if (mark.visible) mark.position.y = .12 + Math.abs(Math.sin(T * 5)) * .3;
     /* ⛺ เดินเข้ารัศมีแคมป์ที่ยังไม่ผ่าน = สู้ · จำจุดปลอดภัยล่าสุด (หนี/แพ้ = ถอยกลับไปที่นั่น) */
-    if (!frozen && !anim && cfg.camp) { let inC = null, nearC = false; for (const [n, C] of Object.entries(objs.node)) { if (!C.lead || !C.lead.visible) continue; const d = Math.hypot(C.x - pos.x, C.z - pos.y); if (d < CAMP_R + .9) nearC = true; if (d < CAMP_R && !inC) inC = +n;
+    if (!frozen && !anim && cfg.camp) { let inC = null, nearC = false; for (const [n, C] of Object.entries(objs.node)) { if (!C.lead || !C.lead.visible) continue; const d = Math.hypot(C.x - pos.x, C.z - pos.y); if (!C.done) { if (d < CAMP_R + .9) nearC = true; if (d < CAMP_R && !inC) inC = +n }
         C.lead.position.y = Math.abs(Math.sin(T * 2.2 + n)) * .05; if (d < 6) C.lead.rotation.y = Math.atan2(pos.x - C.x, pos.y - C.z) }
       if (!nearC) safe.set(pos.x, pos.y); if (inC && campLock <= 0) { campLock = 99; path = null; goal = null; setDest(null); hooks.onCamp && hooks.onCamp(inC) } }
     campLock = Math.max(0, campLock - dt);
     if (moving && T - lastStep > .15) { lastStep = T; if (hooks.onStep(pos.x, pos.y)) fogSync() }
   }
   function drawUi() { const W = overlay.clientWidth, H = overlay.clientHeight;
-    for (const [k, L] of labels) { const t = k[0], show = cfg.seenAt(L.x, L.z) && (t === 'n' || (t === 'o' ? !cfg.isOpen(k.slice(1)) : !cfg.chestOpen(k.slice(1)))); if (!show) { L.el.style.display = 'none'; continue }
+    for (const [k, L] of labels) { const t = k[0], show = cfg.seenAt(L.x, L.z) && (t === 'n' ? !objs.node[k.slice(1)].gone : (t === 'o' ? !cfg.isOpen(k.slice(1)) : !cfg.chestOpen(k.slice(1)))); if (!show) { L.el.style.display = 'none'; continue }
       const [a, b] = scr(L.x, L.y, L.z); if (a < -40 || b < -40 || a > W + 40 || b > H + 40) { L.el.style.display = 'none'; continue } L.el.style.display = ''; L.el.style.left = a + 'px'; L.el.style.top = b + 'px' } }
   function render() { cam.position.set(pos.x, 10 * zoom, pos.y + 9 * zoom); cam.lookAt(pos.x, 0, pos.y - .2); renderer.render(scene, cam); if (active) drawUi() }
   // แผนที่ (เล็ก/ใหญ่): ทางที่เปิดแล้ว · จุดด่าน · ตัวเรา
@@ -193,7 +195,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     c.fillStyle = '#1e2232'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#2e3a48'; c.fillRect(ox, oy, g.W * k, g.H * k);
     for (let i = 0; i < g.W * g.H; i++) { if (!cfg.seen(i)) continue; c.fillStyle = g.walk[i] ? '#d8b078' : '#5a9a4a'; c.fillRect(ox + (i % g.W) * k, oy + Math.floor(i / g.W) * k, k + .5, k + .5) }
     const P2 = (x, z) => [ox + (x + I.hx) * k, oy + (z + I.hz) * k];
-    for (const [n, p] of Object.entries(I.nodes)) { if (!cfg.seenAt(...p)) continue; const [a, b] = P2(...p), st = cfg.nodeState(+n); c.fillStyle = st.cls.includes('done') ? '#ffd24a' : st.cls.includes('cur') ? '#ff6a4a' : '#fffdf5'; c.beginPath(); c.arc(a, b, big ? 9 : 4, 0, 7); c.fill();
+    for (const [n, p] of Object.entries(I.nodes)) { if (!cfg.seenAt(...p) || (objs.node[n] && objs.node[n].gone)) continue; const [a, b] = P2(...p), st = cfg.nodeState(+n); c.fillStyle = st.cls.includes('done') ? '#ffd24a' : st.cls.includes('cur') ? '#ff6a4a' : '#fffdf5'; c.beginPath(); c.arc(a, b, big ? 9 : 4, 0, 7); c.fill();
       if (big) { c.fillStyle = '#3a3020'; c.font = 'bold 11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(+n === 10 ? '👑' : n, a, b + .5) } }
     if (big) for (const o of I.obs) { if (cfg.isOpen(o.id) || !cfg.seenAt(...o.at)) continue; const [a, b] = P2(...o.at); c.font = '13px sans-serif'; c.textAlign = 'center'; c.fillText(o.ic, a, b) }
     const [a, b] = P2(pos.x, pos.y); c.fillStyle = '#fff'; c.strokeStyle = '#e8503a'; c.lineWidth = 2; c.beginPath(); c.arc(a, b, big ? 6 : 3.5, 0, 7); c.fill(); c.stroke() }

@@ -43,6 +43,11 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const m1 = await modal(); ok(m1.includes('ผ่านด่าน') && m1.includes('เชือก'), 'ชนะด่าน 1 ไม่ได้เชือก: ' + m1.slice(0, 80)); await shot('03-win1');
   await p.click('#modal [data-x]'); await p.waitForTimeout(500);
   ok(await ev(() => __kf.islLogic.items(__kf.S).rope === 1 && __kf.S.stg.best['k1-1'] > 0), 'ไม่ได้บันทึกของ/ดาว');
+  /* ⛺ 3★ (รับเศษสัปดาห์นี้แล้ว) = แคมป์หาย · ไม่ครบ 3★ = ยังอยู่ (แตะสู้ซ้ำได้) */
+  const st1 = await ev(() => __kf.S.stg.best['k1-1']); await ev(() => __kf.iv.refresh());
+  ok(await ev(() => __kf.iv.targets().some(q => q.t === 'node' && q.n === 1)) === (st1 < 3), `แคมป์ 1 (${st1}★) แสดงผิด`);
+  await ev(() => { __kf.S.stg.best['k1-1'] = 3; __kf.iv.refresh() }); ok(!(await ev(() => __kf.iv.targets().some(q => q.t === 'node' && q.n === 1))), 'แคมป์ 3★ ไม่หาย'); await shot('03c-gone');
+  await ev(n => { __kf.S.stg.best['k1-1'] = n; __kf.iv.refresh() }, st1);
   ok(await ev(() => document.getElementById('islHud').classList.contains('on') && document.querySelector('.iCnt').innerText === '1'), 'HUD ไม่นับของ');
   ok(await ev(() => !__kf.iv.mobs || true) && !(await ev(() => !!__kf.bat)), 'ชนะแล้วแคมป์ยังเรียกสู้ซ้ำ');
   await p.click('[data-ih="bag"]'); await p.waitForTimeout(200); ok((await modal()).includes('เชือก') && (await modal()).includes('หน้าผา'), '🎒 กระเป๋าไม่แสดงเชือก'); await shot('03b-bag'); await p.click('#modal [data-x]'); await p.waitForTimeout(200);
@@ -56,6 +61,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await go({ t: 'node', n: 2, p: [-5, -12.5], y: .5 });
   ok(await ev(() => !!__kf.bat && __kf.bctx.n === 2), 'เดินเข้าแคมป์ 2 ไม่เข้าสู้'); await shot('05-camp2');
   // หนี → ถอยออกนอกรัศมีแคมป์ · ไม่ถูกดึงเข้าสู้ซ้ำทันที
+  await ev(() => { const a = document.querySelector('[data-bt="auto"]'); if (a && a.classList.contains('on')) a.click() }); /* ปิดออโต้ก่อน (ไม่งั้นชนะก่อนหนี) */
   await p.waitForTimeout(1500); await ev(() => { const s = document.querySelector('[data-sw]'); if (s) s.click() }); await p.waitForTimeout(1500);
   await ev(() => { const a = document.querySelector('[data-bt="auto"]'); if (a && a.classList.contains('on')) a.click() }); await p.waitForTimeout(1200); await p.waitForFunction(() => { const f = document.querySelector('[data-bt="flee"]'); return f && !f.classList.contains('dim') }, null, { timeout: 10000 }).catch(() => {}); await p.click('[data-bt="flee"]').catch(() => errs.push('ไม่มีปุ่มหนี'));
   await p.waitForFunction(() => !__kf.bat, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1500);
