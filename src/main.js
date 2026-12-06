@@ -325,9 +325,24 @@ function islEnter(kid) {
 function islLeave(msg) { if (!isl) return; IL.savePos(S, isl.kid, iv.pos); iv.setActive(false); $('islHud').classList.remove('on'); isl = null; mode = 'game'; $('hud').style.display = ''; $('nav').style.display = ''; view.setActive(true); resize(); view.sync(); save(S); hud(); if (msg) toast(msg) }
 function islStep(x, z) { const n = IL.reveal(S, isl.kid, x, z); if ((isl.saveT -= 1) <= 0) { isl.saveT = 20; IL.savePos(S, isl.kid, [x, z]); save(S) } return n > 0 }
 function islSync() { isl.blk = IL.blocked(S, isl.kid); iv.refresh(); islHud(); save(S) }
+// 🏘️ ซ่อมหมู่บ้าน: ผู้ใหญ่บ้านเล่า → ค่าซ่อม → ซ่อม = ภาพเปลี่ยน + ปลดล็อกของแต่งฟาร์ม · ครบทุกจุด = รางวัล
+function islFixPop(id) {
+  const kid = isl.kid, V = ISLANDS[kid].village, q = IL.spot(kid, id), c = IL.canFix(S, kid, id); if (c.done) return; const B = BUILD[q.deco], [n, N] = IL.fixCount(S, kid);
+  const say = `<div style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 10px"><b style="font-size:30px">${V.chief.split(' ')[0]}</b><div class="s" style="background:#fff7e0;border-radius:12px;padding:8px 10px;text-align:left"><small>${V.chief.split(' ').slice(1).join(' ')}</small><br>${q.say}</div></div>`;
+  const gift = B ? `<div class="s" style="text-align:center;margin-bottom:8px">ซ่อมเสร็จ ปลดล็อก <b>${bic(q.deco)} ${B.name}</b> ไว้แต่งฟาร์ม</div>` : '';
+  if (!c.ok) return pop(`<h2>${q.ic} ${q.t}</h2>${say}<div class="s" style="text-align:center;margin-bottom:12px">🔒 ผ่านด่าน ${c.need} ก่อนนะ แล้วค่อยกลับมาช่วย</div>${gift}<div class="btn big sec" data-x>ตกลง</div>`);
+  const ok = F.canPay(S, q.cost);
+  pop(`<h2>${q.ic} ${q.t}</h2>${say}<div class="s" style="text-align:center;margin-bottom:6px">ค่าซ่อม ${cost(q.cost)}</div>${gift}<div class="s" style="text-align:center;margin-bottom:10px"><small>ซ่อมแล้ว ${n}/${N} จุด · ครบได้ ${cost(V.done)}</small></div>
+    <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">ไว้ก่อน</div><div class="btn big ${ok ? '' : 'sec'}" data-fix style="flex:2">🔨 ซ่อมเลย</div></div>`,
+    e => { if (!e.target.closest('[data-fix]')) return; if (!F.pay(S, q.cost)) return toast('ของไม่พอ: ' + cost(q.cost)); close(); const r = IL.repair(S, kid, id);
+      if (r && r.all) for (const [k, v] of Object.entries(V.done)) S.inv[k] = (S.inv[k] || 0) + v;
+      save(S); islSync(); iv.pop(...q.at, `${q.ic} ซ่อมเสร็จ!`); hud();
+      setTimeout(() => pop(`<h2>✨ ${q.t} กลับมาแล้ว!</h2>${B ? `<div style="text-align:center;font-size:46px;margin:6px 0">${bic(q.deco)}</div><div class="s" style="text-align:center;margin-bottom:10px">ปลดล็อก <b>${B.name}</b> · สร้างได้ที่ 🔨 สร้าง → ตกแต่ง</div>` : ''}${r && r.all ? `<div class="s" style="text-align:center;background:#fff7e0;border-radius:12px;padding:8px;margin-bottom:10px">🎉 ${V.thanks}<br>${cost(V.done)}</div>` : ''}<div class="btn big" data-x>เยี่ยม!</div>`), 700) });
+}
 function islArrive(q) {
   const kid = isl.kid, I = ISLANDS[kid];
   if (q.t === 'node') return islNodePop(q.n);
+  if (q.t === 'fix') return islFixPop(q.id);
   if (q.t === 'chest') { const g = IL.openChest(S, kid, q.id); if (!g) return; F.stash(S, g); iv.pop(...I.chests.find(c => c.id === q.id).at, '🎁 ' + Object.entries(g).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); return islSync() }
   const o = IL.obs(kid, q.id), c = IL.check(S, kid, q.id, IL.teamEls(S));
   if (c.done) return; if (c.shortcut) return toast(`${o.ic} ${o.t} · เปิดจากอีกฝั่ง (ผ่านด่าน ${c.shortcut} แล้วจะเปิดเอง)`);
@@ -587,8 +602,8 @@ function seedTools(o) {
   });
 }
 function onToolEnd() { lvUp(toolUp); toolUp = 0; after() }
-const lockTxt = l => 'Lv ' + l.lv; // ข้อความบนปุ่ม/การ์ด
-const lockMsg = l => `ปลดล็อกที่ชาวสวน Lv ${l.lv}`;
+const lockTxt = l => l.fix ? '🔨 ซ่อม' : 'Lv ' + l.lv; // ข้อความบนปุ่ม/การ์ด
+const lockMsg = l => { if (!l.fix) return `ปลดล็อกที่ชาวสวน Lv ${l.lv}`; const [k, id] = l.fix.split(':'), V = ISLANDS[k] && ISLANDS[k].village, q = V && V.spots.find(x => x.id === id); return q ? `ปลดล็อกเมื่อซ่อม ${q.ic} ${q.t} ที่${V.name}` : 'ปลดล็อกจากการซ่อมหมู่บ้าน' };
 function bagBump() { const b = document.querySelector('#nav [data-tab="bag"]'); if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump') } }
 
 // ---------- HUD ----------

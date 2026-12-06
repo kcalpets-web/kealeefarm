@@ -81,6 +81,12 @@ export const BUILD = {
   logBench: { name: 'ม้านั่งขอนไม้', ic: '🛷', w: 2, d: 1, cost: { hardwood: 12, coin: 2200 }, lv: 24, cat: 'deco' },
   totem: { name: 'เสาโทเท็ม', ic: '🗼', w: 1, d: 1, cost: { hardwood: 16, plank: 8, coin: 3800 }, lv: 27, cat: 'deco' },
   glowTree: { name: 'ต้นไม้เรืองแสง', ic: '🎄', w: 2, d: 2, cost: { hardwood: 30, mushroom: 20, coin: 9000 }, lv: 30, cat: 'deco' },
+  /* 🏘️ ของแต่งจากหมู่บ้านบนเกาะ (fix = ซ่อมจุดนั้นแล้วถึงสร้างได้) */
+  pumpkinHouse: { name: 'บ้านฟักทอง', ic: '🎃', w: 2, d: 2, cost: { wood: 10, coin: 400 }, fix: 'k1:house', cat: 'deco' },
+  sproutLamp: { name: 'ต้นกล้าโคมไฟ', ic: '🌱', w: 2, d: 2, cost: { fiber: 10, coin: 400 }, fix: 'k1:sprout', cat: 'deco' },
+  sunMill: { name: 'กังหันทานตะวัน', ic: '🌻', w: 2, d: 2, cost: { wood: 10, stone: 5, coin: 500 }, fix: 'k1:mill', cat: 'deco' },
+  canFountain: { name: 'น้ำพุบัวรดน้ำ', ic: '🪣', w: 2, d: 2, cost: { stone: 10, coin: 500 }, fix: 'k1:well', cat: 'deco' },
+  veggieGarden: { name: 'แปลงผักต้นกล้า', ic: '🥕', w: 2, d: 2, cost: { fiber: 8, coin: 300 }, fix: 'k1:field', cat: 'deco' },
   windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 600 }, lv: 7, cat: 'deco' },
   shed: { name: 'โรงงานและคลัง', ic: '🏭', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 1, cat: 'farm' }, /* 🏭 เก็บวัตถุดิบ + แปรรูป (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะช่าง) */
   granary: { name: 'ยุ้ง', ic: '🏚️', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 2, cat: 'farm' }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */

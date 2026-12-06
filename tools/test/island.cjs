@@ -91,6 +91,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   // เข้าใหม่ = เริ่มท่าเรือ · ของยังอยู่ · หมอกจำไว้
   await ev(() => document.querySelector('[data-tab="adv"]').click()); await p.waitForTimeout(1500);
   ok(await ev(() => __kf.isl && Math.abs(__kf.iv.pos[1] - 14.5) < .6 && __kf.islLogic.seen(__kf.S, 'k1', -5, -12.5) && __kf.iv.mobs().some(m => m.id === 'm0')), 'เข้าเกาะใหม่ผิด (มอนสเตอร์ต้องเกิดใหม่)'); await shot('08-again');
+  // 🏘️ ซ่อมหมู่บ้าน: แตะจุดซ่อม → ผู้ใหญ่บ้าน + ค่าซ่อม → ซ่อม → ปลดล็อกของแต่งในร้าน
+  await ev(() => { const S = __kf.S; S.inv.wood = 99; S.inv.fiber = 99; S.inv.coin = 9999; for (const m of __kf.iv.mobs()) __kf.iv.removeMob(m.id); for (let x = -10; x < -2; x++) for (let z = 3; z < 15; z++) __kf.islLogic.reveal(S, 'k1', x, z, 1.5); __kf.iv.fogSync(); __kf.iv.tp(-9.5, 6); __kf.iv.campLock(99) });
+  await ev(() => __kf.iv.goTo({ t: 'fix', id: 'house', p: [-6.4, 5.6], y: 1 })); await p.waitForTimeout(3000);
+  ok((await modal()).includes('ค่าซ่อม'), 'แตะจุดซ่อมไม่ขึ้นป๊อปอัป'); await shot('09-fix');
+  await p.click('[data-fix]'); await p.waitForTimeout(1200); ok(await ev(() => __kf.islLogic.isFixed(__kf.S, 'k1', 'house') && __kf.S.inv.wood === 79), 'ซ่อมไม่สำเร็จ/ไม่หักของ');
+  ok((await modal()).includes('บ้านฟักทอง'), 'ไม่บอกของที่ปลดล็อก'); await shot('09b-fixed'); await p.click('#modal [data-x]').catch(() => {});
   await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500); ok(await ev(() => !__kf.isl), 'ปุ่มกลับฟาร์มไม่ทำงาน');
   console.log('👾 สู้มอนสเตอร์ระหว่างทาง', mobFights, 'ครั้ง'); console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); await b.close(); if (errs.length) process.exit(1);
 })();

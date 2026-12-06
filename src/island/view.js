@@ -89,6 +89,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       objs.node[n] = { o, lead, won, x, z }; label('n' + n, 'iNode', x, z, st.boss ? 2.9 : 2.4) }
     for (const o of I.obs) label('o' + o.id, 'iObs', o.at[0], o.at[1], 2.4, o.ic);
     for (const ch of I.chests) label('c' + ch.id, 'iChest', ch.at[0], ch.at[1], 1.1, '🎁');
+    for (const q of (I.village || {}).spots || []) label('f' + q.id, 'iObs iFix', q.at[0], q.at[1], 2.2, '🔨');
     refresh();
     if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, c.look || {}, { scale: SZ }); scene.add(farmer.root); farmer.root.visible = !c.snap;
     if (pet) scene.remove(pet); pet = null; if (c.pet != null && PETS[c.pet] && !c.snap) { pet = model(THREE, PETS[c.pet][2](), { shadow: .3 }); pet.scale.setScalar(SZ * .9); scene.add(pet) }
@@ -162,13 +163,13 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   function scr(x, y, z) { v3.set(x, y, z).project(cam); const r = canvas.getBoundingClientRect(), o = overlay.getBoundingClientRect(); return [(v3.x + 1) / 2 * r.width + r.left - o.left, (1 - v3.y) / 2 * r.height + r.top - o.top] }
   function groundPt(x, y) { const r = canvas.getBoundingClientRect(), o = overlay.getBoundingClientRect(); ray.setFromCamera({ x: (x + o.left - r.left) / r.width * 2 - 1, y: -((y + o.top - r.top) / r.height * 2 - 1) }, cam); return ray.ray.intersectPlane(GP, hit) ? [hit.x, hit.z] : null }
   // ของที่แตะได้ (เห็นแล้วเท่านั้น): จุดด่าน · อุปสรรคที่ยังปิด · หีบที่ยังไม่เปิด
-  const targets = () => [...Object.entries(I.nodes).filter(([n]) => !(objs.node[n] && objs.node[n].gone)).map(([n, p]) => ({ t: 'node', n: +n, p, y: .5 })), ...I.obs.filter(o => !cfg.isOpen(o.id)).map(o => ({ t: 'obs', id: o.id, p: o.at, y: 1 })), ...I.chests.filter(c => !cfg.chestOpen(c.id)).map(c => ({ t: 'chest', id: c.id, p: c.at, y: .4 }))].filter(q => cfg.seenAt(...q.p));
+  const targets = () => [...Object.entries(I.nodes).filter(([n]) => !(objs.node[n] && objs.node[n].gone)).map(([n, p]) => ({ t: 'node', n: +n, p, y: .5 })), ...I.obs.filter(o => !cfg.isOpen(o.id)).map(o => ({ t: 'obs', id: o.id, p: o.at, y: 1 })), ...I.chests.filter(c => !cfg.chestOpen(c.id)).map(c => ({ t: 'chest', id: c.id, p: c.at, y: .4 })), ...((I.village || {}).spots || []).filter(q => !cfg.fixed(q.id)).map(q => ({ t: 'fix', id: q.id, p: q.at, y: 1 }))].filter(q => cfg.seenAt(...q.p));
   function tap(x, y) {
     if (frozen) return; let best = null, bd = 46; for (const q of targets()) { const [a, b] = scr(q.p[0], q.y, q.p[1]), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = q } }
     if (best) return goTo(best);
     const g = groundPt(x, y); if (!g) return; const r = cfg.near(g, [pos.x, pos.y]); if (!r || r.d > 2.5) return hooks.onFar && hooks.onFar(); walk([r.x, r.z], null);
   }
-  function goTo(q) { const r = cfg.near(q.p, [pos.x, pos.y]); if (!r || r.d > (q.t === 'obs' ? 2.4 : 1.7)) return hooks.onFar && hooks.onFar(q); if (Math.hypot(r.x - pos.x, r.z - pos.y) < .6) { face = Math.atan2(q.p[0] - pos.x, q.p[1] - pos.y); return hooks.onArrive(q) } walk([r.x, r.z], q) }
+  function goTo(q) { const r = cfg.near(q.p, [pos.x, pos.y]); if (!r || r.d > (q.t === 'obs' ? 2.4 : q.t === 'fix' ? 4 : 1.7)) return hooks.onFar && hooks.onFar(q); if (Math.hypot(r.x - pos.x, r.z - pos.y) < .6) { face = Math.atan2(q.p[0] - pos.x, q.p[1] - pos.y); return hooks.onArrive(q) } walk([r.x, r.z], q) }
   // เดินตามทาง: หาทางบนตาราง แล้วตัดจุดที่มองเห็นกันได้ออก (เดินเฉียงเนียน)
   function walk(to, q) { const r = cfg.route([pos.x, pos.y], to); if (!r) return; const sm = [r[0]]; let i = 0; while (i < r.length - 1) { let j = r.length - 1; while (j > i + 1 && !cfg.los(r[i], r[j])) j--; sm.push(r[j]); i = j }
     sm.shift(); sm[sm.length - 1] = to; path = sm; goal = q; setDest(q ? null : to); hooks.onWalk && hooks.onWalk() }
@@ -192,7 +193,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     if (moving && T - lastStep > .15) { lastStep = T; if (hooks.onStep(pos.x, pos.y)) fogSync() }
   }
   function drawUi() { const W = overlay.clientWidth, H = overlay.clientHeight;
-    for (const [k, L] of labels) { const t = k[0], show = cfg.seenAt(L.x, L.z) && (t === 'n' ? !objs.node[k.slice(1)].gone : (t === 'o' ? !cfg.isOpen(k.slice(1)) : !cfg.chestOpen(k.slice(1)))); if (!show) { L.el.style.display = 'none'; continue }
+    for (const [k, L] of labels) { const t = k[0], show = cfg.seenAt(L.x, L.z) && (t === 'n' ? !objs.node[k.slice(1)].gone : (t === 'o' ? !cfg.isOpen(k.slice(1)) : t === 'f' ? !cfg.fixed(k.slice(1)) : !cfg.chestOpen(k.slice(1)))); if (!show) { L.el.style.display = 'none'; continue }
       const [a, b] = scr(L.x, L.y, L.z); if (a < -40 || b < -40 || a > W + 40 || b > H + 40) { L.el.style.display = 'none'; continue } L.el.style.display = ''; L.el.style.left = a + 'px'; L.el.style.top = b + 'px' } }
   function render() { cam.position.set(pos.x, 10 * zoom, pos.y + 9 * zoom); cam.lookAt(pos.x, 0, pos.y - .2); renderer.render(scene, cam); if (active) drawUi() }
   // แผนที่ (เล็ก/ใหญ่): ทางที่เปิดแล้ว · จุดด่าน · ตัวเรา

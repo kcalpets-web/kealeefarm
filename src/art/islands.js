@@ -137,6 +137,8 @@ const garden = ok => { const a = [P('box', [2.6, .14, 1.9], [0, .07, 0], ok ? 0x
   return a };
 export const REPAIR_ART = { house: { broken: () => pumpkinHouse(0), fixed: () => pumpkinHouse(1) }, sprout: { broken: () => sprout(0), fixed: () => sprout(1) }, mill: { broken: () => sunMill(0), fixed: () => sunMill(1) },
   well: { broken: () => canFountain(0), fixed: () => canFountain(1) }, field: { broken: () => garden(0), fixed: () => garden(1) }, bunting: { broken: () => [], fixed: () => bunting(-1.1, 0, 1.1, 0, 1.6) } };
+/* ของแต่งฟาร์มที่ปลดล็อกจากการซ่อม (2×2 ช่อง) */
+Object.assign(BUILD_PARTS, { pumpkinHouse: () => place(pumpkinHouse(1), 0, 0, .85), sproutLamp: () => place(sprout(1), 0, 0, .72), sunMill: () => place(sunMill(1), 0, 0, .85), canFountain: () => place(canFountain(1), 0, 0, .85), veggieGarden: () => place(garden(1), 0, 0, .7) });
 // ชาวบ้าน (ตัวนิ่ง · farmerParts หน้าตาต่างกัน)
 const HATS = { none: 0, leaf: () => [P('cyl', [.05, .22, .05], [0, 1.14, 0], 0x4a8a3a), P('sphere', [.34, .05, .18], [.15, 1.26, 0], 0x6ab84a, { r: [0, 0, .4] }), P('sphere', [.3, .05, .16], [-.13, 1.24, 0], 0x8ad06a, { r: [0, 0, -.4] })],
   wreath: () => [P('ring', [.7, .7, .7], [0, 1.0, 0], 0x6ab84a, { r: [1.57, 0, 0] }), ...[0, 1, 2, 3, 4, 5].map(i => P('sphere', [.12, .1, .12], [Math.cos(i * 1.05) * .3, 1.03, Math.sin(i * 1.05) * .3], [0xff6a8a, 0xffd84a, 0xffffff][i % 3]))], bun: () => [P('sphere', [.22, .2, .22], [0, 1.12, -.12], 0xe8e8e8)], scarf: () => [P('rbox', [.66, .16, .56], [0, 1.02, -.02], 0xd84a5a, { k: .5 }), P('cone', [.12, .2, .06], [0, .95, -.3], 0xd84a5a, { r: [2.6, 0, 0] })],

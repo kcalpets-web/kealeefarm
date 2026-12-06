@@ -133,3 +133,10 @@ export function mobSpots(kid) {
   if (MS[kid]) return MS[kid];
   return (MS[kid] = (ISLANDS[kid].mobs || []).map(([x, z, n], i) => { const st = STAGES[kid][n - 1], ks = mobKinds(st); return { id: 'm' + i, x, z, n, ...mobOf(st, ks[i % ks.length]) } }));
 }
+
+// 🏘️ ซ่อมหมู่บ้าน (ผู้ออกแบบ 7 ธ.ค.): จุดซ่อม → จ่ายของ (main.js) → fix · ซ่อมครบ = รางวัล village.done
+export const spot = (kid, id) => ((ISLANDS[kid].village || {}).spots || []).find(q => q.id === id);
+export const isFixed = (s, kid, id) => (ensure(s, kid).fix || []).includes(id);
+export function canFix(s, kid, id) { const q = spot(kid, id); if (!q || isFixed(s, kid, id)) return { ok: false, done: true }; if (q.need && SL.best(s, kid, q.need) < 1) return { ok: false, need: q.need }; return { ok: true } }
+export function repair(s, kid, id) { if (!canFix(s, kid, id).ok) return null; const k = ensure(s, kid); k.fix = [...(k.fix || []), id]; const V = ISLANDS[kid].village; return { all: V.spots.every(q => k.fix.includes(q.id)) } }
+export const fixCount = (s, kid) => { const V = ISLANDS[kid].village; return V ? [V.spots.filter(q => isFixed(s, kid, q.id)).length, V.spots.length] : [0, 0] };

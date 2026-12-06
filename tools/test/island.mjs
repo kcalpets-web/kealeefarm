@@ -3,6 +3,8 @@ import * as IL from '../../src/island/logic.js';
 import * as SL from '../../src/stage/logic.js';
 import { ISLANDS, ITEMS, FRAG_NEED, HEAL_SEC } from '../../src/data/islands.js';
 import { STAGES } from '../../src/data/stages.js';
+import * as F from '../../src/farm/logic.js';
+import { BUILD, ITEMS as FITEMS } from '../../src/data/farm.js';
 const errs = [], ok = (c, m) => c || errs.push(m);
 const K = 'k1', I = ISLANDS[K], g = IL.grid(K);
 // ข้อมูล: จุดด่าน 10 · ของรางวัล/อุปสรรคอ้างของที่มีจริง · จุดด่าน หีบ อุปสรรค อยู่บนทาง
@@ -63,5 +65,11 @@ ok(Math.abs(IL.eat(s6, 1, 'kibble').hp - .25) < 1e-6 && s6.food.kibble === 0 && 
 { const sc = { stat: {}, inv: {}, stg: { best: { 'k1-1': 3, 'k1-2': 2 }, v: 2 } }, t0 = new Date(2026, 11, 9).getTime(); ok(!IL.campGone(sc, K, 1, t0), '3★ ยังไม่รับรางวัลสัปดาห์นี้ = ยังอยู่');
   SL.claimShard(sc, K, 1, t0); SL.claimShard(sc, K, 2, t0); ok(IL.campGone(sc, K, 1, t0) && !IL.campGone(sc, K, 2, t0), '3★ รับแล้ว = หาย · 2★ ยังอยู่');
   ok(!IL.campGone(sc, K, 1, t0 + 7 * 864e5), 'สัปดาห์หน้ากลับมา') }
+// 🏘️ ซ่อมหมู่บ้าน: ต้องผ่านด่านก่อน · ซ่อมแล้วปลดล็อกของแต่ง · ครบ = all
+{ const sv = { stat: {}, inv: {}, lv: 30, stg: { best: {}, v: 2 } }, V = I.village; ok(V && V.spots.length >= 4, 'มีหมู่บ้าน');
+  ok(IL.canFix(sv, K, 'house').need === 1 && !IL.repair(sv, K, 'house'), 'ยังไม่ผ่านด่าน = ซ่อมไม่ได้'); ok(F.lockOf(sv, BUILD.pumpkinHouse).fix, 'ของแต่งล็อกก่อนซ่อม');
+  for (let n = 1; n <= 10; n++) sv.stg.best['k1-' + n] = 1; const last = V.spots.map(q => IL.repair(sv, K, q.id)).pop();
+  ok(last && last.all && IL.fixCount(sv, K)[0] === V.spots.length && IL.canFix(sv, K, 'house').done, 'ซ่อมครบ'); ok(V.spots.every(q => BUILD[q.deco] && !F.lockOf(sv, BUILD[q.deco])), 'ซ่อมแล้วปลดล็อกของแต่ง');
+  ok(V.spots.every(q => Object.keys(q.cost).every(k => FITEMS[k])), 'ค่าซ่อมใช้ของที่มีจริง') }
 ok(JSON.stringify(s3).length < 4000, 'เซฟไม่ใหญ่เกิน');
 console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); if (errs.length) process.exit(1);
