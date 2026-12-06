@@ -16,9 +16,18 @@ export function farmerParts(look = {}) {
     ...pair([P('rbox', [.1, .22, .1], [.24, .36, 0], 0xf4e8ca, { r: [0, 0, .7] }), P('sphere', [.11, .11, .11], [.32, .27, 0], sk)]), P('cyl', [.1, .06, .1], [0, .54, 0], sk),
     P('rbox', [.58, .48, .48], [0, .79, 0], sk, { k: .45 }), P('rbox', [.62, .2, .52], [0, .97, -.02], hr, { k: .5 }), P('rbox', [.62, .34, .18], [0, .86, -.2], hr, { k: .5 }),
     P('sphere', [.34, .16, .2], [.12, .92, .2], hr, { r: [0, 0, -.3] }),
-    ...(look.hat ? look.hat() : look.hat === 0 ? [] : PARTS.hatStraw([0, 1.06, 0])), ...PARTS.eyesDot([0, .78, .235]), ...PARTS.cheeks([0, .71, .228]), P('sphere', [.06, .03, .02], [0, .69, .238], 0xa04a4a),
+    ...(look.hat ? look.hat() : look.hat === 0 ? [] : PARTS.hatStraw([0, 1.06, 0])), ...(look.gear ? look.gear() : []), ...PARTS.eyesDot([0, .78, .235]), ...PARTS.cheeks([0, .71, .228]), P('sphere', [.06, .03, .02], [0, .69, .238], 0xa04a4a),
   ];
 }
+/* 🧭 ชุดนักผจญภัย (ผู้ออกแบบ 7 ธ.ค.: เจอเรือ → เปลี่ยนชุดในเรือ): หมวกปีกกว้าง + ผ้าพันคอ + เสื้อกั๊กกากี + เป้ + เข็มขัดกระเป๋า · ใช้บนเกาะ/ในด่าน */
+const KHAKI = 0xb08a52, LEATHER = 0x7a4a2a, LEATHER2 = 0x5a3420;
+export const hatExplorer = () => [P('disc', [.9, .035, .9], [0, 1.07, 0], 0x9a6a3a), P('cyl', [.44, .2, .44], [0, 1.17, 0], 0xa8784a), P('cyl', [.45, .06, .45], [0, 1.1, 0], LEATHER2), P('rbox', [.12, .05, .03], [.16, 1.12, .2], 0xe0a030, { r: [0, -.6, 0] }), P('drop', [.05, .2, .05], [-.2, 1.24, .06], 0xd04a3a, { r: [0, 0, .5] })];
+export const advGear = () => [
+  P('rbox', [.3, .3, .15], [0, .36, -.2], LEATHER, { k: .4 }), P('rbox', [.31, .1, .16], [0, .47, -.205], LEATHER2, { k: .4 }), P('cyl', [.11, .36, .11], [0, .56, -.2], 0x5a8a4a, { r: [0, 0, Math.PI / 2] }), P('rbox', [.16, .1, .05], [0, .3, -.285], 0x8a5a34),
+  P('rbox', [.32, .07, .29], [0, .545, 0], 0xd04a3a, { k: .5 }), P('rbox', [.07, .14, .04], [.06, .47, .14], 0xd04a3a, { r: [0, 0, .25] }),
+  P('box', [.37, .05, .265], [0, .235, 0], LEATHER2), P('sphere', [.035, .035, .02], [0, .235, .135], 0xf0c040), P('rbox', [.09, .08, .06], [-.13, .27, .14], LEATHER, { k: .4 }),
+];
+export const advLook = look => ({ ...look, outfit: KHAKI, hat: hatExplorer, gear: advGear });
 function shade(hex, d) { const r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255, f = v => Math.max(0, Math.min(255, Math.round(v * (1 + d)))); return (f(r) << 16) | (f(g) << 8) | f(b) }
 
 const WOOD = 0xa87a4c, WOOD2 = 0xc08c58, SOIL = 0x7a5232, STONE = 0xa8a8a0, LEAF = 0x5aa84a;

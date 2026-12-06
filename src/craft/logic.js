@@ -12,7 +12,7 @@ export const recipeLock = (s, r) => { if (RECIPES[r].cat === 'mat' && s.lv < MAT
 const wb = (s, id) => { const o = s.objs.find(q => q.id === id && isStation(q)); if (o) o.q = o.q || []; return o };
 export function enqueue(s, id, r, now = Date.now()) {
   const o = wb(s, id), R = RECIPES[r]; if (!o || !R || STATION[R.cat] !== o.k || recipeLock(s, r) || o.q.length >= WB_Q || !canPay(s, R.in)) return null;
-  pay(s, R.in); const start = Math.max(now, o.q.length ? o.q[o.q.length - 1].end : now), job = { r, end: start + R.sec * 1000 }; o.q.push(job); return job;
+  pay(s, R.in); const start = Math.max(now, o.q.length ? o.q[o.q.length - 1].end : now), job = { r, end: start + R.sec * 1000 }; o.q.push(job); s.stat = s.stat || {}; s.stat.proc = (s.stat.proc || 0) + 1; return job;
 }
 export const ready = (o, now = Date.now()) => (o.q || []).filter(j => j.end <= now).length;
 export function collect(s, id, now = Date.now()) {
@@ -25,7 +25,7 @@ export const maxCook = (s, r) => { const R = RECIPES[r]; if (!R || R.cat !== 'fo
 export function cook(s, r, n) {
   const R = RECIPES[r]; n = Math.floor(n); if (!R || !(n >= 1) || n > maxCook(s, r)) return null; const got = {}; s.food = s.food || {};
   for (const [k, v] of Object.entries(R.in)) s.inv[k] -= v * n; for (const [k, v] of Object.entries(R.out)) { s.food[k] = (s.food[k] || 0) + v * n; got[k] = v * n }
-  s.stat = s.stat || {}; s.stat.craft = (s.stat.craft || 0) + n; return got;
+  s.stat = s.stat || {}; s.stat.craft = (s.stat.craft || 0) + n; s.stat.cook = (s.stat.cook || 0) + n; return got;
 }
 // ยกเลิกชิ้นที่ยังไม่เริ่ม (ตัวท้ายคิว) → คืนของ
 export function cancelLast(s, id, now = Date.now()) {

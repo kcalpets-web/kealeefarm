@@ -28,7 +28,8 @@ import { ISLANDS, ITEMS as IITEMS, FRAG_NEED, FRAG_AT, HEAL_SEC, HEAL_FOOD, EXPE
 import { SPECIES, ELEM, RAR, BORDER, STARS, UP_SHARD, STARTERS, EGGS, FOODS, TEAM, petExpNeed, eggName, capOf, isMaxUp } from './data/pets.js';
 import { EL_INFO } from './art/monsters.js';
 import { PETS, MOBS } from './art/creatures.js';
-import { model, farmerParts, BUILD_PARTS, WOODTREE_PARTS } from './art/models.js';
+import { model, farmerParts, BUILD_PARTS, WOODTREE_PARTS, advLook } from './art/models.js';
+import { createBoatScene } from './intro/boat.js';
 import { FURN_PARTS } from './art/home.js';
 import { setLineRes } from './art/kit.js';
 import { ICONS, ICONS2, ICONS4, ICONS5, ICONS1B, ICONS_K2, ICONS_LATE, ICONS_K3, ICONS_K4, ICON_ALIAS } from './art/icons.js';
@@ -43,10 +44,10 @@ const mig = s => { if (!s) return s; PL.migrate(F.migrate(s)); if (F.migKitchen(
 let S = mig(load()), user = null, cloudOk = false, mode = 'title', view = null, low = localStorage.getItem('kealeefarm_low') === '1';
 
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: !low });
-function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); setLineRes(w, h); view && view.resize(w, h); home && home.resize(w, h); bv && bv.resize(w, h); ex && ex.resize(w, h); iv && iv.resize(w, h); mini && mini.resize(w, h) }
+function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); setLineRes(w, h); view && view.resize(w, h); home && home.resize(w, h); bv && bv.resize(w, h); ex && ex.resize(w, h); iv && iv.resize(w, h); bs && bs.resize(w, h); mini && mini.resize(w, h) }
 
 // ---------- ฉากเล็ก: หน้าเริ่ม / สร้างตัว ----------
-let mini = null;
+let mini = null, bs = null; /* bs = ⛵ ฉากเรือ */
 function miniScene() {
   const sc = new THREE.Scene(); sc.background = new THREE.Color(0x9ad6ea);
   sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const d = new THREE.DirectionalLight(0xfff0d8, 1.9); d.position.set(3, 6, 4); sc.add(d);
@@ -202,7 +203,7 @@ function startStage(kid, n, seed) {
   const st = STAGES[kid][n - 1], L = st.foes[0];
   if (!ex) ex = createExploreView({ renderer: R, canvas: cv, overlay: ov, hooks: { onPick: exPick, onMob: exMob, onLead: exLead, target: exTarget } });
   run = EL.newRun(kid, n, seed); exEnding = false; run.auto = localStorage.getItem('kealeefarm_exauto') === '1';
-  ex.start({ seed: run.seed, look: S.look, theme: kid, mat: st.mat[0], mobs: mobKinds(st), lead: { k: L[0], wild: L[0] === 'pet' ? L[2] : undefined, big: !!st.g, ic: st.boss ? '👑' : st.g ? '⚔️' : '⭐', label: st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : '⭐ หัวหน้าด่าน' } });
+  ex.start({ seed: run.seed, look: advL(), theme: kid, mat: st.mat[0], mobs: mobKinds(st), lead: { k: L[0], wild: L[0] === 'pet' ? L[2] : undefined, big: !!st.g, ic: st.boss ? '👑' : st.g ? '⚔️' : '⭐', label: st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : '⭐ หัวหน้าด่าน' } });
   stg = null; $('stgUi').className = ''; if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
   ex.setAuto(run.auto); exResume(); toast(run.auto ? `🤖 ออโต้ · เก็บของ ${RUN_SEC / 60} นาที แล้ว${st.boss ? 'บอส' : 'หัวหน้า'}จะมาเอง` : `🗺️ ด่าน ${SL.gNum(kid, n)} · สำรวจ ${RUN_SEC / 60} นาที แล้ว${st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : '⭐ หัวหน้า'}จะมาเอง`);
 }
@@ -285,9 +286,20 @@ function exEnd() {
 let iv = null, isl = null;
 const islOf = () => KINGDOMS.map(K => K.id).find(k => IL.has(k) && IL.islandOpen(S, k) && IL.ensure(S, k).frag < FRAG_NEED); /* เกาะที่ยังไม่จบ (ปุ่มผจญภัยพาไปเลย) */
 const islStars = b => '★'.repeat(b) + '☆'.repeat(3 - b);
+const advL = () => S.boat ? advLook(S.look) : S.look; /* 🧭 ชุดนักผจญภัยบนเกาะ/ในด่าน (หลังคัตซีนเรือ) */
+/* ⛵ ผจญภัยครั้งแรก (ผู้ออกแบบ 7 ธ.ค.): เจอเรือ → เปลี่ยนชุดในเรือ → ชุดนักผจญภัย → ออกเรือไปเกาะ · ข้ามได้ · ครั้งเดียว (S.boat) */
+function boatIntro() {
+  if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none'; mode = 'boat';
+  if (!bs) bs = createBoatScene({ renderer: R, canvas: cv }); resize();
+  const el = document.createElement('div'); el.className = 'iCine bCine'; el.innerHTML = '<i></i><i></i><p></p><b class="btn sec">ข้าม ⏭</b>'; app.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+  const p = el.querySelector('p'); el.querySelector('b').onclick = () => bs.skip();
+  bs.start(S.look, advLook(S.look), t => { p.textContent = t; p.classList.toggle('on', !!t) }).then(() => {
+    el.remove(); S.boat = 1; save(S); mode = 'game'; $('hud').style.display = ''; $('nav').style.display = ''; view.setActive(true); resize(); hud();
+    toast('🧭 ได้ชุดนักผจญภัยแล้ว! (ใส่ตอนผจญภัย)'); nav('adv') });
+}
 function islCfg(kid) {
   const g = IL.grid(kid);
-  return { grid: g, look: S.look, pos: IL.entry(S, kid), pet: (teamPets().find(p => IL.hp(S, p.id) > 0) || teamPets()[0] || {}).sp,
+  return { grid: g, look: advL(), pos: IL.entry(S, kid), pet: (teamPets().find(p => IL.hp(S, p.id) > 0) || teamPets()[0] || {}).sp,
     seen: i => IL.seenI(S, kid, i), seenAt: (x, z) => IL.seen(S, kid, x, z), camp: n => { const st = STAGES[kid][n - 1], f = SL.foes(kid, n)[0]; return { boss: !!st.boss, g: !!st.g, lead: () => f.wild != null ? PETS[f.wild][2]() : (MOBS[f.k] || MOBS.shroom)() } }, mobs: isl ? IL.mobSpots(kid).filter(m => !isl.dead.has(m.id)) : [], walkAt: (x, z) => { const i = g.at(x, z); return i >= 0 && !isl.blk[i] }, isOpen: id => IL.isOpen(S, kid, id), chestOpen: id => IL.ensure(S, kid).chest.includes(id), fixed: id => (IL.ensure(S, kid).fix || []).includes(id), finDone: () => IL.finDone(S, kid),
     fixReady: id => IL.canFix(S, kid, id).ok, route: (a, b) => IL.route(S, kid, a, b), near: (p, from) => IL.near(S, kid, p, from), los: (a, b) => IL.los(kid, isl.blk, a, b),
     nodeState: n => { const gone = IL.campGone(S, kid, n), b = SL.best(S, kid, n), can = IL.reachable(S, kid, ISLANDS[kid].nodes[n], iv ? iv.pos : IL.entry(S, kid)); return { gone, cls: b ? 'done' : can ? 'cur' : 'dim', html: `${n === 10 ? '👑' : n}${b ? `<i>${islStars(b)}</i>` : ''}` } } };
@@ -698,11 +710,11 @@ function hud() {
   $('mats').style.display = build ? 'contents' : 'none'; /* 🪙💎 โชว์หน้าหลักเสมอ · วัสดุโชว์เฉพาะในร้าน (ผู้ออกแบบ 6 ธ.ค.) · ปกติดูใน 🎒 คลัง */
   navBadge();
   const q = F.quest(S), done = q && q.ok(S); $('qCard').style.display = q && !build ? '' : 'none';
-  if (q) { $('qCard').innerHTML = `📜 ${q.t}${done ? ' · <b>รับรางวัล 🎁</b>' : ''}`; $('qCard').classList.toggle('done', !!done) }
+  if (q) { $('qCard').innerHTML = `📜 ${q.t}${done ? ' · <b>รับรางวัล 🎁</b>' : q.tip ? `<small>👉 ${q.tip}</small>` : ''}`; $('qCard').classList.toggle('done', !!done) }
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('#hud [data-a]'); if (!t || mode !== 'game') return;
-  if (t.dataset.a === 'quest') { const q = F.claimQuest(S); if (q) { toast(`🎁 เควสสำเร็จ! ${cost(q.give)}`); after() } else toast('📜 ' + F.quest(S).t) }
+  if (t.dataset.a === 'quest') { const q = F.claimQuest(S); if (q) { toast(`🎁 เควสสำเร็จ! ${cost(q.give)}`); after(); if (q.wk) wkIntro() } else { const c = F.quest(S); toast('📜 ' + c.t + (c.tip ? ' · ' + c.tip : '')) } }
   if (t.dataset.a === 'set') settingsPop();
   if (t.dataset.a === 'lay') openLayout();
   if (t.dataset.a === 'me') housePop();
@@ -718,7 +730,7 @@ function nav(t) {
   if (t === 'lay') { if (build) nav('farm'); openLayout(); return }
   if (t === 'ach') { achPop(); return }
   if (t === 'set') { settingsPop(); return }
-  if (t === 'adv') { const k = islOf(); if (k) return islEnter(k); openWorld(); return }
+  if (t === 'adv') { if (!S.boat) return boatIntro(); const k = islOf(); if (k) return islEnter(k); openWorld(); return }
   if (t === 'pets') { petsPop(); return }
   tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>`).join('') + '<div class="navBack" data-back><b>◀</b>กลับ</div><div class="navTog" data-tog><b class="o">✕</b><b class="c">☰</b><i class="nd"></i></div>'; $('nav').classList.toggle('hide', localStorage.getItem('kealeefarm_navmenu') === '0'); navBadge(); document.body.classList.toggle('navBar', build); /* เปิดร้าน = เต็มจอ + ปุ่ม ◀ กลับ ด้านล่าง · กลับฟาร์ม = ปุ่มกลมเล็ก (ผู้ออกแบบ 5 ธ.ค.) */
   $('buildBar').classList.toggle('on', build); if (!build) document.body.classList.remove('shopFull'); if (build) catalog(); else $('ghostBar').classList.remove('on'); hud();
@@ -1131,7 +1143,7 @@ function gateTick(dt) {
 // 🧑‍🌾 ชาวสวนเป็นคนงาน (ผู้ออกแบบ 6 ธ.ค.): ว่างแล้วหางานเอง = เก็บผักที่สุก → เคลียร์หญ้า/หิน/ตอ → ตัดต้นไม้ที่โตแล้ว · ไม่มีงาน = เดินเล่น
 // แตะพื้น = เดินไปเอง (คนงานพักสักครู่) · แตะหญ้า/ต้นไม้ = สั่งไปทำก่อน · ปิดได้ที่ ⚙️ ตั้งค่า
 const wk = { want: null, pause: 0, wander: 2, fullT: 0, skip: {} };
-const wkOn = () => S && !S.noAuto;
+const wkOn = () => S && S.wk && !S.noAuto; /* ปลดล็อกด้วยเควส 🧑‍🌾 (ผู้ออกแบบ 7 ธ.ค.) */
 function wkOrder(o) { wk.want = o.id; wk.pause = 0; if (view.idle()) wkTick(0) }
 function wkDo(o) {
   view.faceTo(o);
@@ -1145,6 +1157,7 @@ function wkJobs() {
   for (const o of S.objs) if (BUILD[o.k] && BUILD[o.k].grow && F.treeStage(o) >= 1) all.push(o);
   return all.filter(o => !(wk.skip[o.id] > now));
 }
+function wkIntro() { pop(`<h2>🧑‍🌾 ชาวสวนทำงานเองแล้ว!</h2><div class="s" style="text-align:left;line-height:1.6">ต่อไปนี้ถ้าไม่ได้สั่ง ชาวสวนจะ<br>• เก็บผักที่สุก<br>• เคลียร์หญ้า หิน ตอไม้<br>• ตัดต้นไม้<br>แตะของเองได้ตลอด (ชาวสวนจะพักงานแป๊บหนึ่ง)<br>ปิด/เปิดได้ที่ ⚙️ ตั้งค่า</div><div class="btn big" data-x style="margin-top:12px">เยี่ยม!</div>`) }
 function wkTick(dt) {
   if (mode !== 'game' || !S || build || lay || !view.idle()) return;
   if (wk.want) { const o = S.debris.find(q => q.id === wk.want) || S.objs.find(q => q.id === wk.want); wk.want = null; if (o && view.walkTo(o, () => wkDo(o))) { view.freeCam(); return } }
@@ -1156,6 +1169,29 @@ function wkTick(dt) {
 }
 // ⏱ นับถอยหลังเหนือโรงงาน (ผู้ออกแบบ 6 ธ.ค.): กำลังทำ = ไอคอนของ + เวลาที่เหลือ (+ คิวที่รอ) · เสร็จ = ✅ ×จำนวน · แตะ = เปิดโรงงาน
 const tmrEl = {};
+/* 👉 ลูกศรเควส (ผู้ออกแบบ 7 ธ.ค.): ชี้ของในฟาร์ม/ปุ่มเมนู/ของในร้าน ตามเควสตอนนี้ · เควสเสร็จ = ชี้ป้ายเควส · เป้าอยู่นอกจอ = ลูกศรติดขอบชี้ไปทางนั้น */
+let qArw = null;
+function qTarget() {
+  if (mode !== 'game' || !S || !view || stg || lay || $('modal').classList.contains('on') || $('hatch').classList.contains('on') || view.ghost) return null;
+  const q = F.quest(S); if (!q) return null; const el = sel => { const e = document.querySelector(sel); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return r.width ? { r } : null };
+  if (q.ok(S)) { const e = build ? null : el('#qCard'); if (e) e.up = 1; return e }
+  const g = q.go; if (!g) return null;
+  if (g.nav) { if (g.nav === 'build' && build) return bcat !== 'farm' && g.card ? el('[data-cat="farm"]') : g.card ? el(`[data-b="${g.card}"]`) : el('[data-cat="exp"]');
+    const b = build ? el('[data-back]') : $('nav').classList.contains('hide') ? el('#nav [data-tog]') : el(`#nav [data-tab="${g.nav}"]`); return b }
+  if (build) return null;
+  const list = g.deb ? S.debris.filter(d => g.deb.includes(d.k)) : S.objs.filter(o => o.k === g.obj && (!g.empty || !o.crop) && (!g.crop || o.crop));
+  if (!list.length) return null; const [fx, fz] = view.farmerPos(); let best = null, bd = 1e9;
+  for (const o of list) { const [x, z] = view.nodePos(o), d = Math.hypot(x - fx, z - fz) - (g.crop && F.stage(o) >= 1 ? 50 : 0); if (d < bd) { bd = d; best = [x, z] } }
+  const [x, y] = view.toScreen(best[0], g.obj === 'pen' || g.obj === 'granary' || g.obj === 'shed' ? 2.2 : 1.1, best[1]), o = $('ov').getBoundingClientRect(); return { x: x + o.left, y: y + o.top };
+}
+function qArrowTick() {
+  const t = qTarget(); if (!qArw) { qArw = document.createElement('div'); qArw.className = 'qArrow'; qArw.innerHTML = '<i></i>'; document.body.appendChild(qArw) }
+  if (!t) { qArw.style.display = 'none'; return } qArw.style.display = '';
+  let x, y, up = false; if (t.r) { x = t.r.left + t.r.width / 2; up = t.up || t.r.top < 70; y = up ? t.r.bottom + 2 : t.r.top - 2 } else { x = t.x; y = t.y }
+  const W = innerWidth, H = innerHeight, m = 30, cx = Math.max(m, Math.min(W - m, x)), cy = Math.max(m + 40, Math.min(H - m - 60, y));
+  let a = up ? 180 : 0; if (!t.r && (cx !== x || cy !== y)) a = Math.atan2(y - cy, x - cx) * 180 / Math.PI - 90;
+  qArw.style.left = (t.r ? x : cx) + 'px'; qArw.style.top = (t.r ? y : cy) + 'px'; qArw.style.transform = `rotate(${a}deg)`;
+}
 function tmrTick() {
   const now = Date.now(), seen = new Set(), off = build || lay || !S;
   if (!off) for (const o of S.objs) { if (!CR.isStation(o) || !(o.q && o.q.length)) continue; seen.add(o.id);
@@ -1336,7 +1372,7 @@ function sellItemPop(k, back) {
 function settingsPop() {
   pop(`<h2>⚙️ ตั้งค่า</h2>
     <div class="row tap" data-s="low"><span class="ic">🔋</span><div style="flex:1"><b>โหมดประหยัด</b><div class="s">ลดความละเอียดภาพ</div></div><b>${low ? 'เปิด' : 'ปิด'}</b></div>
-    <div class="row tap" data-s="auto"><span class="ic">🧑‍🌾</span><div style="flex:1"><b>ชาวสวนทำงานเอง</b><div class="s">เก็บผักที่สุก · เคลียร์หญ้า/หิน/ตอ · ตัดต้นไม้ · เดินเล่น</div></div><b>${S && S.noAuto ? 'ปิด' : 'เปิด'}</b></div>
+    ${S && S.wk ? '' : '<!--'}<div class="row tap" data-s="auto"><span class="ic">🧑‍🌾</span><div style="flex:1"><b>ชาวสวนทำงานเอง</b><div class="s">เก็บผักที่สุก · เคลียร์หญ้า/หิน/ตอ · ตัดต้นไม้ · เดินเล่น</div></div><b>${S && S.noAuto ? 'ปิด' : 'เปิด'}</b></div>${S && S.wk ? '' : '-->'}
     <div class="row tap" data-s="acc"><span class="ic">${user ? '☁️' : '👤'}</span><div style="flex:1"><b>${user ? esc(user.name || 'บัญชี Google') : 'Guest'}</b><div class="s">${user ? 'เซฟบนคลาวด์ · แตะเพื่อออกจากระบบ' : 'เซฟอยู่บนเครื่องนี้ · แตะเพื่อไปหน้าเข้าสู่ระบบ'}</div></div><b>›</b></div>
     <div class="row tap" data-s="reset"><span class="ic">🗑️</span><div style="flex:1"><b style="color:#b0442e">ลบเซฟแล้วเริ่มใหม่</b></div><b>›</b></div>
     <div class="s" style="text-align:center;margin-top:10px">KEALEE FARM v${VER} · เซฟอยู่บนเครื่องนี้เท่านั้น</div><div class="btn big" data-x style="margin-top:10px">ปิด</div>`, e => {
@@ -1409,10 +1445,12 @@ let last = performance.now(), saveT = 3, hudT = 0;
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (mode !== 'game') { if (gateEl) gateHide(); for (const id in tmrEl) { tmrEl[id].remove(); delete tmrEl[id] } }
+  qArrowTick();
   if (mode === 'battle' && bv) { bv.update(dt); bv.render(); batTick(dt) }
   else if (mode === 'island' && iv) { if (!modal.classList.contains('on')) iv.update(dt); iv.render(); if ((hudT -= dt) <= 0) { hudT = .5; islHud() } }
   else if (mode === 'explore' && ex) { if (run && !run.over && !modal.classList.contains('on')) { exTick(dt); if ((hudT -= dt) <= 0) { hudT = .25; exHud() } } ex.render() }
   else if (mode === 'home' && home) { IL.healTick(S, dt); home.update(dt); home.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
+  else if (mode === 'boat' && bs) { bs.update(dt); bs.render() }
   else if (mode === 'game' && view) { IL.healTick(S, dt); view.update(dt); view.render(); gateTick(dt); tmrTick(); wkTick(dt); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
   else if (mini) mini.render(dt);
 }
@@ -1423,7 +1461,7 @@ addEventListener('resize', relayout); addEventListener('orientationchange', rela
 addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0) });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore' || mode === 'island')) { if (isl) IL.savePos(S, isl.kid, iv.pos); save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

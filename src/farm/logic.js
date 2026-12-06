@@ -2,7 +2,7 @@
 // ช่อง (x,z) อยู่ในช่วง [-N/2, N/2-1] · ของ 1 ชิ้นมีจุดเริ่ม (x,z) + ขนาด w×d (หมุน r = 0..3 · คี่ = สลับกว้าง/ลึก)
 import { RECIPES } from '../data/craft.js';
 export { STORES } from '../data/farm.js';
-import { REGROW_SEC, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed, STORES, storeCap, MAT_VAL, LUCK, QUAL, qKey } from '../data/farm.js';
+import { REGROW_SEC, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, QUEST_OLD, ITEMS, xpNeed, STORES, storeCap, MAT_VAL, LUCK, QUAL, qKey } from '../data/farm.js';
 
 // ---------- แปลงฟาร์ม (chunk) ----------
 // แปลง [cx,cz] ครอบช่อง x ∈ [cx·12−6, cx·12+6) · z เช่นเดียวกัน
@@ -30,7 +30,7 @@ export function walkable(s, x, z, occ = occupancy(s)) { if (!inside(s, x, z)) re
 // ---------- เริ่มฟาร์มใหม่ ----------
 export function newFarm(name, look, rnd = Math.random) {
   const s = {
-    v: 1, name, look, lv: 1, xp: 0, chunks: [[0, 0]], rg: Date.now(), seq: 0, q: 0, stat: {}, bp: [], t: Date.now(), pos: [0.5, 1.5],
+    v: 1, name, look, lv: 1, xp: 0, chunks: [[0, 0]], rg: Date.now(), seq: 0, q: 0, qd: [], wk: 0, stat: {}, bp: [], t: Date.now(), pos: [0.5, 1.5],
     inv: { coin: 150, gem: 100, wood: 0, stone: 0, fiber: 0, carrot: 0, wheat: 0, cabbage: 0, pumpkin: 0 },
     objs: [], debris: [],
   };
@@ -272,8 +272,14 @@ export function migrate(s) {
 }
 
 // ---------- เควสสอนเล่น ----------
-export const quest = s => QUESTS[s.q] || null;
-export function claimQuest(s) { const q = quest(s); if (!q || !q.ok(s)) return null; s.q++; give(s, q.give); return q }
+/* เควสตาม id (s.qd = ทำแล้ว · s.qa = เควสที่ถึงคิวแล้ว) · auto: ถึงคิวแล้วเคยทำอยู่แล้ว = ข้ามเงียบๆ · skip: ข้ามเสมอ */
+export function questMig(s) { if (s.qd) return; s.qd = QUEST_OLD.slice(0, s.q || 0); s.wk = 1; /* เซฟเก่ามีชาวสวนทำงานเองอยู่แล้ว */ if (s.isl && Object.keys(s.isl).length) s.boat = 1 }
+export function quest(s) { questMig(s);
+  for (const q of QUESTS) { if (s.qd.includes(q.id)) continue;
+    if ((q.skip && q.skip(s)) || (q.auto && s.qa !== q.id && q.ok(s) && !q.wk)) { s.qd.push(q.id); continue }
+    s.qa = q.id; return q }
+  return null }
+export function claimQuest(s) { const q = quest(s); if (!q || !q.ok(s)) return null; s.qd.push(q.id); s.q = s.qd.length; if (q.wk) s.wk = 1; give(s, q.give); return q }
 
 // ---------- หาทางเดิน (BFS บนช่อง) ไปยังช่องข้างเป้าหมาย ----------
 export function pathTo(s, from, targets) {

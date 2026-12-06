@@ -10,6 +10,10 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push('console: ' + m.text()));
   const shot = async n => { await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('📸', n) }, ev = (f, a) => p.evaluate(f, a), modal = () => ev(() => document.getElementById('modal').innerText);
   await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.fill('#nm', 'คนงาน'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await p.waitForTimeout(600);
+  /* 🧑‍🌾 ผู้เล่นใหม่: ทำงานเองยังปิด → ปลดล็อกด้วยเควส (ผู้ออกแบบ 7 ธ.ค.) */
+  if (await p.evaluate(() => __kf.S.wk !== 0 || !!document.querySelector('[data-s="auto"]'))) errs.push('ผู้เล่นใหม่ต้องยังไม่มีชาวสวนทำงานเอง');
+  await p.evaluate(() => { __kf.S.qd.push('weed', 'plant', 'harvest', 'sell', 'rock'); __kf.sync() }); await p.waitForTimeout(800); await p.click('#qCard'); await p.waitForTimeout(500);
+  if (await p.evaluate(() => __kf.S.wk !== 1 || !document.getElementById('modal').innerText.includes('ทำงานเอง'))) errs.push('เควสปลดล็อกชาวสวนทำงานเองไม่ทำงาน'); await p.click('#modal [data-x]'); await p.waitForTimeout(300);
   // งานในฟาร์ม: หญ้า 2 กอใกล้ตัว · ผักสุก 2 แปลง · ต้นไม้โตแล้ว 1 ต้น
   const ids = await ev(() => { try { const S = __kf.S, L = __kf.logic, f = __kf.view.farmerTile(); S.debris.splice(0); S.inv.coin = 9999; S.inv.wood = 99; S.inv.stone = 99;
     const spot = (k, n) => { const out = []; for (let d = 2; d < 9 && out.length < n; d++) for (let x = -d; x <= d && out.length < n; x++) for (const z of [-d, d]) if (out.length < n && L.canPlace(S, k, f[0] + x, f[1] + z, 0)) out.push([f[0] + x, f[1] + z]); return out };

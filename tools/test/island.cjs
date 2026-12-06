@@ -15,7 +15,11 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const ok = (c, m) => { if (!c) errs.push(m) };
   await ev(() => { const S = __kf.S; S.lv = 10; for (const p of S.pets) p.lv = 30; __kf.petLogic.gain(S, 3); for (const p of S.pets) p.lv = 30; S.team = S.pets.slice(0, 3).map(p => p.id) });
   // ปุ่มผจญภัย → เข้าเกาะเลย (เกาะ 1 ยังไม่จบ)
-  await ev(() => document.querySelector('[data-tab="adv"]').click()); await p.waitForTimeout(1500);
+  /* ⛵ ผจญภัยครั้งแรก = คัตซีนเรือ (ข้ามได้) → ชุดนักผจญภัย → เข้าเกาะ */
+  await ev(() => document.querySelector('[data-tab="adv"]').click()); await p.waitForTimeout(2500);
+  ok(await ev(() => !!__kf.bs && __kf.bs.on && !__kf.isl && !!document.querySelector('.bCine p.on')), 'ผจญภัยครั้งแรกไม่มีคัตซีนเรือ'); await shot('00-boat');
+  await p.click('.bCine b'); await p.waitForTimeout(1500);
+  ok(await ev(() => __kf.S.boat === 1 && !document.querySelector('.bCine')), 'ข้ามคัตซีนเรือแล้วไม่บันทึก');
   ok(await ev(() => !!__kf.isl && __kf.isl.kid === 'k1'), 'ปุ่มผจญภัยไม่เข้าเกาะ'); await shot('01-enter');
   ok(await ev(() => !document.querySelector('.iTeam')), 'แถบน้องใต้แผนที่ต้องไม่มี'); ok(await ev(() => [...document.querySelectorAll('.iBtns [data-ih]')].map(e => e.dataset.ih).join() === 'bag,world,home,tog'), 'ปุ่มหน้าผจญภัยต้องมีแค่ กระเป๋า โลก ฟาร์ม + ลิ้นชัก');
   await p.click('[data-ih="tog"]'); await p.waitForTimeout(200); ok(await ev(() => document.querySelector('.iBtns').classList.contains('hide') && !document.querySelector('[data-ih="bag"]').offsetParent), 'กดลิ้นชักแล้วไม่ย่อ'); await shot('01-menu-shut');

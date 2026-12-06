@@ -52,7 +52,9 @@ tools/test/island.cjs เกาะในเบราว์เซอร์ (เ�
 src/expe/logic.js     🧭 ส่งน้องสำรวจ (ไม่มีภาพ): isOpen (ชนะบอสเกาะ) · send/recall (ตามเวลาจริง ≤ 8 ชม. · < 15 นาที = ไม่ได้) · preview · bonus · ⚡ sweep/sweepGive (แคมป์ 3 ดาว · SL.shardLeft แคมป์ละ 3/สัปดาห์) · ตัวเลข EXPE ใน src/data/islands.js · s.expe · PL.away · UI: main.js expePop/sweepPop (ปุ่มใต้เกาะในแผนที่โลก wActs) · tools/test/expe.mjs/.cjs
 src/order/logic.js    📋 ออเดอร์รายวัน (ไม่มีภาพ): ensure (วันละ 3 ใบ · dayKey) · make/line (สุ่มจากของที่ปลดแล้ว) · canDo/haveN (เกรดดาว = เกรดนั้นขึ้นไป) · deliver (หักเกรดต่ำก่อน · ครบ 3 = 💎) · reroll · ตัวเลข src/data/orders.js · s.ord · UI main.js orderPop (NAV 'ord') · tools/test/order.mjs/.cjs
 src/ach/logic.js      🏆 ความสำเร็จ (ACH · ready · claim → 💎)
-src/main.js           (คนงาน: wkTick/wkJobs/wkDo · แตะของ: onObjTap/OBJ_BTN · ป้ายเวลาโรงงาน: tmrTick)
+src/intro/boat.js     ⛵ คัตซีนผจญภัยครั้งแรก (ฉากแยก: หาด ท่าน้ำ เรือ · เดินขึ้นเรือ → เปลี่ยนชุดในห้องเรือ → ชุดนักผจญภัย → เรือออก) · main.js boatIntro (ปุ่มผจญภัยตอน !S.boat · ข้ามได้) · ชุด advLook/hatExplorer/advGear ใน src/art/models.js (farmerParts รับ look.gear) · main.js advL() ใช้บนเกาะ/ในด่าน
+📜 เควส: QUESTS ใน src/data/farm.js ตาม id (s.qd ทำแล้ว · s.qa ถึงคิว · auto = ถึงคิวแล้วเคยทำ → ข้าม · skip · wk = ปลดล็อกชาวสวนทำงานเอง s.wk) · เควสอัปเดตระบบใหม่ = ต่อท้ายรายการ (ห้ามเปลี่ยน id) · go = ลูกศรชี้เป้า (deb/obj/nav/card) → main.js qTarget/qArrowTick (.qArrow) · questMig ย้ายเซฟเก่า (s.q เลข → QUEST_OLD)
+src/main.js           (คนงาน: wkTick/wkJobs/wkDo · wkOn = S.wk && !S.noAuto · wkIntro · แตะของ: onObjTap/OBJ_BTN · ป้ายเวลาโรงงาน: tmrTick)
 src/main.js           หน้าจอ · HUD · เมนู · ป๊อปอัป · วนลูป
 tools/test/farm.mjs   ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
 tools/test/smoke.cjs  เล่นจริงในเบราว์เซอร์ + ภาพหน้าจอ

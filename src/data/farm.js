@@ -139,18 +139,29 @@ export const LUCK = { weed: { coin: [.12, 3, 8], gem: .01 }, rock: { coin: [.22,
   bigRock: { coin: [.5, 25, 60], gem: .01 }, bigTree: { coin: [.5, 25, 60], gem: .01 }, woodtree: { coin: [.15, 5, 15], gem: .01 } };
 export const xpNeed = lv => Math.round(20 * 1.6 ** (lv - 1));
 
-// เควสสอนเล่น (ทีละข้อ)
+// เควสสอนเล่น (ทีละข้อ · ผู้ออกแบบ 7 ธ.ค.: เควสมี id · go = ลูกศรชี้เป้า · auto = เคยทำแล้วตอนเควสมาถึง → ข้ามเงียบๆ)
+// เควสอัปเดต: ระบบใหม่ต่อท้ายรายการ → ผู้เล่นเก่าที่ยังไม่เคยทำจะได้เควสสอน · ห้ามเปลี่ยน id
+// go: { deb:[ชนิด] } สิ่งกีดขวางที่ใกล้สุด · { obj, empty, crop } ของในฟาร์ม · { nav } ปุ่มเมนู · { card } ของในร้าน (ต่อจาก nav build)
+const n = (s, k) => (s.stat || {})[k] || 0;
 export const QUESTS = [
-  { t: 'เคลียร์หญ้ารก 3 ก้อน', ok: s => (s.stat.clear || 0) >= 3, give: { coin: 20 } },
-  { t: 'ปลูกแครอทในแปลงผัก', ok: s => (s.stat.plant || 0) >= 1, give: { coin: 10 } },
-  { t: 'เก็บแครอท', ok: s => (s.stat.harvest || 0) >= 1, give: { coin: 20 } },
-  { t: 'ขายผักที่กล่องขายของ', ok: s => (s.stat.sold || 0) >= 1, give: { coin: 30 } },
-  { t: 'สร้างแปลงผักเพิ่ม 1 แปลง (🔨 สร้าง)', ok: s => (s.stat.built_plot || 0) >= 1, give: { wood: 5 } },
-  { t: 'ทุบหินหรือตอไม้ 5 ชิ้น', ok: s => (s.stat.clearHard || 0) >= 5, give: { coin: 50 } },
-  { t: 'ทำทางเดินหิน 4 ช่อง', ok: s => (s.stat.built_path || 0) >= 4, give: { coin: 40 } },
-  { t: 'ชาวสวนถึง Lv 3', ok: s => s.lv >= 3, give: { coin: 100 } },
-  { t: 'ขยายฟาร์ม 1 แปลง (🏡 บ้าน → ขยาย)', ok: s => s.chunks.length >= 2, give: { coin: 200 } },
+  { id: 'weed', t: 'เคลียร์หญ้ารก 3 ก้อน', tip: 'แตะหญ้ารกที่ลูกศรชี้', ok: s => n(s, 'clear') >= 3, give: { coin: 20 }, go: { deb: ['weed'] } },
+  { id: 'plant', t: 'ปลูกแครอทในแปลงผัก', tip: 'แตะแปลงผักว่าง แล้วเลือกเมล็ด', ok: s => n(s, 'plant') >= 1, give: { coin: 10 }, go: { obj: 'plot', empty: 1 } },
+  { id: 'harvest', t: 'เก็บแครอท', tip: 'รอผักโต แล้วแตะแปลงเพื่อเก็บ', ok: s => n(s, 'harvest') >= 1, give: { coin: 20 }, go: { obj: 'plot', crop: 1 } },
+  { id: 'sell', t: 'ขายผักที่กล่องขายของ', tip: 'แตะกล่องขายของ', ok: s => n(s, 'sold') >= 1, give: { coin: 30 }, go: { obj: 'sellbox' } },
+  { id: 'rock', t: 'ทุบหินหรือตอไม้ 5 ชิ้น', tip: 'แตะก้อนหินหรือตอไม้', ok: s => n(s, 'clearHard') >= 5, give: { coin: 50 }, go: { deb: ['rock', 'stump', 'bigRock'] } },
+  { id: 'helper', t: '🧑‍🌾 ปลดล็อก: ชาวสวนทำงานเอง', tip: 'แตะรับรางวัล', ok: () => true, give: { coin: 30 }, wk: 1, auto: 1, skip: s => !!s.wk },
+  { id: 'boat', t: '⛵ ผจญภัยครั้งแรก', tip: 'แตะ 🗺️ ผจญภัย', ok: s => !!s.boat, give: { gem: 20 }, go: { nav: 'adv' }, auto: 1 },
+  { id: 'plot', t: 'สร้างแปลงผักเพิ่ม 1 แปลง', tip: 'แตะ 🛒 ร้าน → แปลงผัก', ok: s => n(s, 'built_plot') >= 1, give: { wood: 5 }, go: { nav: 'build', card: 'plot' } },
+  { id: 'path', t: 'ทำทางเดินหิน 4 ช่อง', tip: 'แตะ 🛒 ร้าน → ทางเดินหิน', ok: s => n(s, 'built_path') >= 4, give: { coin: 40 }, go: { nav: 'build', card: 'path' } },
+  { id: 'feed', t: '🐾 ป้อนอาหารน้อง 1 ครั้ง', tip: 'แตะคอกหรือน้อง แล้วเลือกอาหาร', ok: s => n(s, 'feed') >= 1, give: { coin: 40 }, go: { obj: 'pen' }, auto: 1 },
+  { id: 'cook', t: '🍲 ทำอาหารที่ยุ้ง', tip: 'แตะ 🏚️ ยุ้ง → ทำอาหาร', ok: s => n(s, 'cook') >= 1, give: { coin: 40 }, go: { obj: 'granary' }, auto: 1 },
+  { id: 'lv3', t: 'ชาวสวนถึง Lv 3', tip: 'ทำงานในฟาร์มเพื่อเก็บ EXP', ok: s => s.lv >= 3, give: { coin: 100 } },
+  { id: 'proc', t: '🏭 แปรรูปวัตถุดิบ 1 ชิ้น', tip: 'แตะ 🏭 โรงงานและคลัง → เลือกสูตร', ok: s => n(s, 'proc') >= 1, give: { coin: 50 }, go: { obj: 'shed' }, auto: 1 },
+  { id: 'expand', t: 'ขยายฟาร์ม 1 แปลง', tip: 'แตะ 🛒 ร้าน → ↔️ ขยาย', ok: s => s.chunks.length >= 2, give: { coin: 200 }, go: { nav: 'build' } },
+  { id: 'order', t: '📋 ส่งออเดอร์ 1 ใบ', tip: 'แตะ 📋 ออเดอร์', ok: s => n(s, 'order') >= 1, give: { gem: 10 }, go: { nav: 'ord' }, auto: 1 },
+  { id: 'fix', t: '🏘️ ซ่อมหมู่บ้านบนเกาะ 1 จุด', tip: 'แตะ 🗺️ ผจญภัย → เดินไปป้าย 🔨', ok: s => Object.values(s.isl || {}).some(k => (k.fix || []).length), give: { gem: 20 }, go: { nav: 'adv' }, auto: 1 },
 ];
+export const QUEST_OLD = ['weed', 'plant', 'harvest', 'sell', 'plot', 'rock', 'path', 'lv3', 'expand']; /* ลำดับเดิม (s.q เป็นเลข) → ย้ายเซฟ */
 export const LOOK = {
   skin: [0xf7d4b2, 0xe8b48e, 0xc08a62, 0x8a5a3c],
   hair: [0x6e3c22, 0x2a1a14, 0xd8a860, 0xb04a2a],
