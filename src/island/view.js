@@ -63,10 +63,10 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     { const S = .4, nx = Math.round(I.hx * 2 / S) + 4, nz = Math.round(I.hz * 2 / S) + 4; let geo = new THREE.PlaneGeometry(nx * S, nz * S, nx, nz); geo.rotateX(-Math.PI / 2);
       { const P3 = geo.attributes.position; for (let i = 0; i < P3.count; i++) P3.setY(i, height(P3.getX(i), P3.getZ(i))) } geo = geo.toNonIndexed();
       /* สีทีละสามเหลี่ยม (ขอบคม แบบ low-poly) · ทาง = ดิน · ขอบทาง = ดินเข้ม · ตลิ่ง = หินทราย · สัน = หญ้า */
-      const P3 = geo.attributes.position, col = [], c = new THREE.Color(), [edge, mid] = GROUND[I.ground] || GROUND.dirt;
+      const P3 = geo.attributes.position, col = [], c = new THREE.Color(), [, mid] = GROUND[I.ground] || GROUND.dirt;
       for (let i = 0; i < P3.count; i += 3) { const x = (P3.getX(i) + P3.getX(i + 1) + P3.getX(i + 2)) / 3, z = (P3.getZ(i) + P3.getZ(i + 1) + P3.getZ(i + 2)) / 3, h = (P3.getY(i) + P3.getY(i + 1) + P3.getY(i + 2)) / 3, dp = dPath(x, z), dr = dRiv(x, z), n = Math.sin(x * 12.9 + z * 78.2) * 43758.5, r = n - Math.floor(n);
         if (!inIsland(x, z)) c.setHex(0xf2dca0); else if (dIsle(x, z) < 0) c.setHex(dp < 1.05 ? 0xe8dcc0 : r < .5 ? 0xd8ccb0 : 0xccc0a4); else if (dLake(x, z) < 0) c.setHex(0x4a7a8a); else if (dLake(x, z) < 1.2) c.setHex(r < .5 ? 0xd8c08a : 0xcbb37e); else if (dr < dp && dr < 1.2) c.setHex(h < -.05 ? 0x5ab4e8 : 0xd8c08a); else if (flat(x, z) || onPad(x, z)) c.setHex(dp < 1.05 ? mid : 0x8acc5e);
-        else if (dp < 1.05) c.setHex(edge); else if (h < (I.bank || 1.5) * .7) c.setHex(r < .5 ? TH.sand[0] : TH.sand[1]); else c.setHex(r < .5 ? TH.grass[0] : TH.grass[1]);
+        else if (dp < 1.05) c.setHex(mid); else if (h < (I.bank || 1.5) * .7) c.setHex(r < .5 ? TH.sand[0] : TH.sand[1]); else c.setHex(r < .5 ? TH.grass[0] : TH.grass[1]);
         for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b) }
       geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, fogify(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))); world.add(m); this_h = height;
       /* กรวดริมทาง + หญ้าบนตลิ่ง (รวมเป็นก้อนเดียว) */ let sd2 = 5; const r2 = () => (sd2 = sd2 * 16807 % 2147483647) / 2147483647, pb = [];
@@ -78,7 +78,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       const wetSeg = ([a, b]) => inWater((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
       const strip = (w, colr, y) => { const mt = flatMat(colr); for (const [a, b] of g.segs) { if (wetSeg([a, b])) continue; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), q = new THREE.Mesh(new THREE.PlaneGeometry(w, L), mt); q.rotation.set(-Math.PI / 2, 0, Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI, 'YXZ'); q.rotation.order = 'YXZ'; q.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); q.rotation.x = -Math.PI / 2; q.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); world.add(q)
         for (const e of [a, b]) { const d = new THREE.Mesh(new THREE.CircleGeometry(w / 2, 24), mt); d.rotation.x = -Math.PI / 2; d.position.set(e[0], y, e[1]); world.add(d) } } };
-      strip(2.25, edge, .012); strip(1.85, mid, .022);
+      strip(2.25, mid, .015); /* ทางสีเดียว (ผู้ออกแบบ 6 ธ.ค.: สองสีดูไม่เนียน) */
       /* น้ำในทะเลสาบ + สะพานไม้ตามทางที่ผ่านน้ำ (แผ่นไม้ · เสา · ราว) */
       if (LK) { const wm = new THREE.Mesh(new THREE.CircleGeometry(1, 48), flatMat(TH.lake)); wm.rotation.x = -Math.PI / 2; wm.scale.set(LK[2], LK[3], 1); wm.position.set(LK[0], -.008, LK[1]); world.add(wm); /* เหนือแผ่นฐานเกาะ (y -.02) */
         const bw = []; for (const [a, b] of g.segs.filter(wetSeg)) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = Math.atan2(b[0] - a[0], b[1] - a[1]), n = Math.floor(L / .42);

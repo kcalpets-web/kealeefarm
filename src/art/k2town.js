@@ -122,7 +122,7 @@ export function k2Scene(api, rnd) {
     if (d < 2.3 || dl < 1.3) { if (d > 1.3 && dl > -.3 && k < .35) add(() => reedTuft(0, 0, 1 + s * .5), x, z, 1, ry); continue }
     if (k < .07) glow.push([x, 1 + s * 1.5, z, s < .5 ? 0xfff2a0 : 0xa8ffe0, .45]); /* หิ่งห้อย */
     const tall = api.dPath(x, z - 2.2) > 2 && api.dPath(x, z - 4.4) > 2 && api.dLake(x, z - 3) > 0; /* ต้นหลิวสูง: ห้ามอยู่ฝั่งกล้อง (ใต้) ของทาง/ทะเลสาบ ไม่งั้นบัง */
-    if (k < .3) add(tall ? willow : mossRock, x, z, tall ? .8 + s * .4 : .7 + s * .4, ry); else if (k < .42) add(mossRock, x, z, .8 + s * .5, ry);
+    if (k < .3) tall ? add(willow, x, z, .8 + s * .4, ry) : add(() => reedTuft(0, 0, 1 + s * .4), x, z, 1, ry); else if (k < .42) add(mossRock, x, z, tall ? .8 + s * .5 : .45 + s * .2, ry);
     else if (k < .62 && d > 2.9) add([P('cyl', [1.6 + s, .06, 1.3 + s * .6], [0, .03, 0], 0x4a90b8), P('cyl', [1.2 + s * .7, .065, .9 + s * .4], [0, .035, 0], 0x6aaed0), P('cyl', [.5, .07, .5], [.3, .04, .1], 0x4aa86a)], x, z, 1, ry); /* แอ่งน้ำ */
     else if (k < .85) add(() => [...reedTuft(-.3, 0, 1.3), ...reedTuft(.3, .2, 1.1), ...reedTuft(0, -.3, 1.5)], x, z, 1, ry);
     else if (k < .92 || !tall) add(glowShroom, x, z, .9 + s * .4, ry); else add(willow, x, z, 1.1, ry);
