@@ -18,16 +18,23 @@ export const ground = () => [
 export const SHALLOW = { x: 0, z: 1.4, rx: 9.2, rz: 8.6, col: 0x8adcef };
 
 /* ท่าไม้ยื่นลงทะเล (แนว z) · ปลายท่า = จุดตกปลา */
-export const pier = (n = 15) => { const a = [];
-  for (let i = 0; i < n; i++) a.push(P('box', [1.25, .08, .42], [0, .44, -i * .46], i % 2 ? WOOD2 : PLANK));
+export const pier = (n = 15, broken = 0) => { const a = [];
+  for (let i = 0; i < n; i++) { if (broken && i >= n - 4) { /* ปลายท่าพัง: แผ่นไม้หาย/เอียง/จม */ if (i % 2) continue; a.push(P('box', [1.25, .08, .42], [(i - n) * .05, .3 - (i - n + 4) * .06, -i * .46], 0x8a7a64, { r: [.18 * (i % 3 - 1), .2, .25] })); continue }
+    a.push(P('box', [1.25, .08, .42], [0, .44, -i * .46], i % 2 ? WOOD2 : PLANK)) }
   for (let i = 0; i < n; i += 4) for (const x of [-.6, .6]) a.push(P('cyl', [.13, 1.2, .13], [x, -.05, -i * .46], WOOD3));
-  for (const x of [-.6, .6]) a.push(P('box', [.07, .07, n * .46 - .4], [x, .62, -(n - 1) * .23 - .2], WOOD), ...[0, 4, 8, 12].filter(i => i < n).map(i => P('cyl', [.07, .32, .07], [x, .58, -i * .46], WOOD3)));
+  const rl = broken ? n - 4 : n; for (const x of [-.6, .6]) a.push(P('box', [.07, .07, rl * .46 - .4], [x, .62, -(rl - 1) * .23 - .2], WOOD), ...[0, 4, 8, 12].filter(i => i < rl).map(i => P('cyl', [.07, .32, .07], [x, .58, -i * .46], WOOD3)));
+  if (broken) a.push(P('box', [.07, .07, 1.2], [.6, .3, -(n - 2) * .46], WOOD, { r: [.5, 0, .3] }));
   return a };
 /* 🎣 จุดตกปลาปลายท่า: ถังปลา · ที่วางเบ็ด · ป้าย */
 export const fishSpot = () => [
   P('cyl', [.34, .34, .34], [0, .62, 0], 0x5a8ac0), P('cyl', [.36, .05, .36], [0, .8, 0], 0x3a6aa0), P('cyl', [.3, .02, .3], [0, .78, 0], 0x8adcef),
   P('box', [.06, .9, .06], [.55, .9, -.1], WOOD3), P('cyl', [.02, 1.4, .02], [.62, 1.1, .1], 0x4a3a2a, { r: [.5, 0, -.15] }), P('sphere', [.07, .07, .07], [.66, 1.62, .45], 0xff5a3a),
   P('box', [.62, .4, .06], [-.55, 1.12, -.1], WOOD2), P('box', [.06, .85, .06], [-.55, .82, -.12], WOOD3), P('drop', [.12, .2, .05], [-.62, 1.14, -.05], 0x5ab0e0, { r: [0, 0, Math.PI / 2] }),
+];
+/* 🎣 จุดตกปลาพัง: ถังล้ม · เบ็ดหัก · ป้ายเอียง */
+export const fishSpotBroken = () => [
+  P('cyl', [.34, .34, .34], [.15, .32, .2], 0x6a7a8a, { r: [Math.PI / 2, 0, .4] }), P('box', [.06, .5, .06], [.55, .45, -.1], WOOD3, { r: [0, 0, .5] }), P('cyl', [.02, .7, .02], [.3, .2, .45], 0x4a3a2a, { r: [Math.PI / 2, .8, 0] }),
+  P('box', [.62, .4, .06], [-.6, .5, -.1], 0x9a8460, { r: [0, 0, -.9] }), P('box', [.06, .5, .06], [-.55, .4, -.12], WOOD3, { r: [0, 0, -.4] }),
 ];
 /* 🌴 มะพร้าว */
 export const palm = (lean = .12) => [P('cyl', [.17, .9, .17], [0, .45, 0], 0x8a5a34, { r: [0, 0, lean * .5] }), P('cyl', [.15, .9, .15], [-lean * 1.4, 1.3, 0], 0x9a6a3e, { r: [0, 0, lean * 1.5] }), P('cyl', [.19, .08, .19], [-lean * .7, .9, 0], 0x6a4428),
@@ -40,6 +47,16 @@ export const hut = () => [
   ...[[2.5, 2.3, 1.48, THATCH2], [2.1, 1.9, 1.72, THATCH], [1.6, 1.4, 1.94, THATCH2], [1.05, .95, 2.14, THATCH], [.5, .45, 2.3, THATCH2]].map(([w, d, y, c]) => P('rbox', [w, .28, d], [0, y, 0], c, { k: .5 })), P('cyl', [.05, .35, .05], [0, 2.5, 0], WOOD3),
   P('box', [1.3, .5, .4], [0, .55, .8], WOOD2), P('box', [1.4, .06, .5], [0, .82, .8], WOOD), P('box', [.5, .3, .06], [0, 1.25, .86], 0xf4e8ca), P('drop', [.1, .16, .04], [0, 1.26, .9], 0x5ab0e0, { r: [0, 0, Math.PI / 2] }),
   ...[-.4, .35].map(x => P('cyl', [.12, .2, .12], [x, .96, .8], x < 0 ? 0x6a9ad0 : 0xe08a4a)),
+];
+/* 🛖 กระท่อมพัง: หลังคาโหว่ เอียง · ผนังหลุด · ไม้กองข้าง */
+export const hutBroken = () => [
+  ...[[-.8, -.7, 0], [.8, -.7, .12], [-.8, .7, 0], [.8, .7, -.15]].map(([x, z, t]) => P('cyl', [.12, 1.4, .12], [x, .7, z], 0x5a3a22, { r: [0, 0, t] })),
+  P('box', [1.9, .12, 1.7], [0, .28, 0], 0x9a7a54), P('box', [1.7, .9, .06], [0, .8, -.75], 0xb8a478), P('box', [.06, .9, 1.5], [-.83, .8, 0], 0xb8a478),
+  P('box', [.06, .8, .7], [.95, .42, .5], 0xb8a478, { r: [0, 0, 1.2] }),
+  P('rbox', [1.35, .28, 2.3], [-.58, 1.5, 0], 0x9a8048, { k: .5, r: [.06, 0, .18] }), P('rbox', [1.0, .26, 1.8], [-.5, 1.74, .05], 0xa88a50, { k: .5, r: [.06, 0, .22] }), /* หลังคาเหลือครึ่งเดียว */
+  ...[.2, .5, .8].map(x => P('box', [.06, .06, 2.3], [x, 1.42 + (.8 - x) * .3, 0], 0x5a3a22, { r: [0, 0, -.35] })), P('box', [.06, .06, 1.6], [.45, 1.6, .2], 0x5a3a22, { r: [0, .6, -.2] }), /* โครงหลังคาโผล่ */
+  P('rbox', [1.0, .2, .9], [1.6, .3, -.7], 0x9a8048, { k: .6, r: [0, .5, .1] }), P('rbox', [.6, .16, .5], [1.9, .42, -.2], 0xa88a50, { k: .6, r: [0, -.3, .2] }), /* ฟางหล่นข้างกระท่อม */
+  P('box', [1.3, .5, .4], [0, .55, .8], 0x9a7a54, { r: [0, 0, .1] }), ...[0, 1, 2].map(i => P('box', [.9, .08, .14], [1.5, .3 + i * .09, .9 - i * .1], 0xa88a60, { r: [0, .4 * i, 0] })),
 ];
 /* ⛱️ ร่ม + ผ้าเช็ดตัว */
 export const umbrella = () => [P('cyl', [.05, 1.5, .05], [0, .75, 0], 0xf4e8ca, { r: [0, 0, .12] }), P('cone', [1.5, .45, 1.5], [-.09, 1.55, 0], 0xff6a5a), P('cone', [1.52, .2, 1.52], [-.09, 1.42, 0], 0xffffff),
@@ -66,8 +83,8 @@ export const BEACH = {
   umbrella: [1.4, 3.4], pool: [-4.2, -2.6], castle: [-1.4, 1.6],
   loot: [['shell', -2.6, -1.4], ['shell2', .2, -2.4], ['star', 1.8, -.6], ['wood', -.4, .2], ['bottle', 4.6, -2.2], ['crab', 1.2, 1.2]],
 };
-export function beachScene() {
-  const B = BEACH, a = [...ground(), ...off(pier(B.pierN), B.pier[0], 0, B.pier[1]), ...off(fishSpot(), B.fish[0], 0, B.fish[1] + .3), ...off(gate(), ...[B.gate[0], .3, B.gate[1]]), ...off(hut(), B.hut[0], .25, B.hut[1], 1, .3)];
+export function beachScene(fix = { pier: 1, hut: 1 }) {
+  const B = BEACH, a = [...ground(), ...off(pier(B.pierN, !fix.pier), B.pier[0], 0, B.pier[1]), ...(fix.pier ? off(fishSpot(), B.fish[0], 0, B.fish[1] + .3) : off(fishSpotBroken(), B.fish[0], 0, B.fish[1] + 2.2)), ...off(gate(), ...[B.gate[0], .3, B.gate[1]]), ...off(fix.hut ? hut() : hutBroken(), B.hut[0], .25, B.hut[1], 1, .3)];
   for (const [x, z, l] of B.palms) a.push(...off(palm(l), x, .25, z, 1.1, x));
   a.push(...off(umbrella(), B.umbrella[0], .2, B.umbrella[1]), ...off(tidePool(), B.pool[0], 0, B.pool[1]), ...off(sandcastle(), B.castle[0], .05, B.castle[1], .8));
   const L = { shell: () => shell(), shell2: () => shell(0xc8b0ff), star: starfish, wood: driftwood, bottle, crab };

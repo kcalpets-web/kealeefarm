@@ -1,7 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>beach</title>
-<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:14px}h3{margin:10px 0 6px;font-size:16px}.r{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}.r div{text-align:center;font-size:13px}img{display:block;border-radius:10px}</style></head><body>
+<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:14px}h3{margin:10px 0 6px;font-size:16px}.r{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}.r div{text-align:center;font-size:13px}img{display:block;border-radius:10px}.om{position:absolute;transform:translate(-50%,-100%);display:flex;gap:6px}.gb{width:40px;height:40px;border-radius:50%;background:#fffdf5;border:2px solid #f2a92a;box-shadow:0 2px 5px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;justify-content:center}.gb b{font-size:15px;line-height:1}.gb span{font-size:7px;font-weight:900;color:#5a3a10;white-space:nowrap}</style></head><body>
 <!-- 🏖️ ชายหาด ขั้น 1 (ภาพตัวอย่าง · ผู้ออกแบบตรวจก่อนขึ้นเกม) -->
-<h3>🏖️ ชายหาด: มุมในเกม (มือถือแนวตั้ง) + ภาพรวม</h3><div class="r" id="k"></div>
+<h3>🏖️ ชายหาด: มุมในเกม (มือถือแนวตั้ง) + ภาพรวม</h3><div class="r" id="k"></div><h3>🔨 จุดซ่อม: พัง → ซ่อมแล้ว · ⛵ แตะเรือ = ไอคอนผจญภัย</h3><div class="r" id="k2"></div>
 <script type="module">
 import * as THREE from '../../lib/three.module.min.js';
 import { model, setLineRes } from '../../src/art/kit.js';
@@ -15,17 +15,25 @@ sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const d = new THREE.
 const sea = new THREE.Mesh(new THREE.PlaneGeometry(80, 80, 40, 40), new THREE.MeshLambertMaterial({ color: 0x4ab0d8, flatShading: true })); sea.rotation.x = -Math.PI / 2; sea.position.y = -.02;
 const sp = sea.geometry.attributes.position; for (let i = 0; i < sp.count; i++) sp.setZ(i, Math.sin(i * 1.7) * .05); sc.add(sea);
 { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshLambertMaterial({ color: SHALLOW.col })); m.rotation.x = -Math.PI / 2; m.scale.set(SHALLOW.rx, SHALLOW.rz, 1); m.position.set(SHALLOW.x, .03, SHALLOW.z); sc.add(m) }
-sc.add(model(THREE, beachScene(), { shadow: 0 }));
+let land = null; const setFix = fx => { if (land) sc.remove(land); land = model(THREE, beachScene(fx), { shadow: 0 }); sc.add(land) }; setFix({ pier: 1, hut: 1 });
 const boat = model(THREE, boatParts(), { shadow: 0 }); boat.position.set(BEACH.boat[0], .05, BEACH.boat[1]); boat.rotation.y = Math.PI / 2; sc.add(boat);
 const f = farmerRig(THREE, { skin: 0, hair: 0, outfit: 0 }, { scale: .8 }); f.root.position.set(1.2, .5, -.6 + 0); f.root.position.set(.6, .28, -1); f.root.rotation.y = .4; sc.add(f.root);
 const f2 = farmerRig(THREE, { skin: 1, hair: 1, outfit: 2 }, { scale: .8 }); f2.root.position.set(BEACH.fish[0] - .3, .48, BEACH.fish[1] + .6); f2.root.rotation.y = Math.PI; sc.add(f2.root);
 const pet = model(THREE, PETS[0][2](), { shadow: .2 }); pet.scale.setScalar(.55); pet.position.set(1.4, .3, -.4); pet.rotation.y = -.5; sc.add(pet);
 const cam = new THREE.PerspectiveCamera(45, 1, .1, 140);
-function shot(w, h, tx, tz, mul, nm) { R.setSize(w, h); setLineRes(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
+function shot(w, h, tx, tz, mul, nm, menu) { R.setSize(w, h); setLineRes(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
   const o = new THREE.Vector3(0, 15.5, 12).multiplyScalar(mul * (cam.aspect < .7 ? 1.08 : 1)); cam.position.set(tx, 0, tz).add(o); cam.lookAt(tx, 0, tz - .3); R.render(sc, cam);
-  document.getElementById('k').insertAdjacentHTML('beforeend', `<div><img src="${R.domElement.toDataURL()}" style="width:${w * (w > 500 ? .62 : .62)}px">${nm}</div>`) }
+  let m = ''; if (menu) { const v = new THREE.Vector3(...menu.at).project(cam), x = (v.x + 1) / 2 * w * .62, y = (1 - v.y) / 2 * h * .62;
+    m = `<div class="om" style="left:${x}px;top:${y}px">${menu.b.map(([i, t]) => `<div class="gb"><b>${i}</b><span>${t}</span></div>`).join('')}</div>` }
+  document.getElementById(menu && menu.row || 'k').insertAdjacentHTML('beforeend', `<div style="position:relative"><img src="${R.domElement.toDataURL()}" style="width:${w * .62}px">${m}${nm}</div>`) }
 shot(390, 844, 1, 3.5, .62, 'เข้าหาดจากฟาร์ม');
 shot(390, 844, 3, -5.5, .62, 'ท่าไม้ · จุดตกปลา · เรือ');
 shot(900, 760, .5, -.5, 1.05, 'ภาพรวมทั้งหาด');
+const B = BEACH;
+shot(390, 844, 4, -6.5, .62, '⛵ แตะเรือ', { row: 'k2', at: [B.boat[0], 2.4, B.boat[1]], b: [['🗺️', 'ผจญภัย'], ['🌍', 'แผนที่โลก']] });
+f2.root.visible = false; setFix({ pier: 0, hut: 0 });
+shot(390, 844, 3, -5.5, .62, '🎣 ปลายท่าพัง', { row: 'k2', at: [B.fish[0], 1.2, B.fish[1] + 1.2], b: [['🔨', 'ซ่อม']] });
+shot(390, 844, B.hut[0] + .5, B.hut[1] - 1.6, .5, '🛖 กระท่อมพัง', { row: 'k2', at: [B.hut[0], 2.6, B.hut[1]], b: [['🔨', 'ซ่อม']] });
+setFix({ pier: 1, hut: 1 }); f2.root.visible = true; shot(390, 844, B.hut[0] + .5, B.hut[1] - 1.6, .5, '🛖 ซ่อมแล้ว', { row: 'k2', at: [B.hut[0], 2.8, B.hut[1]], b: [['🪱', 'ร้านเหยื่อ']] });
 document.title = 'ready';
 </script></body></html>
