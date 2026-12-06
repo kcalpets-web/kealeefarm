@@ -17,9 +17,9 @@ export const DEBRIS_PER_CHUNK = 34; // สิ่งกีดขวางใน�
 export const CROPS = {
   carrot: { name: 'แครอท', ic: '🥕', sec: 60, seed: 10, xp: 2, lv: 1 },
   wheat: { name: 'ข้าวสาลี', ic: '🌾', sec: 180, seed: 30, xp: 4, lv: 2 },
-  cabbage: { name: 'กะหล่ำ', ic: '🥬', sec: 600, seed: 80, xp: 8, lv: 3 },
+  cabbage: { name: 'กะหล่ำ', ic: '🥬', sec: 600, seed: 100, xp: 8, lv: 3 },
   pumpkin: { name: 'ฟักทอง', ic: '🎃', sec: 1800, seed: 300, xp: 16, lv: 5 },
-  morning: { name: 'ผักบุ้ง', ic: '🥗', sec: 900, seed: 120, xp: 10, lv: 8 }, /* ผักอาณาจักร 2 (ผู้ออกแบบ 4 ธ.ค.) */
+  morning: { name: 'ผักบุ้ง', ic: '🥗', sec: 900, seed: 150, xp: 10, lv: 8 }, /* ผักอาณาจักร 2 (ผู้ออกแบบ 4 ธ.ค.) */
   tomato: { name: 'มะเขือเทศ', ic: '🍅', sec: 2700, seed: 450, xp: 20, lv: 10 },
   corn: { name: 'ข้าวโพด', ic: '🌽', sec: 3600, seed: 600, xp: 24, lv: 12 }, /* Lv 12–20 (ผู้ออกแบบ 4 ธ.ค.) */
   melon: { name: 'แตงโม', ic: '🍉', sec: 5400, seed: 900, xp: 30, lv: 14 },
@@ -28,9 +28,11 @@ export const CROPS = {
   blueberry: { name: 'บลูเบอร์รี', ic: '🫐', sec: 10800, seed: 1800, xp: 48, lv: 25 },
   grape: { name: 'องุ่น', ic: '🍇', sec: 14400, seed: 2400, xp: 56, lv: 28 },
 };
-// ราคาขาย = ราคาเมล็ด +20% เป็นมาตรฐาน (ผู้ออกแบบ 4 ธ.ค.) · ผักใหม่ใส่แค่ seed ก็พอ
+// ราคาขาย = ราคาเมล็ด × (1.2 + เลเวลผัก/100) (ผู้ออกแบบ 6 ธ.ค.) · ผักใหม่ใส่แค่ seed + lv ก็พอ
 export const SELL_MARGIN = 1.2;
-for (const c of Object.values(CROPS)) c.sell = Math.round(c.seed * SELL_MARGIN);
+/* ผู้ออกแบบ 6 ธ.ค.: กำไร = 20% + เลเวลที่ปลดผัก (%) · ผักเลเวลสูงได้กำไรต่อชั่วโมงมากกว่า (แครอท +21% · องุ่น +48%) · ราคาคงที่ตลอดเกม */
+export const marginOf = c => SELL_MARGIN + c.lv / 100;
+for (const c of Object.values(CROPS)) c.sell = Math.round(c.seed * marginOf(c));
 // ผักดิบป้อนน้องได้ (ผู้ออกแบบ 6 ธ.ค.): EXP = ครึ่งหนึ่งของราคาเมล็ด · อาหารที่ปรุงแล้วได้มากกว่าราว 3 เท่า
 for (const c of Object.values(CROPS)) c.exp = Math.round(c.seed / 2);
 export const ITEMS = {
@@ -42,7 +44,7 @@ export const ITEMS = {
    ในคลังแยกเป็นของคนละชิ้น: แครอท (ปกติ) · carrot_q1 … carrot_q4 · ทำอาหาร/ป้อนน้องใช้เฉพาะเกรดปกติ */
 export const QUAL = [{ name: 'ปกติ', ic: '', col: '' }, { name: 'ดาวทองแดง', ic: '🥉', col: '#c8783a', p: .2 }, { name: 'ดาวเงิน', ic: '🥈', col: '#8a9aac', p: .07 }, { name: 'ดาวทอง', ic: '🥇', col: '#e8a810', p: .025 }, { name: 'ดาวม่วง', ic: '💜', col: '#9a4ae0', p: .005 }];
 export const qKey = (k, q) => q ? `${k}_q${q}` : k;
-for (const [k, c] of Object.entries(CROPS)) for (let q = 1; q < QUAL.length; q++) ITEMS[qKey(k, q)] = { name: c.name, ic: c.ic, crop: 1, base: k, q, sell: Math.round(c.seed * (SELL_MARGIN + .2 * q)) };
+for (const [k, c] of Object.entries(CROPS)) for (let q = 1; q < QUAL.length; q++) ITEMS[qKey(k, q)] = { name: c.name, ic: c.ic, crop: 1, base: k, q, sell: Math.round(c.seed * (marginOf(c) + .2 * q)) };
 
 // สิ่งก่อสร้าง: w×d ช่อง · walk = เดินทับได้ · cost · lv ปลดล็อก · fixed = ย้ายได้แต่เก็บไม่ได้
 // 🐾 คอก (ผู้ออกแบบ 6 ธ.ค.): น้องทุกตัวอยู่ในคอก · ความจุตามขั้น (o.lv) · ขยายได้ 2 ขั้น

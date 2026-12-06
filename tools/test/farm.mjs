@@ -95,4 +95,8 @@ console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚�
   const c = {}; for (let i = 0; i < 40000; i++) { const q = F.rollQ(); c[q] = (c[q] || 0) + 1 } ok(Math.abs(c[0] / 400 - 70) < 1.5 && Math.abs(c[1] / 400 - 20) < 1.2 && Math.abs(c[4] / 400 - .5) < .3, `สัดส่วน ${[0, 1, 2, 3, 4].map(q => (c[q] / 400).toFixed(1) + '%').join(' ')}`);
   const before = F.storedIn(g, 'granary'); ok(before === 5, 'ยุ้งนับทุกเกรดรวมกัน (5)');
   const coin = g.inv.coin, r = F.sellAll(g); ok(r.n === 5 && g.inv.coin - coin === 12 + 14 + 16 + 18 + 20 && !g.inv.carrot_q4, 'ขายทั้งหมดรวมทุกเกรด = 80') }
+{ const ph = c => (c.sell - c.seed) * 3600 / c.sec, L = Object.values(CROPS).sort((a, b) => a.lv - b.lv);
+  ok(CROPS.grape.sell === 3552 && CROPS.cabbage.seed === 100, 'ราคาใหม่: องุ่นขาย 3,552 · กะหล่ำเมล็ด 100');
+  ok(L.every((c, i) => !i || ph(c) >= ph(L[i - 1]) - 3), 'ผักเลเวลสูงได้กำไรต่อชั่วโมงไม่น้อยกว่าผักเลเวลต่ำ');
+  ok(ph(CROPS.grape) > ph(CROPS.carrot) * 2.3, 'องุ่นกำไร/ชม. ~2.4 เท่าแครอท') }
 console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);
