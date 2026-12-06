@@ -79,4 +79,11 @@ console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚�
   const o = F.newFarm('เก่า', {}); o.objs = o.objs.filter(q => q.k !== 'granary' && q.k !== 'shed'); delete o.granv; delete o.shedv; o.debris.splice(0);
   o.objs.push({ id: ++o.seq, k: 'workbench', x: -5, z: 3, r: 0, q: [{ r: 'plank', end: 5 }] }); o.store = { workbench: 1 };
   ok(F.migStores(o) && F.granaries(o).length === 1 && F.stores(o, 'shed').length === 1 && F.stores(o, 'shed')[0].q.length === 1 && o.store.shed === 1 && !o.objs.some(q => q.k === 'workbench') && F.migStores(o) === 0, 'เซฟเก่า: ยุ้งฟรี · โต๊ะช่าง → โรงงาน (คิวไม่หาย) · ครั้งเดียว') }
+// 🍀 โชคจากการเคลียร์: rnd ต่ำ = ได้ 🪙 + 💎 · rnd สูง = ไม่ได้ · ใหญ่ได้ 💎 ได้ถึง 2 · จำลองงอกเอง 1 วัน ≈ 💎 ไม่เกิน 3
+{ const s = F.newFarm('โชค', {}), c0 = s.inv.coin, g0 = s.inv.gem || 0; const d = s.debris.find(q => q.k === 'weed'), r = F.clearDebris(s, d.id, () => 0);
+  ok(r.luck && r.luck.coin >= 3 && r.luck.gem === 1 && s.inv.coin === c0 + r.luck.coin && (s.inv.gem || 0) === g0 + 1 && r.give.fiber === 1, 'โชคไม่ได้ 🪙/💎');
+  const d2 = s.debris.find(q => q.k !== 'weed'); ok(!F.clearDebris(s, d2.id, () => .99).luck, 'rnd สูงไม่ควรได้โชค');
+  let gem = 0, coin = 0, sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  for (let day = 0; day < 30; day++) for (let i = 0; i < 72; i++) { const v = rnd(), k = v < .5 ? 'weed' : v < .8 ? 'rock' : 'tree', b = F.luck({ stat: {}, inv: {} }, k, rnd); if (b) { gem += b.gem || 0; coin += b.coin || 0 } }
+  console.log(`   🍀 จำลอง 30 วัน (งอกเอง 72 ชิ้น/วัน): 💎 ${(gem / 30).toFixed(2)}/วัน · 🪙 ${Math.round(coin / 30)}/วัน`); ok(gem / 30 > .3 && gem / 30 < 3, 'เพชรจากโชคไม่สมดุล') }
 console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

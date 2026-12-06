@@ -2,7 +2,7 @@
 // ช่อง (x,z) อยู่ในช่วง [-N/2, N/2-1] · ของ 1 ชิ้นมีจุดเริ่ม (x,z) + ขนาด w×d (หมุน r = 0..3 · คี่ = สลับกว้าง/ลึก)
 import { RECIPES } from '../data/craft.js';
 export { STORES } from '../data/farm.js';
-import { REGROW_SEC, REGROW_CAP, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed, STORES, storeCap, MAT_VAL } from '../data/farm.js';
+import { REGROW_SEC, REGROW_CAP, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed, STORES, storeCap, MAT_VAL, LUCK } from '../data/farm.js';
 
 // ---------- แปลงฟาร์ม (chunk) ----------
 // แปลง [cx,cz] ครอบช่อง x ∈ [cx·12−6, cx·12+6) · z เช่นเดียวกัน
@@ -167,10 +167,15 @@ export function migStores(s) {
   for (const [b, f, x, z] of [['granary', 'granv', 3, -5], ['shed', 'shedv', -5, -5]]) { if (s[f]) continue; s[f] = 1; if (stores(s, b).length || (s.store || {})[b]) continue; n++; if (!addFree(s, b, x, z)) { s.store = s.store || {}; s.store[b] = (s.store[b] || 0) + 1 } }
   return n;
 }
-export function clearDebris(s, id) {
+// 🍀 โชค: สุ่มเหรียญ/เพชรเพิ่ม (ไม่ติดที่เก็บ) · คืน { coin?, gem? } | null
+export function luck(s, k, rnd = Math.random) { const L = LUCK[k]; if (!L) return null; const b = {};
+  if (L.coin && rnd() < L.coin[0]) b.coin = L.coin[1] + Math.floor(rnd() * (L.coin[2] - L.coin[1] + 1));
+  if (L.gem && rnd() < L.gem) { b.gem = 1 + (L.gem2 && rnd() < .3 ? L.gem2 : 0); stat(s, 'luckGem', b.gem) }
+  if (!b.coin && !b.gem) return null; give(s, b); return b }
+export function clearDebris(s, id, rnd = Math.random) {
   const i = s.debris.findIndex(q => q.id === id), d = s.debris[i]; if (!d) return null;
   s.debris.splice(i, 1); const D = DEBRIS[d.k], st = stash(s, D.give); stat(s, 'clear'); if (d.k !== 'weed') stat(s, 'clearHard');
-  return { give: D.give, sold: st.sold, up: gainXp(s, D.xp) };
+  return { give: D.give, sold: st.sold, luck: luck(s, d.k, rnd), up: gainXp(s, D.xp) };
 }
 
 // ---------- ปลูก / เก็บ / ขาย ----------
@@ -196,9 +201,9 @@ export const readyCount = (s, now = Date.now()) => s.objs.filter(o => o.crop && 
 // ---------- ต้นไม้ตัดได้: โต → ตัด → งอกใหม่ ----------
 export const treeStage = (o, now = Date.now()) => Math.min(1, (now - (o.at || 0)) / (BUILD[o.k].grow * 1000));
 export const treeLeft = (o, now = Date.now()) => Math.max(0, BUILD[o.k].grow - (now - (o.at || 0)) / 1000);
-export function chop(s, id, now = Date.now()) {
+export function chop(s, id, now = Date.now(), rnd = Math.random) {
   const o = s.objs.find(q => q.id === id); if (!o || !BUILD[o.k].grow || treeStage(o, now) < 1) return null;
-  const b = BUILD[o.k]; o.at = now; const st = stash(s, b.give); stat(s, 'chop'); return { give: b.give, sold: st.sold, up: gainXp(s, b.xp) };
+  const b = BUILD[o.k]; o.at = now; const st = stash(s, b.give); stat(s, 'chop'); return { give: b.give, sold: st.sold, luck: luck(s, o.k, rnd), up: gainXp(s, b.xp) };
 }
 // ---------- ของงอกใหม่เอง (หญ้า หิน ต้นไม้เล็ก) ----------
 // คิดย้อนหลังตามเวลาที่ผ่านไป · ช่องว่างใดก็ได้ในฟาร์ม ยกเว้นช่องที่ชาวสวนยืน และหน้าประตู

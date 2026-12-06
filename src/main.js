@@ -573,7 +573,7 @@ function lvUp(n) {
   });
 }
 function onUse(o) {
-  if (o.deb) { const D = DEBRIS[o.k]; view.work(o, D.sec, () => { const r = F.clearDebris(S, o.id); if (r) { view.pop(o, r.sold ? `🏭เต็ม +${r.sold}🪙` : Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); bagBump(); view.sync(); lvUp(r.up); after() } }); return }
+  if (o.deb) { const D = DEBRIS[o.k]; view.work(o, D.sec, () => { const r = F.clearDebris(S, o.id); if (r) { view.pop(o, lootTxt(r)); luckFx(r); bagBump(); view.sync(); lvUp(r.up); after() } }); return }
   if (o.k === 'plot') {
     if (!o.crop) return seedTools(o);
     if (F.stage(o) >= 1) return sickleTool(o);
@@ -581,7 +581,7 @@ function onUse(o) {
   }
   if (BUILD[o.k].grow) { // ต้นไม้ตัดได้
     if (F.treeStage(o) < 1) { const l = Math.ceil(F.treeLeft(o)); return toast(`🌱 อีก ${l >= 60 ? Math.ceil(l / 60) + ' นาที' : l + ' วิ'} ถึงจะตัดได้`) }
-    view.work(o, BUILD[o.k].chop, () => { const r = F.chop(S, o.id); if (r) { view.pop(o, r.sold ? `🏭เต็ม +${r.sold}🪙` : Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); bagBump(); view.sync(); lvUp(r.up); after() } }); return;
+    view.work(o, BUILD[o.k].chop, () => { const r = F.chop(S, o.id); if (r) { view.pop(o, lootTxt(r)); luckFx(r); bagBump(); view.sync(); lvUp(r.up); after() } }); return;
   }
   if (o.k === 'sellbox') return sellPop();
   if (o.k === 'house') return enterHome();
@@ -1038,6 +1038,9 @@ const OBJ_BTN = {
   shed: o => [{ ic: '🏭', t: 'โรงงาน', go: () => wbPop(o.id) }],
 };
 const gateHide = () => { if (gateEl) { gateEl.remove(); gateEl = null; gateId = null } };
+// 🍀 ของที่ได้จากเคลียร์/ตัด + โชค (🪙/💎 เพิ่ม · ผู้ออกแบบ 6 ธ.ค.)
+const lootTxt = r => (r.sold ? `🏭เต็ม +${r.sold}🪙` : Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')) + (r.luck ? ' ✨' + Object.entries(r.luck).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ') : '');
+const luckFx = r => { if (r.luck && r.luck.gem) toast(`💎 โชคดี! เจอเพชร +${r.luck.gem}`); if (r.luck) hud && hud() };
 function onObjTap(o) {
   if (o.deb || (BUILD[o.k] && BUILD[o.k].grow)) { gateHide(); if (!o.deb && F.treeStage(o) < 1) return onUse(o); return wkOrder(o) }
   const f = OBJ_BTN[o.k]; if (!f) { gateHide(); return onUse(o) }
