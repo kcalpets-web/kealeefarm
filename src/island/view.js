@@ -46,14 +46,17 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     const rSeg = []; if (I.river) for (let i = 0; i < I.river.length - 1; i++) rSeg.push([I.river[i], I.river[i + 1]]);
     const dPath = (x, z) => Math.min(...g.segs.map(([a, b]) => dSeg(x, z, a, b))), dRiv = (x, z) => rSeg.length ? Math.min(...rSeg.map(([a, b]) => dSeg(x, z, a, b))) : 99;
     const flat = (x, z) => (I.flat || []).some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1), ss = t => t * t * (3 - 2 * t);
-    const height = (x, z) => { if (!inIsland(x, z)) return -.3; if (flat(x, z)) return 0; const dp = dPath(x, z), dr = dRiv(x, z), d = Math.min(dp, dr);
+    /* 🏘️ ลานรอบจุดซ่อม (บนตลิ่ง): ยอดเรียบ PAD_H รัศมี R แล้วค่อยๆ กลืนกับพื้นรอบข้าง */
+    const pads = ((I.village || {}).spots || []).map(q => [q.at[0], q.at[1], 1.5 * (q.s || 1)]), PAD_H = 1.5, onPad = (x, z) => pads.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + .2);
+    const height0 = (x, z) => { if (!inIsland(x, z)) return -.3; if (flat(x, z)) return 0; const dp = dPath(x, z), dr = dRiv(x, z), d = Math.min(dp, dr);
       const top = 1.5 + .25 * Math.sin(x * .9 + 1) * Math.cos(z * .7) + .12 * Math.sin(x * 2.3 + z * 1.7); if (dr < dp && dr < .9) return -.12; return d < 1.1 ? 0 : d < 2.6 ? ss((d - 1.1) / 1.5) * top : top };
+    const height = (x, z) => { let h = height0(x, z); if (h < -.1 || dPath(x, z) < 1.05) return h; for (const [px, pz, r] of pads) { const d = Math.hypot(x - px, z - pz); if (d < r + .9) { const w = ss(Math.min(1, (r + .9 - d) / .9)); h = h * (1 - w) + PAD_H * w } } return h };
     { const S = .4, nx = Math.round(I.hx * 2 / S) + 4, nz = Math.round(I.hz * 2 / S) + 4; let geo = new THREE.PlaneGeometry(nx * S, nz * S, nx, nz); geo.rotateX(-Math.PI / 2);
       { const P3 = geo.attributes.position; for (let i = 0; i < P3.count; i++) P3.setY(i, height(P3.getX(i), P3.getZ(i))) } geo = geo.toNonIndexed();
       /* สีทีละสามเหลี่ยม (ขอบคม แบบ low-poly) · ทาง = ดิน · ขอบทาง = ดินเข้ม · ตลิ่ง = หินทราย · สัน = หญ้า */
       const P3 = geo.attributes.position, col = [], c = new THREE.Color(), [edge, mid] = GROUND[I.ground] || GROUND.dirt;
       for (let i = 0; i < P3.count; i += 3) { const x = (P3.getX(i) + P3.getX(i + 1) + P3.getX(i + 2)) / 3, z = (P3.getZ(i) + P3.getZ(i + 1) + P3.getZ(i + 2)) / 3, h = (P3.getY(i) + P3.getY(i + 1) + P3.getY(i + 2)) / 3, dp = dPath(x, z), dr = dRiv(x, z), n = Math.sin(x * 12.9 + z * 78.2) * 43758.5, r = n - Math.floor(n);
-        if (!inIsland(x, z)) c.setHex(0xf2dca0); else if (dr < dp && dr < 1.2) c.setHex(h < -.05 ? 0x5ab4e8 : 0xd8c08a); else if (flat(x, z)) c.setHex(dp < 1.05 ? mid : 0x8acc5e);
+        if (!inIsland(x, z)) c.setHex(0xf2dca0); else if (dr < dp && dr < 1.2) c.setHex(h < -.05 ? 0x5ab4e8 : 0xd8c08a); else if (flat(x, z) || onPad(x, z)) c.setHex(dp < 1.05 ? mid : 0x8acc5e);
         else if (dp < 1.05) c.setHex(edge); else if (h < 1.05) c.setHex(r < .5 ? 0xd6c7a4 : 0xcbb994); else c.setHex(r < .5 ? 0x7cc65a : 0x72bc52);
         for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b) }
       geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, fogify(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))); world.add(m); this_h = height;
@@ -68,7 +71,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       strip(2.25, edge, .012); strip(1.85, mid, .022) }
     // ฉาก (สุ่มแบบตายตัวต่อเกาะ) → รวมเป็นก้อนละช่อง 8×8
     let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-    const sc = (SCENES[k] || (() => ({ parts: [], water: [] })))({ dPath, inIsland, h: this_h, vil: I.village ? [I.village.area] : [] }, rnd), bins = new Map();
+    const sc = (SCENES[k] || (() => ({ parts: [], water: [] })))({ dPath, inIsland, h: this_h, vil: pads.map(([x, z, r]) => [x - r, z - r, x + r, z + r]) }, rnd), bins = new Map();
     for (const q of sc.parts) { const key = Math.floor(q.p[0] / 8) + ',' + Math.floor(q.p[2] / 8); if (!bins.has(key)) bins.set(key, []); bins.get(key).push(q) }
     for (const parts of bins.values()) world.add(mdl(parts, 0));
     const wm = flatMat(0x5ab4e8); for (const [x, z, l, w, r] of sc.water) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, .04, l), wm); m.position.set(x, .03, z); m.rotation.y = r; world.add(m) }
@@ -89,7 +92,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       objs.node[n] = { o, lead, won, x, z }; label('n' + n, 'iNode', x, z, st.boss ? 2.9 : 2.4) }
     for (const o of I.obs) label('o' + o.id, 'iObs', o.at[0], o.at[1], 2.4, o.ic);
     for (const ch of I.chests) label('c' + ch.id, 'iChest', ch.at[0], ch.at[1], 1.1, '🎁');
-    for (const q of (I.village || {}).spots || []) label('f' + q.id, 'iObs iFix', q.at[0], q.at[1], 2.2, '🔨');
+    for (const q of (I.village || {}).spots || []) label('f' + q.id, 'iObs iFix', q.at[0], q.at[1], PAD_H + 2.2, '🔨');
     refresh();
     if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, c.look || {}, { scale: SZ }); scene.add(farmer.root); farmer.root.visible = !c.snap;
     if (pet) scene.remove(pet); pet = null; if (c.pet != null && PETS[c.pet] && !c.snap) { pet = model(THREE, PETS[c.pet][2](), { shadow: .3 }); pet.scale.setScalar(SZ * .9); scene.add(pet) }
