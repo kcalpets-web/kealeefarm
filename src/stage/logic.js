@@ -34,10 +34,11 @@ export const shardSp = (kid, n) => { const b = Math.floor((gNum(kid, n) - 1) / S
 export const shardReady = (s, kid, n, t = Date.now()) => (ensure(s).wk || {})[sid(kid, n)] !== weekKey(t);
 // ชนะหัวหน้าด่าน → { sp, n } (ได้เศษ) | null (สัปดาห์นี้รับแล้ว)
 export function claimShard(s, kid, n, t = Date.now()) { if (shardSp(kid, n) == null || !shardReady(s, kid, n, t)) return null; const g = ensure(s); g.wk = g.wk || {}; g.wk[sid(kid, n)] = weekKey(t); const sp = shardSp(kid, n); s.shard = s.shard || {}; s.shard[sp] = (s.shard[sp] || 0) + STAGE_SHARD; return { sp, n: STAGE_SHARD } }
+export const tierOf = kid => (KINGDOMS.find(q => q.id === kid) || {}).tier || 0; /* ขั้นพลังศัตรูของเกาะ (+10%/ขั้น) */
 // ศัตรูของด่าน → รายการที่ใช้กับ battle foeUnit
 export function foes(kid, n) {
-  const st = STAGES[kid][n - 1];
-  return st.foes.map(([k, lv, sp], i) => ({ k, lv, wild: k === 'pet' ? sp : undefined, guardian: !!st.g && i === 0, gm: st.g && i === 0 ? { hp: st.g.hp || GUARD_MUL.hp, pow: st.g.pow || GUARD_MUL.pow } : st.m ? { hp: st.m, pow: 1 + (st.m - 1) * .3 } : undefined }));
+  const st = STAGES[kid][n - 1], tier = tierOf(kid);
+  return st.foes.map(([k, lv, sp], i) => ({ k, lv, tier, wild: k === 'pet' ? sp : undefined, guardian: !!st.g && i === 0, gm: st.g && i === 0 ? { hp: st.g.hp || GUARD_MUL.hp, pow: st.g.pow || GUARD_MUL.pow } : st.m ? { hp: st.m, pow: 1 + (st.m - 1) * .3 } : undefined }));
 }
 // บันทึกผล · ครั้งแรกที่ผ่าน = first (ได้แบบแปลน) · คืน { first, gain (ดาวที่เพิ่ม) }
 export function record(s, kid, n, got) {

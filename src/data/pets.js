@@ -29,9 +29,9 @@ export const SPECIES = [
 export const ELEM = { leaf: 'พืช', fire: 'ไฟ', water: 'น้ำ', earth: 'ดิน', wind: 'ลม', bolt: 'สายฟ้า' };
 // ระดับ: ป้ายตัวอักษรมุมการ์ด (ไม่ใช้สีขอบ) · trade = เศษที่ใช้แลกน้อง 1 ตัว
 export const RAR = { B: { name: 'Basic', tag: 'B', col: '#7a8692', trade: 40, gem: 1 }, R: { name: 'Rare', tag: 'R', col: '#2a80c8', trade: 80, gem: 5 }, E: { name: 'Epic', tag: 'E', col: '#8a3ac8', trade: 120, gem: 10 }, L: { name: 'Legendary', tag: 'L', col: '#d08a00', trade: 160, gem: 15 } }; /* gem = 💎 ต่อเศษ 1 ชิ้น (ผู้ออกแบบ 6 ธ.ค.) */
-// ขอบ = เพดานเลเวล · ขอบละ 3 ดาว · อัป 1 ครั้ง = 40 เศษ (ครั้งที่ 4 = เลื่อนขอบ) · ดาวละพลัง +5% (สะสม) · ทอง ★3 = สูงสุด
+// ขอบ+ดาว = ขั้นพลัง (ผู้ออกแบบ 6 ธ.ค.): ไม่จำกัดเลเวลแล้ว (ทุกตัวถึง Lv 30) · ขอบละ 3 ดาว · อัป 1 ครั้ง = 40 เศษ (ครั้งที่ 4 = เลื่อนขอบ) · ทุกครั้งที่อัป = +1 ขั้น = พลัง +10% · ทอง ★3 = ขั้น 19 (cap ในขอบเหลือไว้อ้างอิงเซฟเก่า)
 export const BORDER = [{ name: 'เทา', col: '#9aa4ae', cap: 10 }, { name: 'เขียว', col: '#4ab84a', cap: 15 }, { name: 'ฟ้า', col: '#3aa0e8', cap: 20 }, { name: 'ม่วง', col: '#9a5ae0', cap: 25 }, { name: 'ทอง', col: '#f0b020', cap: 30 }];
-export const STARS = 3, UP_SHARD = 40, DUP_SHARD = 40, STAR_BONUS = .05;
+export const STARS = 3, UP_SHARD = 40, DUP_SHARD = 40, STAR_BONUS = .1;
 export const STARTERS = [0, 1, 2]; // เลือก 1 ตัวหลังสร้างชาวสวน
 // ไข่สุ่ม: odds = โอกาสต่อระดับ (%) · ระดับที่ยังไม่มีชนิดปลดล็อกจะถูกข้าม (เฉลี่ยโอกาสให้ระดับอื่น) · sec = เวลาฟัก · lv = ปลดล็อกตามเลเวลชาวสวน
 export const EGGS = {
@@ -57,6 +57,7 @@ export const TEAM = 3, PET_MAX_LV = 30;
 export const petExpNeed = lv => Math.round(lv < 20 ? 20 * 1.35 ** (lv - 1) : 20 * 1.35 ** 18 * 1.15 ** (lv - 19));
 export const eggName = id => (EGGS[id] || EGGS[OLD_EGG[id]] || EGGS.egg).name;
 export const rarOf = p => SPECIES[p.sp].rar;
-export const capOf = p => BORDER[p.b || 0].cap;
-export const starsOf = p => (p.b || 0) * STARS + (p.st || 0); // ดาวสะสมทั้งหมด (ใช้คิดพลัง)
+export const capOf = () => PET_MAX_LV; /* ไม่มีเพดานตามขอบแล้ว */
+export const starsOf = p => (p.b || 0) * (STARS + 1) + (p.st || 0); // ขั้นพลัง: เทา★0=0 ★1=1 ★2=2 ★3=3 เขียว★0=4 … ทอง★3=19 (เลื่อนขอบ = +1 ขั้น)
+export const tierTxt = t => `${BORDER[Math.min(BORDER.length - 1, Math.floor(t / (STARS + 1)))].name}${t % (STARS + 1) ? '★' + t % (STARS + 1) : ''}`; /* ขั้น → ชื่อ (ใช้กับศัตรู) */
 export const isMaxUp = p => (p.b || 0) >= BORDER.length - 1 && (p.st || 0) >= STARS;

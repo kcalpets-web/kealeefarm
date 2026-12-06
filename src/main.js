@@ -214,7 +214,7 @@ function exTarget() { if (!run || run.over) return null; const q = run.q[2]; if 
   if (q.k === 'mat') return { t: 'res', k: EL.stage(run).mat[0], ic }; return ['chest', 'lost', 'dig', 'mob'].includes(q.k) ? { t: q.k, ic } : null }
 function exQuestToast(was) { run.q.forEach((q, i) => { if (!was[i] && EL.done(q)) i && toast(`★ เควสสำเร็จ: ${EL.qText(q)}`) }) }
 function exMob(it) {
-  exToBattle([mobOf(EL.stage(run), it.k)], { kind: 'mob', id: it.id, label: `👾 ${FOES[it.k].name}` }, `👾 เจอ ${FOES[it.k].name}! ชนะภายใน ${BAT_SEC / 60} นาที`);
+  exToBattle([{ ...mobOf(EL.stage(run), it.k), tier: SL.tierOf(run.kid) }], { kind: 'mob', id: it.id, label: `👾 ${FOES[it.k].name}` }, `👾 เจอ ${FOES[it.k].name}! ชนะภายใน ${BAT_SEC / 60} นาที`);
 }
 function exLead() { const st = EL.stage(run); exToBattle(SL.foes(run.kid, run.n), { kind: 'lead', guard: !!st.g, label: st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : '⭐ หัวหน้าด่าน' }) }
 function exToBattle(enc, ctx, msg) { ex.setActive(false); $('exHud').classList.remove('on'); startBattle(enc, { ...ctx, kid: run.kid, n: run.n }, msg) }
@@ -385,7 +385,7 @@ function islBagPop(tab = 'pet', sel, go) {
 // 👾 ชนมอนสเตอร์เดินในทาง → สู้ 1 ตัว (ลูกกระจ๊อก) · ได้ EXP เหรียญ วัตถุดิบ · เลือดค้างเหมือนจุดด่าน
 function islMob(m) {
   if (IL.teamDown(S, S.team)) return; iv.setActive(false); $('islHud').classList.remove('on'); iv.freeze(false);
-  startBattle([{ k: m.k, lv: m.lv }], { kind: 'mob', island: 1, kid: isl.kid, n: m.n, mob: m.id, mk: m.k, label: `👾 ${FOES[m.k].name}` }, `👾 เจอ ${FOES[m.k].name}! ชนะภายใน ${BAT_SEC / 60} นาที`);
+  startBattle([{ k: m.k, lv: m.lv, tier: m.tier }], { kind: 'mob', island: 1, kid: isl.kid, n: m.n, mob: m.id, mk: m.k, label: `👾 ${FOES[m.k].name}` }, `👾 เจอ ${FOES[m.k].name}! ชนะภายใน ${BAT_SEC / 60} นาที`);
 }
 function islNodePop(n) {
   const kid = isl.kid, st = STAGES[kid][n - 1], b = SL.best(S, kid, n), I = ISLANDS[kid], it = I.rew[n] && IITEMS[I.rew[n]];
@@ -460,7 +460,7 @@ function startBattle(enc, ctx, msg) {
   const team = S.team.map(id => S.pets.find(p => p.id === id)).filter(Boolean); if (!team.length) return toast('ยังไม่มีสัตว์ในทีม'); if (bat) return;
   if (!bv) bv = createBattleView({ renderer: R, canvas: cv, overlay: ov, hooks: {} });
   if (run && run.auto && !ctx.island) bauto = true; /* ออโต้ทั้งด่าน = สู้ออโต้ด้วย */
-  bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild, gm: e.gm })), { cap: 0 });
+  bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild, gm: e.gm, tier: e.tier || 0 })), { cap: 0 });
   if (ctx.island) for (const u of BL.side(bat, 'a')) u.hp = Math.round(u.max * IL.hp(S, u.pet)); /* 🏝️ เลือดค้างจากการสู้ก่อนหน้า */
   bat.need = 'switch'; bat.queue = []; bat.pick = true; /* เริ่มสู้ = เลือกน้องที่จะออกก่อนเสมอ 1 ใน 3 (ผู้ออกแบบ 5 ธ.ค.) · ออโต้เลือกตัวชนะทางให้ */
   bctx = ctx; ctx.left = BAT_SEC; bbusy = false; bbag = false;
@@ -937,7 +937,7 @@ function eggOpen(k, ok) {
   const r = PL.openEgg(S, k); if (!r) return toast(EGGS[k].coin ? '🪙 เหรียญไม่พอ' : '💎 เพชรไม่พอ · ได้จาก 🏆 ความสำเร็จ'); after(); view.sync();
   hatchShow(r, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() });
 }
-// สัตว์เลี้ยง (ผู้ออกแบบ 4 ธ.ค.): กรอบสี = ขอบ (เพดานเลเวล) · ป้าย B/R/E/L = ระดับ · ดาว 3 ดวงต่อขอบ · อัปด้วยเศษชนิดเดียวกัน 40 ชิ้น · แลกน้องที่ยังไม่มี
+// สัตว์เลี้ยง (ผู้ออกแบบ 4 ธ.ค.): กรอบสี = ขอบ (ขั้นพลัง · ไม่จำกัดเลเวลแล้ว) · ป้าย B/R/E/L = ระดับ · ดาว 3 ดวงต่อขอบ · อัปด้วยเศษชนิดเดียวกัน 40 ชิ้น · แลกน้องที่ยังไม่มี
 let petPage = 0, petDD = '', petF = { el: '', rar: '', up: 0, pw: 0 }; const PET_PG = 25; /* ตัวกรอง (ผู้ออกแบบ 4 ธ.ค.): ธาตุ · ระดับ · อัปได้ */ /* ผู้ออกแบบ 4 ธ.ค.: 5×5 ต่อหน้า */
 function petsPop(pg = petPage) { /* ผู้ออกแบบ 4 ธ.ค.: จัดเป็นการ์ดแบบหน้าแลกน้อง · แตะการ์ด = ดูรายละเอียด */
   PL.ensure(S); const all = S.pets, pw = new Map(S.pets.map(p => [p.id, BL.petPower(p)])), list0 = S.pets.slice().sort((a, b) => petF.pw ? pw.get(b.id) - pw.get(a.id) : (S.team.includes(b.id) ? 1 : 0) - (S.team.includes(a.id) ? 1 : 0) || b.lv - a.lv || a.sp - b.sp), sh = sp => S.shard[sp] || 0;
@@ -963,17 +963,17 @@ function petInfo(id) {
   PL.ensure(S); const p = S.pets.find(q => q.id === id); if (!p) return petsPop(); const sh = sp => S.shard[sp] || 0;
   const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), u = BL.petUnit(p, 0), full = PL.isFull(p), top = isMaxUp(p), canUp = !top && sh(p.sp) >= UP_SHARD, nextB = (p.st || 0) >= STARS;
   pop(`<div class="pinfo" style="border-color:${B.col}">${pic(p.sp, 96)}<h2 style="margin:4px 0 2px">${petName(p)} ${rtag(p.sp)}</h2><div><b>Lv ${p.lv}/${cap}</b> ${starTxt(p)} ${powTag(BL.power(u))}${p.lv < cap ? `<em class="pup">+${BL.petPower({ ...p, lv: p.lv + 1 }) - BL.power(u)}</em>` : ''}</div>
-    <div class="s">ขอบ${B.name} · ธาตุ${ELEM[SPECIES[p.sp].el]} · 🧩 ${sh(p.sp)}${full ? ' · <b style="color:#d0702a">เลเวลตัน ต้องเลื่อนขอบ</b>' : ''}</div><div class="bar" style="width:100%;margin-top:6px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div>${statRows(u, p.lv < cap ? BL.petUnit({ ...p, lv: p.lv + 1 }, 0) : null)}</div>${skillRows(u)}
+    <div class="s">ขอบ${B.name} · ธาตุ${ELEM[SPECIES[p.sp].el]} · 🧩 ${sh(p.sp)}${full ? ' · <b style="color:#d0702a">Lv สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง</b>' : ''}</div><div class="bar" style="width:100%;margin-top:6px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div>${statRows(u, p.lv < cap ? BL.petUnit({ ...p, lv: p.lv + 1 }, 0) : null)}</div>${skillRows(u)}
     <div class="pbtns"><div class="btn ${on ? '' : 'blue'}" data-tm="${p.id}">${on ? '✓ อยู่ในทีม' : '＋ เข้าทีม'}</div><div class="btn ${full ? 'off' : ''}" data-fd="${p.id}">🍪 ป้อน</div>
-      <div class="btn ${canUp ? 'gold' : 'off'}" data-up="${p.id}">${top ? 'สูงสุด' : (nextB ? '⬆ ขอบ' : '★ อัป') + ' 🧩' + UP_SHARD}${top ? '' : '<small style="display:block;font-size:10px">พลัง +5%</small>'}</div></div>
+      <div class="btn ${canUp ? 'gold' : 'off'}" data-up="${p.id}">${top ? 'สูงสุด' : (nextB ? '⬆ ขอบ' : '★ อัป') + ' 🧩' + UP_SHARD}${top ? '' : '<small style="display:block;font-size:10px">พลัง +10%</small>'}</div></div>
     ${top ? '' : `<div class="btn sec" data-bsh style="margin-top:6px">🧩 มีเศษ ${sh(p.sp)}/${UP_SHARD} · 💎 ซื้อเศษ (ชิ้นละ ${PL.shardGem(p.sp)}💎)</div>`}
-    <div class="s" style="text-align:center;margin-top:8px">ขอบ = เลเวลสูงสุด (เทา 10 · เขียว 15 · ฟ้า 20 · ม่วง 25 · ทอง 30) · อัป 3 ดาวแล้วเลื่อนขอบ · ดาวละพลัง +5% (❤️ ⚔️) · ตัวเลขสีเขียว = เพิ่มเมื่อขึ้นเลเวลถัดไป</div><div class="btn big sec" data-back style="margin-top:10px">กลับ</div>`, e => {
+    <div class="s" style="text-align:center;margin-top:8px">ขึ้นได้ถึง Lv 30 ทุกขอบ · ขอบ+ดาว = ขั้นพลัง: อัปครั้งละ +10% (❤️ ⚔️) · ครบ 3 ดาวแล้วเลื่อนขอบ (เทา → เขียว → ฟ้า → ม่วง → ทอง) · ตัวเลขสีเขียว = เพิ่มเมื่อขึ้นเลเวลถัดไป</div><div class="btn big sec" data-back style="margin-top:10px">กลับ</div>`, e => {
     if (e.target.closest('[data-back]')) return petsPop();
     const tm = e.target.closest('[data-tm]'); if (tm) { const id = +tm.dataset.tm, on = S.team.includes(id); if (!PL.setTeam(S, id, !on)) toast(on ? 'ทีมต้องมีอย่างน้อย 1 ตัว' : `ทีมเต็มแล้ว (${TEAM} ตัว)`); after(); view.sync(); return petInfo(id) }
-    const fd = e.target.closest('[data-fd]'); if (fd) { const p = S.pets.find(q => q.id === +fd.dataset.fd); if (PL.isFull(p)) return toast(`เลเวลตันขอบ${BORDER[p.b || 0].name} · อัปให้ครบ 3 ดาวแล้วเลื่อนขอบ`); return feedPop(p.id) }
+    const fd = e.target.closest('[data-fd]'); if (fd) { const p = S.pets.find(q => q.id === +fd.dataset.fd); if (PL.isFull(p)) return toast('Lv 30 สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง'); return feedPop(p.id) }
     if (e.target.closest('[data-bsh]')) return shardPop(p.sp, () => petInfo(id));
     const up = e.target.closest('[data-up]'); if (up) { const p = S.pets.find(q => q.id === +up.dataset.up); if (isMaxUp(p)) return toast('อัปสูงสุดแล้ว');
-      const r = PL.upgrade(S, p.id); if (!r) return toast(`🧩 เศษ${petName(p)}ไม่พอ (ต้องใช้ ${UP_SHARD})`); after(); toast(r === 'border' ? `🎉 ${petName(p)} เลื่อนเป็นขอบ${BORDER[p.b].name}! เลเวลสูงสุด ${capOf(p)}` : `★ ${petName(p)} ได้ดาว ${p.st}/${STARS} · พลัง +5%`); return petInfo(id) }
+      const r = PL.upgrade(S, p.id); if (!r) return toast(`🧩 เศษ${petName(p)}ไม่พอ (ต้องใช้ ${UP_SHARD})`); after(); toast(r === 'border' ? `🎉 ${petName(p)} เลื่อนเป็นขอบ${BORDER[p.b].name}! พลัง +10%` : `★ ${petName(p)} ได้ดาว ${p.st}/${STARS} · พลัง +10%`); return petInfo(id) }
   });
 }
 // ---------- 🐾 คอกสัตว์ = ที่พักน้อง (ผู้ออกแบบ 6 ธ.ค.): ขยาย 10/15/20 ตัว · ประตูเปิดให้เดินเล่น · ป้อนอาหารโดยแตะน้อง (src/pen/logic.js) ----------
@@ -1117,7 +1117,7 @@ function petMenu(id) {
   pmEl.onclick = e => { e.stopPropagation();
     if (e.target.closest('[data-pmall]')) { closePetMenu(); return items.length ? feedPop(id, null) : (nav('build'), 0) }
     const b = e.target.closest('[data-pmk]'); if (!b) return; const k = b.dataset.pmk, it = items.find(q => q.k === k), q = S.pets.find(r => r.id === id);
-    if (PL.isFull(q)) return toast(`เลเวลตันขอบ${BORDER[q.b || 0].name} · อัปให้ครบ 3 ดาวแล้วเลื่อนขอบ`); if (!it.n) return toast(`ไม่มี${it.f.name}ในคลัง`);
+    if (PL.isFull(q)) return toast('Lv 30 สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง'); if (!it.n) return toast(`ไม่มี${it.f.name}ในคลัง`);
     const r = PL.feed(S, id, k); if (!r) return; it.n--; after(); view.heart(id); bagBump && bagBump(); const [x, y] = view.petScreen(id); const d = document.createElement('div'); d.className = 'pop'; d.textContent = `+${it.f.exp} EXP`; d.style.left = x + 'px'; d.style.top = (y - 40) + 'px'; $('ov').appendChild(d); setTimeout(() => d.remove(), 1100);
     if (r.up) toast(`⭐ ${petName(q)} Lv ${r.lv}!`); if (r.pup) lvUp(r.pup); draw() };
 }
@@ -1126,14 +1126,14 @@ function feedPop(id, back) { /* ป้อนจากคลัง: อาหา�
   const p = S.pets.find(q => q.id === id); if (!p) return close(); const goBack = back === undefined ? () => petInfo(id) : back;
   const pins = qPins(), food = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0 || pins.includes(k)), raw = Object.entries(CROPS).filter(([k]) => (S.inv[k] || 0) > 0 || pins.includes(k)), full = PL.isFull(p);
   const row = ([k, f], n) => `<div class="row ${n ? '' : 'dim'}" data-food="${k}"><span class="qpin ${pins.includes(k) ? 'on' : ''}" data-qpin="${k}">${pins.includes(k) ? '★' : '☆'}</span><span class="ic">${f.ic}</span><div style="flex:1"><b>${f.name} ×${n}</b><div class="s">+${f.exp} EXP</div></div><div class="btn ${full || !n ? 'off' : ''}">ป้อน</div></div>`;
-  pop(`<h2>🍽️ ป้อน${petName(p)} · Lv ${p.lv}</h2><div class="bar" style="width:100%;margin:4px 0 8px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div><div class="s qhint">★ = ปุ่มลัดเหนือหัวน้อง เลือกได้ ${QMAX} อย่าง (${pins.length}/${QMAX})${pins.length ? '' : ' · ยังไม่เลือก = ขึ้นอาหาร EXP มากสุดเอง'}</div>${full ? `<div class="s" style="text-align:center;color:#d0702a">เลเวลตันขอบ${BORDER[p.b || 0].name} · อัปให้ครบ 3 ดาวแล้วเลื่อนขอบ</div>` : ''}
+  pop(`<h2>🍽️ ป้อน${petName(p)} · Lv ${p.lv}</h2><div class="bar" style="width:100%;margin:4px 0 8px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div><div class="s qhint">★ = ปุ่มลัดเหนือหัวน้อง เลือกได้ ${QMAX} อย่าง (${pins.length}/${QMAX})${pins.length ? '' : ' · ยังไม่เลือก = ขึ้นอาหาร EXP มากสุดเอง'}</div>${full ? `<div class="s" style="text-align:center;color:#d0702a">เลเวลLv 30 สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง</div>` : ''}
     <div style="max-height:52vh;overflow:auto">${food.length ? `<div class="s" style="margin:2px">🍳 อาหาร (EXP มาก)</div><div class="list">${food.map(f => row(f, S.food[f[0]])).join('')}</div>` : ''}
     ${raw.length ? `<div class="s" style="margin:8px 2px 2px">🥕 ผักดิบ (EXP น้อย · ทำอาหารที่ 🏚️ ยุ้ง ได้ EXP มากกว่า)</div><div class="list">${raw.map(c => row(c, S.inv[c[0]])).join('')}</div>` : ''}
     ${food.length || raw.length ? '' : '<div class="s" style="text-align:center;margin:12px 0">ไม่มีอาหารในคลัง · ปลูกผัก ทำที่ 🏚️ ยุ้ง หรือซื้อที่ 🛒 ร้าน</div>'}</div>
     <div class="btn big sec" data-back style="margin-top:10px">${back === null ? 'ปิด' : 'กลับ'}</div>`, e => {
     if (e.target.closest('[data-back]')) return back === null ? close() : goBack();
     const qp = e.target.closest('[data-qpin]'); if (qp) { const k = qp.dataset.qpin, l = qPins(); if (l.includes(k)) S.qfeed = l.filter(q => q !== k); else { if (l.length >= QMAX) return toast(`ปุ่มลัดเลือกได้ ${QMAX} อย่าง · แตะ ★ เพื่อเอาออกก่อน`); S.qfeed = [...l, k] } after(); return feedPop(id, back) }
-    const r = e.target.closest('[data-food]'); if (!r) return; if (!((FOODS[r.dataset.food] ? S.food : S.inv)[r.dataset.food] > 0)) return toast('ไม่มีในคลัง'); if (full) return toast(`เลเวลตันขอบ${BORDER[p.b || 0].name}`); const res = PL.feed(S, id, r.dataset.food); if (!res) return; after(); view.heart && view.heart(id); if (res.up) toast(`⭐ ${petName(p)} Lv ${res.lv}!`); if (res.pup) lvUp(res.pup); feedPop(id, back);
+    const r = e.target.closest('[data-food]'); if (!r) return; if (!((FOODS[r.dataset.food] ? S.food : S.inv)[r.dataset.food] > 0)) return toast('ไม่มีในคลัง'); if (full) return toast(`Lv 30 สูงสุดแล้ว`); const res = PL.feed(S, id, r.dataset.food); if (!res) return; after(); view.heart && view.heart(id); if (res.up) toast(`⭐ ${petName(p)} Lv ${res.lv}!`); if (res.pup) lvUp(res.pup); feedPop(id, back);
   });
 }
 // ---------- ป๊อปอัป ----------

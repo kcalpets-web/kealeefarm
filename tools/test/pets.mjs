@@ -26,18 +26,18 @@ ok(h2 && !h2.pet && h2.sp === 0 && h2.shard === 40 && s.shard[0] === 40 && s.pet
 ok(P.tradeCost(0) === 40 && P.tradeCost(3) === 80 && P.tradeCost(5) === 120, 'ราคาแลก B40 R80 E120');
 s.shard[2] = 39; ok(!P.trade(s, 2), 'เศษไม่พอแลกไม่ได้'); s.shard[2] = 40; const pt = P.trade(s, 2); ok(pt && pt.sp === 2 && s.shard[2] === 0, 'เศษ 40 → แลกหยดใส'); ok(!P.trade(s, 0), 'มีแล้วแลกซ้ำไม่ได้');
 { const t = { ...s, pets: [...s.pets], shard: { ...s.shard, 3: 200 }, team: [...s.team] }; ok(P.trade(t, 3), 'แลกน้อง R ได้โดยไม่ต้องมีแบบแปลน') }
-// เพดานเลเวล + EXP เต็มหลอดเดียว
-const p1 = h1.pet; P.gainExp(s, p1.id, 1e6); ok(p1.lv === 10 && capOf(p1) === 10 && p1.exp === petExpNeed(10) && P.isFull(p1), 'ขอบเทาตันที่ Lv 10 · EXP เก็บได้แค่เต็มหลอด');
-ok(P.gainExp(s, p1.id, 100) === 0 && p1.exp === petExpNeed(10), 'ตันแล้วไม่รับ EXP เพิ่ม'); ok(P.buyFood(s, 'kibble', 1) && !P.feed(s, p1.id, 'kibble'), 'ตันแล้วป้อนอาหารไม่ได้ (อาหารไม่หาย)');
+// ไม่จำกัดเลเวลตามขอบ (ผู้ออกแบบ 6 ธ.ค.): ขอบเทาขึ้นได้ถึง Lv 30 · EXP เต็มหลอดเดียว
+const p1 = h1.pet; P.gainExp(s, p1.id, 1e12); ok(p1.lv === 30 && p1.b === 0 && capOf(p1) === 30 && p1.exp === petExpNeed(30) && P.isFull(p1), 'ขอบเทาขึ้นถึง Lv 30 · EXP เก็บได้แค่เต็มหลอด');
+ok(P.gainExp(s, p1.id, 100) === 0 && p1.exp === petExpNeed(30), 'ตันแล้วไม่รับ EXP เพิ่ม'); ok(P.buyFood(s, 'kibble', 1) && !P.feed(s, p1.id, 'kibble'), 'ตันแล้วป้อนอาหารไม่ได้ (อาหารไม่หาย)');
 // อัปดาว/ขอบ
 s.shard[0] = 0; ok(!P.upgrade(s, p1.id), 'เศษไม่พออัปไม่ได้'); s.shard[0] = 40 * 4;
 const a = [1, 2, 3, 4].map(() => P.upgrade(s, p1.id)); ok(a.join() === 'star,star,star,border' && p1.b === 1 && p1.st === 0 && s.shard[0] === 0, 'อัป 3 ดาว แล้วครั้งที่ 4 เลื่อนขอบเขียว · ' + a);
-ok(p1.lv === 11 && capOf(p1) === 15, 'เลื่อนขอบแล้ว EXP ที่ค้างดันขึ้น Lv 11 ทันที · เพดาน 15');
-ok(starsOf(p1) === 3, 'ดาวสะสม 3 ดวง (พลัง +15%)');
-{ const q = { id: 99, sp: 0, lv: 5, exp: 0, b: 0, st: 0 }, u0 = petUnit(q, 0); q.st = 2; const u2 = petUnit(q, 0); ok(Math.abs(u2.atk / u0.atk - 1.1) < 1e-9 && u2.max > u0.max, 'ดาวละพลัง +5% ในการต่อสู้') }
+ok(p1.lv === 30, 'เลื่อนขอบไม่เปลี่ยนเลเวล');
+ok(starsOf(p1) === 4, 'เขียว★0 = ขั้น 4 (เทา★3 = 3 · เลื่อนขอบ = +1 ขั้น)');
+{ const q = { id: 99, sp: 0, lv: 5, exp: 0, b: 0, st: 0 }, u0 = petUnit(q, 0); q.st = 2; const u2 = petUnit(q, 0); ok(Math.abs(u2.atk / u0.atk - 1.2) < 1e-9 && u2.max > u0.max, 'ขั้นละพลัง +10% ในการต่อสู้') }
 { const q = { id: 98, sp: 5, lv: 5, exp: 0, b: 0, st: 0 }, r = { ...q, sp: 0 }; ok(petUnit(q, 0).hp > 0 && petUnit(r, 0).hp > 0, 'ค่าพลังคิดระดับจากชนิด (ไม่ใช้ p.rar)') }
 s.shard[0] = 40 * 20; let n = 0; while (P.upgrade(s, p1.id)) n++; ok(p1.b === 4 && p1.st === 3 && n === 15 && s.shard[0] === 40 * 5, `อัปจนทอง ★3 = สูงสุด (ทั้งหมด 19 ครั้ง · รอบนี้ ${n})`);
-P.gainExp(s, p1.id, 1e9); ok(p1.lv === 30, 'ขอบทองตันที่ Lv 30');
+ok(starsOf(p1) === 19 && p1.lv === 30, 'ทอง★3 = ขั้น 19 (+190%)');
 // ทีม
 P.setTeam(s, p1.id, false); ok(!s.team.includes(p1.id), 'เอาออกจากทีมได้'); ok(P.setTeam(s, p1.id, true), 'ใส่กลับเข้าทีมได้');
 // เซฟเก่า → ระบบใหม่
@@ -50,7 +50,7 @@ P.setTeam(s, p1.id, false); ok(!s.team.includes(p1.id), 'เอาออกจ�
   ok(o.pets.every(p => p.rar === undefined) && o.pv === 2, 'ลบ rar ออก'); const c = JSON.stringify(o); P.migrate(o); ok(JSON.stringify(o) === c, 'ย้ายซ้ำไม่เปลี่ยน') }
 { const old = { v: 1, seq: 9, inv: { coin: 0 }, eggs: { egg: 1 }, store: { nest: 1 }, objs: [{ id: 1, k: 'house', x: -2, z: -5, r: 0 }, { id: 2, k: 'nest', x: 1, z: -2, r: 0, egg: 'egg2', at: 1 }, { id: 3, k: 'nest', x: 2, z: -2, r: 0 }], debris: [], chunks: [[0, 0]] }; F.migrate(old);
   ok(!old.objs.some(o => o.k === 'nest') && !old.store.nest && old.eggs.egg2 === 1 && old.eggs.egg === 1 && old.inv.coin === 400 && old.inv.wood === 10, 'เซฟเก่า: เอารังออก · ไข่ในรังคืนกระเป๋า · รังที่ซื้อเพิ่มคืนของ ' + JSON.stringify(old.inv)) }
-ok(BORDER.map(b => b.cap).join() === '10,15,20,25,30', 'เพดาน เทา10 เขียว15 ฟ้า20 ม่วง25 ทอง30');
+ok(BORDER.length === 5, 'ขอบ 5 สี เทา เขียว ฟ้า ม่วง ทอง');
 { const t = { ...s, bp: ['k1a2', 'k1a3', 'k1boss'] }; let L = 0; for (let i = 0; i < 4000; i++) if (SPECIES[P.roll(t, 'egg2', Math.random)].rar === 'L') L++; ok(L > 60 && L < 200, `ไข่ทองได้ Legendary ~3% (${L}/4000)`) }
 { const names = new Set(SPECIES.map(q => q.name)); ok(names.size === 60 && ['leaf', 'fire', 'water', 'earth', 'wind', 'bolt'].every(e => SPECIES.filter(q => q.el === e).length === 10), 'ภูต 60 ตัว ชื่อไม่ซ้ำ ธาตุละ 10') }
 // 💎 สุ่ม 10 ครั้ง · การันตี · pity (v0.15)

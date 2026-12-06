@@ -38,7 +38,7 @@ export function buyShard(s, sp, n) { ensure(s); n = n | 0; if (n <= 0 || !SPECIE
 // อัปดาว/ขอบ: 40 เศษ · ดาว 1-3 · ครั้งที่ 4 = เลื่อนขอบ (ดาวกลับเป็น 0) · ทอง ★3 = สูงสุด · คืน 'star' | 'border' | null
 export function upgrade(s, petId) { ensure(s); const p = s.pets.find(q => q.id === petId); if (!p || isMaxUp(p) || (s.shard[p.sp] || 0) < UP_SHARD) return null;
   s.shard[p.sp] -= UP_SHARD; if ((p.st || 0) < STARS) { p.st = (p.st || 0) + 1; return 'star' } p.b = (p.b || 0) + 1; p.st = 0; levelUp(p); return 'border' }
-// EXP: เลเวลตันขอบ = เก็บได้แค่เต็มหลอดเดียว (เลื่อนขอบแล้วขึ้นต่อทันที)
+// EXP: Lv 30 = เก็บได้แค่เต็มหลอดเดียว (เดิมตันตามขอบ · เลิกแล้ว 6 ธ.ค.)
 function levelUp(p) { let up = 0; const cap = capOf(p); while (p.lv < cap && p.exp >= petExpNeed(p.lv)) { p.exp -= petExpNeed(p.lv); p.lv++; up++ } if (p.lv >= cap) p.exp = Math.min(p.exp, petExpNeed(p.lv)); return up }
 export const isFull = p => p.lv >= capOf(p) && p.exp >= petExpNeed(p.lv);
 // เซฟเก่า (ก่อน v0.10): ชนิดละ 1 ตัว (เก็บตัวเลเวลสูงสุด · ตัวซ้ำ → เศษ 40) · ขอบพอดีเลเวลเดิม (ไม่ลดเลเวล) · ไข่เก่า → ไข่สุ่ม

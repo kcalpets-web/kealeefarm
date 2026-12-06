@@ -11,10 +11,10 @@ export function petUnit(p, i) {
 // ⚡ พลังรวม (ผู้ออกแบบ 6 ธ.ค.): ตัวเลขเดียวไว้เทียบความเก่ง · แสดงผลเท่านั้น ไม่มีผลต่อการต่อสู้
 export const power = u => Math.round(u.max / 2 + u.atk * 3 + u.def * 3 + u.spd * 2);
 export const petPower = p => power(petUnit(p, 0));
-export function foeUnit(k, lv, i, { guardian = false, wild = null, gm = guardian ? GUARD_MUL : null } = {}) {
+export function foeUnit(k, lv, i, { guardian = false, wild = null, gm = guardian ? GUARD_MUL : null, tier = 0 } = {}) {
   const F = wild != null ? { name: SPECIES[wild].name, ic: SPECIES[wild].ic, el: SPECIES[wild].el, st: { ...PET_STATS[wild], hp: PET_STATS[wild].hp * .9 }, skills: [0, 1] } : FOES[k];
-  const st = statAt(F.st, lv, gm ? gm.pow : 1), hp = Math.round(st.hp * FOE_MUL.hp * (gm ? gm.hp / gm.pow : 1)); st.atk *= FOE_MUL.atk; /* gm = ตัวคูณความแรง (ตัวคุม/ด่าน) */
-  return { id: 'f' + i, side: 'f', k, wild, name: F.name, ic: F.ic, el: F.el, lv, hp, max: hp, cd: F.skills.map(() => 0), atk: st.atk, def: st.def, spd: st.spd, skills: F.skills.map(j => { const k = SKILLS[F.el][j]; return { ...k, cd: k.cd ? k.cd + 1 : 0, lock: false } }) /* ศัตรูคูลดาวน์นานกว่า 1 */, guard: 0, big: guardian || !!F.boss, boss: !!F.boss };
+  const tm = 1 + STAR_BONUS * tier, st = statAt(F.st, lv, (gm ? gm.pow : 1) * tm), hp = Math.round(st.hp * FOE_MUL.hp * (gm ? gm.hp / gm.pow : 1)); /* tier = ขั้นพลังของเกาะ (เหมือนดาวน้อง) */ st.atk *= FOE_MUL.atk; /* gm = ตัวคูณความแรง (ตัวคุม/ด่าน) */
+  return { id: 'f' + i, side: 'f', k, wild, name: F.name, ic: F.ic, el: F.el, lv, tier, hp, max: hp, cd: F.skills.map(() => 0), atk: st.atk, def: st.def, spd: st.spd, skills: F.skills.map(j => { const k = SKILLS[F.el][j]; return { ...k, cd: k.cd ? k.cd + 1 : 0, lock: false } }) /* ศัตรูคูลดาวน์นานกว่า 1 */, guard: 0, big: guardian || !!F.boss, boss: !!F.boss };
 }
 const side = (B, s) => B.units.filter(u => u.side === s);
 const alive = (B, s) => side(B, s).filter(u => u.hp > 0);

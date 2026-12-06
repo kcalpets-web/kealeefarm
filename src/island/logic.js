@@ -131,7 +131,7 @@ export const whereItem = (kid, it) => { const e = Object.entries(ISLANDS[kid].re
 const MS = {};
 export function mobSpots(kid) {
   if (MS[kid]) return MS[kid];
-  return (MS[kid] = (ISLANDS[kid].mobs || []).map(([x, z, n], i) => { const st = STAGES[kid][n - 1], ks = mobKinds(st); return { id: 'm' + i, x, z, n, ...mobOf(st, ks[i % ks.length]) } }));
+  return (MS[kid] = (ISLANDS[kid].mobs || []).map(([x, z, n], i) => { const st = STAGES[kid][n - 1], ks = mobKinds(st); return { id: 'm' + i, x, z, n, ...mobOf(st, ks[i % ks.length]), tier: SL.tierOf(kid) } }));
 }
 
 // 🏘️ ซ่อมหมู่บ้าน (ผู้ออกแบบ 7 ธ.ค.): จุดซ่อม → จ่ายของ (main.js) → fix · ซ่อมครบ = รางวัล village.done

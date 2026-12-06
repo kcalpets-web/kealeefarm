@@ -52,4 +52,9 @@ for (const [kid, L] of Object.entries(STAGES)) L.forEach((st, i) => { ok(st.q &&
 { const best = {}; for (let n = 1; n <= 12; n++) best['k1-' + n] = n === 3 ? 2 : 3; const s = { stg: { best, wk: { 'k1-1': 1 } } }; SL.ensure(s);
   ok(s.stg.v === 2 && SL.next(s, 'k1') === 9 && SL.best(s, 'k1', 8) === 3 && SL.best(s, 'k1', 2) === 2 && !SL.best(s, 'k1', 9) && !SL.best(s, 'k1', 11), 'ผ่าน 12/15 → 8/10 · ดาวตามด่านเดิม'); SL.ensure(s); ok(SL.next(s, 'k1') === 9, 'ย้ายครั้งเดียว') }
 { const s = { stg: { best: { 'k1-10': 1 }, v: 2 } }; ok(KINGDOMS.length === 3 && !SL.kOpen(s, 'k3') && !SL.isOpen(s, 'k3', 1), 'k3 ล็อกก่อนชนะบอส k2'); s.stg.best['k2-10'] = 1; ok(SL.kOpen(s, 'k3') && SL.isOpen(s, 'k3', 1) && SL.gNum('k3', 1) === 21, 'ชนะบอส k2 → เปิดป่าลึก ด่าน 21') }
+/* ขั้นพลังศัตรู (ผู้ออกแบบ 6 ธ.ค.): บอสเกาะ 1/2/3 = Lv 10/20/30 · เพดาน Lv 30 ทั้งเกมเท่าน้อง · tier ละ +10% */
+{ const boss = k => Math.max(...STAGES[k][9].foes.map(f => f[1])); ok(boss('k1') === 10 && boss('k2') === 20 && boss('k3') === 30, 'บอสเกาะ 1/2/3 = Lv 10/20/30');
+  ok(Object.values(STAGES).every(l => l.every(st => st.foes.every(f => f[1] <= 30))), 'ศัตรูไม่เกิน Lv 30');
+  const a = BL.foeUnit('stump', 30, 0), b = BL.foeUnit('stump', 30, 0, { tier: 1 }); ok(Math.abs(b.atk / a.atk - 1.1) < 1e-9 && b.max > a.max, 'ศัตรู tier 1 = พลัง +10%');
+  ok(SL.foes('k3', 10).every(f => f.tier === 0) && SL.tierOf('k3') === 0, 'เกาะ 3 = ขอบเทา (tier 0)') }
 if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');
