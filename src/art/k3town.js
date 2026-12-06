@@ -132,8 +132,7 @@ export function k3Scene(api, rnd) {
     else if (k < .72) add(glowShroom(tall ? 1 + s * 1.4 : .45 + s * .2, [0x6ae0ff, 0xff8ad8, 0x8af0a8, 0xb89aff][Math.floor(s * 4)]), x, z, 1, ry);
     else add(() => fern(0, 0, 1 + s * .5), x, z, 1, ry);
   }
-  add(worldTree(0), T[0], T[1], .46, 0); /* ต้นไม้โลก (พัง) · ขั้น 3 = ฉากจบ */
-  add(crystalShrine(0), T[0], T[1] + 4.4, .6, 0);
+  /* ต้นไม้โลก + ศาลคริสตัล = ฉากจบ (I.finale 'heart' · K3_REPAIR.k3heart) */
   for (let i = 0; i < 4; i++) out.push(...plc([P('box', [1.6, .1, .9], [0, .05, 0], 0x9a7048)], api.start ? api.start[0] : 2, (api.start ? api.start[1] : 19.5) + .4 + i * .9, 1, 0, 0));
   return { parts: out, water: [], glow };
 }
@@ -198,3 +197,12 @@ export const K3_REPAIR = {
   k3lift: { broken: () => basketLift(0).parts, fixed: () => basketLift(1).parts, glow: () => basketLift(1).glow, move: K3_MOVE.lift, done: 'ลิฟต์ตะกร้าใช้ได้แล้ว ส่งของขึ้นลงต้นไม้ได้อีกครั้ง!' },
   k3hutB: { broken: () => stumpHouse(0).parts, fixed: () => stumpHouse(1, 0xc85a8a).parts, glow: () => stumpHouse(1, 0xc85a8a).glow, move: K3_MOVE.house, done: 'บ้านตอไม้หลังคาชมพูสว่างไสว ชาวป่ากลับบ้านได้แล้ว!' },
 };
+
+/* 💎 ฉากจบเกาะ 3 (ผู้ออกแบบ 6 ธ.ค.): ศาลคริสตัล (จุดกลาง) + ต้นไม้โลกด้านหลัง (z −7.33 · ย่อ .767 = ขนาดเดิม .46 เมื่อศาล .6)
+   พัง = ใบเหี่ยว คริสตัลดับ · ซ่อมแล้ว = ต้นไม้เขียว ผลเรืองแสง + หัวใจคริสตัลลอยหมุน (move 'ring' y 6.2 · ยกจากพื้นในคัตซีน) */
+const HEART_Y = 6.2, TREE_Z = -7.33, TREE_S = .767;
+const heartScene = ok => { const s = crystalShrine(ok), t = worldTree(ok), heart = q => q.s === 'drop' && q.p[1] === 4.2;
+  return { parts: [...s.parts.filter(q => !heart(q)), ...off(t.parts, 0, 0, TREE_Z, TREE_S)], glow: [...s.glow.filter(g => g[1] !== 4.2), ...gl(t.glow, 0, 0, TREE_Z, TREE_S)] } };
+const heartRing = () => [P('drop', [.9, 1.4, .9], [0, 0, 0], 0xb8f8ff, { r: [Math.PI, 0, 0] }), ...Array.from({ length: 8 }, (_, i) => { const g = i / 8 * 6.283; return P('hex', [.16, .34, .16], [Math.cos(g) * 1.4, Math.sin(i * 1.7) * .2, Math.sin(g) * 1.4], i % 2 ? CRY : CRY2) })];
+K3_REPAIR.k3heart = { broken: () => heartScene(0).parts, fixed: () => heartScene(1).parts, glow: () => [...heartScene(1).glow, [0, HEART_Y, 0, 0xc8fcff, 3.4]],
+  move: () => ({ at: [0, HEART_Y, 0], kind: 'ring', core: [.42, 0xe8fdff], parts: heartRing() }), done: 'หัวใจคริสตัลกลับคืนสู่ศาล ต้นไม้โลกฟื้นแล้ว!' };

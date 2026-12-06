@@ -431,7 +431,7 @@ function islBattleEnd(r, c) {
   if (html) pop(html);
 }
 // ⛩️ คัตซีนจบเกาะ (เกาะที่มี finale): ลูกแก้วกลับศาล ทั้งเกาะสว่าง · เซฟเก่าที่ชนะบอสแล้ว = เล่นตอนเข้าเกาะ
-function islFinale(kid, then) { const F = ISLANDS[kid].finale; IL.reveal(S, kid, F.at[0], F.at[1], 4); iv.fogSync(); iv.finaleCine(() => { IL.finish(S, kid); save(S) }).then(() => { islSync(); then && then() }) }
+function islFinale(kid, then) { const F = ISLANDS[kid].finale; IL.reveal(S, kid, F.at[0], F.at[1], F.rev || 4); iv.fogSync(); iv.finaleCine(() => { IL.finish(S, kid); save(S) }).then(() => { islSync(); then && then() }) }
 // HUD เกาะ (ผู้ออกแบบ 7 ธ.ค.: แถบล่างบังการแตะเดิน → ปุ่มกลมเล็กมุมขวาล่าง · 🎒 กระเป๋า = ป๊อปอัป · เลือดทีมใต้แผนที่เล็ก)
 function islHud() {
   if (!isl) return; const H = $('islHud'), kid = isl.kid, k = IL.ensure(S, kid), I = ISLANDS[kid], items = IL.items(S);
