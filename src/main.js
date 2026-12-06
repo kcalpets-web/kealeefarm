@@ -420,9 +420,10 @@ function islBattleEnd(r, c) {
 function islHud() {
   if (!isl) return; const H = $('islHud'), kid = isl.kid, k = IL.ensure(S, kid), I = ISLANDS[kid], items = IL.items(S);
   if (!H.firstChild) H.innerHTML = `<div class="atop"><span class="pill iName"></span><span class="pill iFrag"></span></div><canvas class="iMini tap" width="180" height="220" data-ih="map"></canvas><div class="iTeam"></div>
-    <div class="iBtns"><div class="tap iRb" data-ih="bag"><b>🎒</b><small>กระเป๋า</small><i class="iCnt"></i></div><div class="tap iRb" data-ih="feed"><b>🍲</b><small>ป้อน</small></div><div class="tap iRb" data-ih="world"><b>🗺️</b><small>โลก</small></div><div class="tap iRb home" data-ih="home"><b>🏡</b><small>ฟาร์ม</small></div></div>`;
+    <div class="iBtns"><div class="tap iRb" data-ih="bag"><b>🎒</b><small>กระเป๋า</small><i class="iCnt"></i></div><div class="tap iRb" data-ih="world"><b>🗺️</b><small>โลก</small></div><div class="tap iRb home" data-ih="home"><b>🏡</b><small>ฟาร์ม</small></div><div class="tap iRb iTog" data-ih="tog"><b class="o">✕</b><b class="c">☰</b><i class="iCnt"></i></div></div>`;
+  { const B = H.querySelector('.iBtns'); if (!B._mn) { B._mn = 1; B.classList.toggle('hide', localStorage.getItem('kealeefarm_islmenu') === '0') } }
   const q = s2 => H.querySelector(s2), done = Object.keys(I.nodes).filter(n => SL.best(S, kid, +n)).length, nIt = Object.keys(IITEMS).filter(id => items[id] > 0).length;
-  setH(q('.iName'), `🏝️ ${I.name} · ${done}/10 · ⭐ ${SL.stars(S, kid)}`); setH(q('.iFrag'), `🗺️ ${k.frag}/${FRAG_NEED}`); setH(q('.iCnt'), nIt ? String(nIt) : '');
+  setH(q('.iName'), `🏝️ ${I.name} · ${done}/10 · ⭐ ${SL.stars(S, kid)}`); setH(q('.iFrag'), `🗺️ ${k.frag}/${FRAG_NEED}`); for (const c of H.querySelectorAll('.iCnt')) setH(c, nIt ? String(nIt) : '');
   setH(q('.iTeam'), teamPets().map(p => { const h = IL.hp(S, p.id); return `<span class="tap" data-ih="feed" data-pid="${p.id}">${pic(p.sp, 22)}<i class="ihp"><i style="width:${h * 100}%;background:${hpCol(h)}"></i></i></span>` }).join(''));
   iv.drawMap(q('.iMini'), false);
 }
@@ -434,7 +435,8 @@ function islBagPop() {
     <div class="s" style="text-align:center;margin-top:6px">🗺️ เศษแผนที่ ${IL.ensure(S, kid).frag}/${FRAG_NEED} · ครบ = เปิดเกาะถัดไป</div><div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`);
 }
 $('islHud').addEventListener('click', e => {
-  const a = e.target.closest('[data-ih]'); if (!a || !isl || mode !== 'island') return;
+  const a = e.target.closest('[data-ih]'), q2 = c => $('islHud').querySelector(c); if (!a || !isl || mode !== 'island') return;
+  if (a.dataset.ih === 'tog') { const sh = !q2('.iBtns').classList.contains('hide'); q2('.iBtns').classList.toggle('hide', sh); localStorage.setItem('kealeefarm_islmenu', sh ? '0' : '1'); return } /* 🗄️ ลิ้นชักเมนู (ผู้ออกแบบ 6 ธ.ค.) */
   if (a.dataset.ih === 'bag') return islBagPop();
   if (a.dataset.ih === 'feed') return islFeedPop(a.dataset.pid && (+a.dataset.pid || a.dataset.pid));
   if (a.dataset.ih === 'home') return islLeave('🏡 กลับฟาร์มแล้ว · กลับไปเกาะได้ที่ปุ่ม ⚔️ ผจญภัย (เดินต่อจากที่ค้างไว้)');

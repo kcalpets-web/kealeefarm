@@ -16,6 +16,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   // ปุ่มผจญภัย → เข้าเกาะเลย (เกาะ 1 ยังไม่จบ)
   await ev(() => document.querySelector('[data-tab="adv"]').click()); await p.waitForTimeout(1500);
   ok(await ev(() => !!__kf.isl && __kf.isl.kid === 'k1'), 'ปุ่มผจญภัยไม่เข้าเกาะ'); await shot('01-enter');
+  ok(await ev(() => [...document.querySelectorAll('.iBtns [data-ih]')].map(e => e.dataset.ih).join() === 'bag,world,home,tog'), 'ปุ่มหน้าผจญภัยต้องมีแค่ กระเป๋า โลก ฟาร์ม + ลิ้นชัก');
+  await p.click('[data-ih="tog"]'); await p.waitForTimeout(200); ok(await ev(() => document.querySelector('.iBtns').classList.contains('hide') && !document.querySelector('[data-ih="bag"]').offsetParent), 'กดลิ้นชักแล้วไม่ย่อ'); await shot('01-menu-shut');
+  await p.click('[data-ih="tog"]'); await p.waitForTimeout(200); ok(await ev(() => !!document.querySelector('[data-ih="bag"]').offsetParent), 'กดลิ้นชักแล้วไม่ขยาย');
   ok(await ev(() => __kf.islLogic.seen(__kf.S, 'k1', ...__kf.iv.pos) && !__kf.islLogic.seen(__kf.S, 'k1', 11.5, 12)), 'หมอกเริ่มต้นผิด');
   // แตะจุดด่าน 1 → เดินไป → ป๊อปอัปด่าน
   const tapAt = async (x, z, y = .5) => { const [a, b] = await ev(([x, y, z]) => { const r = document.getElementById('ov').getBoundingClientRect(), q = __kf.iv.scr(x, y, z); return [q[0] + r.left, q[1] + r.top] }, [x, y, z]); await p.mouse.click(a, b) };
@@ -87,7 +90,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.click('[data-ff="kibble"]'); await p.waitForTimeout(200); ok(Math.abs((await ev(() => Math.max(...__kf.S.team.map(id => __kf.islLogic.hp(__kf.S, id))))) - .25) < .01 && (await ev(() => __kf.S.food.kibble)) === 1, 'ป้อนขนมเม็ดไม่ฟื้น 25%');
   await p.click('[data-fgo]').catch(() => errs.push('ไม่มีปุ่มไปผจญภัยหลังฟื้น')); await p.waitForTimeout(1200); ok(await ev(() => !!__kf.isl), 'ฟื้นแล้วกดไปผจญภัยไม่เข้าเกาะ');
   // บนเกาะ: แตะ 🍲 ในแถบทีม → ป้อนสตูว์ให้ครบทุกตัว
-  for (let i = 0; i < 3; i++) { await p.click('.iBtns [data-ih="feed"]'); await p.waitForTimeout(200); await p.click('[data-ff="stew"]').catch(() => {}); await p.waitForTimeout(150); await p.click('#modal [data-x]').catch(() => {}) }
+  for (let i = 0; i < 3; i++) { await ev(i => { const a = document.querySelectorAll('.iTeam [data-ih="feed"]'); a[i % a.length].click() }, i); await p.waitForTimeout(200); await p.click('[data-ff="stew"]').catch(() => {}); await p.waitForTimeout(150); await p.click('#modal [data-x]').catch(() => {}) }
   ok(await ev(() => __kf.S.team.every(id => __kf.islLogic.hp(__kf.S, id) >= 1)), 'ป้อนสตูว์บนเกาะไม่ฟื้นเต็ม'); await shot('07c-full');
   await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500);
   // เข้าใหม่ = เริ่มท่าเรือ · ของยังอยู่ · หมอกจำไว้
