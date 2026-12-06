@@ -687,9 +687,11 @@ function catalog() {
     $('buildBar').innerHTML = seg + `<div class="cat">${cards || '<div class="s" style="padding:14px 6px">มีน้องครบทุกชนิดแล้ว 🎉</div>'}</div><div class="s" style="text-align:center;margin-top:4px">ได้น้องซ้ำจากไข่ = 🧩 เศษชนิดนั้น 40 · เศษครบแลกน้อง (B 40 · R 80 · E 120 · L 160) · เศษไม่พอ ซื้อได้ที่ 💎 ซื้อเศษ · เศษของน้องที่มีแล้วใช้อัปดาวที่ 🐾</div>`; return }
   if (bcat === 'egg') {
     const rows = Object.entries(EGGS).filter(([, e]) => !F.lockOf(S, e)).map(([k, e]) => { const have = (S.eggs || {})[k] || 0, pl = PL.pityLeft(S, k), g = S.inv.gem || 0;
-      return `<div class="egrow">${fresh.has('e:' + k) ? NEW : ''}<b class="eic">${e.ic}</b><div class="ebody"><div><b>${e.name}</b> <small>${oddsTxt(e)}</small></div><small>10 ครั้ง การันตี ${RAR[e.min10].tag} ขึ้นไป${pl ? ` · อีก ${pl} ครั้งได้ ${RAR.L.tag} แน่นอน` : ''}</small>
+      if (e.coin) return `<div class="egrow">${fresh.has('e:' + k) ? NEW : ''}<b class="eic">${e.ic}</b><div class="ebody"><div><b>${e.name}</b> <small>${oddsTxt(e)}</small></div><small>ไข่ระดับเริ่มต้น · ซื้อด้วย 🪙 เหรียญ</small>
+        <div class="ebtn"><div class="btn ${have || S.inv.coin >= e.coin ? '' : 'off'}" data-e1="${k}">${have ? `🥚 เปิดฟรี (มี ${have})` : `1 ครั้ง 🪙${fmt(e.coin)}`}</div></div></div></div>`;
+      return `<div class="egrow">${fresh.has('e:' + k) ? NEW : ''}<b class="eic">${e.ic}</b><div class="ebody"><div><b>${e.name}</b> <small>${oddsTxt(e)}</small></div><small>ไข่ระดับหายาก · 10 ครั้ง การันตี ${RAR[e.min10].tag} ขึ้นไป${pl ? ` · อีก ${pl} ครั้งได้ ${RAR.L.tag} แน่นอน` : ''}</small>
         <div class="ebtn"><div class="btn ${have || g >= e.gem ? '' : 'off'}" data-e1="${k}">${have ? `🥚 เปิดฟรี (มี ${have})` : `1 ครั้ง 💎${e.gem}`}</div><div class="btn ${g >= e.ten ? 'gold' : 'off'}" data-e10="${k}">10 ครั้ง 💎${e.ten}</div></div></div></div>` }).join('');
-    $('buildBar').innerHTML = seg + `<div class="eggs">${rows}</div><div class="s" style="text-align:center;margin-top:4px">💎 ได้จาก 🏆 ความสำเร็จ · ได้ตัวที่มีแล้ว = 🧩 เศษ 40 → แลกน้องที่ 🧩</div>`; return;
+    $('buildBar').innerHTML = seg + `<div class="eggs">${rows}</div><div class="s" style="text-align:center;margin-top:4px">🪙 ไข่เริ่มต้น · 💎 ไข่หายาก (เพชรได้จาก 🏆 ความสำเร็จ) · ได้ตัวที่มีแล้ว = 🧩 เศษ 40</div>`; return;
   }
   if (bcat === 'food') {
     const items = (bcat === 'egg' ? Object.entries(EGGS).map(([k, e]) => ({ k, e, ic: e.ic, nm: e.name, sub: oddsTxt(e), have: (S.eggs || {})[k] || 0 }))
@@ -701,8 +703,8 @@ function catalog() {
   }
   const list = Object.entries(BUILD).filter(([, b]) => !b.fixed && b.cat === bcat && !F.lockOf(S, b)); // แสดงเฉพาะของที่ปลดล็อกแล้ว
   $('buildBar').innerHTML = seg + `
-   <div class="cat">${bcat === 'farm' ? Object.entries(CROPS).filter(([, c]) => !F.lockOf(S, c)).map(([k, c]) => { const lock = F.lockOf(S, c); return `<div class="it ${lock ? 'lock' : ''}" data-seed="${k}">${fresh.has('c:' + k) ? NEW : ''}<b>${lock ? '🔒' : c.ic}</b><div>เมล็ด${c.name}</div><small>${lock ? lockTxt(lock) : '🪙' + c.seed + '/แปลง'}</small><small>ปลูกที่แปลง</small></div>` }).join('') : ''}${list.map(([k, b]) => { const lock = F.lockOf(S, b), ok = F.canPay(S, b.cost); return `<div class="it ${lock ? 'lock' : ok ? '' : 'poor'}" data-b="${k}">${fresh.has('b:' + k) ? NEW : ''}<b>${lock ? '🔒' : bic(k)}</b><div>${b.name}</div><small>${lock ? lockTxt(lock) : cost(b.cost)}</small><small>${b.w}×${b.d}</small></div>` }).join('')}</div>
-   <div class="s" style="text-align:center;margin-top:4px">เลือกของ → ร้านหลบให้เห็นฟาร์ม → เลื่อนไปจุดที่จะวาง → ✔ วาง</div>`;
+   <div class="cat">${bcat === 'farm' ? Object.entries(CROPS).filter(([, c]) => !F.lockOf(S, c)).map(([k, c]) => { const lock = F.lockOf(S, c); return `<div class="it ${lock ? 'lock' : ''}" data-seed="${k}">${fresh.has('c:' + k) ? NEW : ''}<b>${lock ? '🔒' : c.ic}</b><div>เมล็ด${c.name}</div><small>${lock ? lockTxt(lock) : '🪙' + c.seed + '/แปลง'}</small><small>ปลูกที่แปลง</small></div>` }).join('') : ''}${list.map(([k, b]) => { const lock = F.lockOf(S, b), c = F.costOf(k, 'coin'), ok = F.canPay(S, c); return `<div class="it ${lock ? 'lock' : ok ? '' : 'poor'}" data-b="${k}">${fresh.has('b:' + k) ? NEW : ''}<b>${lock ? '🔒' : bic(k)}</b><div>${b.name}</div><small>${lock ? lockTxt(lock) : cost(c)}</small><small>${b.w}×${b.d}</small></div>` }).join('')}</div>
+   <div class="s" style="text-align:center;margin-top:4px">${bcat === 'deco' ? 'ร้านขายเป็นเหรียญ · มีวัตถุดิบครบ สร้างเองฟรีที่ 🎒 คลัง → 🔨 สร้าง' : 'เลือกของ → ร้านหลบให้เห็นฟาร์ม → เลื่อนไปจุดที่จะวาง → ✔ วาง'}</div>`;
 }
 $('buildBar').addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'); if (c) { if (c.dataset.cat === 'exp') return openExpand(); $('toast').innerHTML = ''; /* เปลี่ยนแท็บ = ล้างข้อความเด้งของแท็บเดิม (ผู้ออกแบบ 6 ธ.ค.) */ bcat = c.dataset.cat; view.setGhost(null); catalog(); return }
@@ -715,22 +717,23 @@ $('buildBar').addEventListener('click', e => {
     if (!PL.buyFood(S, k)) return toast('🪙 เหรียญไม่พอ'); toast(`🛒 ซื้อ${cat === 'egg' ? eggName(k) : it.name}แล้ว`); after(); catalog(); return }
   const sd = e.target.closest('[data-seed]'); if (sd) { const c = CROPS[sd.dataset.seed], l = F.lockOf(S, c); return toast(l ? lockMsg(l) : `${c.ic} เมล็ด${c.name} · แตะแปลงผักว่างแล้วเลือกเมล็ดเพื่อปลูก`) }
   const b = e.target.closest('[data-b]'); if (!b) return; const k = b.dataset.b, B = BUILD[k];
-  { const l = F.lockOf(S, B); if (l) return toast(lockMsg(l)) } if (!F.canPay(S, B.cost)) return toast('ของไม่พอ: ' + cost(B.cost));
+  { const l = F.lockOf(S, B); if (l) return toast(lockMsg(l)) } gHow = 'coin'; if (!F.canPay(S, F.costOf(k, gHow))) return toast('ของไม่พอ: ' + cost(F.costOf(k, gHow)));
   const [x, z] = view.screenCenterTile(); view.setGhost({ k, x, z, r: 0 }); view.ghostTo(x, z); ghostBar();
 });
+let gHow = 'coin'; /* ของตกแต่ง: 'coin' = ซื้อจากร้าน · 'mat' = สร้างจาก 🎒 คลัง */
 function ghostBar() {
   const g = view.ghost; $('ghostBar').classList.toggle('on', !!g); $('buildBar').classList.toggle('on', build && !g); document.body.classList.toggle('shopFull', build && !g); if (!g) return;
-  $('ghostBar').innerHTML = `<div class="btn off" data-g="x">✕</div><div class="btn blue" data-g="r">⟳ หมุน</div>${g.moving ? '' : `<span class="s">${BUILD[g.k].name} · ${cost(BUILD[g.k].cost)}</span>`}<div class="btn" data-g="ok">✔ ${g.moving ? 'ย้าย' : 'วาง'}</div>`;
+  $('ghostBar').innerHTML = `<div class="btn off" data-g="x">✕</div><div class="btn blue" data-g="r">⟳ หมุน</div>${g.moving ? '' : `<span class="s">${BUILD[g.k].name} · ${cost(F.costOf(g.k, gHow))}</span>`}<div class="btn" data-g="ok">✔ ${g.moving ? 'ย้าย' : 'วาง'}</div>`;
 }
 $('ghostBar').addEventListener('click', e => {
   const t = e.target.closest('[data-g]'); if (!t) return; const g = view.ghost; if (!g) return;
-  if (t.dataset.g === 'x') { view.setGhost(null); view.sync(); ghostBar(); return }
+  if (t.dataset.g === 'x') { view.setGhost(null); view.sync(); ghostBar(); if (gHow === 'mat') { gHow = 'coin'; nav('farm'); bagPop('make') } return }
   if (t.dataset.g === 'r') { view.ghostRotate(); return }
   if (!g.ok) return toast('วางตรงนี้ไม่ได้ 🚫');
   if (g.moving) { F.move(S, g.moving.id, g.x, g.z, g.r); view.setGhost(null); view.sync(); after(); ghostBar(); return }
-  const r = F.place(S, g.k, g.x, g.z, g.r); if (!r) return toast('ของไม่พอ');
+  const r = F.place(S, g.k, g.x, g.z, g.r, gHow); if (!r) return toast('ของไม่พอ');
   view.sync(); lvUp(r.up); after(); catalog(); toast(`${BUILD[g.k].ic} สร้าง${BUILD[g.k].name}แล้ว`);
-  if (!F.canPay(S, BUILD[g.k].cost)) { view.setGhost(null); ghostBar() } else view.ghostTo(g.x + F.dims(g.k, g.r)[0], g.z);
+  if (!F.canPay(S, F.costOf(g.k, gHow))) { view.setGhost(null); ghostBar(); if (gHow === 'mat') { gHow = 'coin'; nav('farm') } } else view.ghostTo(g.x + F.dims(g.k, g.r)[0], g.z);
 });
 // ---------- ✏️ จัดฟาร์ม (ผู้ออกแบบ 4 ธ.ค. · แนวโหมดแก้ไขหมู่บ้าน) ----------
 // แก้เป็นร่าง: กดค้างลากของย้ายได้เลย · แถบล่าง = ของที่ยกออก + ของในคลัง (แตะ/ลากขึ้นมาวาง) · 🧺 ยกออกหมด · 🧽 โหมดเก็บ (แตะ = ยกลงแถบ)
@@ -931,7 +934,7 @@ function fullAsk(go, left) { if (left == null && PL.room(S) > 0) return go();
     <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">ยกเลิก</div><div class="btn big" data-ok style="flex:1">เปิดต่อ</div></div>`, e => { if (e.target.closest('[data-ok]')) { close(); go() } }) }
 function eggOpen(k, ok) {
   if (!ok) return fullAsk(() => eggOpen(k, 1));
-  const r = PL.openEgg(S, k); if (!r) return toast('💎 เพชรไม่พอ · ได้จาก 🏆 ความสำเร็จ'); after(); view.sync();
+  const r = PL.openEgg(S, k); if (!r) return toast(EGGS[k].coin ? '🪙 เหรียญไม่พอ' : '💎 เพชรไม่พอ · ได้จาก 🏆 ความสำเร็จ'); after(); view.sync();
   hatchShow(r, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() });
 }
 // สัตว์เลี้ยง (ผู้ออกแบบ 4 ธ.ค.): กรอบสี = ขอบ (เพดานเลเวล) · ป้าย B/R/E/L = ระดับ · ดาว 3 ดวงต่อขอบ · อัปด้วยเศษชนิดเดียวกัน 40 ชิ้น · แลกน้องที่ยังไม่มี
@@ -1217,7 +1220,15 @@ function bagBody(b) { /* b = 'granary' (อาหาร + ผัก) · 'shed' (
   return (b !== 'shed' ? `<div class="s bagh">🍳 อาหารน้อง <small>(แตะน้องในฟาร์มเพื่อป้อน)</small></div><div class="grid">${foods || '<div class="s" style="grid-column:1/-1;text-align:left">ยังไม่มี · ทำที่ 🏚️ ยุ้ง / 🍳 ครัวในบ้าน หรือซื้อที่ 🛒 ร้าน</div>'}</div>
     <div class="s bagh">🏚️ ผัก <small>(แตะเพื่อขาย)</small></div><div class="grid">${cells(crops)}</div>` : '') + (b !== 'granary' ? `<div class="s bagh">🏭 วัตถุดิบ <small>(แตะเพื่อขาย)</small></div><div class="grid">${cells(mats)}</div>` : '');
 }
-function bagPop() { pop(`<h2>🎒 คลัง</h2>${gBar('granary')}${gBar('shed')}${bagBody()}<div class="btn big" data-x style="margin-top:12px">ปิด</div>`, e => { const c = e.target.closest('[data-sell]'); if (c) sellItemPop(c.dataset.sell, bagPop) }) }
+/* 🎒 คลัง 2 แท็บ (ผู้ออกแบบ 6 ธ.ค.): 📦 ของ · 🔨 สร้าง = ของตกแต่งจากวัตถุดิบล้วน ไม่ใช้เหรียญ → วางในฟาร์ม */
+function bagPop(t = 'have') {
+  const seg = `<div class="seg">${[['have', '📦 ของ'], ['make', '🔨 สร้าง']].map(([c, n]) => `<div class="${t === c ? 'on' : ''}" data-bt="${c}">${n}</div>`).join('')}</div>`;
+  const make = () => { const l = Object.entries(BUILD).filter(([k, b]) => !b.fixed && F.canCraft(k) && !F.lockOf(S, b)).sort(([a], [b]) => F.canPay(S, F.matCost(b)) - F.canPay(S, F.matCost(a)));
+    return `<div class="cat" style="flex-wrap:wrap;justify-content:center;overflow-x:hidden;overflow-y:auto;max-height:54vh">${l.map(([k, b]) => { const c = F.matCost(k); return `<div class="it ${F.canPay(S, c) ? '' : 'poor'}" data-mk="${k}"><b>${bic(k)}</b><div>${b.name}</div><small>${cost(c)}</small><small>${b.w}×${b.d}</small></div>` }).join('') || '<div class="s" style="padding:14px 6px">ยังไม่มีของที่สร้างได้</div>'}</div><div class="s" style="text-align:center;margin-top:4px">ใช้วัตถุดิบล้วน ไม่ใช้เหรียญ · ปลดล็อกของใหม่ตามเลเวล/ซ่อมหมู่บ้าน</div>` };
+  pop(`<h2>🎒 คลัง</h2>${seg}${t === 'make' ? make() : gBar('granary') + gBar('shed') + bagBody()}<div class="btn big" data-x style="margin-top:12px">ปิด</div>`, e => {
+    const b = e.target.closest('[data-bt]'); if (b) return bagPop(b.dataset.bt);
+    const m = e.target.closest('[data-mk]'); if (m) { const k = m.dataset.mk, c = F.matCost(k); if (!F.canPay(S, c)) return toast('วัตถุดิบไม่พอ: ' + cost(c)); close(); bcat = 'deco'; nav('build'); gHow = 'mat'; const [x, z] = view.screenCenterTile(); view.setGhost({ k, x, z, r: 0 }); view.ghostTo(x, z); ghostBar(); return }
+    const c = e.target.closest('[data-sell]'); if (c) sellItemPop(c.dataset.sell, bagPop) }) }
 // ขายของในยุ้ง (ผู้ออกแบบ 6 ธ.ค.): เลื่อนเลือกจำนวน 0 ➡️ ที่มี · ผัก = ราคาขาย · วัตถุดิบ = MAT_VAL
 // 💎 ซื้อเศษด้วยเพชร (ผู้ออกแบบ 6 ธ.ค.): B 1 · R 5 · E 10 · L 15 ต่อชิ้น · น้องที่ยังไม่มี = เศษครบแลกได้ · มีแล้ว = ใช้อัปดาว
 function shardPop(sp, back) {

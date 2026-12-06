@@ -27,9 +27,17 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!(await ev(() => __kf.S.inv.plank === 2 && __kf.S.inv.rope === 1))) errs.push('เก็บของไม่ได้ (ไม้แผ่น 2 · เชือก 1)');
   await p.click('#modal [data-wt="bag"]'); await p.waitForTimeout(300); await shot('c4b-shed-bag'); { const t = await modal(); if (!/โรงงานและคลัง \d+\/300/.test(t) || !/ไม้แผ่น/.test(t) || /แครอท/.test(t) || !/ขยายหลังนี้ 300 → 500/.test(t)) errs.push('แท็บวัตถุดิบ: แถบ x/300 · มีไม้แผ่น · ไม่มีผัก · ปุ่มขยาย') }
   await ev(() => { const S = __kf.S, L = __kf.logic; S.lv = 7; Object.assign(S.inv, { coin: 2000, plank: 30, brick: 20, rope: 20 }); const f = __kf.view.farmerTile();
-    for (const k of ['windmill', 'gazebo', 'well']) { let at = null; for (let d = 2; d < 9 && !at; d++) for (let x = -d; x <= d && !at; x++) for (const z of [-d, d]) if (!at && L.canPlace(S, k, f[0] + x, f[1] + z, 0)) at = [f[0] + x, f[1] + z]; L.place(S, k, at[0], at[1], 0) }
+    for (const k of ['windmill', 'gazebo', 'well']) { let at = null; for (let d = 2; d < 9 && !at; d++) for (let x = -d; x <= d && !at; x++) for (const z of [-d, d]) if (!at && L.canPlace(S, k, f[0] + x, f[1] + z, 0)) at = [f[0] + x, f[1] + z]; L.place(S, k, at[0], at[1], 0, 'mat') }
     __kf.view.sync(); document.getElementById('modal').classList.remove('on') }); await p.waitForTimeout(800); await shot('c5-farm-new');
   await ev(() => __kf.nav('build')); await p.click('[data-cat="deco"]'); await p.waitForTimeout(400); await shot('c6-shop-deco');
   if (!(await ev(() => ['กังหันลม', 'ศาลาพักผ่อน', 'บ่อบาดาล'].every(n => document.getElementById('buildBar').innerText.includes(n))))) errs.push('ร้านตกแต่งไม่มีของใหม่');
+  if (await ev(() => /🪵|🧱/.test([...document.querySelectorAll('#buildBar [data-b] small')].map(e => e.innerText).join('')))) errs.push('ร้านตกแต่งต้องเป็นเหรียญล้วน');
+  /* 🎒 คลัง → 🔨 สร้าง (ผู้ออกแบบ 6 ธ.ค.): วัตถุดิบล้วน ไม่ใช้เหรียญ → วางในฟาร์ม */
+  await ev(() => __kf.nav('farm')); await ev(() => { Object.assign(__kf.S.inv, { coin: 50, plank: 8, brick: 6, rope: 4 }); __kf.bagPop('make') }); await p.waitForTimeout(400); await shot('c7-bag-make');
+  if (!/กังหันลม/.test(await modal())) errs.push('🔨 สร้าง ต้องมีกังหันลม');
+  await ev(() => document.querySelector('#modal [data-mk="windmill"]').click()); await p.waitForTimeout(500); await shot('c8-make-ghost');
+  { const n = await ev(() => __kf.S.objs.filter(o => o.k === 'windmill').length); await ev(() => { const g = __kf.view.ghost; const f = __kf.view.farmerTile(); for (let d = 2; d < 9; d++) for (let x = -d; x <= d; x++) for (const z of [-d, d]) if (__kf.logic.canPlace(__kf.S, 'windmill', f[0] + x, f[1] + z, 0)) { __kf.view.ghostTo(f[0] + x, f[1] + z); return } }); await p.waitForTimeout(200);
+    await p.click('#ghostBar [data-g="ok"]'); await p.waitForTimeout(400);
+    if (!(await ev(n => __kf.S.objs.filter(o => o.k === 'windmill').length === n + 1 && __kf.S.inv.coin === 50 && __kf.S.inv.plank === 0, n))) errs.push('สร้างจากคลังต้องใช้แค่วัตถุดิบ ไม่หักเหรียญ'); await shot('c9-made') }
   await b.close(); if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');
 })();

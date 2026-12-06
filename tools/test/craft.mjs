@@ -27,6 +27,9 @@ ok(C.cancelLast(s, w.id, t0 + 420e3) && s.inv.fiber === 10 - 3 && w.q.length ===
   ok(F.migKitchen(t) === 2 && !t.objs.some(o => o.k === 'kitchen') && t.objs.some(o => o.k === 'granary' && o.x === at[0] && o.z === at[1]) && t.store.granary === 1 && !t.store.kitchen && t.food.kibble === 3, 'เซฟเก่า: โต๊ะครัว → ยุ้งที่เดิม · ในคลังของก็เปลี่ยน · ของที่ทำเสร็จเข้าคลัง');
   ok(F.migKitchen(t) === 0, 'ย้ายครั้งเดียว') }
 { const t = F.newFarm('ทดสอบ', {}, Math.random); t.debris.splice(0); t.lv = 7; Object.assign(t.inv, { coin: 999, plank: 8, brick: 6, rope: 4 });
-  const at = (() => { for (let x = -6; x < 6; x++) for (let z = -6; z < 6; z++) if (F.canPlace(t, 'windmill', x, z, 0)) return [x, z] })(); ok(F.place(t, 'windmill', ...at) && t.inv.plank === 0 && t.inv.rope === 0, 'สร้างกังหันลมด้วยไม้แผ่น อิฐ เชือก') }
+  const at = (() => { for (let x = -6; x < 6; x++) for (let z = -6; z < 6; z++) if (F.canPlace(t, 'windmill', x, z, 0)) return [x, z] })(); ok(F.place(t, 'windmill', ...at, 0, 'mat') && t.inv.plank === 0 && t.inv.rope === 0 && t.inv.coin === 999, 'สร้างกังหันลมด้วยไม้แผ่น อิฐ เชือก (🎒 สร้าง = ไม่ใช้เหรียญ)');
+  const o = t.objs.find(q => q.k === 'windmill'); ok(F.remove(t, o.id) && t.inv.plank === 8 && t.inv.coin === 999, 'รื้อคืนวัตถุดิบตามที่จ่าย');
+  const p = F.decoCoin('windmill'); t.inv.coin = p; ok(F.place(t, 'windmill', ...at) && t.inv.coin === 0 && t.inv.plank === 8, `🛒 ร้าน = เหรียญล้วน ${p}🪙 ไม่ใช้วัตถุดิบ`);
+  const o2 = t.objs.find(q => q.k === 'windmill'); ok(F.remove(t, o2.id) && t.inv.coin === p && t.inv.plank === 8, 'รื้อของจากร้าน = คืนเหรียญ ไม่ได้วัตถุดิบฟรี') }
 { const t = { lv: 15 }; ok(!C.recipeLock(t, 'salad') && C.recipeLock(t, 'soup').lv === 16 && C.recipeLock({ lv: 11 }, 'salad').lv === 12, 'สลัด Lv 12 · ซุป Lv 16 (ล็อกตามอาหาร)') }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

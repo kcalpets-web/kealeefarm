@@ -74,4 +74,9 @@ ok(BORDER.map(b => b.cap).join() === '10,15,20,25,30', 'เพดาน เท�
   ok(P.buyShard(t, sp('R'), 7) === 7 && t.inv.gem === 65 && t.shard[sp('R')] === 7, 'ซื้อเศษ R 7 ชิ้น = 35💎');
   ok(P.maxShardBuy(t, sp('L')) === 4 && !P.buyShard(t, sp('L'), 5) && t.inv.gem === 65, 'เพชรไม่พอ ซื้อไม่ได้ · ไม่หักเพชร');
   ok(!P.buyShard(t, sp('B'), 0) && !P.buyShard(t, sp('B'), -3), 'จำนวน 0/ติดลบ ซื้อไม่ได้') }
+// 🪙 ไข่เริ่มต้น (ผู้ออกแบบ 6 ธ.ค.): ซื้อด้วยเหรียญ · ไม่มีชุด 10
+{ const t = F.newFarm('ไข่', {}, Math.random); P.starter(t, 0); t.inv.coin = 300; t.inv.gem = 0;
+  ok(P.openEgg(t, 'egg0') && t.inv.coin === 0 && t.inv.gem === 0, '🥚 ไข่เริ่มต้น 300🪙 ไม่ใช้เพชร');
+  ok(!P.openEgg(t, 'egg0') && !P.openEgg10(t, 'egg0'), 'เหรียญหมด = เปิดไม่ได้ · ไข่เหรียญไม่มีชุด 10');
+  ok(EGGS.egg0.odds.E === 0 && EGGS.egg0.odds.L === 0, 'ไข่เริ่มต้นได้แค่ B/R') }
 console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

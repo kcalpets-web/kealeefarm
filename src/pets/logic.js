@@ -62,12 +62,12 @@ function pull(s, id, rnd, min) {
 }
 export function openEgg(s, id, rnd = Math.random) {
   const e = EGGS[id]; ensure(s); if (!e || lockOf(s, e)) return null;
-  if (s.eggs[id] > 0) s.eggs[id]--; else if (!pay(s, { gem: e.gem })) return null;
+  if (s.eggs[id] > 0) s.eggs[id]--; else if (!pay(s, e.coin ? { coin: e.coin } : { gem: e.gem })) return null;
   return gain(s, pull(s, id, rnd));
 }
 // สุ่ม 10 ครั้ง (ราคา ten) · การันตีระดับ min10 ขึ้นไปอย่างน้อย 1 (ครั้งสุดท้าย) · ตัวซ้ำในชุดเดียวกัน = เศษ · คืน [{ pet } | { sp, shard }]
 export function openEgg10(s, id, rnd = Math.random) {
-  const e = EGGS[id]; ensure(s); if (!e || lockOf(s, e) || !pay(s, { gem: e.ten })) return null; const out = [];
+  const e = EGGS[id]; ensure(s); if (!e || !e.ten || lockOf(s, e) || !pay(s, { gem: e.ten })) return null; const out = [];
   for (let i = 0; i < 10; i++) { const hit = out.some(r => RK[SPECIES[r.pet ? r.pet.sp : r.sp].rar] >= RK[e.min10]); out.push(gain(s, pull(s, id, rnd, i === 9 && !hit ? e.min10 : undefined))) }
   return out;
 }

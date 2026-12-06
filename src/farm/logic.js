@@ -79,9 +79,15 @@ export function canPlace(s, k, x, z, r, ignore) {
   }
   return true;
 }
-export function place(s, k, x, z, r = 0) {
-  const b = BUILD[k]; if (!b || b.fixed || lockOf(s, b) || !canPlace(s, k, x, z, r) || !pay(s, b.cost)) return null;
-  stat(s, 'built_' + k); const up = gainXp(s, 1), o = add(s, k, x, z, r); if (b.grow) o.at = Date.now(); return { o, up };
+/* ของตกแต่ง 2 ทาง (ผู้ออกแบบ 6 ธ.ค.): 🛒 ร้าน = เหรียญล้วน (แพง: เหรียญเดิม + วัตถุดิบ × MAT_VAL × DECO_MUL) · 🎒 คลัง 🔨 สร้าง = วัตถุดิบล้วน ไม่ใช้เหรียญ */
+export const DECO_MUL = 4;
+export const decoCoin = k => { const c = BUILD[k].cost || {}; let v = c.coin || 0; for (const [i, n] of Object.entries(c)) if (i !== 'coin') v += n * (MAT_VAL[i] || 3) * DECO_MUL; return Math.max(30, Math.round(v / 10) * 10) };
+export const matCost = k => { const c = { ...(BUILD[k].cost || {}) }; delete c.coin; return c };
+export const canCraft = k => BUILD[k].cat === 'deco' && Object.keys(matCost(k)).length > 0;
+export const costOf = (k, how) => BUILD[k].cat !== 'deco' ? BUILD[k].cost : how === 'mat' ? matCost(k) : { coin: decoCoin(k) };
+export function place(s, k, x, z, r = 0, how = 'coin') {
+  const b = BUILD[k]; if (!b || b.fixed || lockOf(s, b) || (how === 'mat' && !canCraft(k)) || !canPlace(s, k, x, z, r)) return null; const c = costOf(k, how); if (!pay(s, c)) return null;
+  stat(s, 'built_' + k); const up = gainXp(s, 1), o = add(s, k, x, z, r); if (b.grow) o.at = Date.now(); if (b.cat === 'deco') o.paid = c; return { o, up };
 }
 export function move(s, id, x, z, r) {
   const o = s.objs.find(q => q.id === id); if (!o || !canPlace(s, o.k, x, z, r, o)) return false;
@@ -101,7 +107,7 @@ export function migKitchen(s) {
 export function remove(s, id) {
   const i = s.objs.findIndex(q => q.id === id), o = s.objs[i]; if (!o || BUILD[o.k].fixed || lastGran(s, o)) return false;
   if (o.crop) return false; // ต้องเก็บผักก่อน
-  unpen(s, o); s.objs.splice(i, 1); give(s, BUILD[o.k].cost); return true;
+  unpen(s, o); s.objs.splice(i, 1); give(s, o.paid || BUILD[o.k].cost); return true; /* คืนตามที่จ่ายจริง (เหรียญ หรือ วัตถุดิบ) */
 }
 // ---------- จัดฟาร์ม: เก็บเข้าคลังของตกแต่ง (ไม่คืนเงิน) แล้ววางกลับได้ฟรี ----------
 // s.store = { kind: จำนวน } · แปลงที่มีผัก/รังที่มีไข่ เก็บไม่ได้ · ของ fixed (บ้าน กล่องขาย) ย้ายได้แต่เก็บไม่ได้
