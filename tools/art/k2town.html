@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>k2town</title>
+<style>body{margin:0;background:#222}canvas{display:block}#c{background:linear-gradient(#3a2a6a 0%,#8a4a8a 38%,#f0907a 62%,#ffd8a0 78%)}</style></head><body>
+<!-- 🪷 เกาะ 2 นครบัวลอยน้ำ (ภาพตัวอย่าง · ผู้ออกแบบ 7 ธ.ค.: แฟนตาซี อลังการ) · ?ok=0 = สภาพพัง -->
+<canvas id="c"></canvas>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { k2TownScene, shrineRing } from '../../src/art/k2town.js';
+const ok = new URLSearchParams(location.search).get('ok') !== '0', W = innerWidth, H = innerHeight, cv = document.getElementById('c');
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); R.setPixelRatio(devicePixelRatio); R.setSize(W, H); R.setClearColor(0, 0); setLineRes(W, H);
+const sc = new THREE.Scene(); sc.fog = new THREE.Fog(ok ? 0xc88aa8 : 0x8a8a9a, 34, 70);
+sc.add(new THREE.HemisphereLight(ok ? 0xffe0f0 : 0xc8ccd8, ok ? 0x4a5a8a : 0x5a5a5a, ok ? 1.6 : 1.3)); const d = new THREE.DirectionalLight(ok ? 0xffc890 : 0xd8d8e0, ok ? 1.5 : 1.1); d.position.set(-4, 6, 5); sc.add(d);
+const cam = new THREE.PerspectiveCamera(46, W / H, .1, 200); cam.position.set(2, 19, 30); cam.lookAt(-1, 3.5, -4);
+/* ทะเลสาบ: น้ำ + วงคลื่นอ่อน */
+const wm = new THREE.Mesh(new THREE.CircleGeometry(60, 48), new THREE.MeshBasicMaterial({ color: ok ? 0x3a8ab8 : 0x5a7a7a })); wm.rotation.x = -Math.PI / 2; sc.add(wm);
+for (const [x, z, r] of [[0, -2, 4.4], [0, -2, 5.6], [-8.5, 1.5, 2], [8.5, 1.8, 2], [-7.6, -13.5, 2]]) { const m = new THREE.Mesh(new THREE.RingGeometry(r, r + .12, 48), new THREE.MeshBasicMaterial({ color: ok ? 0x8ad8f0 : 0x8aa0a0, transparent: true, opacity: .5 })); m.rotation.x = -Math.PI / 2; m.position.set(x, .02, z); sc.add(m) }
+const { parts, glow } = k2TownScene(ok ? 1 : 0); sc.add(model(THREE, parts, { shadow: 0 }));
+if (ok) { const ring = model(THREE, shrineRing(), { shadow: 0 }); ring.position.set(0, 9, -2); sc.add(ring);
+  for (const [r, c] of [[.86, 0xb8f4ff], [.56, 0xffffff]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshBasicMaterial({ color: c, fog: false, transparent: r > .6, opacity: .9 })); m.position.set(0, 9, -2); sc.add(m) } }
+/* แสงเรือง: sprite บวกแสง */
+const gc = document.createElement('canvas'); gc.width = gc.height = 64; const g2 = gc.getContext('2d'), gr = g2.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64);
+const tex = new THREE.CanvasTexture(gc), spr = (x, y, z, c, s, o = .85) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: c, blending: THREE.AdditiveBlending, transparent: true, opacity: o, depthWrite: false })); m.position.set(x, y, z); m.scale.setScalar(s); sc.add(m) };
+if (ok) { for (const [x, y, z, c, s] of glow) spr(x, y, z - 0, c, s * 1.4);
+  let sd = 7; const rn = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 70; i++) spr((rn() - .5) * 28, .6 + rn() * 5, (rn() - .5) * 22 - 1, rn() < .5 ? 0xfff2a0 : 0xa8ffe0, .35 + rn() * .3, .9) }
+R.render(sc, cam); document.title = 'ready';
+</script></body></html>
