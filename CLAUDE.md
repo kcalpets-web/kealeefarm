@@ -49,6 +49,7 @@ src/island/logic.js   ตรรกะเกาะ (ไม่มีภาพ): �
 src/island/view.js    ฉาก 3D เกาะ: 🎬 คัตซีน (cineRun · focus กล้อง · fixAnim ซ่อมเสร็จ · openCine เปิดทาง · hooks.onCine ซ่อน HUD) · ของซ่อมแล้วขยับ (moveTick) · พื้นตลิ่ง (heightfield) + ทางดินขอบเนียน · หมอก = shader ทุกวัสดุ (fogify · texture ตาราง) · แตะ = หาทาง/เดิน · แตะจุดด่าน/อุปสรรค/หีบ → hooks.onArrive · ⛺ แคมป์ = จุดด่าน (cfg.camp · เดินเข้ารัศมี CAMP_R → hooks.onCamp → main.js islFight · backOff) · ✨ useAnim (ท่าใช้ของ FX ต่ออุปสรรค · sparks) · 👾 มอนสเตอร์เดินเล่น/วิ่งเข้าหา → hooks.onMob (main.js islMob) · แผนที่ drawMap
 src/art/islands.js    🏘️ หมู่บ้าน: REPAIR_ART (พัง/ซ่อม) + villager + ของแต่งฟาร์มจากหมู่บ้าน (Object.assign BUILD_PARTS) · ดูภาพ tools/art/village.html (เกาะ 2: K2_REPAIR ใน src/art/k2town.js · tools/art/k2village.html · k2obs.html) · ฉากเกาะ SCENES[kid] (ผนังทาง ภูเขา ลำธาร กำแพง → รวมเป็นก้อน) · โมเดลอุปสรรค OBS_ART (shut/open) · place() · main.js ส่วน 🏝️: islEnter/islLeave/islNodePop/islArrive/islBattleEnd/islHud (mode 'island')
 tools/test/island.cjs เกาะในเบราว์เซอร์ (เข้า · เดิน · สู้ · ได้ของ · ใช้เปิดทาง · แผนที่ · แพ้กลับฟาร์ม · ฟื้นเลือด)
+src/expe/logic.js     🧭 ส่งน้องสำรวจ (ไม่มีภาพ): isOpen (ชนะบอสเกาะ) · send/recall (ตามเวลาจริง ≤ 8 ชม. · < 15 นาที = ไม่ได้) · preview · bonus · ⚡ sweep/sweepGive (แคมป์ 3 ดาว · SL.shardLeft แคมป์ละ 3/สัปดาห์) · ตัวเลข EXPE ใน src/data/islands.js · s.expe · PL.away · UI: main.js expePop/sweepPop (ปุ่มใต้เกาะในแผนที่โลก wActs) · tools/test/expe.mjs/.cjs
 src/ach/logic.js      🏆 ความสำเร็จ (ACH · ready · claim → 💎)
 src/main.js           (คนงาน: wkTick/wkJobs/wkDo · แตะของ: onObjTap/OBJ_BTN · ป้ายเวลาโรงงาน: tmrTick)
 src/main.js           หน้าจอ · HUD · เมนู · ป๊อปอัป · วนลูป
@@ -71,7 +72,7 @@ tools/art/            ห้องทำภาพตัวอย่าง (old/ 
 
 ## ทดสอบก่อน commit
 ```bash
-node tools/test/farm.mjs && node tools/test/pets.mjs && node tools/test/home.mjs && node tools/test/stages.mjs && node tools/test/pen.mjs && node tools/test/craft.mjs && node tools/test/island.mjs
+node tools/test/farm.mjs && node tools/test/pets.mjs && node tools/test/home.mjs && node tools/test/stages.mjs && node tools/test/pen.mjs && node tools/test/craft.mjs && node tools/test/island.mjs && node tools/test/expe.mjs
 NODE_PATH=$(npm root -g) node tools/test/smoke.cjs /tmp/kf     # ต้องจบด้วย ✅ ผ่าน
 NODE_PATH=$(npm root -g) node tools/test/cloud.cjs /tmp/kfc    # เข้าสู่ระบบ/คลาวด์
 NODE_PATH=$(npm root -g) node tools/test/update.cjs /tmp/kfu   # ป๊อปอัปอัปเดต
@@ -80,6 +81,7 @@ NODE_PATH=$(npm root -g) node tools/test/battle.cjs /tmp/kfb   # ต่อสู
 NODE_PATH=$(npm root -g) node tools/test/pets.cjs /tmp/kfp     # สัตว์เลี้ยง
 NODE_PATH=$(npm root -g) node tools/test/pen.cjs /tmp/kfpen    # คอกสัตว์
 NODE_PATH=$(npm root -g) node tools/test/craft.cjs /tmp/kfcr    # โต๊ะช่าง
+NODE_PATH=$(npm root -g) node tools/test/expe.cjs /tmp/kfx      # สำรวจ + กวาด
 NODE_PATH=$(npm root -g) node tools/test/worker.cjs /tmp/kfwk   # คนงาน + แตะของ = ไอคอน
 NODE_PATH=$(npm root -g) node tools/test/layout.cjs /tmp/kflay  # ทุกจอ (ดูภาพ)
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล

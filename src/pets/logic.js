@@ -71,9 +71,10 @@ export function openEgg10(s, id, rnd = Math.random) {
   for (let i = 0; i < 10; i++) { const hit = out.some(r => RK[SPECIES[r.pet ? r.pet.sp : r.sp].rar] >= RK[e.min10]); out.push(gain(s, pull(s, id, rnd, i === 9 && !hit ? e.min10 : undefined))) }
   return out;
 }
+export const away = (s, id) => Object.values(s.expe || {}).some(e => e.pets.includes(id)); /* 🧭 ออกสำรวจอยู่ (src/expe/logic.js) */
 export function setTeam(s, petId, on) {
   ensure(s); const i = s.team.indexOf(petId);
-  if (on && i < 0) { if (s.team.length >= TEAM) return false; s.team.push(petId); return true } /* น้องในทีมก็อยู่ในคอก (ผู้ออกแบบ 6 ธ.ค.) */
+  if (on && i < 0) { if (away(s, petId)) return false; if (s.team.length >= TEAM) return false; s.team.push(petId); return true } /* น้องในทีมก็อยู่ในคอก (ผู้ออกแบบ 6 ธ.ค.) */
   if (!on && i >= 0) { if (s.team.length <= 1) return false; s.team.splice(i, 1); return true } // ทีมต้องมีอย่างน้อย 1 ตัว
   return false;
 }
@@ -81,7 +82,7 @@ export function setTeam(s, petId, on) {
 export function gainExp(s, petId, n) { const p = ensure(s).pets.find(q => q.id === petId); if (!p || isFull(p)) return 0; p.exp += n; return levelUp(p) }
 // ป้อน: อาหาร (s.food) หรือผักดิบจากคลัง (s.inv · EXP น้อยกว่า)
 export function feed(s, petId, k) {
-  ensure(s); const p = s.pets.find(q => q.id === petId), f = FOODS[k] || CROPS[k] || CROPS[(ITEMS[k] || {}).base], bag = FOODS[k] ? s.food : s.inv; if (!p || !f || !(bag[k] > 0) || isFull(p)) return null;
+  ensure(s); const p = s.pets.find(q => q.id === petId), f = FOODS[k] || CROPS[k] || CROPS[(ITEMS[k] || {}).base], bag = FOODS[k] ? s.food : s.inv; if (!p || !f || !(bag[k] > 0) || isFull(p) || away(s, petId)) return null;
   bag[k]--; p.exp += f.exp; const up = levelUp(p); s.stat.feed = (s.stat.feed || 0) + 1; return { up, lv: p.lv, pup: gainXp(s, FEED_XP) };
 }
 export { BUILD };

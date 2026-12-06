@@ -16,12 +16,13 @@ import * as PL from './pets/logic.js';
 import * as PN from './pen/logic.js';
 import * as CR from './craft/logic.js';
 import * as SL from './stage/logic.js';
-import { STAGES, KINGDOMS, STAR_MAX, FIRST_COIN, FIRST_GEM, REVIVE_GEM, STAGE_SHARD, REC_LV, RUN_SEC, GRACE, BAT_SEC, FAIL_PART, mobOf, mobKinds } from './data/stages.js';
+import { STAGES, KINGDOMS, STAR_MAX, FIRST_COIN, FIRST_GEM, REVIVE_GEM, STAGE_SHARD, SHARD_WEEK, REC_LV, RUN_SEC, GRACE, BAT_SEC, FAIL_PART, mobOf, mobKinds } from './data/stages.js';
 import * as EL from './explore/logic.js';
 import { createExploreView } from './explore/view.js';
 import * as IL from './island/logic.js';
+import * as XL from './expe/logic.js';
 import { createIslandView } from './island/view.js';
-import { ISLANDS, ITEMS as IITEMS, FRAG_NEED, FRAG_AT, HEAL_SEC, HEAL_FOOD } from './data/islands.js';
+import { ISLANDS, ITEMS as IITEMS, FRAG_NEED, FRAG_AT, HEAL_SEC, HEAL_FOOD, EXPE, EXPE_MIN, EXPE_MAX, EXPE_PETS, EXPE_GEM } from './data/islands.js';
 import { SPECIES, ELEM, RAR, BORDER, STARS, UP_SHARD, STARTERS, EGGS, FOODS, TEAM, petExpNeed, eggName, capOf, isMaxUp } from './data/pets.js';
 import { EL_INFO } from './art/monsters.js';
 import { PETS, MOBS } from './art/creatures.js';
@@ -171,6 +172,7 @@ function drawStages(scroll) {
 }
 $('stgUi').addEventListener('click', e => {
   const g = e.target.closest('[data-sg]'); if (g) { if (g.dataset.sg === 'back') return closeStages(); return }
+  const wx = e.target.closest('[data-wx]'); if (wx) return expePop(wx.dataset.wx); const ws = e.target.closest('[data-wsw]'); if (ws) return sweepPop(ws.dataset.wsw);
   const wk = e.target.closest('[data-wk]'); if (wk) { const kid = wk.dataset.wk, K = KINGDOMS.find(k => k.id === kid);
     if (IL.has(kid)) return IL.islandOpen(S, kid) ? islEnter(kid) : toast(`🔒 เก็บ 🗺️ เศษแผนที่ให้ครบ ${FRAG_NEED} ชิ้นก่อน`);
     if (!SL.kOpen(S, kid)) return toast(`🔒 ชนะบอสด่าน ${SL.gNum(...K.need)} ก่อน`); return openStages(kid) } /* เกาะที่ยังไม่มีแผนที่เกาะ = แผนที่ด่านแบบเดิม */
@@ -305,13 +307,53 @@ function openWorld() {
   const isles = KINGDOMS.map((K, i) => { const [x] = W_POS[i] || [50], o = open(K), has = IL.has(K.id), st = SL.stars(S, K.id), fr = has ? IL.ensure(S, K.id).frag : 0;
     const pic = o && has ? `<img class="wpic" src="${islPicture(K.id)}">` : `<div class="wblob ${o ? K.id : 'lock'}"><span>${o ? K.ic : '☁️'}</span></div>`;
     const sub = !o ? `🔒 ${i && IL.has(KINGDOMS[i - 1].id) ? `🗺️ เศษแผนที่${KINGDOMS[i - 1].name} ${IL.ensure(S, KINGDOMS[i - 1].id).frag}/${FRAG_NEED}` : 'ผ่านเกาะก่อนหน้าก่อน'}` : `⭐ ${st}/${STAR_MAX(K.id)}${has ? ` · 🗺️ ${fr}/${FRAG_NEED}` : ' · แผนที่ด่าน'}`;
-    return `<div class="wisl ${o ? '' : 'lock'} ${i === cur ? 'cur' : ''}" data-wk="${K.id}" style="left:${x}%;top:${y(i)}px">${pic}${i === cur && o ? '<i class="wboat">⛵</i>' : ''}<div class="wname"><b>${K.ic} ${K.name}</b><small>${sub}</small></div></div>` }).join('');
+    return `<div class="wisl ${o ? '' : 'lock'} ${i === cur ? 'cur' : ''}" data-wk="${K.id}" style="left:${x}%;top:${y(i)}px">${pic}${i === cur && o ? '<i class="wboat">⛵</i>' : ''}<div class="wname"><b>${K.ic} ${K.name}</b><small>${sub}</small></div>${XL.isOpen(S, K.id) ? wActs(K.id) : ''}</div>` }).join('');
   const W = $('stgUi').clientWidth || 390, route = KINGDOMS.slice(1).map((_, i) => { const x0 = (W_POS[i] || [50])[0] * W / 100, x1 = (W_POS[i + 1] || [50])[0] * W / 100, y0 = y(i), y1 = y(i + 1);
     return `<path d="M${x0} ${y0 - 60} C ${x0} ${(y0 + y1) / 2}, ${x1} ${(y0 + y1) / 2}, ${x1} ${y1 + 90}" class="${i < cur ? 'on' : ''}"/>` }).join('');
   const tot = KINGDOMS.reduce((a, K) => a + SL.stars(S, K.id), 0), totM = KINGDOMS.reduce((a, K) => a + STAR_MAX(K.id), 0);
   $('stgUi').className = 'on world'; $('stgUi').innerHTML = `<div class="smap"><div class="spath" style="height:${H}px"><svg class="wroute" width="${W}" height="${H}">${route}</svg>${isles}</div></div><div class="sfoot"></div><div class="stop"><span class="pill">🗺️ แผนที่โลก</span><span class="pill">⭐ ${tot}/${totM}</span></div>
     <div class="eback tap" data-sg="back"><b>◀</b>กลับ</div>`;
   const m = $('stgUi').querySelector('.smap'); m.scrollTop = y(cur) - m.clientHeight * .45;
+}
+// ---------- 🧭 ส่งน้องสำรวจ + ⚡ กวาดแคมป์ (ผู้ออกแบบ 7 ธ.ค.) · ตรรกะ src/expe/logic.js ----------
+const hm = ms => { const m = Math.floor(ms / 60e3); return m >= 60 ? `${Math.floor(m / 60)} ชม. ${m % 60} นาที` : `${m} นาที` };
+const sweepN = kid => STAGES[kid].reduce((a, _, i) => a + (SL.canSweep(S, kid, i + 1) ? SL.shardLeft(S, kid, i + 1) : 0), 0);
+function wActs(kid) { const e = XL.cur(S, kid), t = e ? (XL.full(e) ? '🎒 เต็มแล้ว!' : hm(XL.elapsed(e))) : 'ว่าง', n = sweepN(kid);
+  return `<div class="wact"><span class="tap ${e && XL.full(e) ? 'hot' : ''}" data-wx="${kid}">🧭 สำรวจ · ${t}</span><span class="tap ${n ? '' : 'dim'}" data-wsw="${kid}">⚡ กวาด ${n}</span></div>` }
+const itemsTxt = o => Object.entries(o).map(([k, v]) => `${ITEMS[k] ? ITEMS[k].ic : k}${fmt(v)}`).join(' ') || '—';
+function expePop(kid, pick = []) {
+  const K = KINGDOMS.find(k => k.id === kid), E = EXPE[kid], e = XL.cur(S, kid), back = () => openWorld();
+  if (e) { const ms = XL.elapsed(e), pv = XL.preview(S, kid, e.pets, ms), fl = XL.full(e);
+    pop(`<h2>🧭 สำรวจ${K.name}</h2><div style="display:flex;gap:8px;justify-content:center;margin:4px 0">${e.pets.map(id => { const p = S.pets.find(q => q.id === id); return p ? `<span class="pill">${pic(p.sp, 26)} Lv ${p.lv}</span>` : '' }).join('')}</div>
+      <div class="bar" style="width:100%;margin:6px 0"><i style="width:${ms / EXPE_MAX * 100}%"></i></div><div class="s" style="text-align:center">${fl ? '🎒 เต็มแล้ว (8 ชม.) · รับของได้เลย' : `สำรวจมา ${hm(ms)} / 8 ชม.`}</div>
+      <div class="list" style="margin-top:8px">${pv.none ? `<div class="row"><span class="ic">⏳</span><div><b>ยังไม่ได้ของ</b><div class="s">ต้องสำรวจอย่างน้อย 15 นาที (อีก ${hm(EXPE_MIN - ms + 59e3)})</div></div></div>`
+        : `<div class="row"><span class="ic">🎒</span><div><b>${itemsTxt(pv.items)}</b><div class="s">EXP +${fmt(pv.exp)} ต่อตัว${pv.gemRolls ? ` · 💎 ลุ้น ${pv.gemRolls} ครั้ง` : ''}</div></div></div>`}</div>
+      <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big sec" data-x style="flex:1">ปิด</div><div class="btn big" data-rc style="flex:2">${pv.none ? '↩️ เรียกกลับ' : '🎒 เรียกกลับ + รับของ'}</div></div>`, ev => {
+      if (!ev.target.closest('[data-rc]')) return; if (pv.none && !ev.target.closest('[data-rc]').dataset.ok) { const b = ev.target.closest('[data-rc]'); b.dataset.ok = 1; b.textContent = 'ยังไม่ได้ของ · แตะอีกครั้งเพื่อเรียกกลับ'; return }
+      const r = XL.recall(S, kid); after(); view.sync && view.sync(); if (!r || r.none) { toast('↩️ น้องกลับมาแล้ว (ยังไม่ได้ของ)'); close(); return back() }
+      pop(`<h2>🎒 น้องกลับจากสำรวจ!</h2><div class="s" style="text-align:center">สำรวจ ${hm(r.h * 3600e3)}</div><div class="list" style="margin-top:8px"><div class="row"><span class="ic">🎒</span><div><b>${itemsTxt(r.items)}</b><div class="s">EXP +${fmt(r.exp)} ต่อตัว${r.sold ? ` · คลังเต็ม ขายเป็น 🪙${fmt(r.sold)}` : ''}</div></div></div>
+        ${r.gem ? `<div class="row" style="background:#e8f4ff"><span class="ic">💎</span><div><b>เจอเพชร +${r.gem}!</b></div></div>` : ''}${r.ups.map(([id]) => { const p = S.pets.find(q => q.id === id); return `<div class="row"><span class="ic">${pic(p.sp, 28)}</span><div><b>⬆️ ${petName(p)} Lv ${p.lv}</b></div></div>` }).join('')}</div>
+        <div class="btn big" data-x style="margin-top:12px">เยี่ยม!</div>`); hud(); back() });
+    return }
+  const cand = S.pets.filter(p => !S.team.includes(p.id) && !PL.away(S, p.id)).sort((a, b) => BL.petPower(b) - BL.petPower(a)), per = pick.length ? XL.preview(S, kid, pick, 3600e3) : null, bo = XL.bonus(S, kid, pick);
+  pop(`<h2>🧭 ส่งน้องสำรวจ${K.name}</h2><div class="s" style="text-align:center">ได้ของตามเวลาจริง สูงสุด 8 ชม. · ต่ำกว่า 15 นาทีไม่ได้อะไร<br>น้องในทีมสู้ส่งไม่ได้ · เลือก 1–${EXPE_PETS} ตัว (${pick.length}/${EXPE_PETS})</div>
+    <div class="xgrid">${cand.map(p => `<div class="xit ${pick.includes(p.id) ? 'on' : ''}" data-xp="${p.id}">${pick.includes(p.id) ? '<i>✓</i>' : ''}${pic(p.sp, 36)}<b>Lv ${p.lv}</b><small>⚡${BL.petPower(p)}</small></div>`).join('') || '<div class="s" style="grid-column:1/-1;text-align:center;margin:10px">ไม่มีน้องว่าง (น้องนอกทีม) · ได้น้องเพิ่มจาก 🥚 ไข่</div>'}</div>
+    <div class="row" style="margin-top:8px"><span class="ic">⏱️</span><div><b>ต่อชั่วโมง: ${per ? itemsTxt(per.items) : itemsTxt({ ...E.mats, coin: E.coin })}</b><div class="s">EXP +${E.exp} ต่อตัว · 💎 ลุ้น ${EXPE_GEM[0] * 100}% ทุกชั่วโมง${per ? ` · ${pick.length}/${EXPE_PETS} ตัว` : ' (3 ตัว)'}${bo > 0 ? ` · 💪 แรงกว่าแนะนำ ของ +${Math.round(bo * 100)}%` : ''}</div></div></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big sec" data-x style="flex:1">ปิด</div><div class="btn big ${pick.length ? '' : 'off'}" data-xgo style="flex:2">🧭 ส่งสำรวจ</div></div>`, ev => {
+    const c = ev.target.closest('[data-xp]'); if (c) { const id = +c.dataset.xp; if (pick.includes(id)) return expePop(kid, pick.filter(q => q !== id)); if (pick.length >= EXPE_PETS) return toast(`เลือกได้ ${EXPE_PETS} ตัว`); return expePop(kid, [...pick, id]) }
+    if (!ev.target.closest('[data-xgo]')) return; const why = XL.can(S, kid, pick); if (why) return toast(why); XL.send(S, kid, pick); after(); view.sync && view.sync(); close(); toast(`🧭 ส่งน้อง ${pick.length} ตัวไปสำรวจ${K.name}แล้ว`); back() });
+}
+function sweepOne(kid, n) {
+  const r = XL.sweep(S, kid, n); if (!r) return null; after(); hud();
+  toast(`⚡ กวาดด่าน ${SL.gNum(kid, n)} · ${itemsTxt(r.items)}${r.shard ? ` · 🧩${SPECIES[r.shard.sp].name} +${r.shard.n}` : ''}`); if (r.ups.length) toast('⬆️ เลเวลอัป! ' + r.ups.map(([id]) => { const p = S.pets.find(q => q.id === id); return `${SPECIES[p.sp].ic} Lv ${p.lv}` }).join(' · '));
+  return r;
+}
+function sweepPop(kid) {
+  const K = KINGDOMS.find(k => k.id === kid);
+  const rows = STAGES[kid].map((st, i) => { const n = i + 1, b = SL.best(S, kid, n), left = SL.shardLeft(S, kid, n), ok = SL.canSweep(S, kid, n), sp = SL.shardSp(kid, n);
+    return `<div class="row ${ok ? '' : 'dim'}"><span class="ic">${st.boss ? '👑' : st.g ? '⚔️' : '⛺'}</span><div style="flex:1"><b>ด่าน ${SL.gNum(kid, n)} ${'★'.repeat(b)}${'☆'.repeat(3 - b)}</b><div class="s">${b < 3 ? 'ต้องได้ 3 ดาวก่อน' : `เหลือ ${left}/${SHARD_WEEK} ครั้งสัปดาห์นี้`}${sp != null ? ` · 🧩 ${SPECIES[sp].name}` : ''}</div></div><div class="btn ${ok ? '' : 'off'}" data-swn="${n}">⚡ กวาด</div></div>` }).join('');
+  pop(`<h2>⚡ กวาดแคมป์${K.name}</h2><div class="s" style="text-align:center">แคมป์ 3 ดาว ได้รางวัลทันที (เหรียญ ของ EXP ทีม เศษน้อง)<br>แคมป์ละ ${SHARD_WEEK} ครั้ง/สัปดาห์ (รวมกับสู้เอง) · รีเซ็ตทุกวันจันทร์</div><div class="list" style="max-height:52vh;overflow:auto;margin-top:6px">${rows}</div>
+    <div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, ev => { const b = ev.target.closest('[data-swn]'); if (!b) return; const n = +b.dataset.swn; if (!SL.canSweep(S, kid, n)) return toast(SL.best(S, kid, n) < 3 ? 'ต้องได้ 3 ดาวก่อน' : 'ครบโควตาสัปดาห์นี้แล้ว'); sweepOne(kid, n); sweepPop(kid); openWorld() });
 }
 function islEnter(kid) {
   if (!S.team.some(id => S.pets.find(p => p.id === id))) return toast('ยังไม่มีสัตว์ในทีม');
@@ -399,8 +441,10 @@ function islNodePop(n) {
     ${!b && (it || FRAG_AT.includes(n)) ? `<div class="row" style="background:#fff3c8;margin-top:8px"><span class="ic">${it ? it.ic : '🗺️'}</span><div><b>ผ่านครั้งแรกได้ ${[it && `${it.ic} ${it.t}`, FRAG_AT.includes(n) && '🗺️ เศษแผนที่'].filter(Boolean).join(' + ')}</b><div class="s">${it ? 'ใช้เปิดทางไปด่านถัดไป' : ''}</div></div></div>` : ''}
     <div class="spow ${tp >= rp ? 'ok' : tp < rp * .8 ? 'bad' : 'mid'}"><div><small>ทีมเรา</small><b>⚡${tp}</b></div><div><small>แนะนำ</small><b>⚡${rp}</b></div><span>${tp >= rp ? '✓ พร้อมสู้' : tp < rp * .8 ? '⚠️ ยากมาก' : 'สู้ได้ ลุ้นๆ'}</span></div>
     <div class="s" style="margin:8px 2px 4px">ทีม · ❤️ เลือดค้างจากการสู้ก่อนหน้า</div><div style="display:flex;gap:6px;flex-wrap:wrap">${team}</div>
+    ${b >= 3 ? `<div class="btn big blue ${SL.canSweep(S, kid, n) ? '' : 'off'}" data-sw style="margin-top:10px">⚡ กวาด (ไม่ต้องสู้) · เหลือ ${SL.shardLeft(S, kid, n)}/${SHARD_WEEK} สัปดาห์นี้</div>` : ''}
     <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big sec" data-x style="flex:1">ปิด</div><div class="btn big" data-go style="flex:2">⚔️ สู้</div></div>`,
-    e => { if (!e.target.closest('[data-go]')) return; close(); islFight(n) });
+    e => { if (e.target.closest('[data-sw]')) { if (!SL.canSweep(S, kid, n)) return toast('ครบโควตาสัปดาห์นี้แล้ว'); sweepOne(kid, n); close(); islSync(); return }
+      if (!e.target.closest('[data-go]')) return; close(); islFight(n) });
 }
 // ⛺ สู้หัวหน้าแคมป์ (เดินเข้ารัศมี หรือกด ⚔️ สู้ซ้ำในป๊อปอัป)
 function islFight(n) {
@@ -964,13 +1008,13 @@ function petInfo(id) {
   const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), u = BL.petUnit(p, 0), full = PL.isFull(p), top = isMaxUp(p), canUp = !top && sh(p.sp) >= UP_SHARD, nextB = (p.st || 0) >= STARS;
   pop(`<div class="pinfo" style="border-color:${B.col}">${pic(p.sp, 96)}<h2 style="margin:4px 0 2px">${petName(p)} ${rtag(p.sp)}</h2><div><b>Lv ${p.lv}/${cap}</b> ${starTxt(p)} ${powTag(BL.power(u))}${p.lv < cap ? `<em class="pup">+${BL.petPower({ ...p, lv: p.lv + 1 }) - BL.power(u)}</em>` : ''}</div>
     <div class="s">ขอบ${B.name} · ธาตุ${ELEM[SPECIES[p.sp].el]} · 🧩 ${sh(p.sp)}${full ? ' · <b style="color:#d0702a">Lv สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง</b>' : ''}</div><div class="bar" style="width:100%;margin-top:6px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div>${statRows(u, p.lv < cap ? BL.petUnit({ ...p, lv: p.lv + 1 }, 0) : null)}</div>${skillRows(u)}
-    <div class="pbtns"><div class="btn ${on ? '' : 'blue'}" data-tm="${p.id}">${on ? '✓ อยู่ในทีม' : '＋ เข้าทีม'}</div><div class="btn ${full ? 'off' : ''}" data-fd="${p.id}">🍪 ป้อน</div>
+    <div class="pbtns"><div class="btn ${on ? '' : PL.away(S, p.id) ? 'off' : 'blue'}" data-tm="${p.id}">${on ? '✓ อยู่ในทีม' : PL.away(S, p.id) ? '🧭 ออกสำรวจ' : '＋ เข้าทีม'}</div><div class="btn ${full || PL.away(S, p.id) ? 'off' : ''}" data-fd="${p.id}">🍪 ป้อน</div>
       <div class="btn ${canUp ? 'gold' : 'off'}" data-up="${p.id}">${top ? 'สูงสุด' : (nextB ? '⬆ ขอบ' : '★ อัป') + ' 🧩' + UP_SHARD}${top ? '' : '<small style="display:block;font-size:10px">พลัง +10%</small>'}</div></div>
     ${top ? '' : `<div class="btn sec" data-bsh style="margin-top:6px">🧩 มีเศษ ${sh(p.sp)}/${UP_SHARD} · 💎 ซื้อเศษ (ชิ้นละ ${PL.shardGem(p.sp)}💎)</div>`}
     <div class="s" style="text-align:center;margin-top:8px">ขึ้นได้ถึง Lv 30 ทุกขอบ · ขอบ+ดาว = ขั้นพลัง: อัปครั้งละ +10% (❤️ ⚔️) · ครบ 3 ดาวแล้วเลื่อนขอบ (เทา → เขียว → ฟ้า → ม่วง → ทอง) · ตัวเลขสีเขียว = เพิ่มเมื่อขึ้นเลเวลถัดไป</div><div class="btn big sec" data-back style="margin-top:10px">กลับ</div>`, e => {
     if (e.target.closest('[data-back]')) return petsPop();
-    const tm = e.target.closest('[data-tm]'); if (tm) { const id = +tm.dataset.tm, on = S.team.includes(id); if (!PL.setTeam(S, id, !on)) toast(on ? 'ทีมต้องมีอย่างน้อย 1 ตัว' : `ทีมเต็มแล้ว (${TEAM} ตัว)`); after(); view.sync(); return petInfo(id) }
-    const fd = e.target.closest('[data-fd]'); if (fd) { const p = S.pets.find(q => q.id === +fd.dataset.fd); if (PL.isFull(p)) return toast('Lv 30 สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง'); return feedPop(p.id) }
+    const tm = e.target.closest('[data-tm]'); if (tm) { const id = +tm.dataset.tm, on = S.team.includes(id); if (!PL.setTeam(S, id, !on)) toast(on ? 'ทีมต้องมีอย่างน้อย 1 ตัว' : PL.away(S, id) ? '🧭 น้องออกสำรวจอยู่ · เรียกกลับที่ 🗺️ แผนที่โลก' : `ทีมเต็มแล้ว (${TEAM} ตัว)`); after(); view.sync(); return petInfo(id) }
+    const fd = e.target.closest('[data-fd]'); if (fd) { const p = S.pets.find(q => q.id === +fd.dataset.fd); if (PL.away(S, p.id)) return toast('🧭 น้องออกสำรวจอยู่'); if (PL.isFull(p)) return toast('Lv 30 สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง'); return feedPop(p.id) }
     if (e.target.closest('[data-bsh]')) return shardPop(p.sp, () => petInfo(id));
     const up = e.target.closest('[data-up]'); if (up) { const p = S.pets.find(q => q.id === +up.dataset.up); if (isMaxUp(p)) return toast('อัปสูงสุดแล้ว');
       const r = PL.upgrade(S, p.id); if (!r) return toast(`🧩 เศษ${petName(p)}ไม่พอ (ต้องใช้ ${UP_SHARD})`); after(); toast(r === 'border' ? `🎉 ${petName(p)} เลื่อนเป็นขอบ${BORDER[p.b].name}! พลัง +10%` : `★ ${petName(p)} ได้ดาว ${p.st}/${STARS} · พลัง +10%`); return petInfo(id) }
@@ -1354,7 +1398,7 @@ addEventListener('resize', relayout); addEventListener('orientationchange', rela
 addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0) });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore' || mode === 'island')) { if (isl) IL.savePos(S, isl.kid, iv.pos); save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { feedPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { feedPop, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

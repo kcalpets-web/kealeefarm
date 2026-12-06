@@ -46,10 +46,10 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const m1 = await modal(); ok(m1.includes('ผ่านด่าน') && m1.includes('เชือก'), 'ชนะด่าน 1 ไม่ได้เชือก: ' + m1.slice(0, 80)); await shot('03-win1');
   await p.click('#modal [data-x]'); await p.waitForTimeout(500);
   ok(await ev(() => __kf.islLogic.items(__kf.S).rope === 1 && __kf.S.stg.best['k1-1'] > 0), 'ไม่ได้บันทึกของ/ดาว');
-  /* ⛺ 3★ (รับเศษสัปดาห์นี้แล้ว) = แคมป์หาย · ไม่ครบ 3★ = ยังอยู่ (แตะสู้ซ้ำได้) */
+  /* ⛺ 3★ + ใช้โควตาเศษครบ 3 ครั้ง/สัปดาห์ = แคมป์หาย · ยังเหลือโควตา/ไม่ครบ 3★ = ยังอยู่ (สู้ซ้ำ/กวาดได้) */
   const st1 = await ev(() => __kf.S.stg.best['k1-1']); await ev(() => __kf.iv.refresh());
-  ok(await ev(() => __kf.iv.targets().some(q => q.t === 'node' && q.n === 1)) === (st1 < 3), `แคมป์ 1 (${st1}★) แสดงผิด`);
-  await ev(() => { __kf.S.stg.best['k1-1'] = 3; __kf.iv.refresh() }); ok(!(await ev(() => __kf.iv.targets().some(q => q.t === 'node' && q.n === 1))), 'แคมป์ 3★ ไม่หาย'); await shot('03c-gone');
+  ok(await ev(() => __kf.iv.targets().some(q => q.t === 'node' && q.n === 1)) === true, `แคมป์ 1 (${st1}★ · เศษ 1/3) ต้องยังอยู่`);
+  await ev(() => { __kf.S.stg.best['k1-1'] = 3; __kf.S.stg.wk['k1-1'] = { w: __kf.stageLogic.weekKey(), n: 3 }; __kf.iv.refresh() }); ok(!(await ev(() => __kf.iv.targets().some(q => q.t === 'node' && q.n === 1))), 'แคมป์ 3★ ไม่หาย'); await shot('03c-gone');
   await ev(n => { __kf.S.stg.best['k1-1'] = n; __kf.iv.refresh() }, st1);
   ok(await ev(() => document.getElementById('islHud').classList.contains('on') && document.querySelector('.iCnt').innerText === '1'), 'HUD ไม่นับของ');
   ok(await ev(() => !__kf.iv.mobs || true) && !(await ev(() => !!__kf.bat)), 'ชนะแล้วแคมป์ยังเรียกสู้ซ้ำ');

@@ -63,7 +63,7 @@ const s6 = { stat: {}, inv: {}, food: { kibble: 1, stew: 1 } }; ok(!IL.eat(s6, 1
 ok(Math.abs(IL.eat(s6, 1, 'kibble').hp - .25) < 1e-6 && s6.food.kibble === 0 && !IL.eat(s6, 1, 'kibble'), 'ขนมเม็ด +25% · หมดแล้วกินไม่ได้'); ok(IL.eat(s6, 1, 'stew').hp === 1 && !IL.eat(s6, 1, 'nope'), 'สตูว์ฟื้นเต็ม');
 // ⛺ แคมป์ 3★ + รับเศษสัปดาห์นี้แล้ว = หาย · สัปดาห์หน้ากลับมา
 { const sc = { stat: {}, inv: {}, stg: { best: { 'k1-1': 3, 'k1-2': 2 }, v: 2 } }, t0 = new Date(2026, 11, 9).getTime(); ok(!IL.campGone(sc, K, 1, t0), '3★ ยังไม่รับรางวัลสัปดาห์นี้ = ยังอยู่');
-  SL.claimShard(sc, K, 1, t0); SL.claimShard(sc, K, 2, t0); ok(IL.campGone(sc, K, 1, t0) && !IL.campGone(sc, K, 2, t0), '3★ รับแล้ว = หาย · 2★ ยังอยู่');
+  SL.claimShard(sc, K, 1, t0); ok(!IL.campGone(sc, K, 1, t0), '3★ รับเศษ 1 ครั้ง ยังอยู่ (สัปดาห์ละ 3)'); SL.claimShard(sc, K, 1, t0); SL.claimShard(sc, K, 1, t0); ok(!SL.claimShard(sc, K, 1, t0), 'ครั้งที่ 4 ไม่ได้เศษ'); SL.claimShard(sc, K, 2, t0); ok(IL.campGone(sc, K, 1, t0) && !IL.campGone(sc, K, 2, t0), '3★ รับแล้ว = หาย · 2★ ยังอยู่');
   ok(!IL.campGone(sc, K, 1, t0 + 7 * 864e5), 'สัปดาห์หน้ากลับมา') }
 // 🏘️ ซ่อมหมู่บ้าน: ต้องผ่านด่านก่อน · ซ่อมแล้วปลดล็อกของแต่ง · ครบ = all
 for (const [K, first, deco] of [['k1', 'house', 'pumpkinHouse'], ['k2', 'lotusA', 'lotusHut'], ['k3', 'hutA', 'stumpHut']]) { const sv = { stat: {}, inv: {}, lv: 30, stg: { best: {}, v: 2 } }, V = ISLANDS[K].village, gg = IL.grid(K); ok(V && V.spots.length >= 4, 'มีหมู่บ้าน');

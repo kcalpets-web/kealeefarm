@@ -1,6 +1,6 @@
 // KEALEE FARM · ตรรกะด่านย่อย (ไม่มีภาพ · ทดสอบใน node ได้) · s.stg = { best: { 'k1-1': ดาวที่ดีที่สุด } }
 import { SPECIES } from '../data/pets.js';
-import { STAGES, KINGDOMS, STAGE_SHARD, SHARD_EVERY, SHARD_SP, OLD_LEN } from '../data/stages.js';
+import { STAGES, KINGDOMS, STAGE_SHARD, SHARD_WEEK, SHARD_EVERY, SHARD_SP, OLD_LEN } from '../data/stages.js';
 import { GUARD_MUL } from '../data/battle.js';
 
 export const sid = (kid, n) => kid + '-' + n;
@@ -31,9 +31,13 @@ export const gNum = (kid, n) => { let g = 0; for (const k of KINGDOMS) { if (k.i
 /* 31+ (ผู้ออกแบบ 4 ธ.ค.): เศษน้องระดับสูงขึ้น · ทีละ SHARD_EVERY ด่าน ไล่น้อง R ทุกตัว แล้วต่อด้วย E (ตามลำดับ SPECIES) · วนซ้ำ */
 const SHARD_HI = [...SPECIES.map((p, i) => p.rar === 'R' ? i : -1), ...SPECIES.map((p, i) => p.rar === 'E' ? i : -1)].filter(i => i >= 0);
 export const shardSp = (kid, n) => { const b = Math.floor((gNum(kid, n) - 1) / SHARD_EVERY); return b < SHARD_SP.length ? SHARD_SP[b] : SHARD_HI[(b - SHARD_SP.length) % SHARD_HI.length] ?? null };
-export const shardReady = (s, kid, n, t = Date.now()) => (ensure(s).wk || {})[sid(kid, n)] !== weekKey(t);
+/* ผู้ออกแบบ 7 ธ.ค.: แคมป์ละ SHARD_WEEK ครั้ง/สัปดาห์ (สู้เองหรือ ⚡ กวาด) · wk[id] = { w: สัปดาห์, n: ครั้ง } (เซฟเก่า = เลขสัปดาห์ = ใช้ไป 1) */
+export const shardUsed = (s, kid, n, t = Date.now()) => { const v = (ensure(s).wk || {})[sid(kid, n)], w = weekKey(t); return v == null ? 0 : typeof v === 'number' ? (v === w ? 1 : 0) : v.w === w ? v.n : 0 };
+export const shardLeft = (s, kid, n, t = Date.now()) => Math.max(0, SHARD_WEEK - shardUsed(s, kid, n, t));
+export const shardReady = (s, kid, n, t = Date.now()) => shardLeft(s, kid, n, t) > 0;
+export const canSweep = (s, kid, n, t = Date.now()) => best(s, kid, n) >= 3 && shardReady(s, kid, n, t);
 // ชนะหัวหน้าด่าน → { sp, n } (ได้เศษ) | null (สัปดาห์นี้รับแล้ว)
-export function claimShard(s, kid, n, t = Date.now()) { if (shardSp(kid, n) == null || !shardReady(s, kid, n, t)) return null; const g = ensure(s); g.wk = g.wk || {}; g.wk[sid(kid, n)] = weekKey(t); const sp = shardSp(kid, n); s.shard = s.shard || {}; s.shard[sp] = (s.shard[sp] || 0) + STAGE_SHARD; return { sp, n: STAGE_SHARD } }
+export function claimShard(s, kid, n, t = Date.now()) { if (shardSp(kid, n) == null || !shardReady(s, kid, n, t)) return null; const g = ensure(s); g.wk = g.wk || {}; g.wk[sid(kid, n)] = { w: weekKey(t), n: shardUsed(s, kid, n, t) + 1 }; const sp = shardSp(kid, n); s.shard = s.shard || {}; s.shard[sp] = (s.shard[sp] || 0) + STAGE_SHARD; return { sp, n: STAGE_SHARD } }
 export const tierOf = kid => (KINGDOMS.find(q => q.id === kid) || {}).tier || 0; /* ขั้นพลังศัตรูของเกาะ (+10%/ขั้น) */
 // ศัตรูของด่าน → รายการที่ใช้กับ battle foeUnit
 export function foes(kid, n) {

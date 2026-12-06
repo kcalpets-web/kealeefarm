@@ -108,7 +108,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   const troughAt = (o, cx, cz) => local(o, cx, cz, .7, -.62);
   function syncPets() {
     const s = S(), pens = s.objs.filter(o => o.k === 'pen');
-    const list = pens.flatMap(o => (o.pets || []).map(id => ({ p: (s.pets || []).find(q => q.id === id), pen: o }))).filter(q => q.p);
+    const list = pens.flatMap(o => (o.pets || []).map(id => ({ p: (s.pets || []).find(q => q.id === id), pen: o }))).filter(q => q.p && !Object.values(s.expe || {}).some(e => e.pets.includes(q.p.id))); /* 🧭 ออกสำรวจ = ไม่อยู่ในฟาร์ม */
     const k = list.map(q => q.p.id + ':' + q.p.sp + '@' + q.pen.id + ',' + q.pen.x + ',' + q.pen.z + ',' + (q.pen.r || 0) + (q.pen.open ? 'o' : '')).join();
     if (k === petKey) return; petKey = k; petObjs.forEach(p => scene.remove(p.o)); petObjs = [];
     list.forEach(({ p, pen }, i) => {

@@ -130,3 +130,11 @@ export const ISLANDS = {
       folk: [[-3.2, 13.4, { skin: 0xf0c8a0, hair: 0xe8e8e8, outfit: 0x5a7a3a, hat: 'leaf' }, 2.6], [-10.2, 4.8, { skin: 0xd8a878, hair: 0x3a2a1a, outfit: 0x8a5ac8, hat: 'wreath' }, -2.4, 'shroom'], [11.4, -8, { skin: 0xf4d0b0, hair: 0x6a3a1a, outfit: 0xc87a3a, hat: 'cap' }, -.6, 'lift'], [6, -8.6, { skin: 0xc89870, hair: 0x1a1a1a, outfit: 0xc85a8a, hat: 'leaf' }, .4, 'hutB']] },
   },
 };
+// 🧭 ส่งน้องสำรวจ (ผู้ออกแบบ 7 ธ.ค.): เกาะที่ชนะบอสแล้ว · เกาะละ 1 ทีม 1–3 ตัว (น้องในทีมสู้ส่งไม่ได้) · ไม่ต้องเลือกเวลา รางวัลสะสมตามเวลาจริง
+// ต่ำกว่า 15 นาที = ไม่ได้อะไร · สูงสุด 8 ชม. · ของ/เหรียญต่อชั่วโมง (คิดที่ 3 ตัว · ส่งน้อยตัวได้ตามสัดส่วน) · EXP ต่อตัว · 💎 ลุ้นทุกชั่วโมงเต็ม · น้องแรงกว่าที่แนะนำ = ของเพิ่มสูงสุด +50%
+export const EXPE = {
+  k1: { mats: { wood: 6, stone: 4, fiber: 4 }, coin: 40, exp: 200 },
+  k2: { mats: { reed: 4, clay: 3 }, coin: 80, exp: 500 },
+  k3: { mats: { hardwood: 4, mushroom: 3 }, coin: 120, exp: 900 },
+};
+export const EXPE_MIN = 15 * 60e3, EXPE_MAX = 8 * 3600e3, EXPE_PETS = 3, EXPE_GEM = [.1, 1, 3], EXPE_BONUS = .5;
