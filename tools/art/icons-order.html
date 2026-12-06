@@ -1,0 +1,35 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>icons-order</title>
+<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:14px;width:420px}h3{margin:10px 0 6px;font-size:16px}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.c{background:#fffdf5;border-radius:12px;padding:6px;text-align:center}.c img{width:84px;height:84px}.c .e{font-size:56px;line-height:84px}.c small{display:block;font-size:12px}
+.nav{display:flex;gap:8px;background:#a6d873;border-radius:14px;padding:10px}.nb{width:50px;height:50px;border-radius:50%;background:#fffbf0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9.5px;color:#8a7e66;box-shadow:0 2px 0 rgba(0,0,0,.18)}.nb img{width:24px;height:24px}
+.btn{display:inline-flex;align-items:center;gap:4px;background:#fffdf5;border:2px solid #e0cfa0;border-radius:12px;padding:6px 10px;font-weight:700}.btn img{width:22px;height:22px}</style></head><body>
+<!-- 📋 ออเดอร์ + 🔄 เปลี่ยน (ผู้ออกแบบ 7 ธ.ค.) · ชิ้นอยู่ด้านล่าง → ใส่ src/art/icons.js เมื่อผ่าน -->
+<h3>อีโมจิ (ตอนนี้)</h3><div class="g" id="e"></div>
+<h3>แบบ ข. (ใหม่)</h3><div class="g" id="m"></div>
+<h3>ในเมนู / ปุ่ม</h3><div class="nav" id="nav"></div><div style="margin-top:8px;display:flex;gap:8px" id="btns"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes, part as P } from '../../src/art/kit.js';
+const PAPER = 0xfffaf0, WOOD = 0xc8884a, SILVER = 0xb8c0cc, GREEN = 0x5ab84a, RED = 0xe0503a, LINE = 0xb8a888, GOLD = 0xf6c43a;
+const tick = (x, y) => [P('box', [.1, .045, .04], [x - .035, y - .02, .06], GREEN, { r: [0, 0, -.8] }), P('box', [.17, .045, .04], [x + .04, y + .01, .06], GREEN, { r: [0, 0, .9] })];
+const clip = () => [P('rbox', [.7, .9, .08], [0, 0, 0], WOOD, { k: .25 }), P('box', [.58, .74, .03], [0, -.04, .05], PAPER),
+  P('rbox', [.32, .14, .1], [0, .42, .06], SILVER, { k: .3 }), P('cyl', [.12, .06, .12], [0, .5, .06], SILVER, { r: [1.57, 0, 0] }),
+  ...[.18, -.04, -.26].flatMap((y, i) => [...(i < 2 ? tick(-.17, y) : [P('box', [.1, .1, .03], [-.17, y, .06], 0xffffff)]), P('box', [.26, .045, .03], [.09, y, .06], LINE)])];
+/* ลูกศรหักมุม 2 อัน แบบ ↻ (บน → ซ้าย สีฟ้า · ล่าง → ขวา สีเขียว) · หัว = กรวยแบน */
+const arrow = (sx, y, col) => [P('rbox', [.5, .15, .12], [.05 * sx, y, 0], col, { k: .35 }), P('rbox', [.15, .22, .12], [.225 * sx, y - .06 * Math.sign(y), 0], col, { k: .35 }),
+  P('cone', [.34, .26, .12], [-.32 * sx, y, 0], col, { r: [0, 0, sx > 0 ? Math.PI / 2 : -Math.PI / 2] })];
+const turn = () => [...arrow(1, .2, 0x4aaef0), ...arrow(-1, -.2, 0x5ab84a)];
+const ICON = [['order', '📋', 'ออเดอร์', clip], ['reroll', '🔄', 'เปลี่ยน', turn]];
+const SZ = 128, R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(SZ, SZ); R.setClearColor(0, 0); setLineRes(SZ * .55, SZ * .55);
+const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
+const cam = new THREE.OrthographicCamera(-.62, .62, .62, -.62, .1, 20); cam.position.set(1.6, 1.9, 3); cam.lookAt(0, .32, 0);
+const url = {}, box = new THREE.Box3(), v = new THREE.Vector3();
+for (const [k, e, n, fn] of ICON) {
+  const m = new THREE.Group(); m.add(model(THREE, fn(), { shadow: 0 })); m.quaternion.copy(cam.quaternion); m.rotateY(.3);
+  m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar(1.18 / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0));
+  sc.add(m); R.render(sc, cam); url[k] = R.domElement.toDataURL(); sc.remove(m);
+  document.getElementById('e').insertAdjacentHTML('beforeend', `<div class="c"><div class="e">${e}</div><small>${n}</small></div>`);
+  document.getElementById('m').insertAdjacentHTML('beforeend', `<div class="c"><img src="${url[k]}"><small>${n}</small></div>`) }
+document.getElementById('nav').innerHTML = `<div class="nb"><img src="${url.order}">ออเดอร์</div>`;
+document.getElementById('btns').innerHTML = `<span class="btn"><img src="${url.reroll}"></span><span class="btn"><img src="${url.order}"> ออเดอร์วันนี้</span>`;
+document.title = 'ready';
+</script></body></html>
