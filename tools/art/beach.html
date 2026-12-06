@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>beach</title>
+<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:14px}h3{margin:10px 0 6px;font-size:16px}.r{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}.r div{text-align:center;font-size:13px}img{display:block;border-radius:10px}</style></head><body>
+<!-- 🏖️ ชายหาด ขั้น 1 (ภาพตัวอย่าง · ผู้ออกแบบตรวจก่อนขึ้นเกม) -->
+<h3>🏖️ ชายหาด: มุมในเกม (มือถือแนวตั้ง) + ภาพรวม</h3><div class="r" id="k"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { beachScene, BEACH, SHALLOW } from '../../src/art/beach.js';
+import { boatParts } from '../../src/intro/boat.js';
+import { farmerRig } from '../../src/art/rig.js';
+import { PETS } from '../../src/art/creatures.js';
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x9ad6ea); sc.fog = new THREE.Fog(0x9ad6ea, 30, 60);
+sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const d = new THREE.DirectionalLight(0xfff0d8, 1.9); d.position.set(3, 6, 4); sc.add(d); const rim = new THREE.DirectionalLight(0xc8e0ff, .6); rim.position.set(-4, 2, -3); sc.add(rim);
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(80, 80, 40, 40), new THREE.MeshLambertMaterial({ color: 0x4ab0d8, flatShading: true })); sea.rotation.x = -Math.PI / 2; sea.position.y = -.02;
+const sp = sea.geometry.attributes.position; for (let i = 0; i < sp.count; i++) sp.setZ(i, Math.sin(i * 1.7) * .05); sc.add(sea);
+{ const m = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshLambertMaterial({ color: SHALLOW.col })); m.rotation.x = -Math.PI / 2; m.scale.set(SHALLOW.rx, SHALLOW.rz, 1); m.position.set(SHALLOW.x, .03, SHALLOW.z); sc.add(m) }
+sc.add(model(THREE, beachScene(), { shadow: 0 }));
+const boat = model(THREE, boatParts(), { shadow: 0 }); boat.position.set(BEACH.boat[0], .05, BEACH.boat[1]); boat.rotation.y = Math.PI / 2; sc.add(boat);
+const f = farmerRig(THREE, { skin: 0, hair: 0, outfit: 0 }, { scale: .8 }); f.root.position.set(1.2, .5, -.6 + 0); f.root.position.set(.6, .28, -1); f.root.rotation.y = .4; sc.add(f.root);
+const f2 = farmerRig(THREE, { skin: 1, hair: 1, outfit: 2 }, { scale: .8 }); f2.root.position.set(BEACH.fish[0] - .3, .48, BEACH.fish[1] + .6); f2.root.rotation.y = Math.PI; sc.add(f2.root);
+const pet = model(THREE, PETS[0][2](), { shadow: .2 }); pet.scale.setScalar(.55); pet.position.set(1.4, .3, -.4); pet.rotation.y = -.5; sc.add(pet);
+const cam = new THREE.PerspectiveCamera(45, 1, .1, 140);
+function shot(w, h, tx, tz, mul, nm) { R.setSize(w, h); setLineRes(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
+  const o = new THREE.Vector3(0, 15.5, 12).multiplyScalar(mul * (cam.aspect < .7 ? 1.08 : 1)); cam.position.set(tx, 0, tz).add(o); cam.lookAt(tx, 0, tz - .3); R.render(sc, cam);
+  document.getElementById('k').insertAdjacentHTML('beforeend', `<div><img src="${R.domElement.toDataURL()}" style="width:${w * (w > 500 ? .62 : .62)}px">${nm}</div>`) }
+shot(390, 844, 1, 3.5, .62, 'เข้าหาดจากฟาร์ม');
+shot(390, 844, 3, -5.5, .62, 'ท่าไม้ · จุดตกปลา · เรือ');
+shot(900, 760, .5, -.5, 1.05, 'ภาพรวมทั้งหาด');
+document.title = 'ready';
+</script></body></html>
