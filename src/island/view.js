@@ -203,6 +203,10 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       if (F.pan) { cap(C[2] || ''); for (const [px, pz, py, zm, t] of F.pan) { focus(px, pz, py, zm); await wait(t || 2) } focus(x, z + 1, y + 2.5, .8); await wait(1.4); return } /* กล้องกวาดตามจุดที่กำหนด (เกาะ 3: ยอดต้นไม้โลก → หมู่บ้าน) */
       const L = I.lake || [x, z, 6, 6]; focus(L[0] - L[2] * .7, L[1] + L[3] * .5, 0, .95); cap(C[2] || ''); await wait(2.2); focus(L[0] + L[2] * .7, L[1] + L[3] * .3, 0, .95); await wait(2); focus(x, z + 1, y + 2.5, .8); await wait(1.4) }) }
   let flare = 0;
+  /* 👉 คัตซีนชี้จุด (ผู้ออกแบบ 7 ธ.ค.): เดินเข้าใกล้จุดซ่อม/อุปสรรคครั้งแรก → กล้องหันไปที่จุดนั้น · ลูกศรเด้งชี้ · คำบอก */
+  function hintCine(x, z, txt) { const y = this_h(x, z);
+    return cineRun(async cap => { focus(x, z + 1, y, .72); cap(txt); const a = document.createElement('div'); a.className = 'iArrow'; ui.appendChild(a);
+      try { const t0 = performance.now(); let t = 0; while (t < 2.8) { await wait(.016); t = (performance.now() - t0) / 1e3; const [px, py] = scr(x, y + 2.6 + Math.abs(Math.sin(t * 4.5)) * .5, z); a.style.left = px + 'px'; a.style.top = py + 'px' } } finally { a.remove() } }) }
   /* 🚪 เปิดทางแล้ว: กล้องเลื่อนจากอุปสรรคไปตามทางสู่ด่านถัดไป · ประกายนำทาง */
   function openCine(id) { const o = I.obs.find(q => q.id === id); if (!o || !o.to || !I.nodes[o.to]) return Promise.resolve(); const [ox, oz] = o.at, [nx, nz] = I.nodes[o.to], d = Math.hypot(nx - ox, nz - oz) || 1, L = Math.min(d, 7), ux = (nx - ox) / d, uz = (nz - oz) / d;
     return cineRun(async cap => { focus(ox, oz, 0, .7); cap(`${o.ic} ${o.t} เปิดแล้ว!`); await wait(1);
@@ -273,7 +277,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   }
   function drawUi() { const W = overlay.clientWidth, H = overlay.clientHeight;
     for (const [k, L] of labels) { const t = k[0], show = cfg.seenAt(L.x, L.z) && (t === 'n' ? !objs.node[k.slice(1)].gone : (t === 'o' ? !cfg.isOpen(k.slice(1)) : t === 'f' ? !cfg.fixed(k.slice(1)) : !cfg.chestOpen(k.slice(1)))); if (!show) { L.el.style.display = 'none'; continue }
-      const [a, b] = scr(L.x, L.y, L.z); if (a < -40 || b < -40 || a > W + 40 || b > H + 40) { L.el.style.display = 'none'; continue } L.el.style.display = ''; L.el.style.left = a + 'px'; L.el.style.top = b + 'px' } }
+      const [a, b] = scr(L.x, L.y, L.z); if (a < -40 || b < -40 || a > W + 40 || b > H + 40) { L.el.style.display = 'none'; continue } L.el.style.display = ''; if (t === 'f') L.el.classList.toggle('go', !!(cfg.fixReady && cfg.fixReady(k.slice(1)))); L.el.style.left = a + 'px'; L.el.style.top = b + 'px' } }
   function render() { cam.position.set(camC.x, camC.y + 10 * camC.zm, camC.z + 9 * camC.zm); cam.lookAt(camC.x, camC.y, camC.z - .2); renderer.render(scene, cam); if (active) drawUi() }
   // แผนที่ (เล็ก/ใหญ่): ทางที่เปิดแล้ว · จุดด่าน · ตัวเรา
   function drawMap(cv, big) { const g = cfg.grid, k = cv.width / Math.max(g.W, g.H), c = cv.getContext('2d'), ox = (cv.width - g.W * k) / 2, oy = (cv.height - g.H * k) / 2;
@@ -285,7 +289,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     if (big) for (const o of I.obs) { if (cfg.isOpen(o.id) || !cfg.seenAt(...o.at)) continue; const [a, b] = P2(...o.at); c.font = '13px sans-serif'; c.textAlign = 'center'; c.fillText(o.ic, a, b) }
     const [a, b] = P2(pos.x, pos.y); c.fillStyle = '#fff'; c.strokeStyle = '#e8503a'; c.lineWidth = 2; c.beginPath(); c.arc(a, b, big ? 6 : 3.5, 0, 7); c.fill(); c.stroke() }
   return {
-    start, update, render, refresh, useAnim, fixAnim, openCine, finaleCine, get cine() { return !!cine },
+    start, update, render, refresh, useAnim, fixAnim, openCine, finaleCine, hint: hintCine, get goal() { return goal }, get cine() { return !!cine },
     /* 🗺️ ภาพเกาะทั้งเกาะ (แผนที่โลก · ผู้ออกแบบ 7 ธ.ค.): มุมสูงเอียง · พื้นหลังโปร่งใส (start(..., { snap: 1 })) */
     snapshot(w, h) { const c2 = new THREE.PerspectiveCamera(34, w / h, .1, 300); c2.position.set(0, 52, 34); c2.lookAt(0, 0, 1.5); mark.visible = false; renderer.render(scene, c2) }, get animating() { return !!anim }, fogSync, scr, drawMap,
     resize: (w, h) => { cam.aspect = w / h; cam.fov = w / h < .7 ? 50 : 45; cam.updateProjectionMatrix() },

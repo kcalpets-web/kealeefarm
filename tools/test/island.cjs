@@ -9,6 +9,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ctx.route('http://kf.local/**', r => { let f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/kealeefarm/, '')); if (f.endsWith('/')) f += 'index.html'; r.fulfill({ body: fs.readFileSync(f), contentType: T[path.extname(f)] || 'application/octet-stream' }) });
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push('console: ' + m.text()));
   const shot = async n => { await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('📸', n) }, ev = (f, a) => p.evaluate(f, a), modal = () => ev(() => document.getElementById('modal').innerText);
+  await p.addInitScript(() => { window.__kfNoHint = 1 }); /* ปิดคัตซีนชี้จุด (ทดสอบแยกด้านล่าง) */
   await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.fill('#nm', 'น้อง'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await ev(() => { if (__kf.S) __kf.S.noAuto = 1 }); /* ปิดคนงานอัตโนมัติ (ทดสอบแบบสั่งเอง) */ await p.waitForTimeout(600);
   // ผู้ออกแบบ 6 ธ.ค.: น้องทุกตัวอยู่ในคอก (คอกแรกฟรี) · ประตูเปิด = น้องออกมาเดินเล่น · แตะน้อง = ป้อนอาหาร · ขยายคอก · โต๊ะครัว
   const ok = (c, m) => { if (!c) errs.push(m) };
@@ -100,6 +101,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   ok(await ev(() => __kf.isl && Math.abs(__kf.iv.pos[1] - 14.5) < .6 && __kf.islLogic.seen(__kf.S, 'k1', -5, -12.5) && __kf.iv.mobs().some(m => m.id === 'm0')), 'เข้าเกาะใหม่ผิด (มอนสเตอร์ต้องเกิดใหม่)'); await shot('08-again');
   // 🏘️ ซ่อมหมู่บ้าน: แตะจุดซ่อม → ผู้ใหญ่บ้าน + ค่าซ่อม → ซ่อม → ปลดล็อกของแต่งในร้าน
   await ev(() => { const S = __kf.S; S.inv.wood = 99; S.inv.fiber = 99; S.inv.coin = 9999; for (const m of __kf.iv.mobs()) __kf.iv.removeMob(m.id); for (let x = -10; x < -2; x++) for (let z = 3; z < 15; z++) __kf.islLogic.reveal(S, 'k1', x, z, 1.5); __kf.iv.fogSync(); __kf.iv.tp(-9.5, 6); __kf.iv.campLock(99) });
+  /* 👉 เดินผ่านจุดซ่อมครั้งแรก = คัตซีนชี้ลูกศร (ครั้งเดียว) */
+  await ev(() => { window.__kfNoHint = 0; __kf.islHint(-9.5, 6) }); await p.waitForTimeout(900); ok(await ev(() => __kf.iv.cine && !!document.querySelector('.iArrow') && __kf.S.isl.k1.hint.includes('fhouse')), 'ไม่มีคัตซีนชี้จุดซ่อม'); await shot('08b-hint');
+  await p.waitForFunction(() => !__kf.iv.cine, null, { timeout: 8000 }).catch(() => errs.push('คัตซีนชี้จุดไม่จบ')); await ev(() => __kf.islHint(-9.5, 6)); ok(await ev(() => !__kf.iv.cine), 'ชี้จุดซ้ำ'); ok(await ev(() => !!document.querySelector('.iFix.go')), 'ป้ายจุดพร้อมซ่อมไม่เด้ง'); await ev(() => { window.__kfNoHint = 1 });
   await ev(() => __kf.iv.goTo({ t: 'fix', id: 'house', p: [-6.4, 5.6], y: 1 })); await p.waitForTimeout(3000);
   ok((await modal()).includes('ค่าซ่อม'), 'แตะจุดซ่อมไม่ขึ้นป๊อปอัป'); await shot('09-fix');
   await p.click('[data-fix]'); await p.waitForTimeout(1500); ok(await ev(() => __kf.iv.cine), 'ซ่อมแล้วไม่มีคัตซีน'); await shot('09a-cine'); await p.waitForFunction(() => !__kf.iv.cine, null, { timeout: 12000 }).catch(() => errs.push('คัตซีนซ่อมไม่จบ')); await p.waitForTimeout(400); ok(await ev(() => __kf.islLogic.isFixed(__kf.S, 'k1', 'house') && __kf.S.inv.wood === 79), 'ซ่อมไม่สำเร็จ/ไม่หักของ');
