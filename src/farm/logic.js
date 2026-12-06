@@ -2,7 +2,7 @@
 // ช่อง (x,z) อยู่ในช่วง [-N/2, N/2-1] · ของ 1 ชิ้นมีจุดเริ่ม (x,z) + ขนาด w×d (หมุน r = 0..3 · คี่ = สลับกว้าง/ลึก)
 import { RECIPES } from '../data/craft.js';
 export { STORES } from '../data/farm.js';
-import { REGROW_SEC, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed, STORES, storeCap, MAT_VAL, LUCK } from '../data/farm.js';
+import { REGROW_SEC, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed, STORES, storeCap, MAT_VAL, LUCK, CROP_BONUS } from '../data/farm.js';
 
 // ---------- แปลงฟาร์ม (chunk) ----------
 // แปลง [cx,cz] ครอบช่อง x ∈ [cx·12−6, cx·12+6) · z เช่นเดียวกัน
@@ -192,10 +192,10 @@ export function plant(s, id, crop, now = Date.now()) {
   if (!o || o.k !== 'plot' || o.crop || !c || lockOf(s, c) || !pay(s, { coin: c.seed })) return false;
   o.crop = crop; o.at = now; stat(s, 'plant'); return true;
 }
-export function harvest(s, id, now = Date.now()) {
+export function harvest(s, id, now = Date.now(), rnd = Math.random) {
   const o = s.objs.find(q => q.id === id); if (!o || !o.crop || stage(o, now) < 1) return null; if (space(s, 'granary') < 1) return { full: 'granary' }; /* ยุ้งเต็ม = ผักค้างในแปลง */
-  const c = o.crop; delete o.crop; delete o.at; give(s, { [c]: 1 }); stat(s, 'harvest');
-  return { crop: c, up: gainXp(s, CROPS[c].xp) };
+  const c = o.crop, u = rnd(), extra = Math.min(space(s, 'granary') - 1, u < CROP_BONUS.two ? 2 : u < CROP_BONUS.two + CROP_BONUS.one ? 1 : 0); delete o.crop; delete o.at; give(s, { [c]: 1 + extra }); stat(s, 'harvest'); if (extra) stat(s, 'cropBonus', extra);
+  return { crop: c, n: 1 + extra, bonus: extra, up: gainXp(s, CROPS[c].xp) };
 }
 export function sellAll(s) {
   let coin = 0, n = 0;

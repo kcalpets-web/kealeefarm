@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.34.0';
+export const VER = '0.34.1';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -30,6 +30,8 @@ export const CROPS = {
 };
 // ราคาขาย = ราคาเมล็ด +20% เป็นมาตรฐาน (ผู้ออกแบบ 4 ธ.ค.) · ผักใหม่ใส่แค่ seed ก็พอ
 export const SELL_MARGIN = 1.2;
+/* 🍀 เก็บผักได้โบนัส (ผู้ออกแบบ 6 ธ.ค.): +1 = 2% · +2 = 1% (ถ้ายุ้งมีที่) · เฉลี่ยกำไรจาก 20% → ~25% */
+export const CROP_BONUS = { one: .02, two: .01 };
 for (const c of Object.values(CROPS)) c.sell = Math.round(c.seed * SELL_MARGIN);
 // ผักดิบป้อนน้องได้ (ผู้ออกแบบ 6 ธ.ค.): EXP = ครึ่งหนึ่งของราคาเมล็ด · อาหารที่ปรุงแล้วได้มากกว่าราว 3 เท่า
 for (const c of Object.values(CROPS)) c.exp = Math.round(c.seed / 2);

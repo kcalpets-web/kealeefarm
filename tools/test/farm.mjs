@@ -86,4 +86,8 @@ console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚�
   let gem = 0, coin = 0, sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
   for (let day = 0; day < 30; day++) for (let i = 0; i < 72; i++) { const v = rnd(), k = v < .5 ? 'weed' : v < .8 ? 'rock' : 'tree', b = F.luck({ stat: {}, inv: {} }, k, rnd); if (b) { gem += b.gem || 0; coin += b.coin || 0 } }
   console.log(`   🍀 จำลอง 30 วัน (งอกเอง 72 ชิ้น/วัน): 💎 ${(gem / 30).toFixed(2)}/วัน · 🪙 ${Math.round(coin / 30)}/วัน`); ok(gem / 30 > .3 && gem / 30 < 3, 'เพชรจากโชคไม่สมดุล') }
+// 🍀 ผักโบนัส (ผู้ออกแบบ 6 ธ.ค.): +2 = 1% · +1 = 2% · ยุ้งไม่พอ = ไม่มีโบนัส
+{ const g = F.newFarm('โบนัส', {}, Math.random), p = g.objs.find(o => o.k === 'plot'), H = r => { p.crop = 'carrot'; p.at = 0; g.inv.carrot = 0; return F.harvest(g, p.id, Date.now(), () => r) };
+  ok(H(.005).n === 3 && g.inv.carrot === 3, 'สุ่ม < 1% = +2'); ok(H(.02).n === 2 && g.inv.carrot === 2, 'สุ่ม 1–3% = +1'); ok(H(.5).n === 1 && g.inv.carrot === 1, 'ปกติ = 1');
+  let n = 0; for (let i = 0; i < 20000; i++) { p.crop = 'carrot'; p.at = 0; g.inv.carrot = 0; n += F.harvest(g, p.id).n } ok(n / 20000 > 1.03 && n / 20000 < 1.05, `เฉลี่ย ${(n / 20000).toFixed(3)} ลูก/แปลง (~1.04)`) }
 console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);
