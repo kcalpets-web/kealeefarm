@@ -13,7 +13,7 @@ const plot = s.objs.find(o => o.k === 'plot'), t0 = 1e12;
 ok(F.plant(s, plot.id, 'carrot', t0), 'ปลูกแครอท'); ok(!F.plant(s, plot.id, 'carrot', t0), 'ปลูกซ้ำไม่ได้');
 ok(!F.plant(s, s.objs.find(o => o.k === 'plot' && !o.crop).id, 'pumpkin', t0), 'ฟักทองยังล็อก (Lv5)');
 ok(F.claimQuest(s), 'เควส 2 ปลูก');
-ok(!F.harvest(s, plot.id, t0 + 30e3), 'ยังไม่โต เก็บไม่ได้'); ok(F.harvest(s, plot.id, t0 + 60e3), 'โตแล้ว เก็บได้');
+ok(!F.harvest(s, plot.id, t0 + 30e3), 'ยังไม่โต เก็บไม่ได้'); ok(F.harvest(s, plot.id, t0 + 60e3, () => .9), 'โตแล้ว เก็บได้ (เกรดปกติ)');
 ok(F.claimQuest(s), 'เควส 3 เก็บ'); const c0 = s.inv.coin; ok(F.sellAll(s).coin === CROPS.carrot.sell && s.inv.coin === c0 + 12, 'ขายได้ 12');
 ok(F.claimQuest(s), 'เควส 4 ขาย');
 // สร้าง
@@ -86,4 +86,13 @@ console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚�
   let gem = 0, coin = 0, sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
   for (let day = 0; day < 30; day++) for (let i = 0; i < 72; i++) { const v = rnd(), k = v < .5 ? 'weed' : v < .8 ? 'rock' : 'tree', b = F.luck({ stat: {}, inv: {} }, k, rnd); if (b) { gem += b.gem || 0; coin += b.coin || 0 } }
   console.log(`   🍀 จำลอง 30 วัน (งอกเอง 72 ชิ้น/วัน): 💎 ${(gem / 30).toFixed(2)}/วัน · 🪙 ${Math.round(coin / 30)}/วัน`); ok(gem / 30 > .3 && gem / 30 < 3, 'เพชรจากโชคไม่สมดุล') }
+// ⭐ คุณภาพผัก (ผู้ออกแบบ 6 ธ.ค.): สุ่มตอนเก็บ · แครอท 12/14/16/18/20 · แยกในคลัง · นับยุ้งรวม · ขายทั้งหมดรวมทุกเกรด
+{ const g = F.newFarm('คุณภาพ', {}, Math.random), p = g.objs.find(o => o.k === 'plot');
+  ok(['carrot', 'carrot_q1', 'carrot_q2', 'carrot_q3', 'carrot_q4'].map(F.valOf).join() === '12,14,16,18,20', 'แครอท ปกติ 12 · ทองแดง 14 · เงิน 16 · ทอง 18 · ม่วง 20');
+  ok(F.binOf('grape_q4') === 'granary' && F.counted('grape_q4'), 'ผักเกรดดีเข้ายุ้ง');
+  const H = u => { p.crop = 'carrot'; p.at = 0; return F.harvest(g, p.id, Date.now(), () => u) };
+  ok(H(.001).key === 'carrot_q4' && H(.01).key === 'carrot_q3' && H(.05).key === 'carrot_q2' && H(.2).key === 'carrot_q1' && H(.5).key === 'carrot', 'สุ่ม: ม่วง < 0.5% · ทอง < 3% · เงิน < 10% · ทองแดง < 30% · ที่เหลือปกติ');
+  const c = {}; for (let i = 0; i < 40000; i++) { const q = F.rollQ(); c[q] = (c[q] || 0) + 1 } ok(Math.abs(c[0] / 400 - 70) < 1.5 && Math.abs(c[1] / 400 - 20) < 1.2 && Math.abs(c[4] / 400 - .5) < .3, `สัดส่วน ${[0, 1, 2, 3, 4].map(q => (c[q] / 400).toFixed(1) + '%').join(' ')}`);
+  const before = F.storedIn(g, 'granary'); ok(before === 5, 'ยุ้งนับทุกเกรดรวมกัน (5)');
+  const coin = g.inv.coin, r = F.sellAll(g); ok(r.n === 5 && g.inv.coin - coin === 12 + 14 + 16 + 18 + 20 && !g.inv.carrot_q4, 'ขายทั้งหมดรวมทุกเกรด = 80') }
 console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

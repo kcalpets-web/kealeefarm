@@ -2,7 +2,7 @@
 // ช่อง (x,z) อยู่ในช่วง [-N/2, N/2-1] · ของ 1 ชิ้นมีจุดเริ่ม (x,z) + ขนาด w×d (หมุน r = 0..3 · คี่ = สลับกว้าง/ลึก)
 import { RECIPES } from '../data/craft.js';
 export { STORES } from '../data/farm.js';
-import { REGROW_SEC, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed, STORES, storeCap, MAT_VAL, LUCK } from '../data/farm.js';
+import { REGROW_SEC, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed, STORES, storeCap, MAT_VAL, LUCK, QUAL, qKey } from '../data/farm.js';
 
 // ---------- แปลงฟาร์ม (chunk) ----------
 // แปลง [cx,cz] ครอบช่อง x ∈ [cx·12−6, cx·12+6) · z เช่นเดียวกัน
@@ -149,13 +149,16 @@ export function useLay(s, n, extra = []) { /* extra = ของที่ยก�
 }
 // ---------- 🏚️ ยุ้ง: ความจุ (ผู้ออกแบบ 6 ธ.ค.) ----------
 export const counted = k => k !== 'coin' && k !== 'gem' && !!ITEMS[k];
-export const binOf = k => CROPS[k] ? 'granary' : 'shed'; /* ผัก → ยุ้ง · อื่นๆ → โรงงานและคลัง */
+export const isCrop = k => !!(CROPS[k] || (ITEMS[k] && ITEMS[k].base));
+export const binOf = k => isCrop(k) ? 'granary' : 'shed'; /* ผัก → ยุ้ง · อื่นๆ → โรงงานและคลัง */
 export const stores = (s, b) => s.objs.filter(o => o.k === b);
 export const granaries = s => stores(s, 'granary');
 export const capacity = (s, b) => stores(s, b).reduce((a, o) => a + storeCap(o), 0);
 export const storedIn = (s, b) => Object.entries(s.inv).reduce((a, [k, v]) => a + (counted(k) && binOf(k) === b ? v || 0 : 0), 0);
 export const space = (s, b) => Math.max(0, capacity(s, b) - storedIn(s, b));
-export const valOf = k => CROPS[k] ? CROPS[k].sell : MAT_VAL[k] || 1;
+export const valOf = k => CROPS[k] ? CROPS[k].sell : ITEMS[k] && ITEMS[k].base ? ITEMS[k].sell : MAT_VAL[k] || 1;
+/* ⭐ สุ่มคุณภาพตอนเก็บ: คืนขั้น 0–4 */
+export const rollQ = (rnd = Math.random) => { let u = rnd(); for (let q = QUAL.length - 1; q > 0; q--) { if (u < QUAL[q].p) return q; u -= QUAL[q].p } return 0 };
 // เก็บเข้ายุ้ง/คลัง: ส่วนที่เกินความจุ → ขายเป็นเหรียญให้เลย · คืน { sold, over }
 export function stash(s, items = {}) {
   const room = { granary: space(s, 'granary'), shed: space(s, 'shed') }; let sold = 0; const over = {};
@@ -192,14 +195,14 @@ export function plant(s, id, crop, now = Date.now()) {
   if (!o || o.k !== 'plot' || o.crop || !c || lockOf(s, c) || !pay(s, { coin: c.seed })) return false;
   o.crop = crop; o.at = now; stat(s, 'plant'); return true;
 }
-export function harvest(s, id, now = Date.now()) {
+export function harvest(s, id, now = Date.now(), rnd = Math.random) {
   const o = s.objs.find(q => q.id === id); if (!o || !o.crop || stage(o, now) < 1) return null; if (space(s, 'granary') < 1) return { full: 'granary' }; /* ยุ้งเต็ม = ผักค้างในแปลง */
-  const c = o.crop; delete o.crop; delete o.at; give(s, { [c]: 1 }); stat(s, 'harvest');
-  return { crop: c, up: gainXp(s, CROPS[c].xp) };
+  const c = o.crop, q = rollQ(rnd), key = qKey(c, q); delete o.crop; delete o.at; give(s, { [key]: 1 }); stat(s, 'harvest'); if (q) stat(s, 'q' + q);
+  return { crop: c, q, key, up: gainXp(s, CROPS[c].xp) };
 }
 export function sellAll(s) {
   let coin = 0, n = 0;
-  for (const [k, c] of Object.entries(CROPS)) { const q = s.inv[k] || 0; if (q) { coin += q * c.sell; n += q; s.inv[k] = 0 } }
+  for (const k of Object.keys(s.inv)) { const q = s.inv[k] || 0; if (q && isCrop(k)) { coin += q * valOf(k); n += q; s.inv[k] = 0 } }
   if (n) { give(s, { coin }); stat(s, 'sold', n) } return { coin, n };
 }
 export const readyCount = (s, now = Date.now()) => s.objs.filter(o => o.crop && stage(o, now) >= 1).length;

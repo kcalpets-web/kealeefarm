@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.34.0';
+export const VER = '0.34.1';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -38,6 +38,11 @@ export const ITEMS = {
   plank: { name: 'ไม้แผ่น', ic: '🪜' }, clay: { name: 'ดินเหนียว', ic: '🏺' }, reed: { name: 'ป่านกก', ic: '🎋' }, hardwood: { name: 'ไม้เนื้อแข็ง', ic: '🌰' }, mushroom: { name: 'เห็ดป่า', ic: '🍄' }, brick: { name: 'อิฐ', ic: '🧱' }, rope: { name: 'เชือก', ic: '🪢' }, /* ทำที่โต๊ะช่าง */
   ...Object.fromEntries(Object.entries(CROPS).map(([k, c]) => [k, { name: c.name, ic: c.ic, crop: 1 }])),
 };
+/* ⭐ คุณภาพผัก (ผู้ออกแบบ 6 ธ.ค.): สุ่มตอนเก็บ · ราคาขาย = เมล็ด × (1.2 + 0.2 × ขั้น) · ปกติ 70% · 🥉 20% · 🥈 7% · 🥇 2.5% · 💜 0.5%
+   ในคลังแยกเป็นของคนละชิ้น: แครอท (ปกติ) · carrot_q1 … carrot_q4 · ทำอาหาร/ป้อนน้องใช้เฉพาะเกรดปกติ */
+export const QUAL = [{ name: 'ปกติ', ic: '', col: '' }, { name: 'ดาวทองแดง', ic: '🥉', col: '#c8783a', p: .2 }, { name: 'ดาวเงิน', ic: '🥈', col: '#8a9aac', p: .07 }, { name: 'ดาวทอง', ic: '🥇', col: '#e8a810', p: .025 }, { name: 'ดาวม่วง', ic: '💜', col: '#9a4ae0', p: .005 }];
+export const qKey = (k, q) => q ? `${k}_q${q}` : k;
+for (const [k, c] of Object.entries(CROPS)) for (let q = 1; q < QUAL.length; q++) ITEMS[qKey(k, q)] = { name: c.name, ic: c.ic, crop: 1, base: k, q, sell: Math.round(c.seed * (SELL_MARGIN + .2 * q)) };
 
 // สิ่งก่อสร้าง: w×d ช่อง · walk = เดินทับได้ · cost · lv ปลดล็อก · fixed = ย้ายได้แต่เก็บไม่ได้
 // 🐾 คอก (ผู้ออกแบบ 6 ธ.ค.): น้องทุกตัวอยู่ในคอก · ความจุตามขั้น (o.lv) · ขยายได้ 2 ขั้น

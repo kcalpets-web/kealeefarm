@@ -19,7 +19,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await shot('w1-start');
   let done = false; for (let i = 0; i < 60 && !done; i++) { await p.waitForTimeout(500); done = await ev(ids => { const S = __kf.S; return !S.debris.length && ids.pl.every(id => !S.objs.find(o => o.id === id).crop) && !S.objs.some(o => ids.tr.includes(o.id) && __kf.logic.treeStage(o) >= 1) }, ids); if (i === 6) await shot('w2-working') }
   if (!done) errs.push('ชาวสวนต้องเก็บผัก 2 แปลง · เคลียร์หญ้า 2 กอ · ตัดต้นไม้เอง: ' + JSON.stringify(await ev(ids => [__kf.S.debris.length, ids.pl.map(id => __kf.S.objs.find(o => o.id === id).crop)], ids)));
-  if ((await ev(() => __kf.S.inv.carrot || 0)) < ids.c0 + 2) errs.push('เก็บผักแล้วต้องได้แครอท 2');
+  if ((await ev(() => Object.entries(__kf.S.inv).filter(([k]) => k === 'carrot' || k.startsWith('carrot_q')).reduce((a, [, v]) => a + v, 0))) < ids.c0 + 2) errs.push('เก็บผักแล้วต้องได้แครอท 2');
   await shot('w3-done');
   // ไม่มีงาน = เดินเล่น
   { const a = await ev(() => __kf.view.farmerPos()); await p.waitForTimeout(8000); const b2 = await ev(() => __kf.view.farmerPos()); if (Math.hypot(a[0] - b2[0], a[1] - b2[1]) < .5) errs.push('ว่างแล้วต้องเดินเล่น') }

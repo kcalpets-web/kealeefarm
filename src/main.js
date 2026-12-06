@@ -1,6 +1,6 @@
 // KEALEE FARM · บูต + หน้าจอ + HUD + ป๊อปอัป
 import * as THREE from '../lib/three.module.min.js';
-import { VER, CROPS, BUILD, DEBRIS, ITEMS, LOOK, xpNeed, fmt } from './data/farm.js';
+import { VER, CROPS, BUILD, DEBRIS, ITEMS, LOOK, QUAL, xpNeed, fmt } from './data/farm.js';
 import * as F from './farm/logic.js';
 import { load, save, put, wipe, setWho, getWho, onSaved, parse } from './core/save.js';
 import * as Cloud from './core/cloud.js';
@@ -598,7 +598,7 @@ function sickleTool(o) {
   if (!tipShown.s) { tipShown.s = 1; toast('🌾 ลากเคียวผ่านแปลงที่พร้อมเก็บได้หลายแปลง') }
   view.showTools(o, [{ id: 'sickle', html: SICKLE }], (id, x, z) => {
     const p = F.at(S, x, z); if (!p || p.k !== 'plot' || !p.crop || F.stage(p) < 1) return;
-    const r = F.harvest(S, p.id); if (r.full) return fullToast('granary'); view.pop(p, `+1 ${CROPS[r.crop].ic}`); bagBump(); toolUp += r.up; view.sync();
+    const r = F.harvest(S, p.id); if (r.full) return fullToast('granary'); view.pop(p, `+1 ${CROPS[r.crop].ic}${QUAL[r.q].ic}`); qToast(r); bagBump(); toolUp += r.up; view.sync();
   });
 }
 // เมล็ด: แตะแปลงว่าง → เลือกเมล็ด แตะ = ปลูกแปลงนี้ · ลาก = ปลูกหลายแปลง
@@ -1066,7 +1066,7 @@ const wkOn = () => S && !S.noAuto;
 function wkOrder(o) { wk.want = o.id; wk.pause = 0; if (view.idle()) wkTick(0) }
 function wkDo(o) {
   view.faceTo(o);
-  if (o.k === 'plot') return view.work(o, .6, () => { if (!o.crop || F.stage(o) < 1) return; const r = F.harvest(S, o.id); if (!r) return; if (r.full) { wk.fullT = Date.now() + 30e3; return fullToast('granary') } view.pop(o, `+1 ${CROPS[r.crop].ic}`); bagBump(); view.sync(); lvUp(r.up); after() });
+  if (o.k === 'plot') return view.work(o, .6, () => { if (!o.crop || F.stage(o) < 1) return; const r = F.harvest(S, o.id); if (!r) return; if (r.full) { wk.fullT = Date.now() + 30e3; return fullToast('granary') } view.pop(o, `+1 ${CROPS[r.crop].ic}${QUAL[r.q].ic}`); qToast(r); bagBump(); view.sync(); lvUp(r.up); after() });
   onUse(o);
 }
 function wkJobs() {
@@ -1142,8 +1142,8 @@ function pop(html, onClick) { modal.innerHTML = `<div class="card">${html}</div>
 function close() { modal.classList.remove('on'); modal.innerHTML = ''; if (mode === 'island' && iv) iv.grace(1.5) /* ปิดป๊อปอัปบนเกาะ = มอนสเตอร์รอแป๊บ ไม่ชนทันที */ }
 function toast(t) { const d = document.createElement('div'); d.textContent = t; $('toast').appendChild(d); setTimeout(() => d.remove(), 2200); while ($('toast').children.length > 3) $('toast').firstChild.remove() }
 function sellPop() {
-  const have = Object.entries(CROPS).filter(([k]) => S.inv[k] > 0), total = have.reduce((a, [k, c]) => a + S.inv[k] * c.sell, 0);
-  pop(`<h2>📦 กล่องขายของ</h2>${have.length ? `<div class="list">${have.map(([k, c]) => `<div class="row tap" data-sell="${k}"><span class="ic">${c.ic}</span><div style="flex:1"><b>${c.name} ×${S.inv[k]}</b><div class="s">ชิ้นละ 🪙${c.sell}</div></div><b>🪙 ${fmt(S.inv[k] * c.sell)}</b><span class="s" style="margin-left:6px">›</span></div>`).join('')}</div>
+  const have = cropKeys().map(k => [k, ITEMS[k]]), total = have.reduce((a, [k]) => a + S.inv[k] * F.valOf(k), 0);
+  pop(`<h2>📦 กล่องขายของ</h2>${have.length ? `<div class="list">${have.map(([k, c]) => `<div class="row tap${c.q ? ' q' + c.q : ''}" data-sell="${k}"><span class="ic">${c.ic}</span><div style="flex:1"><b>${c.name}${qTag(k)} ×${S.inv[k]}</b><div class="s">ชิ้นละ 🪙${F.valOf(k)}</div></div><b>🪙 ${fmt(S.inv[k] * F.valOf(k))}</b><span class="s" style="margin-left:6px">›</span></div>`).join('')}</div>
     <div class="s" style="text-align:center;margin-top:6px">แตะผักเพื่อเลือกจำนวนที่จะขาย</div>
     <div class="btn big" data-s style="margin-top:12px">ขายทั้งหมด 🪙 ${fmt(total)}</div>` : '<div class="s" style="text-align:center;margin:14px 0">ยังไม่มีผักให้ขาย · ปลูกที่แปลงผักก่อนนะ</div><div class="btn big" data-x>ปิด</div>'}`, e => {
     const sl = e.target.closest('[data-sell]'); if (sl) return sellItemPop(sl.dataset.sell, sellPop);
@@ -1214,8 +1214,8 @@ function granaryPop(tab = gTab, inHome = false, id = gId) {
   modal.querySelectorAll('[data-cs]').forEach(el => { el.oninput = () => { const row = el.closest('[data-cr]'); setN(row, row.dataset.cr, +el.value) } });
 }
 function bagBody(b) { /* b = 'granary' (อาหาร + ผัก) · 'shed' (วัตถุดิบ) · ไม่ระบุ = ทั้งหมด */
-  const cells = keys => keys.filter(k => S.inv[k] > 0).map(k => `<div class="cell tap" data-sell="${k}"><span>${ITEMS[k].ic}</span><b>${fmt(S.inv[k])}</b><small>${ITEMS[k].name}</small></div>`).join('') || '<div class="s" style="grid-column:1/-1;text-align:left">ว่างเปล่า</div>';
-  const crops = Object.keys(CROPS), mats = Object.keys(ITEMS).filter(k => F.counted(k) && F.binOf(k) === 'shed');
+  const cells = keys => keys.filter(k => S.inv[k] > 0).map(k => { const q = ITEMS[k].q || 0; return `<div class="cell tap${q ? ' q' + q : ''}" data-sell="${k}">${q ? `<i class="qb">${QUAL[q].ic}</i>` : ''}<span>${ITEMS[k].ic}</span><b>${fmt(S.inv[k])}</b><small>${ITEMS[k].name}${q ? `<br>${QUAL[q].name}` : ''}</small></div>` }).join('') || '<div class="s" style="grid-column:1/-1;text-align:left">ว่างเปล่า</div>';
+  const crops = cropKeys(), mats = Object.keys(ITEMS).filter(k => F.counted(k) && F.binOf(k) === 'shed');
   const foods = Object.entries(FOODS).filter(([k]) => (S.food || {})[k] > 0).map(([k, f]) => `<div class="cell"><span>${f.ic}</span><b>${fmt(S.food[k])}</b><small>${f.name}</small></div>`).join('');
   return (b !== 'shed' ? `<div class="s bagh">🍳 อาหารน้อง <small>(แตะน้องในฟาร์มเพื่อป้อน)</small></div><div class="grid">${foods || '<div class="s" style="grid-column:1/-1;text-align:left">ยังไม่มี · ทำที่ 🏚️ ยุ้ง / 🍳 ครัวในบ้าน หรือซื้อที่ 🛒 ร้าน</div>'}</div>
     <div class="s bagh">🏚️ ผัก <small>(แตะเพื่อขาย)</small></div><div class="grid">${cells(crops)}</div>` : '') + (b !== 'granary' ? `<div class="s bagh">🏭 วัตถุดิบ <small>(แตะเพื่อขาย)</small></div><div class="grid">${cells(mats)}</div>` : '');
@@ -1247,9 +1247,13 @@ function shardPop(sp, back) {
   const set = v => { n = Math.max(0, Math.min(max, v | 0)); modal.querySelector('[data-cs]').value = n; modal.querySelector('[data-cn]').textContent = n; modal.querySelector('[data-bout]').textContent = fmt(n * per) + '💎'; modal.querySelector('[data-bgo]').className = 'btn ' + (n ? 'gold' : 'off') };
   modal.querySelector('[data-cs]').oninput = e => set(+e.target.value); set(n);
 }
+/* ⭐ คุณภาพผัก (ผู้ออกแบบ 6 ธ.ค.): ผักในคลังเรียงตามชนิด → ปกติ → 🥉 → 🥈 → 🥇 → 💜 · ป้ายสีชัดเจน */
+const cropKeys = () => Object.keys(CROPS).flatMap(k => QUAL.map((_, q) => q ? `${k}_q${q}` : k)).filter(k => S.inv[k] > 0);
+const qTag = k => { const q = (ITEMS[k] || {}).q; return q ? ` <span class="qtag q${q}">${QUAL[q].ic} ${QUAL[q].name}</span>` : '' };
+const qToast = r => { if (r && r.q >= 2) toast(`${QUAL[r.q].ic} ได้${CROPS[r.crop].name}${QUAL[r.q].name}! ขายได้ ${F.valOf(r.key)}🪙`) };
 function sellItemPop(k, back) {
   const it = ITEMS[k], have = S.inv[k] || 0, val = F.valOf(k); if (!have) return back(); let n = 0;
-  pop(`<h2>💰 ขาย${it.name}</h2><div class="crow" style="margin-top:10px"><div class="ctop"><b class="wic">${it.ic}</b><div style="flex:1;text-align:left"><b>${it.name}</b> <small class="s">มี ${fmt(have)} · ชิ้นละ ${val}🪙</small></div><div class="btn off" data-sgo>ขาย <b data-sout>+0🪙</b></div></div>
+  pop(`<h2>💰 ขาย${it.name}${qTag(k)}</h2><div class="crow${it.q ? ' q' + it.q : ''}" style="margin-top:10px"><div class="ctop"><b class="wic">${it.ic}</b><div style="flex:1;text-align:left"><b>${it.name}${qTag(k)}</b> <small class="s">มี ${fmt(have)} · ชิ้นละ ${val}🪙</small></div><div class="btn off" data-sgo>ขาย <b data-sout>+0🪙</b></div></div>
     <div class="cbar"><div class="btn sec cm" data-cm="-1">−</div><small>0</small><input type="range" min="0" max="${have}" value="0" step="1" data-cs><small>${fmt(have)}</small><div class="btn sec cm" data-cm="1">＋</div><b class="cn" data-cn>0</b></div></div>
     <div class="s" style="text-align:center;margin-top:6px">${gBar(F.binOf(k))}</div><div class="btn big sec" data-back style="margin-top:10px">กลับ</div>`, e => {
     if (e.target.closest('[data-back]')) return back();
