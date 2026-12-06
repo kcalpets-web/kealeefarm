@@ -84,3 +84,9 @@ for (const [K, first, deco] of [['k1', 'house', 'pumpkinHouse'], ['k2', 'lotusA'
   ok(IL.reachable(old, K2, J.nodes[4]) && !IL.reachable(old, K2, J.nodes[5]) && IL.items(old).bell === 1 && IL.check(old, K2, 'mist').ok, 'k2 เซฟเก่าย้ายมาได้ (ถึงด่าน 4 · มีกระดิ่งเปิดหมอกไปด่าน 5)') }
 ok(JSON.stringify(s3).length < 4000, 'เซฟไม่ใหญ่เกิน');
 console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); if (errs.length) process.exit(1);
+
+// ⛩️ ฉากจบเกาะ 2: ยังไม่ชนะบอส = ไม่ due · ชนะแล้ว = due ครั้งเดียว · เกาะ 1 ไม่มีฉากจบ
+{ const sv = { stat: {}, inv: {}, lv: 30, stg: { best: {}, v: 2 } }; let bad = '';
+  if (IL.finDue(sv, 'k2') || IL.finish(sv, 'k2')) bad = 'ยังไม่ชนะบอสแต่ฉากจบขึ้น'; sv.stg.best['k2-10'] = 1;
+  if (!IL.finDue(sv, 'k2') || !IL.finish(sv, 'k2') || IL.finDue(sv, 'k2') || !IL.finDone(sv, 'k2')) bad = 'ฉากจบเกาะ 2 ผิด'; sv.stg.best['k1-10'] = 1; if (IL.finDue(sv, 'k1')) bad = 'เกาะ 1 ไม่ควรมีฉากจบ';
+  if (bad) { console.log('❌ ' + bad); process.exit(1) } else console.log('✅ ฉากจบเกาะ 2 ผ่าน') }

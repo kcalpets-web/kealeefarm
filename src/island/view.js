@@ -31,7 +31,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   const pos = new THREE.Vector2(), petP = new THREE.Vector2(), safe = new THREE.Vector2(); let campLock = 0; let face = 0, sp = 0, path = null, goal = null, walked = 0, zoom = 1, lastStep = 0;
   const glows = []; let GT = null; const glowTex = () => { if (GT) return GT; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return GT = new THREE.CanvasTexture(c) };
   function addGlow(x, y, z, col, r, still) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, blending: THREE.AdditiveBlending, transparent: true, opacity: .8, depthWrite: false })); m.position.set(x, y, z); m.scale.setScalar(r); world.add(m); const g = { m, x, y, z, r, still, ph: Math.random() * 6 }; glows.push(g); return g }
-  function glowTick(T) { for (const q of glows) { q.m.visible = cfg.seenAt(q.x, q.z); if (!q.m.visible) continue; if (q.r < .6 && !q.still) { q.m.position.set(q.x + Math.sin(T * .7 + q.ph) * .4, q.y + Math.sin(T * 1.3 + q.ph) * .25, q.z + Math.cos(T * .6 + q.ph) * .4); q.m.material.opacity = .5 + .4 * Math.sin(T * 3 + q.ph) } } }
+  function glowTick(T) { if (flare > 0) { flare = Math.max(0, flare - .006); for (const q of glows) q.m.scale.setScalar(q.r * (1 + 1.4 * Math.sin(flare * Math.PI))) } else if (glows.length && glows[0].m.scale.x !== glows[0].r) for (const q of glows) q.m.scale.setScalar(q.r); for (const q of glows) { q.m.visible = cfg.seenAt(q.x, q.z); if (!q.m.visible) continue; if (q.r < .6 && !q.still) { q.m.position.set(q.x + Math.sin(T * .7 + q.ph) * .4, q.y + Math.sin(T * 1.3 + q.ph) * .25, q.z + Math.cos(T * .6 + q.ph) * .4); q.m.material.opacity = .5 + .4 * Math.sin(T * 3 + q.ph) } } }
   const objs = { obs: {}, chest: {}, node: {}, fix: {}, folk: [] }, labels = new Map(), mobs = []; let grace = 0;
 
   // ---------- สร้างเกาะ ----------
@@ -173,6 +173,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       if (v.kind === 'spin') o.rotation.z = -T * 1.6;
       else if (v.kind === 'sway') { o.rotation.z = Math.sin(T * 1.3 + v.sd) * .06; o.rotation.x = Math.sin(T * .9 + v.sd) * .03 }
       else if (v.kind === 'smoke') { const u = (T * .4 + v.sd * .1) % 1; o.position.set(v.at[0] + u * .2, v.at[1] + u * .9, v.at[2]); o.scale.setScalar((.5 + u) * (u < .8 ? 1 : (1 - u) / .2)) }
+      else if (v.kind === 'ring') { if (!v.lift) o.position.y = v.at[1] + Math.sin(T * 1.1) * .25; o.rotation.y = T * .6; o.rotation.z = Math.sin(T * .7) * .08 }
       else if (v.kind === 'orbit') { o.rotation.y = T * .8 + v.sd; o.position.y = v.at[1] + Math.sin(T * 1.6 + v.sd) * .12 }
       else if (v.kind === 'bob') { o.position.y = v.at[1] + Math.sin(T * 1.4 + v.sd) * .08; o.rotation.y = Math.sin(T * .5 + v.sd) * .08 }
       else if (v.kind === 'drip') o.position.set(v.at[0] + ((T * 1.4) % 1) * .03, v.at[1] - ((T * 1.4) % 1) * .17, v.at[2]) } }
@@ -186,6 +187,19 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       cap(`${q.ic} ${A.done || q.t + ' ซ่อมเสร็จ!'}`); focus(x, z + .4, y + .7, .72); await wait(2.6) }) }
   function fixTick(dt) { const f = fixFx; if (!f) return; f.t += dt; const m = f.m; if (m) { m.position.x = f.x + Math.sin(f.t * 55) * .04; m.rotation.z = Math.sin(f.t * 31) * .02 }
     if (Math.floor(f.t / .22) !== Math.floor((f.t - dt) / .22)) for (let i = 0; i < 6; i++) spark(f.x + R(.7), f.y + .5 + Math.random() * .6, f.z + R(.7), R(2), 2 + Math.random() * 2, R(2), pick([0xb07a44, 0x8a5a30, 0x9e9a90, 0xc8bfa8]), .9, -9, .07 + Math.random() * .06) }
+  /* ⛩️ ฉากจบเกาะ (ผู้ออกแบบ 6 ธ.ค.): ศาลพังสั่น → ลูกแก้ววิญญาณลอยขึ้นกลับที่ → แสงระเบิด → แสงทั้งเกาะสว่างวาบ → กล้องกวาดรอบทะเลสาบ · onSwap = บันทึกว่าซ่อมแล้ว */
+  function finaleCine(onSwap) { const F = I.finale; if (!F) return Promise.resolve(); const [x, z] = F.at, y = this_h(x, z), k = F.s || 1, C = F.caps || [];
+    return cineRun(async cap => { focus(x, z + 1, y + 1, .62); cap(C[0] || ''); await wait(1.2);
+      fixFx = { x, z, y, t: 0, m: objs.fix[F.id] }; await wait(1.4); fixFx = null; onSwap && onSwap(); refresh();
+      const m = objs.fix[F.id], v = m && m.userData.mv; if (v) v.lift = 1; for (const g of (m && m.userData.gl) || []) g.m.visible = false;
+      for (let i = 0; i < 30; i++) { const a = i / 30 * 6.283; spark(x + Math.cos(a) * 1.4, y + .4, z + Math.sin(a) * 1.4, Math.cos(a) * 3, 1 + Math.random() * 2, Math.sin(a) * 3, i % 3 ? 0x9af0ff : 0xffffff, .9, -2, .14) }
+      let u = 0; while (u < 1) { await wait(.016); u = Math.min(1, u + .016 / 2.2); if (m) m.scale.setScalar(k * (.3 + .7 * back(Math.min(1, u * 2)))); if (v) v.o.position.y = 1.2 + (v.at[1] - 1.2) * ease(u);
+        focus(x, z + 1, y + 1 + 2.6 * ease(u), .62 + .2 * u); if (Math.random() < .5) spark(x + R(.4), y + (1.2 + 7.8 * ease(u)) * k, z + R(.4), R(.6), -1, R(.6), pick([0x9af0ff, 0xffffff, 0xfff2a0]), .8, 0, .1) }
+      if (v) v.lift = 0; for (const g of (m && m.userData.gl) || []) g.m.visible = true;
+      for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, b = Math.random() * 3.14; spark(x, y + 9 * k, z, Math.cos(a) * Math.sin(b) * 5, Math.cos(b) * 5, Math.sin(a) * Math.sin(b) * 5, pick([0x9af0ff, 0xffffff, 0xfff2a0, 0xffc8e8]), 1.6, -1.5, .16) }
+      cap(C[1] || ''); flare = 1; await wait(2.2);
+      const L = I.lake || [x, z, 6, 6]; focus(L[0] - L[2] * .7, L[1] + L[3] * .5, 0, .95); cap(C[2] || ''); await wait(2.2); focus(L[0] + L[2] * .7, L[1] + L[3] * .3, 0, .95); await wait(2); focus(x, z + 1, y + 2.5, .8); await wait(1.4) }) }
+  let flare = 0;
   /* 🚪 เปิดทางแล้ว: กล้องเลื่อนจากอุปสรรคไปตามทางสู่ด่านถัดไป · ประกายนำทาง */
   function openCine(id) { const o = I.obs.find(q => q.id === id); if (!o || !o.to || !I.nodes[o.to]) return Promise.resolve(); const [ox, oz] = o.at, [nx, nz] = I.nodes[o.to], d = Math.hypot(nx - ox, nz - oz) || 1, L = Math.min(d, 7), ux = (nx - ox) / d, uz = (nz - oz) / d;
     return cineRun(async cap => { focus(ox, oz, 0, .7); cap(`${o.ic} ${o.t} เปิดแล้ว!`); await wait(1);
@@ -198,9 +212,9 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     for (const o of I.obs) { const open = cfg.isOpen(o.id); if (objs.obs[o.id] && objs.obs[o.id].userData.open === open) continue; if (objs.obs[o.id]) world.remove(objs.obs[o.id]);
       const A = OBS_ART[o.id] || OBS_ART.boulder, m = mdl((open ? A.open : A.shut)(), 0); m.position.set(o.at[0], 0, o.at[1]); m.rotation.y = OBS_ROT[o.id] ?? segRot(o.at); m.userData.open = open; world.add(m); objs.obs[o.id] = m }
     /* 🏘️ หมู่บ้าน: จุดซ่อม พัง/ซ่อมแล้ว · ชาวบ้านโผล่ตามที่ซ่อม */
-    const V = I.village; if (V) { for (const q of V.spots) { const ok = !!(cfg.fixed && cfg.fixed(q.id)); if (objs.fix[q.id] && objs.fix[q.id].userData.ok === ok) continue; if (objs.fix[q.id]) { world.remove(objs.fix[q.id]); for (const g of objs.fix[q.id].userData.gl || []) { world.remove(g.m); glows.splice(glows.indexOf(g), 1) } }
+    const V = I.village; if (V) { for (const q of [...V.spots, ...(I.finale ? [I.finale] : [])]) { const ok = q === I.finale ? !!(cfg.finDone && cfg.finDone()) : !!(cfg.fixed && cfg.fixed(q.id)); if (objs.fix[q.id] && objs.fix[q.id].userData.ok === ok) continue; if (objs.fix[q.id]) { world.remove(objs.fix[q.id]); for (const g of objs.fix[q.id].userData.gl || []) { world.remove(g.m); glows.splice(glows.indexOf(g), 1) } }
         const A = REPAIR_ART[q.art], m = mdl((ok ? A.fixed : A.broken)(), .35); m.scale.setScalar(q.s || 1); m.position.set(q.at[0], this_h(...q.at) - .02, q.at[1]); m.rotation.y = q.ry || 0; m.userData.ok = ok;
-        if (ok && A.move) { const mv = A.move(), o = mdl(mv.parts, 0); o.position.set(...mv.at); m.add(o); m.userData.mv = { o, kind: mv.kind, at: mv.at, sd: q.at[0] } } if (ok && A.glow) { const c = Math.cos(q.ry || 0), n = Math.sin(q.ry || 0), k = q.s || 1, y0 = m.position.y; m.userData.gl = A.glow().map(([gx, gy, gz, col, r]) => addGlow(q.at[0] + (gx * c + gz * n) * k, y0 + gy * k, q.at[1] + (-gx * n + gz * c) * k, col, r * k, 1)) } /* ✨ แสงเรืองของจุดที่ซ่อมแล้ว (ซ่อนในหมอกเหมือนแสงอื่น) */
+        if (ok && A.move) { const mv = A.move(), o = mdl(mv.parts, 0); o.position.set(...mv.at); if (mv.core) o.add(new THREE.Mesh(new THREE.SphereGeometry(mv.core[0], 20, 14), fogify(new THREE.MeshBasicMaterial({ color: mv.core[1] })))); /* แกนเรืองแสง (ไม่โดนเงา) */ m.add(o); m.userData.mv = { o, kind: mv.kind, at: mv.at, sd: q.at[0] } } if (ok && A.glow) { const c = Math.cos(q.ry || 0), n = Math.sin(q.ry || 0), k = q.s || 1, y0 = m.position.y; m.userData.gl = A.glow().map(([gx, gy, gz, col, r]) => addGlow(q.at[0] + (gx * c + gz * n) * k, y0 + gy * k, q.at[1] + (-gx * n + gz * c) * k, col, r * k, 1)) } /* ✨ แสงเรืองของจุดที่ซ่อมแล้ว (ซ่อนในหมอกเหมือนแสงอื่น) */
         world.add(m); objs.fix[q.id] = m }
       if (!objs.folk.length) for (const [x, z, look, ry, need] of V.folk) { const m = mdl(villager(look), .3); m.scale.setScalar(SZ); m.position.set(x, this_h(x, z), z); m.rotation.y = ry; world.add(m); objs.folk.push({ m, need }) }
       for (const f of objs.folk) f.m.visible = !f.need || !!(cfg.fixed && cfg.fixed(f.need)) }
@@ -268,7 +282,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     if (big) for (const o of I.obs) { if (cfg.isOpen(o.id) || !cfg.seenAt(...o.at)) continue; const [a, b] = P2(...o.at); c.font = '13px sans-serif'; c.textAlign = 'center'; c.fillText(o.ic, a, b) }
     const [a, b] = P2(pos.x, pos.y); c.fillStyle = '#fff'; c.strokeStyle = '#e8503a'; c.lineWidth = 2; c.beginPath(); c.arc(a, b, big ? 6 : 3.5, 0, 7); c.fill(); c.stroke() }
   return {
-    start, update, render, refresh, useAnim, fixAnim, openCine, get cine() { return !!cine },
+    start, update, render, refresh, useAnim, fixAnim, openCine, finaleCine, get cine() { return !!cine },
     /* 🗺️ ภาพเกาะทั้งเกาะ (แผนที่โลก · ผู้ออกแบบ 7 ธ.ค.): มุมสูงเอียง · พื้นหลังโปร่งใส (start(..., { snap: 1 })) */
     snapshot(w, h) { const c2 = new THREE.PerspectiveCamera(34, w / h, .1, 300); c2.position.set(0, 52, 34); c2.lookAt(0, 0, 1.5); mark.visible = false; renderer.render(scene, c2) }, get animating() { return !!anim }, fogSync, scr, drawMap,
     resize: (w, h) => { cam.aspect = w / h; cam.fov = w / h < .7 ? 50 : 45; cam.updateProjectionMatrix() },

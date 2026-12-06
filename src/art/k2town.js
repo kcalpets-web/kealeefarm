@@ -127,7 +127,7 @@ export function k2Scene(api, rnd) {
     else if (k < .85) add(() => [...reedTuft(-.3, 0, 1.3), ...reedTuft(.3, .2, 1.1), ...reedTuft(0, -.3, 1.5)], x, z, 1, ry);
     else if (k < .92 || !tall) add(glowShroom, x, z, .9 + s * .4, ry); else add(willow, x, z, 1.1, ry);
   }
-  const sh = waterShrine(0); add(sh.parts, api.isle[0], api.isle[1] - 1.4, .42, 0, 0);
+  /* ⛩️ ศาลกลางน้ำ = I.finale (view วาดตามสถานะ · คัตซีนหลังชนะบอส 10) */
   for (const [x, z, ry] of [[3.8, 19.2, -.4], [15.5, 12, -.8]]) add(lotusHouse(0).parts, x, z, .75, ry);
   for (let i = 0; i < 4; i++) out.push(...plc([P('box', [1.6, .1, .9], [0, .05, 0], 0x9a7048)], 0, 19.6 + i * .9, 1, 0, 0));
   add(skyFalls(9, 0).parts, -15, -27, .8, 0, 0);
@@ -175,3 +175,7 @@ export const K2_REPAIR = {
   pier: { broken: () => lampPier(0).parts, fixed: () => lampPier(1).parts, glow: () => G(lampPier, 1), move: K2_MOVE.pier, done: 'โคมดอกบัวลอยเต็มท่าน้ำ!' },
   altar: { broken: () => skyAltar(0).parts, fixed: () => skyAltar(1).parts, glow: () => [...G(skyAltar, 1), ...ALTAR_ISLE().glow.map(([x, y, z, c, r]) => [x, y + 1.75, z, c, r])], move: K2_MOVE.altar, done: 'เกาะลอยกลับขึ้นฟ้า น้ำตกไหลลงแท่นอีกครั้ง!' },
 };
+/* ⛩️ ฉากจบเกาะ 2: ศาลวิญญาณน้ำ · ซ่อมแล้ว = ลูกแก้วลอยกลับ + ลูกปัดโคจร (move 'ring' ที่ y 9) */
+const ORB = q => q.p[1] === 9;
+K2_REPAIR.shrine = { broken: () => waterShrine(0).parts, fixed: () => waterShrine(1).parts.filter(q => !ORB(q)), glow: () => waterShrine(1).glow,
+  move: () => ({ at: [0, 9, 0], kind: 'ring', core: [.82, 0xe8fdff], parts: [...waterShrine(1).parts.filter(ORB).map(q => ({ ...q, p: [q.p[0], 0, q.p[2]] })), ...shrineRing()] }), done: 'ลูกแก้ววิญญาณน้ำกลับคืนสู่ศาลแล้ว!' };

@@ -284,7 +284,7 @@ const islStars = b => '★'.repeat(b) + '☆'.repeat(3 - b);
 function islCfg(kid) {
   const g = IL.grid(kid);
   return { grid: g, look: S.look, pos: IL.entry(S, kid), pet: (teamPets().find(p => IL.hp(S, p.id) > 0) || teamPets()[0] || {}).sp,
-    seen: i => IL.seenI(S, kid, i), seenAt: (x, z) => IL.seen(S, kid, x, z), camp: n => { const st = STAGES[kid][n - 1], f = SL.foes(kid, n)[0]; return { boss: !!st.boss, g: !!st.g, lead: () => f.wild != null ? PETS[f.wild][2]() : (MOBS[f.k] || MOBS.shroom)() } }, mobs: isl ? IL.mobSpots(kid).filter(m => !isl.dead.has(m.id)) : [], walkAt: (x, z) => { const i = g.at(x, z); return i >= 0 && !isl.blk[i] }, isOpen: id => IL.isOpen(S, kid, id), chestOpen: id => IL.ensure(S, kid).chest.includes(id), fixed: id => (IL.ensure(S, kid).fix || []).includes(id),
+    seen: i => IL.seenI(S, kid, i), seenAt: (x, z) => IL.seen(S, kid, x, z), camp: n => { const st = STAGES[kid][n - 1], f = SL.foes(kid, n)[0]; return { boss: !!st.boss, g: !!st.g, lead: () => f.wild != null ? PETS[f.wild][2]() : (MOBS[f.k] || MOBS.shroom)() } }, mobs: isl ? IL.mobSpots(kid).filter(m => !isl.dead.has(m.id)) : [], walkAt: (x, z) => { const i = g.at(x, z); return i >= 0 && !isl.blk[i] }, isOpen: id => IL.isOpen(S, kid, id), chestOpen: id => IL.ensure(S, kid).chest.includes(id), fixed: id => (IL.ensure(S, kid).fix || []).includes(id), finDone: () => IL.finDone(S, kid),
     route: (a, b) => IL.route(S, kid, a, b), near: (p, from) => IL.near(S, kid, p, from), los: (a, b) => IL.los(kid, isl.blk, a, b),
     nodeState: n => { const gone = IL.campGone(S, kid, n), b = SL.best(S, kid, n), can = IL.reachable(S, kid, ISLANDS[kid].nodes[n], iv ? iv.pos : IL.entry(S, kid)); return { gone, cls: b ? 'done' : can ? 'cur' : 'dim', html: `${n === 10 ? '👑' : n}${b ? `<i>${islStars(b)}</i>` : ''}` } } };
 }
@@ -321,6 +321,7 @@ function islEnter(kid) {
   isl = { kid, blk: IL.blocked(S, kid), saveT: 0, dead: new Set() }; const p = IL.entry(S, kid); IL.reveal(S, kid, ...p); iv.start(kid, islCfg(kid)); iv.fogSync();
   mode = 'island'; iv.setActive(true); resize(); $('islHud').classList.add('on'); $('islHud').innerHTML = ''; islHud(); save(S);
   toast(`🏝️ ${ISLANDS[kid].name} · แตะพื้นเพื่อเดิน แตะ ⭕ จุดด่านเพื่อสู้`);
+  if (IL.finDue(S, kid)) setTimeout(() => { if (isl && isl.kid === kid && mode === 'island' && !iv.cine) islFinale(kid) }, 900); /* เซฟเก่าชนะบอสแล้วแต่ยังไม่เห็นฉากจบ */
 }
 function islLeave(msg) { if (!isl) return; IL.savePos(S, isl.kid, iv.pos); iv.setActive(false); $('islHud').classList.remove('on'); isl = null; mode = 'game'; $('hud').style.display = ''; $('nav').style.display = ''; view.setActive(true); resize(); view.sync(); save(S); hud(); if (msg) toast(msg) }
 function islStep(x, z) { const n = IL.reveal(S, isl.kid, x, z); if ((isl.saveT -= 1) <= 0) { isl.saveT = 20; IL.savePos(S, isl.kid, [x, z]); save(S) } return n > 0 }
@@ -426,8 +427,11 @@ function islBattleEnd(r, c) {
   save(S); bv.setActive(false); $('batHud').classList.remove('on'); bat = null;
   if (r !== 'win' && IL.teamDown(S, S.team)) { mode = 'island'; islLeave(); IL.lose(S, kid); save(S); return pop(`<h2>😵 ทีมหมดแรง</h2><div class="s" style="text-align:center;margin:8px 0 12px">กลับมาพักที่ฟาร์ม · น้องค่อยๆ ฟื้นเลือดเอง (เต็มใน ${HEAL_SEC / 60} นาที) หรือป้อนอาหาร<br>เตรียมทีมให้พร้อมแล้วค่อยกลับไปใหม่ (เริ่มที่ท่าเรือ)</div><div class="btn big" data-x>ตกลง</div>`) }
   mode = 'island'; iv.setActive(true); iv.grace(2.5); iv.campLock(1.2); if (r !== 'win' && c.kind === 'lead') iv.backOff(); /* หนี/แพ้แคมป์ = ถอยออกนอกรัศมี */ $('islHud').classList.add('on'); resize(); islSync(); if (r === 'flee') toast('🏃 หนีกลับมาแล้ว'); else if (r !== 'win') toast('😵 แพ้ · น้องที่หมดแรงพักในฟาร์มได้');
+  if (IL.finDue(S, kid) && r === 'win') return islFinale(kid, () => html && pop(html)); /* ⛩️ ชนะบอส 10 ครั้งแรก → คัตซีนจบเกาะก่อนสรุป */
   if (html) pop(html);
 }
+// ⛩️ คัตซีนจบเกาะ (เกาะที่มี finale): ลูกแก้วกลับศาล ทั้งเกาะสว่าง · เซฟเก่าที่ชนะบอสแล้ว = เล่นตอนเข้าเกาะ
+function islFinale(kid, then) { const F = ISLANDS[kid].finale; IL.reveal(S, kid, F.at[0], F.at[1], 4); iv.fogSync(); iv.finaleCine(() => { IL.finish(S, kid); save(S) }).then(() => { islSync(); then && then() }) }
 // HUD เกาะ (ผู้ออกแบบ 7 ธ.ค.: แถบล่างบังการแตะเดิน → ปุ่มกลมเล็กมุมขวาล่าง · 🎒 กระเป๋า = ป๊อปอัป · เลือดทีมใต้แผนที่เล็ก)
 function islHud() {
   if (!isl) return; const H = $('islHud'), kid = isl.kid, k = IL.ensure(S, kid), I = ISLANDS[kid], items = IL.items(S);

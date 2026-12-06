@@ -120,6 +120,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   ok((await modal()).includes('บ้านบัวท่าน้ำ') && (await modal()).includes('ผู้เฝ้าศาลบัว'), 'เกาะ 2 แตะจุดซ่อมไม่ขึ้นป๊อปอัป'); await shot('11-k2fix');
   await p.click('[data-fix]'); await p.waitForTimeout(2600); ok(await ev(() => __kf.iv.cine), 'เกาะ 2 ซ่อมแล้วไม่มีคัตซีน'); await shot('11a-k2cine'); await p.waitForFunction(() => !__kf.iv.cine, null, { timeout: 12000 }).catch(() => errs.push('คัตซีนซ่อมเกาะ 2 ไม่จบ')); await p.waitForTimeout(400);
   ok(await ev(() => __kf.islLogic.isFixed(__kf.S, 'k2', 'lotusA')) && (await modal()).includes('บ้านบัวชมพู'), 'เกาะ 2 ซ่อมแล้วไม่ปลดล็อก'); await shot('11b-k2fixed'); await p.click('#modal [data-x]').catch(() => {});
+  // ⛩️ ชนะบอส 10 (เซฟเก่า) → เข้าเกาะ 2 = คัตซีนลูกแก้วกลับศาล → ศาลเป็นแบบซ่อมแล้ว
+  await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500);
+  await ev(() => { __kf.S.stg.best['k2-10'] = 1; __kf.islEnter('k2') }); await p.waitForTimeout(2400); ok(await ev(() => __kf.iv.cine), 'ชนะบอส 10 แล้วไม่มีฉากจบ'); await shot('12-fin0');
+  await p.waitForTimeout(2600); await shot('12-fin1'); await p.waitForTimeout(2400); await shot('12-fin2'); await p.waitForTimeout(2300); await shot('12-fin3');
+  await p.waitForFunction(() => !__kf.iv.cine, null, { timeout: 15000 }).catch(() => errs.push('ฉากจบไม่จบ')); ok(await ev(() => __kf.islLogic.finDone(__kf.S, 'k2')), 'ฉากจบไม่บันทึก');
+  await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500); await ev(() => __kf.islEnter('k2')); await p.waitForTimeout(1500); ok(!(await ev(() => __kf.iv.cine)), 'ฉากจบเล่นซ้ำ');
   await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500);
   console.log('👾 สู้มอนสเตอร์ระหว่างทาง', mobFights, 'ครั้ง'); console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); await b.close(); if (errs.length) process.exit(1);
 })();
