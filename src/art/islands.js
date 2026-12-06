@@ -1,7 +1,7 @@
 // KEALEE FARM · ภาพเกาะผจญภัย (ต่อจากต้นแบบ tools/art/island3.html) · ข้อมูลเกาะ src/data/islands.js
 // ฉาก = รายการชิ้นส่วน (part) ของทั้งเกาะ → view รวมเป็นก้อนใหญ่ไม่กี่ก้อน (เร็วบนมือถือ)
 import { part as P } from './kit.js';
-import { BUILD_PARTS, DEBRIS_PARTS, SCENERY, CROP_PARTS } from './models.js';
+import { BUILD_PARTS, DEBRIS_PARTS, SCENERY, CROP_PARTS, farmerParts } from './models.js';
 
 // วางชิ้นส่วนชุดหนึ่งที่ (x,z) หมุน ry ย่อขยาย s (ใช้รวมหลายโมเดลเป็นก้อนเดียว)
 export const place = (parts, x, z, s = 1, ry = 0, y = 0) => { const c = Math.cos(ry), n = Math.sin(ry);
@@ -62,19 +62,41 @@ export const SCENES = {
     add([P('rbox', [4.2, 3.2, 2.2], [0, 1.6, 0], GR, { k: .7 }), P('rbox', [2.6, 2.2, 1.6], [-1.6, 1.1, .5], 0x9e9e98, { k: .7 }), P('rbox', [2.2, 2.6, 1.6], [1.7, 1.3, .4], 0x8a8a84, { k: .7 }), P('box', [1.2, 2.8, .3], [0, 1.5, 1.15], 0x8ad0f4), P('box', [.5, 2.8, .32], [-.2, 1.5, 1.2], 0xcaf0ff),
       ...[-.5, 0, .5, -.25, .3].map((x, i) => P('sphere', [.5, .3, .4], [x, .25 + (i > 2 ? .2 : 0), 1.5 + (i % 2) * .2], 0xf4fcff))], RX, RZ0 - 1.6, 1, 0, 0);
     out.push(...wallSeg(8.3, 7, 8.3, 10.8), ...wallSeg(8.3, 13.2, 8.3, 16.5), ...wallSeg(8.3, 7, 14, 7), ...tower(8.3, 7), ...tower(8.3, 10.8), ...tower(8.3, 13.2), ...tower(8.3, 16.5)); /* กำแพงอยู่บนลานเรียบ (flat) */
+    const inVil = (x, z) => (api.vil || []).some(([x0, z0, x1, z1]) => x > x0 - .6 && x < x1 + .6 && z > z0 - .6 && z < z1 + .6);
     const zone = (x, z) => z < -5 && x < 1 ? 'mtn' : z < -4 ? 'cliff' : x < -3 && z > 4 ? 'log' : 'wood';
     for (let gx = -15; gx <= 15; gx += 1.45) for (let gz = -18.5; gz <= 18.5; gz += 1.45) {
       const x = gx + (rnd() - .5) * .7, z = gz + (rnd() - .5) * .7, d = api.dPath(x, z), k = rnd(), s = rnd(), ry = rnd() * 6.28;
       if (!api.inIsland(x, z) || d < 2.3 || inRiver(x, z) || Math.hypot(x - RX, z - RZ0 + 1.6) < 3) continue;
-      if (inCity(x, z)) { if (k < .12) add(SCENERY.tree(.7, 0x5aa84a), x, z, 1); continue }
+      if (inVil(x, z)) continue; if (inCity(x, z)) { if (k < .12) add(SCENERY.tree(.7, 0x5aa84a), x, z, 1); continue }
       const zn = zone(x, z);
       if (zn === 'mtn') { if (d > 3.4 && k < .45) add(mountain(.75 + s * .35), x, z, 1, ry); else add(DEBRIS_PARTS.bigRock, x, z, 1.3 + s * .5, ry) }
       else if (zn === 'cliff') add(k < .6 ? DEBRIS_PARTS.bigRock : DEBRIS_PARTS.bigTree, x, z, 1.2 + s * .5, ry);
       else if (zn === 'log') { if (k < .3) add(logPile, x, z, .9, ry); else add(DEBRIS_PARTS.bigTree, x, z, 1.1 + s * .4, ry) }
       else add(k < .8 ? DEBRIS_PARTS.bigTree : DEBRIS_PARTS.bigRock, x, z, 1.1 + s * .45, ry);
     }
-    add(BUILD_PARTS.windmill, -6, 6.8, .9); add(CROP_PARTS.wheat, -6.8, 8.2); add(CROP_PARTS.pumpkin, -5.2, 8.4, 1.1); add(BUILD_PARTS.flowers, -7.5, 1.2); add(BUILD_PARTS.goldStatue, 11.5, 15, 1.1); add(BUILD_PARTS.lamp, 10, 10.2); add(BUILD_PARTS.lamp, 13, 10.2);
+    add(BUILD_PARTS.flowers, -7.5, 1.2); /* หมู่บ้าน (ซ่อมได้) อยู่ใน ISLANDS.k1.village · REPAIR_ART */ add(BUILD_PARTS.goldStatue, 11.5, 15, 1.1); add(BUILD_PARTS.lamp, 10, 10.2); add(BUILD_PARTS.lamp, 13, 10.2);
     for (let i = 0; i < 4; i++) add([P('box', [1.4, .1, .9], [0, .05, 0], 0xb08050)], -9.5, 16.3 + i * .9, 1, 0, 0); add(BUILD_PARTS.boat, -7.7, 21, 1.1, 0, -.35); add(campfire, -7.9, 14.7, 1.1, 0, 0);
     return { parts: out, water };
   },
 };
+
+// ---------- 🏘️ หมู่บ้านประจำเกาะ (ผู้ออกแบบ 7 ธ.ค.): จุดซ่อม = สภาพพัง (broken) → ซ่อมแล้ว (fixed) · ซ่อมเสร็จปลดล็อกของแต่งฟาร์มธีมเกาะ ----------
+const THATCH = 0xdcb45a, THATCH_D = 0x8a6a3a, WALLC = 0xf2e2c4, WALL_D = 0xb8a68a, ROT = 0x6a5038;
+const cottage = (ok, s = 1) => [P('box', [2 * s, .1, 1.8 * s], [0, .05, 0], 0xb8a890), P('rbox', [1.8 * s, 1.1 * s, 1.5 * s], [0, .6 * s, 0], ok ? WALLC : WALL_D, { k: .2 }),
+  P('box', [.4, .62, .06], [0, .36, .76 * s], ok ? 0x8a5a34 : 0x4a3a2a), P('box', [.34, .3, .05], [.55 * s, .72 * s, .76 * s], ok ? 0x8ad0f4 : 0x2a2a30),
+  ...(ok ? [P('tri', [2.15 * s, 1.05 * s, 1.85 * s], [0, 1.66 * s, 0], THATCH), P('tri', [2.2 * s, .12, 1.9 * s], [0, 1.16 * s, 0], 0xc89a40), P('box', [.26, .7, .26], [.55 * s, 1.85 * s, -.3], 0xa86a4a), P('box', [.5, .16, .14], [-.55 * s, .5, .82 * s], 0x8a5a34), ...[-.7, -.55, -.4].map(x => P('sphere', [.1, .1, .1], [x * s, .64, .84 * s], 0xe85a8a))]
+    : [P('tri', [1.2 * s, .9 * s, 1.85 * s], [-.48 * s, 1.55 * s, 0], THATCH_D, { r: [0, 0, .12] }), P('box', [.9, .06, .3], [.75 * s, .08, 1.05 * s], ROT, { r: [0, .5, 0] }), P('box', [.8, .06, .26], [.95 * s, .14, .7 * s], ROT, { r: [0, -.3, .2] }), P('box', [.6, .4, .05], [-.3 * s, .9 * s, .77 * s], 0x5a4a3a, { r: [0, 0, .3] })])];
+const millOk = () => BUILD_PARTS.windmill();
+const millBroken = () => [P('cyl', [1.3, .25, 1.3], [0, .12, 0], 0x9e9a90), P('cone', [1.1, 1.9, 1.1], [0, 1.2, 0], 0xc8bca0), P('box', [.34, .5, .06], [0, .5, .52], 0x4a3a2a), P('cone', [.9, .4, .9], [.1, 2.25, 0], 0x7a5a4a, { r: [0, 0, .25] }),
+  ...[0, 1].map(i => P('box', [.24, 1.05, .04], [.7 + i * .5, .06, .9 - i * .4], ROT, { r: [1.57, 0, .4 + i] })), P('cyl', [.18, .18, .3], [0, 1.85, .5], 0x4a3a2a, { r: [1.57, 0, 0] })];
+const wellOk = () => BUILD_PARTS.well();
+const wellBroken = () => [...[0, 1, 2, 3, 4, 5].map(i => P('rbox', [.36, .3, .3], [Math.cos(i) * .75, .15, Math.sin(i) * .75], i % 2 ? 0x9e9a90 : 0xb0a898, { k: .7, r: [0, i, 0] })), P('cyl', [.7, .05, .7], [0, .04, 0], 0x4a3a2a), P('box', [.08, .8, .08], [-.6, .3, .5], ROT, { r: [0, 0, 1.2] })];
+const field = ok => { const a = [P('box', [2.6, .12, 1.8], [0, .06, 0], ok ? 0x8a5a34 : 0x9a7a5a)]; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const x = -.95 + i * .63, z = -.55 + j * .55;
+    if (ok) a.push(P('cyl', [.03, .45, .03], [x - .06, .35, z], 0xd8b84a), P('drop', [.08, .16, .08], [x - .06, .62, z], 0xe8c860), P('cyl', [.03, .42, .03], [x + .06, .33, z + .05], 0xd8b84a), P('drop', [.08, .15, .08], [x + .06, .58, z + .05], 0xf0d070));
+    else a.push(P('cone', [.08, .2, .08], [x, .2, z], 0x9a8a5a, { r: [.3 * (i % 2 ? 1 : -1), 0, .2] })) }
+  a.push(P('cyl', [.05, 1.3, .05], [1.05, .65, .95], ROT), P('box', [.7, .06, .06], [1.05, 1.05, .95], ROT), P('sphere', [.18, .18, .18], [1.05, 1.35, .95], ok ? 0xf0d8a0 : 0xa89878), P('cone', [.32, .22, .32], [1.05, 1.5, .95], ok ? 0xc8503a : 0x6a5a4a)); return a };
+export const REPAIR_ART = { house: { broken: () => cottage(0), fixed: () => cottage(1) }, mill: { broken: millBroken, fixed: millOk }, well: { broken: wellBroken, fixed: wellOk }, field: { broken: () => field(0), fixed: () => field(1) }, hut: { broken: () => cottage(0, .85), fixed: () => cottage(1, .85) } };
+// ชาวบ้าน (ตัวนิ่ง · farmerParts หน้าตาต่างกัน)
+const HATS = { none: 0, bun: () => [P('sphere', [.22, .2, .22], [0, 1.12, -.12], 0xe8e8e8)], scarf: () => [P('rbox', [.66, .16, .56], [0, 1.02, -.02], 0xd84a5a, { k: .5 }), P('cone', [.12, .2, .06], [0, .95, -.3], 0xd84a5a, { r: [2.6, 0, 0] })],
+  cap: () => [P('cyl', [.34, .14, .34], [0, 1.08, 0], 0x3a6ac8), P('box', [.34, .04, .22], [0, 1.02, .28], 0x3a6ac8)] };
+export const villager = look => farmerParts({ ...look, hat: HATS[look.hat || 'none'] });

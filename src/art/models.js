@@ -6,7 +6,8 @@ import { GRANARY_PARTS, SHED_PARTS, penParts } from './kitchen.js';
 
 const SKIN = LOOK.skin;
 export function farmerParts(look = {}) {
-  const sk = SKIN[look.skin ?? 0], hr = LOOK.hair[look.hair ?? 0], oc = LOOK.outfit[look.outfit ?? 0], dk = shade(oc, -.18);
+  const c = (v, L) => v > 15 ? v : L[v ?? 0]; /* ค่าเลขดัชนี หรือสีตรง (ชาวบ้านบนเกาะ) */
+  const sk = c(look.skin, SKIN), hr = c(look.hair, LOOK.hair), oc = c(look.outfit, LOOK.outfit), dk = shade(oc, -.18);
   return [
     P('rbox', [.13, .2, .14], [.1, .13, 0], dk, { r: [0, 0, .18] }), P('rbox', [.13, .2, .14], [-.1, .13, 0], dk, { r: [0, 0, -.18] }),
     ...pair([P('rbox', [.15, .08, .19], [.125, .04, .02], 0x7a4a2a)]), P('rbox', [.36, .3, .25], [0, .35, 0], oc), P('rbox', [.37, .11, .26], [0, .47, 0], 0xf4e8ca),
@@ -14,7 +15,7 @@ export function farmerParts(look = {}) {
     ...pair([P('rbox', [.1, .22, .1], [.24, .36, 0], 0xf4e8ca, { r: [0, 0, .7] }), P('sphere', [.11, .11, .11], [.32, .27, 0], sk)]), P('cyl', [.1, .06, .1], [0, .54, 0], sk),
     P('rbox', [.58, .48, .48], [0, .79, 0], sk, { k: .45 }), P('rbox', [.62, .2, .52], [0, .97, -.02], hr, { k: .5 }), P('rbox', [.62, .34, .18], [0, .86, -.2], hr, { k: .5 }),
     P('sphere', [.34, .16, .2], [.12, .92, .2], hr, { r: [0, 0, -.3] }),
-    ...PARTS.hatStraw([0, 1.06, 0]), ...PARTS.eyesDot([0, .78, .235]), ...PARTS.cheeks([0, .71, .228]), P('sphere', [.06, .03, .02], [0, .69, .238], 0xa04a4a),
+    ...(look.hat ? look.hat() : look.hat === 0 ? [] : PARTS.hatStraw([0, 1.06, 0])), ...PARTS.eyesDot([0, .78, .235]), ...PARTS.cheeks([0, .71, .228]), P('sphere', [.06, .03, .02], [0, .69, .238], 0xa04a4a),
   ];
 }
 function shade(hex, d) { const r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255, f = v => Math.max(0, Math.min(255, Math.round(v * (1 + d)))); return (f(r) << 16) | (f(g) << 8) | f(b) }

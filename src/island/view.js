@@ -5,7 +5,7 @@ import * as THREE from '../../lib/three.module.min.js';
 import { model, part as P } from '../art/kit.js';
 import { farmerRig, animFarmer, makeDust } from '../art/rig.js';
 import { PETS, MOBS } from '../art/creatures.js';
-import { SCENES, OBS_ART, OBS_ROT, chestParts, place, campfire } from '../art/islands.js';
+import { SCENES, OBS_ART, OBS_ROT, chestParts, place, campfire, REPAIR_ART, villager } from '../art/islands.js';
 import { ISLANDS, MOB_SEE, MOB_SPD, MOB_HOME } from '../data/islands.js';
 
 const SZ = .8, SPEED = 3.6, WDC = 0x8a5a2e, CAMP_R = 1.9, FOG_C = new THREE.Color(0x161a2c), GROUND = { dirt: [0xb08452, 0xcfa46a], grass: [0x8fd46a, 0xa6e07c] };
@@ -27,7 +27,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   const ui = document.createElement('div'); ui.className = 'islOv'; overlay.appendChild(ui); ui.style.display = 'none';
   let this_h = () => 0, kid = null, I = null, cfg = null, world = null, farmer = null, pet = null, active = false, frozen = false, fogTex = null, fogData = null;
   const pos = new THREE.Vector2(), petP = new THREE.Vector2(), safe = new THREE.Vector2(); let campLock = 0; let face = 0, sp = 0, path = null, goal = null, walked = 0, zoom = 1, lastStep = 0;
-  const objs = { obs: {}, chest: {}, node: {} }, labels = new Map(), mobs = []; let grace = 0;
+  const objs = { obs: {}, chest: {}, node: {}, fix: {}, folk: [] }, labels = new Map(), mobs = []; let grace = 0;
 
   // ---------- สร้างเกาะ ----------
   function shape(o) { const s = new THREE.Shape(), X = I.hx + o, Z = I.hz + o, r = 6 + o * .5; let first = true;
@@ -37,7 +37,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   const slab = (o, h, c, y) => { const g = new THREE.ExtrudeGeometry(shape(o), { depth: h, bevelEnabled: false }); g.rotateX(Math.PI / 2); const m = new THREE.Mesh(g, flatMat(c)); m.position.y = y; world.add(m) };
   const inIsland = (x, z) => { const ax = Math.abs(x), az = Math.abs(z), X = I.hx - 1.2, Z = I.hz - 1.2; if (ax > X || az > Z) return false; const cx = I.hx - 6, cz = I.hz - 6; return !(ax > cx && az > cz && Math.hypot(ax - cx, az - cz) > 4.8) };
   function start(k, c) {
-    kid = k; I = ISLANDS[k]; cfg = c; if (world) scene.remove(world); world = new THREE.Group(); scene.add(world); ui.innerHTML = ''; labels.clear(); objs.obs = {}; objs.chest = {}; objs.node = {};
+    kid = k; I = ISLANDS[k]; cfg = c; if (world) scene.remove(world); world = new THREE.Group(); scene.add(world); ui.innerHTML = ''; labels.clear(); objs.obs = {}; objs.chest = {}; objs.node = {}; objs.fix = {}; objs.folk = [];
     const g = c.grid; FU.uO.value.set(-I.hx, -I.hz); FU.uS.value.set(g.W, g.H); fogData = new Uint8Array(g.W * g.H * 4); fogTex = new THREE.DataTexture(fogData, g.W, g.H); fogTex.magFilter = fogTex.minFilter = THREE.LinearFilter; FU.uFog.value = fogTex; fogSync();
     scene.background = c.snap ? null : SEA; FU.uFC.value.set(c.snap ? 0xeef3f8 : FOG_C); FU.uFA.value = c.snap ? .12 : .1; /* ภาพแผนที่โลก: ที่ยังไม่สำรวจ = เมฆขาว */ if (!c.snap) { const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: 0x4aa0d8 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -.4; world.add(sea) }
     slab(1.4, .4, 0xf2dca0, -.05); slab(0, .45, 0x7cc65a, -.02);
@@ -68,7 +68,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       strip(2.25, edge, .012); strip(1.85, mid, .022) }
     // ฉาก (สุ่มแบบตายตัวต่อเกาะ) → รวมเป็นก้อนละช่อง 8×8
     let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-    const sc = (SCENES[k] || (() => ({ parts: [], water: [] })))({ dPath, inIsland, h: this_h }, rnd), bins = new Map();
+    const sc = (SCENES[k] || (() => ({ parts: [], water: [] })))({ dPath, inIsland, h: this_h, vil: I.village ? [I.village.area] : [] }, rnd), bins = new Map();
     for (const q of sc.parts) { const key = Math.floor(q.p[0] / 8) + ',' + Math.floor(q.p[2] / 8); if (!bins.has(key)) bins.set(key, []); bins.get(key).push(q) }
     for (const parts of bins.values()) world.add(mdl(parts, 0));
     const wm = flatMat(0x5ab4e8); for (const [x, z, l, w, r] of sc.water) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, .04, l), wm); m.position.set(x, .03, z); m.rotation.y = r; world.add(m) }
@@ -136,6 +136,11 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   function refresh() {
     for (const o of I.obs) { const open = cfg.isOpen(o.id); if (objs.obs[o.id] && objs.obs[o.id].userData.open === open) continue; if (objs.obs[o.id]) world.remove(objs.obs[o.id]);
       const A = OBS_ART[o.id] || OBS_ART.boulder, m = mdl((open ? A.open : A.shut)(), 0); m.position.set(o.at[0], 0, o.at[1]); m.rotation.y = OBS_ROT[o.id] || 0; m.userData.open = open; world.add(m); objs.obs[o.id] = m }
+    /* 🏘️ หมู่บ้าน: จุดซ่อม พัง/ซ่อมแล้ว · ชาวบ้านโผล่ตามที่ซ่อม */
+    const V = I.village; if (V) { for (const q of V.spots) { const ok = !!(cfg.fixed && cfg.fixed(q.id)); if (objs.fix[q.id] && objs.fix[q.id].userData.ok === ok) continue; if (objs.fix[q.id]) world.remove(objs.fix[q.id]);
+        const A = REPAIR_ART[q.art], m = mdl((ok ? A.fixed : A.broken)(), .35); m.scale.setScalar(q.s || 1); m.position.set(q.at[0], this_h(...q.at) - .02, q.at[1]); m.rotation.y = q.ry || 0; m.userData.ok = ok; world.add(m); objs.fix[q.id] = m }
+      if (!objs.folk.length) for (const [x, z, look, ry, need] of V.folk) { const m = mdl(villager(look), .3); m.scale.setScalar(SZ); m.position.set(x, this_h(x, z), z); m.rotation.y = ry; world.add(m); objs.folk.push({ m, need }) }
+      for (const f of objs.folk) f.m.visible = !f.need || !!(cfg.fixed && cfg.fixed(f.need)) }
     for (const ch of I.chests) { const op = cfg.chestOpen(ch.id); if (objs.chest[ch.id] && objs.chest[ch.id].userData.open === op) continue; if (objs.chest[ch.id]) world.remove(objs.chest[ch.id]);
       const m = mdl(chestParts(op), .35); m.position.set(ch.at[0], 0, ch.at[1]); m.userData.open = op; world.add(m); objs.chest[ch.id] = m }
     for (const n of Object.keys(I.nodes)) { const st = cfg.nodeState(+n), el = labels.get('n' + n).el, C = objs.node[n], done = st.cls.includes('done'); el.className = 'iNode ' + st.cls; el.innerHTML = st.html; C.gone = !!st.gone; C.done = done; C.o.visible = !C.gone; if (C.lead) C.lead.visible = !C.gone; C.won.visible = done && !C.gone } /* ⛺ 3★ สัปดาห์นี้ = แคมป์หาย · ผ่านแล้ว = ธงเขียว หัวหน้ายังอยู่ (แตะ = สู้ซ้ำ) */
