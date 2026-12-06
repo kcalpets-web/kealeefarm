@@ -10,14 +10,14 @@ import { ISLANDS, MOB_SEE, MOB_SPD, MOB_HOME } from '../data/islands.js';
 
 const SZ = .8, SPEED = 3.6, FOG_C = new THREE.Color(0x161a2c), GROUND = { dirt: [0xb08452, 0xcfa46a], grass: [0x8fd46a, 0xa6e07c] };
 export function createIslandView({ renderer, canvas, overlay, hooks }) {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x4aa0d8);
+  const scene = new THREE.Scene(), SEA = new THREE.Color(0x4aa0d8); scene.background = SEA;
   scene.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(3, 6, 4); scene.add(sun);
   const cam = new THREE.PerspectiveCamera(45, 1, .1, 200), dust = makeDust(THREE, scene);
   // ---------- หมอก: ทุกวัสดุบนเกาะมืดลงตามช่องที่ยังไม่เปิด (texture ตาราง · กรองเนียน) ----------
-  const FU = { uFog: { value: null }, uO: { value: new THREE.Vector2() }, uS: { value: new THREE.Vector2(1, 1) }, uFC: { value: FOG_C } };
+  const FU = { uFog: { value: null }, uO: { value: new THREE.Vector2() }, uS: { value: new THREE.Vector2(1, 1) }, uFC: { value: FOG_C.clone() }, uFA: { value: .1 } };
   const fogify = (m, base) => { m.onBeforeCompile = s => { if (base) base(s); Object.assign(s.uniforms, FU);
     s.vertexShader = 'varying vec2 vFW;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvFW = (modelMatrix * vec4(transformed, 1.)).xz;');
-    s.fragmentShader = 'uniform sampler2D uFog; uniform vec2 uO, uS; uniform vec3 uFC; varying vec2 vFW;\n' + s.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\n{ vec2 u = (vFW - uO) / uS; float v = (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) ? 1. : texture2D(uFog, u).r; gl_FragColor.rgb = mix(uFC, gl_FragColor.rgb, .1 + .9 * v); }') };
+    s.fragmentShader = 'uniform sampler2D uFog; uniform vec2 uO, uS; uniform vec3 uFC; uniform float uFA; varying vec2 vFW;\n' + s.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\n{ vec2 u = (vFW - uO) / uS; float v = (u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1.) ? 1. : texture2D(uFog, u).r; gl_FragColor.rgb = mix(uFC, gl_FragColor.rgb, uFA + (1. - uFA) * v); }') };
     m.customProgramCacheKey = () => 'islFog' + (base ? 'L' : '') + m.type; return m };
   const probe = model(THREE, [P('box', [1, 1, 1])]), TOON = fogify(probe.children[0].material.clone()), LINE0 = probe.children[0].children[0].material, LINE = fogify(LINE0.clone(), LINE0.onBeforeCompile);
   const fogMesh = o => o.traverse(q => { if (!q.isMesh) return; if (q.name === 'line') q.material = LINE; else if (q.material.isMeshToonMaterial) q.material = TOON });
@@ -39,7 +39,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   function start(k, c) {
     kid = k; I = ISLANDS[k]; cfg = c; if (world) scene.remove(world); world = new THREE.Group(); scene.add(world); ui.innerHTML = ''; labels.clear(); objs.obs = {}; objs.chest = {}; objs.node = {};
     const g = c.grid; FU.uO.value.set(-I.hx, -I.hz); FU.uS.value.set(g.W, g.H); fogData = new Uint8Array(g.W * g.H * 4); fogTex = new THREE.DataTexture(fogData, g.W, g.H); fogTex.magFilter = fogTex.minFilter = THREE.LinearFilter; FU.uFog.value = fogTex; fogSync();
-    { const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: 0x4aa0d8 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -.4; world.add(sea) }
+    scene.background = c.snap ? null : SEA; FU.uFC.value.set(c.snap ? 0xeef3f8 : FOG_C); FU.uFA.value = c.snap ? .12 : .1; /* ภาพแผนที่โลก: ที่ยังไม่สำรวจ = เมฆขาว */ if (!c.snap) { const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: 0x4aa0d8 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -.4; world.add(sea) }
     slab(1.4, .4, 0xf2dca0, -.05); slab(0, .45, 0x7cc65a, -.02);
     // พื้น (ผู้ออกแบบ 7 ธ.ค.): ทางดินเนียนในร่อง · ตลิ่งลาดขึ้นสองข้าง (หิน/ทราย → หญ้าบนสัน) · ลำธารผ่ากลางตลิ่ง · ลานเรียบไม่มีตลิ่ง
     const dSeg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) };
@@ -78,8 +78,8 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     for (const o of I.obs) label('o' + o.id, 'iObs', o.at[0], o.at[1], 2.4, o.ic);
     for (const ch of I.chests) label('c' + ch.id, 'iChest', ch.at[0], ch.at[1], 1.1, '🎁');
     refresh();
-    if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, c.look || {}, { scale: SZ }); scene.add(farmer.root);
-    if (pet) scene.remove(pet); pet = null; if (c.pet != null && PETS[c.pet]) { pet = model(THREE, PETS[c.pet][2](), { shadow: .3 }); pet.scale.setScalar(SZ * .9); scene.add(pet) }
+    if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, c.look || {}, { scale: SZ }); scene.add(farmer.root); farmer.root.visible = !c.snap;
+    if (pet) scene.remove(pet); pet = null; if (c.pet != null && PETS[c.pet] && !c.snap) { pet = model(THREE, PETS[c.pet][2](), { shadow: .3 }); pet.scale.setScalar(SZ * .9); scene.add(pet) }
     spawnMobs();
     pos.set(...c.pos); grace = 1.5; petP.set(c.pos[0] - .8, c.pos[1] + .6); path = null; goal = null; walked = 0; frozen = false; setDest(null);
   }
@@ -183,7 +183,9 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     if (big) for (const o of I.obs) { if (cfg.isOpen(o.id) || !cfg.seenAt(...o.at)) continue; const [a, b] = P2(...o.at); c.font = '13px sans-serif'; c.textAlign = 'center'; c.fillText(o.ic, a, b) }
     const [a, b] = P2(pos.x, pos.y); c.fillStyle = '#fff'; c.strokeStyle = '#e8503a'; c.lineWidth = 2; c.beginPath(); c.arc(a, b, big ? 6 : 3.5, 0, 7); c.fill(); c.stroke() }
   return {
-    start, update, render, refresh, useAnim, get animating() { return !!anim }, fogSync, scr, drawMap,
+    start, update, render, refresh, useAnim,
+    /* 🗺️ ภาพเกาะทั้งเกาะ (แผนที่โลก · ผู้ออกแบบ 7 ธ.ค.): มุมสูงเอียง · พื้นหลังโปร่งใส (start(..., { snap: 1 })) */
+    snapshot(w, h) { const c2 = new THREE.PerspectiveCamera(34, w / h, .1, 300); c2.position.set(0, 52, 34); c2.lookAt(0, 0, 1.5); mark.visible = false; renderer.render(scene, c2) }, get animating() { return !!anim }, fogSync, scr, drawMap,
     resize: (w, h) => { cam.aspect = w / h; cam.fov = w / h < .7 ? 50 : 45; cam.updateProjectionMatrix() },
     setActive: b => { active = b; ui.style.display = b ? '' : 'none'; if (!b) { down = null; pts.clear(); pinch = null } },
     freeze: b => { frozen = b; if (b) { path = null; goal = null; setDest(null) } },

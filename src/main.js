@@ -171,6 +171,9 @@ function drawStages(scroll) {
 }
 $('stgUi').addEventListener('click', e => {
   const g = e.target.closest('[data-sg]'); if (g) { if (g.dataset.sg === 'back') return closeStages(); return }
+  const wk = e.target.closest('[data-wk]'); if (wk) { const kid = wk.dataset.wk, K = KINGDOMS.find(k => k.id === kid);
+    if (IL.has(kid)) return IL.islandOpen(S, kid) ? islEnter(kid) : toast(`🔒 เก็บ 🗺️ เศษแผนที่ให้ครบ ${FRAG_NEED} ชิ้นก่อน`);
+    if (!SL.kOpen(S, kid)) return toast(`🔒 ชนะบอสด่าน ${SL.gNum(...K.need)} ก่อน`); return openStages(kid) } /* เกาะที่ยังไม่มีแผนที่เกาะ = แผนที่ด่านแบบเดิม */
   const nd = e.target.closest('[data-sn]'); if (!nd) return; const n = +nd.dataset.sn, kid = nd.dataset.k; stg.kid = kid; if (IL.has(kid)) { if (!IL.islandOpen(S, kid)) return toast('🔒 ยังไปเกาะนี้ไม่ได้'); return islEnter(kid) } /* 🏝️ อาณาจักรที่มีแผนที่เกาะ = เข้าเกาะ */ if (!SL.isOpen(S, kid, n)) { const K = KINGDOMS.find(k => k.id === kid); return toast(n === 1 && K.need ? `🔒 ชนะบอสด่าน ${SL.gNum(...K.need)} ก่อน` : '🔒 ผ่านด่านก่อนหน้าก่อน') } stagePop(kid, n);
 });
 function stagePop(kid, n) {
@@ -281,9 +284,34 @@ const islStars = b => '★'.repeat(b) + '☆'.repeat(3 - b);
 function islCfg(kid) {
   const g = IL.grid(kid);
   return { grid: g, look: S.look, pos: IL.entry(S, kid), pet: (teamPets().find(p => IL.hp(S, p.id) > 0) || teamPets()[0] || {}).sp,
-    seen: i => IL.seenI(S, kid, i), seenAt: (x, z) => IL.seen(S, kid, x, z), mobs: IL.mobSpots(kid).filter(m => !isl.dead.has(m.id)), walkAt: (x, z) => { const i = g.at(x, z); return i >= 0 && !isl.blk[i] }, isOpen: id => IL.isOpen(S, kid, id), chestOpen: id => IL.ensure(S, kid).chest.includes(id),
+    seen: i => IL.seenI(S, kid, i), seenAt: (x, z) => IL.seen(S, kid, x, z), mobs: isl ? IL.mobSpots(kid).filter(m => !isl.dead.has(m.id)) : [], walkAt: (x, z) => { const i = g.at(x, z); return i >= 0 && !isl.blk[i] }, isOpen: id => IL.isOpen(S, kid, id), chestOpen: id => IL.ensure(S, kid).chest.includes(id),
     route: (a, b) => IL.route(S, kid, a, b), near: (p, from) => IL.near(S, kid, p, from), los: (a, b) => IL.los(kid, isl.blk, a, b),
     nodeState: n => { const b = SL.best(S, kid, n), can = IL.reachable(S, kid, ISLANDS[kid].nodes[n], iv ? iv.pos : IL.entry(S, kid)); return { cls: b ? 'done' : can ? 'cur' : 'dim', html: `${n === 10 ? '👑' : n}${b ? `<i>${islStars(b)}</i>` : ''}` } } };
+}
+// ---------- 🗺️ แผนที่โลก (ผู้ออกแบบ 7 ธ.ค.): 1 จุด = 1 เกาะ · เกาะที่เปิดแล้วเห็นภาพเกาะจริง (หมอกตามที่สำรวจ) · เกาะที่ยังไม่เปิด = เมฆ 🔒 · ทางเรือเชื่อมเกาะ ----------
+let snapR = null, snapV = null; const islPics = {};
+function islPicture(kid) {
+  const k = IL.ensure(S, kid), key = [k.fog, k.used.length, k.chest.length, SL.stars(S, kid)].join('|'); if (islPics[kid] && islPics[kid].key === key) return islPics[kid].url;
+  const W = 420, H = 460; if (!snapR) { snapR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); snapR.setPixelRatio(1); snapR.setSize(W, H); snapR.setClearColor(0, 0);
+    snapV = createIslandView({ renderer: snapR, canvas: snapR.domElement, overlay: document.createElement('div'), hooks: { onStep: () => false, onArrive() {} } }) }
+  setLineRes(W * .7, H * .7); snapV.start(kid, { ...islCfg(kid), snap: 1, pos: [99, 99] }); snapV.snapshot(W, H); const url = snapR.domElement.toDataURL('image/png'); resize();
+  islPics[kid] = { key, url }; return url;
+}
+const W_POS = [[38, 0], [62, 1], [38, 2]]; /* ตำแหน่งเกาะ (% จากซ้าย · ลำดับจากล่างขึ้นบน) */
+function openWorld() {
+  SL.ensure(S); stg = { kid: 'world' }; if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
+  const STEP = 330, BASE = 230, H = BASE * 2 + (KINGDOMS.length - 1) * STEP, y = i => H - BASE - i * STEP, cur = Math.max(0, KINGDOMS.findIndex(K => !(IL.has(K.id) ? IL.ensure(S, K.id).frag >= FRAG_NEED : SL.best(S, K.id, 10))));
+  const open = K => IL.has(K.id) ? IL.islandOpen(S, K.id) : SL.kOpen(S, K.id);
+  const isles = KINGDOMS.map((K, i) => { const [x] = W_POS[i] || [50], o = open(K), has = IL.has(K.id), st = SL.stars(S, K.id), fr = has ? IL.ensure(S, K.id).frag : 0;
+    const pic = o && has ? `<img class="wpic" src="${islPicture(K.id)}">` : `<div class="wblob ${o ? K.id : 'lock'}"><span>${o ? K.ic : '☁️'}</span></div>`;
+    const sub = !o ? `🔒 ${i && IL.has(KINGDOMS[i - 1].id) ? `🗺️ เศษแผนที่${KINGDOMS[i - 1].name} ${IL.ensure(S, KINGDOMS[i - 1].id).frag}/${FRAG_NEED}` : 'ผ่านเกาะก่อนหน้าก่อน'}` : `⭐ ${st}/${STAR_MAX(K.id)}${has ? ` · 🗺️ ${fr}/${FRAG_NEED}` : ' · แผนที่ด่าน'}`;
+    return `<div class="wisl ${o ? '' : 'lock'} ${i === cur ? 'cur' : ''}" data-wk="${K.id}" style="left:${x}%;top:${y(i)}px">${pic}${i === cur && o ? '<i class="wboat">⛵</i>' : ''}<div class="wname"><b>${K.ic} ${K.name}</b><small>${sub}</small></div></div>` }).join('');
+  const W = $('stgUi').clientWidth || 390, route = KINGDOMS.slice(1).map((_, i) => { const x0 = (W_POS[i] || [50])[0] * W / 100, x1 = (W_POS[i + 1] || [50])[0] * W / 100, y0 = y(i), y1 = y(i + 1);
+    return `<path d="M${x0} ${y0 - 60} C ${x0} ${(y0 + y1) / 2}, ${x1} ${(y0 + y1) / 2}, ${x1} ${y1 + 90}" class="${i < cur ? 'on' : ''}"/>` }).join('');
+  const tot = KINGDOMS.reduce((a, K) => a + SL.stars(S, K.id), 0), totM = KINGDOMS.reduce((a, K) => a + STAR_MAX(K.id), 0);
+  $('stgUi').className = 'on world'; $('stgUi').innerHTML = `<div class="smap"><div class="spath" style="height:${H}px"><svg class="wroute" width="${W}" height="${H}">${route}</svg>${isles}</div></div><div class="sfoot"></div><div class="stop"><span class="pill">🗺️ แผนที่โลก</span><span class="pill">⭐ ${tot}/${totM}</span></div>
+    <div class="eback tap" data-sg="back"><b>◀</b>กลับ</div>`;
+  const m = $('stgUi').querySelector('.smap'); m.scrollTop = y(cur) - m.clientHeight * .45;
 }
 function islEnter(kid) {
   if (!S.team.some(id => S.pets.find(p => p.id === id))) return toast('ยังไม่มีสัตว์ในทีม');
@@ -383,7 +411,7 @@ $('islHud').addEventListener('click', e => {
   const a = e.target.closest('[data-ih]'); if (!a || !isl || mode !== 'island') return;
   if (a.dataset.ih === 'feed') return islFeedPop(a.dataset.pid && (+a.dataset.pid || a.dataset.pid));
   if (a.dataset.ih === 'home') return islLeave('🏡 กลับฟาร์มแล้ว · กลับไปเกาะได้ที่ปุ่ม ⚔️ ผจญภัย (เดินต่อจากที่ค้างไว้)');
-  if (a.dataset.ih === 'world') { islLeave(); return openStages(isl ? isl.kid : 'k1') }
+  if (a.dataset.ih === 'world') { islLeave(); return openWorld() }
   if (a.dataset.ih === 'map') { pop(`<h2>🗺️ ${ISLANDS[isl.kid].name}</h2><canvas class="iBig" width="560" height="680"></canvas><div class="s" style="text-align:center">สำรวจแล้ว ${Math.round(IL.explored(S, isl.kid) * 100)}% · 🔴 ตัวเรา · 🟡 ผ่านแล้ว</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`); iv.drawMap(modal.querySelector('.iBig'), true) }
 });
 // ---------- ⚔️ ต่อสู้ 1 ต่อ 1 (ผู้ออกแบบ 5 ธ.ค.): พาสัตว์ไป 3 ตัว · 🎒 กระเป๋า = เปลี่ยนตัว (เสียเทิร์น) · ตัวที่ล้มต้องเลือกตัวต่อไป · ไม่มีฟื้นเลือด · จำกัดเทิร์น (ครบ = แพ้) ----------
@@ -583,7 +611,7 @@ function nav(t) {
   if (t === 'lay') { if (build) nav('farm'); openLayout(); return }
   if (t === 'ach') { achPop(); return }
   if (t === 'set') { settingsPop(); return }
-  if (t === 'adv') { const k = islOf(); if (k) return islEnter(k); openStages(); return }
+  if (t === 'adv') { const k = islOf(); if (k) return islEnter(k); openWorld(); return }
   if (t === 'pets') { petsPop(); return }
   tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>`).join('') + '<div class="navBack" data-back><b>◀</b>กลับ</div><div class="navTog" data-tog><b class="o">✕</b><b class="c">☰</b><i class="nd"></i></div>'; $('nav').classList.toggle('hide', localStorage.getItem('kealeefarm_navmenu') === '0'); navBadge(); document.body.classList.toggle('navBar', build); /* เปิดร้าน = เต็มจอ + ปุ่ม ◀ กลับ ด้านล่าง · กลับฟาร์ม = ปุ่มกลมเล็ก (ผู้ออกแบบ 5 ธ.ค.) */
   $('buildBar').classList.toggle('on', build); if (!build) document.body.classList.remove('shopFull'); if (build) catalog(); else $('ghostBar').classList.remove('on'); hud();
@@ -1269,7 +1297,7 @@ addEventListener('resize', relayout); addEventListener('orientationchange', rela
 addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0) });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore' || mode === 'island')) { if (isl) IL.savePos(S, isl.kid, iv.pos); save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)
