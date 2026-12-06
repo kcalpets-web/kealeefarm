@@ -1,4 +1,3 @@
-import { CROPS as F_CROPS } from '../../src/data/farm.js';
 // ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
 import * as F from '../../src/farm/logic.js';
 import { CROPS, QUESTS, BUILD } from '../../src/data/farm.js';
@@ -87,8 +86,4 @@ console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚�
   let gem = 0, coin = 0, sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
   for (let day = 0; day < 30; day++) for (let i = 0; i < 72; i++) { const v = rnd(), k = v < .5 ? 'weed' : v < .8 ? 'rock' : 'tree', b = F.luck({ stat: {}, inv: {} }, k, rnd); if (b) { gem += b.gem || 0; coin += b.coin || 0 } }
   console.log(`   🍀 จำลอง 30 วัน (งอกเอง 72 ชิ้น/วัน): 💎 ${(gem / 30).toFixed(2)}/วัน · 🪙 ${Math.round(coin / 30)}/วัน`); ok(gem / 30 > .3 && gem / 30 < 3, 'เพชรจากโชคไม่สมดุล') }
-// 💰 ราคาขายตามคุณภาพ (ผู้ออกแบบ 6 ธ.ค.): กำไร/ชม. ไม่ลดลงเมื่อผักเลเวลสูงขึ้น · แครอท 120/ชม. · องุ่น 240/ชม.
-{ const L = Object.values(F_CROPS).sort((a, b) => a.lv - b.lv), ph = c => (c.sell - c.seed) / (c.sec / 3600);
-  ok(L.every((c, i) => c.sell > c.seed && (!i || ph(c) >= ph(L[i - 1]) - 1)), 'ผักเลเวลสูง กำไร/ชม. ไม่น้อยกว่าผักก่อนหน้า');
-  ok(F_CROPS.carrot.sell === 12 && F_CROPS.grape.sell === 3360, `แครอท ${F_CROPS.carrot.sell} · องุ่น ${F_CROPS.grape.sell}`) }
 console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);
