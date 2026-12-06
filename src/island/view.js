@@ -5,10 +5,10 @@ import * as THREE from '../../lib/three.module.min.js';
 import { model, part as P } from '../art/kit.js';
 import { farmerRig, animFarmer, makeDust } from '../art/rig.js';
 import { PETS, MOBS } from '../art/creatures.js';
-import { SCENES, OBS_ART, OBS_ROT, chestParts, place } from '../art/islands.js';
+import { SCENES, OBS_ART, OBS_ROT, chestParts, place, campfire } from '../art/islands.js';
 import { ISLANDS, MOB_SEE, MOB_SPD, MOB_HOME } from '../data/islands.js';
 
-const SZ = .8, SPEED = 3.6, FOG_C = new THREE.Color(0x161a2c), GROUND = { dirt: [0xb08452, 0xcfa46a], grass: [0x8fd46a, 0xa6e07c] };
+const SZ = .8, SPEED = 3.6, WDC = 0x8a5a2e, CAMP_R = 1.9, FOG_C = new THREE.Color(0x161a2c), GROUND = { dirt: [0xb08452, 0xcfa46a], grass: [0x8fd46a, 0xa6e07c] };
 export function createIslandView({ renderer, canvas, overlay, hooks }) {
   const scene = new THREE.Scene(), SEA = new THREE.Color(0x4aa0d8); scene.background = SEA;
   scene.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(3, 6, 4); scene.add(sun);
@@ -26,7 +26,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
 
   const ui = document.createElement('div'); ui.className = 'islOv'; overlay.appendChild(ui); ui.style.display = 'none';
   let this_h = () => 0, kid = null, I = null, cfg = null, world = null, farmer = null, pet = null, active = false, frozen = false, fogTex = null, fogData = null;
-  const pos = new THREE.Vector2(), petP = new THREE.Vector2(); let face = 0, sp = 0, path = null, goal = null, walked = 0, zoom = 1, lastStep = 0;
+  const pos = new THREE.Vector2(), petP = new THREE.Vector2(), safe = new THREE.Vector2(); let campLock = 0; let face = 0, sp = 0, path = null, goal = null, walked = 0, zoom = 1, lastStep = 0;
   const objs = { obs: {}, chest: {}, node: {} }, labels = new Map(), mobs = []; let grace = 0;
 
   // ---------- สร้างเกาะ ----------
@@ -73,15 +73,25 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     for (const parts of bins.values()) world.add(mdl(parts, 0));
     const wm = flatMat(0x5ab4e8); for (const [x, z, l, w, r] of sc.water) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, .04, l), wm); m.position.set(x, .03, z); m.rotation.y = r; world.add(m) }
     // จุดด่าน: วงบนพื้น
-    const ringG = new THREE.RingGeometry(.9, 1.15, 28), ringM = fogify(new THREE.MeshBasicMaterial({ color: 0xfff2b0 })), padM = flatMat(0xe8d2a0);
-    for (const [n, [x, z]] of Object.entries(I.nodes)) { const o = new THREE.Group(), pad = new THREE.Mesh(new THREE.CircleGeometry(.9, 24), padM), r = new THREE.Mesh(ringG, ringM); pad.rotation.x = r.rotation.x = -Math.PI / 2; pad.position.y = .03; r.position.y = .04; o.add(pad, r); o.position.set(x, 0, z); world.add(o); objs.node[n] = o; label('n' + n, 'iNode', x, z, 1.4) }
+    // ⛺ แคมป์มอนสเตอร์ = จุดด่าน (ผู้ออกแบบ 7 ธ.ค.): เต็นท์ 2 หลังข้างทาง (บนตลิ่ง) + กองไฟ + ธง · หัวหน้าด่านยืนกลางทาง · เดินเข้ารัศมี = สู้ · ผ่านแล้ว = หัวหน้าหาย ธงเขียว
+    const campPts = [];
+    for (const [n, [x, z]] of Object.entries(I.nodes)) { const st = cfg.camp ? cfg.camp(+n) : {}, tc = st.boss ? 0x8a3a5a : st.g ? 0xc8503a : 0xd8a040, cand = [];
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, tx = x + Math.cos(a) * 1.9, tz = z + Math.sin(a) * 1.9; if (inIsland(tx, tz)) cand.push([dPath(tx, tz), tx, tz, a]) }
+      cand.sort((p, q) => q[0] - p[0]); const picks = []; for (const q of cand) { if (q[0] < 1.15) break; if (picks.every(p => Math.abs(Math.atan2(Math.sin(p[3] - q[3]), Math.cos(p[3] - q[3]))) > 1.2)) picks.push(q); if (picks.length >= 2) break }
+      const parts = []; picks.forEach(([, tx, tz, a], i) => parts.push(...place([P('cone', [.95, 1.1, .95], [0, .55, 0], i ? tc : 0xe8d8b0), P('cone', [.3, .5, .3], [0, .3, .42], 0x3a2a1a), P('cyl', [.04, .4, .04], [0, 1.2, 0], WDC)], tx, tz, st.boss ? 1.25 : 1, -a + 1.57, this_h(tx, tz) - .05)));
+      const [fx, fz] = picks[0] ? [x + (picks[0][1] - x) * .45, z + (picks[0][2] - z) * .45] : [x + .9, z]; parts.push(...place(campfire(), fx, fz, .7, 0, this_h(fx, fz)));
+      const fl = picks[1] || picks[0]; if (fl) { const gx = x + (fl[1] - x) * .55, gz = z + (fl[2] - z) * .55; parts.push(...place([P('cyl', [.05, 1.8, .05], [0, .9, 0], WDC), P('box', [.6, .36, .04], [.3, 1.6, 0], st.boss ? 0x6a2a4a : 0xc8503a)], gx, gz, 1, 0, this_h(gx, gz))); campPts.push([+n, gx, gz]) }
+      const o = new THREE.Group(), base = mdl(parts, .3); o.add(base); world.add(o);
+      let lead = null; if (st.lead) { lead = mdl(st.lead(), .35); lead.scale.setScalar(SZ * (st.boss ? 1.9 : st.g ? 1.6 : 1.35)); lead.position.set(x, 0, z); lead.rotation.y = Math.atan2(c.pos[0] - x, c.pos[1] - z); world.add(lead) }
+      const won = mdl([P('box', [.6, .36, .04], [.3, 1.6, 0], 0x5aa83a)], 0); world.add(won); won.visible = false; if (fl) won.position.set(x + (fl[1] - x) * .55, this_h(x + (fl[1] - x) * .55, z + (fl[2] - z) * .55) + .01, z + (fl[2] - z) * .55);
+      objs.node[n] = { o, lead, won, x, z }; label('n' + n, 'iNode', x, z, st.boss ? 2.9 : 2.4) }
     for (const o of I.obs) label('o' + o.id, 'iObs', o.at[0], o.at[1], 2.4, o.ic);
     for (const ch of I.chests) label('c' + ch.id, 'iChest', ch.at[0], ch.at[1], 1.1, '🎁');
     refresh();
     if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, c.look || {}, { scale: SZ }); scene.add(farmer.root); farmer.root.visible = !c.snap;
     if (pet) scene.remove(pet); pet = null; if (c.pet != null && PETS[c.pet] && !c.snap) { pet = model(THREE, PETS[c.pet][2](), { shadow: .3 }); pet.scale.setScalar(SZ * .9); scene.add(pet) }
     spawnMobs();
-    pos.set(...c.pos); grace = 1.5; petP.set(c.pos[0] - .8, c.pos[1] + .6); path = null; goal = null; walked = 0; frozen = false; setDest(null);
+    pos.set(...c.pos); safe.set(...c.pos); campLock = 1; grace = 1.5; petP.set(c.pos[0] - .8, c.pos[1] + .6); path = null; goal = null; walked = 0; frozen = false; setDest(null);
   }
   // 👾 มอนสเตอร์เดินในทาง: เดินเล่นรอบจุดเกิด · เห็นเรา (ใกล้ MOB_SEE + พ้นหมอก) = วิ่งเข้าหา (ช้ากว่าคน หนีทัน) · ชน = hooks.onMob
   function spawnMobs() { for (const m of mobs) world.remove(m.o); mobs.length = 0;
@@ -126,7 +136,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       const A = OBS_ART[o.id] || OBS_ART.boulder, m = mdl((open ? A.open : A.shut)(), 0); m.position.set(o.at[0], 0, o.at[1]); m.rotation.y = OBS_ROT[o.id] || 0; m.userData.open = open; world.add(m); objs.obs[o.id] = m }
     for (const ch of I.chests) { const op = cfg.chestOpen(ch.id); if (objs.chest[ch.id] && objs.chest[ch.id].userData.open === op) continue; if (objs.chest[ch.id]) world.remove(objs.chest[ch.id]);
       const m = mdl(chestParts(op), .35); m.position.set(ch.at[0], 0, ch.at[1]); m.userData.open = op; world.add(m); objs.chest[ch.id] = m }
-    for (const n of Object.keys(I.nodes)) { const st = cfg.nodeState(+n), el = labels.get('n' + n).el; el.className = 'iNode ' + st.cls; el.innerHTML = st.html }
+    for (const n of Object.keys(I.nodes)) { const st = cfg.nodeState(+n), el = labels.get('n' + n).el, C = objs.node[n], done = st.cls.includes('done'); el.className = 'iNode ' + st.cls; el.innerHTML = st.html; if (C.lead) C.lead.visible = !done; C.won.visible = done }
   }
   function fogSync() { const g = cfg.grid; for (let i = 0; i < g.W * g.H; i++) { const v = cfg.seen(i) ? 255 : 0; fogData[i * 4] = fogData[i * 4 + 1] = fogData[i * 4 + 2] = v; fogData[i * 4 + 3] = 255 } fogTex.needsUpdate = true }
   function label(key, cls, x, z, y, html = '') { const el = document.createElement('div'); el.className = cls; el.innerHTML = html; ui.appendChild(el); labels.set(key, { el, x, z, y }) }
@@ -167,6 +177,11 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     if (pet) { const bx = pos.x - Math.sin(face) * 1, bz = pos.y - Math.cos(face) * 1, dx = bx - petP.x, dz = bz - petP.y, l = Math.hypot(dx, dz); if (l > .15) { petP.x += dx * Math.min(1, dt * 3); petP.y += dz * Math.min(1, dt * 3); pet.rotation.y = Math.atan2(dx, dz) } pet.position.set(petP.x, Math.abs(Math.sin(T * 9)) * .06 * Math.min(1, l), petP.y) }
     if (anim) animTick(dt); sparkTick(dt); mobTick(dt, T);
     if (mark.visible) mark.position.y = .12 + Math.abs(Math.sin(T * 5)) * .3;
+    /* ⛺ เดินเข้ารัศมีแคมป์ที่ยังไม่ผ่าน = สู้ · จำจุดปลอดภัยล่าสุด (หนี/แพ้ = ถอยกลับไปที่นั่น) */
+    if (!frozen && !anim && cfg.camp) { let inC = null, nearC = false; for (const [n, C] of Object.entries(objs.node)) { if (!C.lead || !C.lead.visible) continue; const d = Math.hypot(C.x - pos.x, C.z - pos.y); if (d < CAMP_R + .9) nearC = true; if (d < CAMP_R && !inC) inC = +n;
+        C.lead.position.y = Math.abs(Math.sin(T * 2.2 + n)) * .05; if (d < 6) C.lead.rotation.y = Math.atan2(pos.x - C.x, pos.y - C.z) }
+      if (!nearC) safe.set(pos.x, pos.y); if (inC && campLock <= 0) { campLock = 99; path = null; goal = null; setDest(null); hooks.onCamp && hooks.onCamp(inC) } }
+    campLock = Math.max(0, campLock - dt);
     if (moving && T - lastStep > .15) { lastStep = T; if (hooks.onStep(pos.x, pos.y)) fogSync() }
   }
   function drawUi() { const W = overlay.clientWidth, H = overlay.clientHeight;
@@ -190,7 +205,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     setActive: b => { active = b; ui.style.display = b ? '' : 'none'; if (!b) { down = null; pts.clear(); pinch = null } },
     freeze: b => { frozen = b; if (b) { path = null; goal = null; setDest(null) } },
     pop(x, z, t) { const [a, b] = scr(x, 1.4, z), d = document.createElement('div'); d.className = 'exPop'; d.textContent = t; d.style.left = a + 'px'; d.style.top = b + 'px'; ui.appendChild(d); setTimeout(() => d.remove(), 1200) },
-    get pos() { return [pos.x, pos.y] }, get walked() { return walked }, get busy() { return !!path }, tap, goTo, targets, mobs: () => mobs.map(m => ({ ...m.q, x: m.x, z: m.z, vis: m.o.visible })),
+    get pos() { return [pos.x, pos.y] }, get walked() { return walked }, get busy() { return !!path }, tap, goTo, targets, backOff: () => { pos.copy(safe); petP.set(safe.x - .6, safe.y + .5); path = null; goal = null; setDest(null); campLock = 1.2 }, campLock: t => { campLock = t }, mobs: () => mobs.map(m => ({ ...m.q, x: m.x, z: m.z, vis: m.o.visible })),
     removeMob: id => { const i = mobs.findIndex(m => m.q.id === id); if (i >= 0) { world.remove(mobs[i].o); mobs.splice(i, 1) } }, grace: t => { grace = t }, tp: (x, z) => { pos.set(x, z); petP.set(x - .8, z + .6); path = null },
   };
 }

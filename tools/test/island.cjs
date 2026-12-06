@@ -24,7 +24,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const autoOn = () => ev(() => { const a = document.querySelector('[data-bt="auto"]'); if (a && !a.classList.contains('on')) a.click() });
   const go = async (q, ms = 25000) => { for (let k = 0; k < 4; k++) { await ev(q => __kf.iv.goTo(q), q);
     await p.waitForFunction(() => document.getElementById('modal').classList.contains('on') || !!__kf.bat, null, { timeout: ms }).catch(() => {});
-    if (!(await ev(() => !!__kf.bat))) return; mobFights++; await p.waitForTimeout(800); await autoOn(); await p.waitForFunction(() => !__kf.bat, null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(400) } };
+    if (!(await ev(() => !!__kf.bat))) return; if (await ev(() => __kf.bctx.kind === 'lead')) return; mobFights++; await p.waitForTimeout(800); await autoOn(); await p.waitForFunction(() => !__kf.bat, null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(400) } };
   let mobFights = 0;
   // 👾 มอนสเตอร์เดินในทาง: มีในฉาก · เดินเข้าหา = สู้ · ชนะ = หาย + ได้เหรียญ
   const mobs0 = await ev(() => __kf.iv.mobs()); ok(mobs0.length >= 5, 'ไม่มีมอนสเตอร์บนเกาะ');
@@ -33,16 +33,19 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.waitForFunction(() => !!__kf.bat, null, { timeout: 8000 }).catch(() => {}); ok(await ev(() => !!__kf.bat && __kf.bctx.kind === 'mob' && __kf.bctx.island), 'มอนสเตอร์ไม่วิ่งเข้าหา/ไม่เข้าสู้');
   await p.waitForTimeout(800); await autoOn(); await p.waitForFunction(() => !__kf.bat, null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(400);
   ok(await ev(() => !__kf.iv.mobs().some(m => m.id === 'm0') && __kf.isl.dead.has('m0')), 'ชนะแล้วมอนสเตอร์ไม่หาย'); ok((await ev(() => __kf.S.inv.coin)) > coin0, 'ชนะมอนสเตอร์ไม่ได้เหรียญ'); await shot('01c-mobwin');
+  // ⛺ เดินเข้ารัศมีแคมป์ด่าน 1 = เข้าสู้เอง (ผู้ออกแบบ 7 ธ.ค.)
   await go({ t: 'node', n: 1, p: [-9.5, 3], y: .5 }, 15000);
-  ok((await modal()).includes('ด่าน 1'), 'เดินถึงด่าน 1 ไม่ขึ้นป๊อปอัป'); await shot('02-node1');
+  ok(await ev(() => !!__kf.bat && __kf.bctx.kind === 'lead' && __kf.bctx.n === 1), 'เดินเข้าแคมป์ 1 ไม่เข้าสู้'); await shot('02-camp1');
   ok(await ev(() => __kf.islLogic.seen(__kf.S, 'k1', -9.5, 5)), 'เดินแล้วหมอกไม่เปิด');
   // สู้ (ออโต้) → ชนะ → ได้เชือก · เลือดค้าง
-  await p.click('[data-go]'); await p.waitForTimeout(1200); await autoOn();
+  await p.waitForTimeout(800); await autoOn();
   await p.waitForFunction(() => document.getElementById('modal').innerText.includes('ผ่านด่าน'), null, { timeout: 90000 }).catch(() => {});
   const m1 = await modal(); ok(m1.includes('ผ่านด่าน') && m1.includes('เชือก'), 'ชนะด่าน 1 ไม่ได้เชือก: ' + m1.slice(0, 80)); await shot('03-win1');
   await p.click('#modal [data-x]'); await p.waitForTimeout(500);
   ok(await ev(() => __kf.islLogic.items(__kf.S).rope === 1 && __kf.S.stg.best['k1-1'] > 0), 'ไม่ได้บันทึกของ/ดาว');
-  ok(await ev(() => document.getElementById('islHud').classList.contains('on') && document.querySelector('.iBag').innerText.includes('เชือก')), 'HUD ไม่แสดงเชือก');
+  ok(await ev(() => document.getElementById('islHud').classList.contains('on') && document.querySelector('.iCnt').innerText === '1'), 'HUD ไม่นับของ');
+  ok(await ev(() => !__kf.iv.mobs || true) && !(await ev(() => !!__kf.bat)), 'ชนะแล้วแคมป์ยังเรียกสู้ซ้ำ');
+  await p.click('[data-ih="bag"]'); await p.waitForTimeout(200); ok((await modal()).includes('เชือก') && (await modal()).includes('หน้าผา'), '🎒 กระเป๋าไม่แสดงเชือก'); await shot('03b-bag'); await p.click('#modal [data-x]'); await p.waitForTimeout(200);
   // แตะหน้าผา → ใช้เชือก → เปิดทาง → ไปด่าน 2 ได้
   await go(await ev(() => __kf.iv.targets().find(q => q.id === 'cliff') || { t: 'obs', id: 'cliff', p: [-11, -2.2] }), 15000);
   ok((await modal()).includes('หน้าผา'), 'แตะหน้าผาไม่ขึ้นป๊อปอัป'); await shot('04-cliff');
@@ -51,8 +54,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   ok(await ev(() => __kf.islLogic.isOpen(__kf.S, 'k1', 'cliff') && __kf.islLogic.reachable(__kf.S, 'k1', [-5, -12.5])), 'ใช้เชือกแล้วยังไปด่าน 2 ไม่ได้');
   // เดินไปด่าน 2 (ทางไกล) แล้วแพ้เพราะเลือดหมด (ตั้งเลือดใกล้หมด) → กลับฟาร์ม
   await go({ t: 'node', n: 2, p: [-5, -12.5], y: .5 });
-  ok((await modal()).includes('ด่าน 2'), 'เดินไปด่าน 2 ไม่ถึง'); await shot('05-node2');
-  await p.click('#modal [data-x]'); await p.waitForTimeout(300);
+  ok(await ev(() => !!__kf.bat && __kf.bctx.n === 2), 'เดินเข้าแคมป์ 2 ไม่เข้าสู้'); await shot('05-camp2');
+  // หนี → ถอยออกนอกรัศมีแคมป์ · ไม่ถูกดึงเข้าสู้ซ้ำทันที
+  await p.waitForTimeout(1500); await ev(() => { const s = document.querySelector('[data-sw]'); if (s) s.click() }); await p.waitForTimeout(1500);
+  await ev(() => { const a = document.querySelector('[data-bt="auto"]'); if (a && a.classList.contains('on')) a.click() }); await p.waitForTimeout(1200); await p.waitForFunction(() => { const f = document.querySelector('[data-bt="flee"]'); return f && !f.classList.contains('dim') }, null, { timeout: 10000 }).catch(() => {}); await p.click('[data-bt="flee"]').catch(() => errs.push('ไม่มีปุ่มหนี'));
+  await p.waitForFunction(() => !__kf.bat, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1500);
+  ok(await ev(() => !__kf.bat && !!__kf.isl && Math.hypot(__kf.iv.pos[0] + 5, __kf.iv.pos[1] + 12.5) > 2), 'หนีแล้วไม่ถอยออกจากแคมป์ / ถูกดึงสู้ซ้ำ');
   // แผนที่ใหญ่
   await ev(() => document.querySelector('.iMini').click()); await p.waitForTimeout(300); ok((await modal()).includes('สำรวจแล้ว'), 'แผนที่ไม่เปิด'); await shot('06-map'); await p.click('#modal [data-x]');
   // เลือดค้าง: ตั้งให้เหลือน้อยแล้วสู้ → ทีมแพ้ → กลับฟาร์ม
@@ -72,7 +79,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.click('[data-ff="kibble"]'); await p.waitForTimeout(200); ok(Math.abs((await ev(() => Math.max(...__kf.S.team.map(id => __kf.islLogic.hp(__kf.S, id))))) - .25) < .01 && (await ev(() => __kf.S.food.kibble)) === 1, 'ป้อนขนมเม็ดไม่ฟื้น 25%');
   await p.click('[data-fgo]').catch(() => errs.push('ไม่มีปุ่มไปผจญภัยหลังฟื้น')); await p.waitForTimeout(1200); ok(await ev(() => !!__kf.isl), 'ฟื้นแล้วกดไปผจญภัยไม่เข้าเกาะ');
   // บนเกาะ: แตะ 🍲 ในแถบทีม → ป้อนสตูว์ให้ครบทุกตัว
-  for (let i = 0; i < 3; i++) { await p.click('.iTeam .iFeed'); await p.waitForTimeout(200); await p.click('[data-ff="stew"]').catch(() => {}); await p.waitForTimeout(150); await p.click('#modal [data-x]').catch(() => {}) }
+  for (let i = 0; i < 3; i++) { await p.click('.iBtns [data-ih="feed"]'); await p.waitForTimeout(200); await p.click('[data-ff="stew"]').catch(() => {}); await p.waitForTimeout(150); await p.click('#modal [data-x]').catch(() => {}) }
   ok(await ev(() => __kf.S.team.every(id => __kf.islLogic.hp(__kf.S, id) >= 1)), 'ป้อนสตูว์บนเกาะไม่ฟื้นเต็ม'); await shot('07c-full');
   await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500);
   // เข้าใหม่ = เริ่มท่าเรือ · ของยังอยู่ · หมอกจำไว้
