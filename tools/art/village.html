@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>village</title>
+<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:14px;width:420px}h3{margin:10px 0 6px;font-size:16px}.g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.c{background:#fffdf5;border-radius:14px;padding:6px 2px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.12)}.c small{display:block;font-size:12px;font-weight:700}</style></head><body>
+<!-- โรงงานและคลัง (แทนโต๊ะช่าง) · ยุ้ง (แทนโต๊ะครัวนอกบ้าน) + ชุดครัวในบ้าน (ผู้ออกแบบ 6 ธ.ค.) · รอดูภาพก่อนขึ้นเกม -->
+<!-- 🏘️ หมู่บ้านต้นกล้า เกาะ 1 (ผู้ออกแบบ 7 ธ.ค.): ชิ้นซ่อม พัง → ซ่อมแล้ว · ชาวบ้าน -->
+<h3>🏘️ หมู่บ้านต้นกล้า: พัง → ซ่อมแล้ว</h3><div class="g" id="k"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { REPAIR_ART, villager } from '../../src/art/islands.js';
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setClearColor(0, 0);
+const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
+const cam = new THREE.OrthographicCamera(-.62, .62, .62, -.62, .1, 20); cam.position.set(1.6, 1.9, 3); cam.lookAt(0, .32, 0);
+const box = new THREE.Box3(), v = new THREE.Vector3();
+function shot(fn, sz, fit) { R.setSize(sz, sz); setLineRes(sz * .55, sz * .55); const m = model(THREE, fn(), { shadow: 0 }); m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar(fit / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0)); sc.add(m); R.render(sc, cam); const u = R.domElement.toDataURL(); sc.remove(m); return u }
+const add = (u, n) => document.getElementById('k').insertAdjacentHTML('beforeend', `<div class="c"><img src="${u}" style="width:100%"><small>${n}</small></div>`);
+for (const [k, n] of [['house', '🎃 บ้านฟักทอง'], ['sprout', '🌱 ต้นกล้าแม่'], ['mill', '🌻 กังหันทานตะวัน'], ['well', '🪣 น้ำพุบัวรดน้ำ'], ['field', '🥕 แปลงผัก']]) { add(shot(REPAIR_ART[k].broken, 300, .95), n + ' (พัง)'); add(shot(REPAIR_ART[k].fixed, 300, .95), n + ' (ซ่อม)'); document.getElementById('k').insertAdjacentHTML('beforeend', '<div></div>') }
+for (const [h, n] of [['bun', 'ผู้ใหญ่บ้าน'], ['leaf', 'ชาวต้นกล้า'], ['wreath', 'สาวพวงมาลัย']]) add(shot(() => villager({ skin: 0xf0c8a0, hair: h === 'bun' ? 0xe8e8e8 : 0x4a2a1a, outfit: h === 'leaf' ? 0x5a8a3a : 0xe8a040, hat: h }), 300, .8), n);
+document.title = 'ready';
+</script></body></html>

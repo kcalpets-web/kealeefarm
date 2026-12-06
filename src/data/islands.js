@@ -48,8 +48,8 @@ export const ISLANDS = {
     chests: [{ id: 'c1', at: [-8.5, -15.5] }, { id: 'c2', at: [12.5, -15.5] }, { id: 'c3', at: [-6, 11] }],
     /* 🏘️ หมู่บ้านต้นกล้า (ผู้ออกแบบ 7 ธ.ค.): ลานในวงทาง · จุดซ่อม (art = REPAIR_ART) · ชาวบ้าน [x, z, หน้าตา, หันหน้า, โผล่เมื่อซ่อม id] */
     village: { name: 'หมู่บ้านต้นกล้า', area: [-8.3, 4.3, -3.7, 12.8],
-      spots: [{ id: 'house', art: 'house', at: [-5.9, 6.2], ry: 0, t: 'บ้านผู้ใหญ่บ้าน', ic: '🏠' }, { id: 'mill', art: 'mill', at: [-7.6, 9.3], ry: .6, s: .85, t: 'กังหันลม', ic: '🎡' },
-        { id: 'well', art: 'well', at: [-5.4, 9.3], ry: 0, s: .9, t: 'บ่อน้ำ', ic: '🪣' }, { id: 'field', art: 'field', at: [-7.2, 12.1], ry: 0, t: 'ทุ่งข้าวสาลี', ic: '🌾' }],
-      folk: [[-4.6, 7.4, { skin: 0xf0c8a0, hair: 0xe8e8e8, outfit: 0x8a5a9a, hat: 'bun' }, 3.6], [-6.4, 10.5, { skin: 0xd8a878, hair: 0x4a2a1a, outfit: 0x5a8a3a, hat: 'cap' }, 2.4, 'well'], [-5.6, 12.3, { skin: 0xf4d0b0, hair: 0xc8783a, outfit: 0xe8a040, hat: 'scarf' }, 3, 'field']] },
+      spots: [{ id: 'house', art: 'house', at: [-6.4, 5.6], ry: 0, s: 1, t: 'บ้านฟักทองผู้ใหญ่บ้าน', ic: '🎃' }, { id: 'sprout', art: 'sprout', at: [-6, 8.9], ry: 0, s: .72, t: 'ต้นกล้าแม่', ic: '🌱' },
+        { id: 'mill', art: 'mill', at: [-7.7, 10.9], ry: .35, s: .85, t: 'กังหันทานตะวัน', ic: '🌻' }, { id: 'well', art: 'well', at: [-4.4, 10.3], ry: 0, s: .7, t: 'น้ำพุบัวรดน้ำ', ic: '🪣' }, { id: 'field', art: 'field', at: [-7.1, 12.3], ry: 0, s: .75, t: 'แปลงผักหมู่บ้าน', ic: '🥕' }],
+      folk: [[-4.6, 7.2, { skin: 0xf0c8a0, hair: 0xe8e8e8, outfit: 0x8a5a9a, hat: 'bun' }, 3.6], [-5.2, 9.1, { skin: 0xd8a878, hair: 0x4a2a1a, outfit: 0x5a8a3a, hat: 'leaf' }, 2.4, 'well'], [-5.9, 12.4, { skin: 0xf4d0b0, hair: 0xc8783a, outfit: 0xe8a040, hat: 'wreath' }, 3, 'field']] },
   },
 };
