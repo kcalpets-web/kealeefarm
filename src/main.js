@@ -598,7 +598,7 @@ function sickleTool(o) {
   if (!tipShown.s) { tipShown.s = 1; toast('🌾 ลากเคียวผ่านแปลงที่พร้อมเก็บได้หลายแปลง') }
   view.showTools(o, [{ id: 'sickle', html: SICKLE }], (id, x, z) => {
     const p = F.at(S, x, z); if (!p || p.k !== 'plot' || !p.crop || F.stage(p) < 1) return;
-    const r = F.harvest(S, p.id); if (r.full) return fullToast('granary'); view.pop(p, `+${r.n} ${CROPS[r.crop].ic}`); cropLuck(r); bagBump(); toolUp += r.up; view.sync();
+    const r = F.harvest(S, p.id); if (r.full) return fullToast('granary'); view.pop(p, `+1 ${CROPS[r.crop].ic}`); bagBump(); toolUp += r.up; view.sync();
   });
 }
 // เมล็ด: แตะแปลงว่าง → เลือกเมล็ด แตะ = ปลูกแปลงนี้ · ลาก = ปลูกหลายแปลง
@@ -1043,7 +1043,6 @@ const OBJ_BTN = {
 const gateHide = () => { if (gateEl) { gateEl.remove(); gateEl = null; gateId = null } };
 // 🍀 ของที่ได้จากเคลียร์/ตัด + โชค (🪙/💎 เพิ่ม · ผู้ออกแบบ 6 ธ.ค.)
 const lootTxt = r => (r.sold ? `🏭เต็ม +${r.sold}🪙` : Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')) + (r.luck ? ' ✨' + Object.entries(r.luck).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ') : '');
-const cropLuck = r => { if (r && r.bonus) toast(`🍀 โชคดี! ได้${CROPS[r.crop].name}เพิ่ม +${r.bonus}`) }; /* ผักโบนัส (ผู้ออกแบบ 6 ธ.ค.) */
 const luckFx = r => { if (r.luck && r.luck.gem) toast(`💎 โชคดี! เจอเพชร +${r.luck.gem}`); if (r.luck) hud && hud() };
 function onObjTap(o) {
   if (o.deb || (BUILD[o.k] && BUILD[o.k].grow)) { gateHide(); if (!o.deb && F.treeStage(o) < 1) return onUse(o); return wkOrder(o) }
@@ -1067,7 +1066,7 @@ const wkOn = () => S && !S.noAuto;
 function wkOrder(o) { wk.want = o.id; wk.pause = 0; if (view.idle()) wkTick(0) }
 function wkDo(o) {
   view.faceTo(o);
-  if (o.k === 'plot') return view.work(o, .6, () => { if (!o.crop || F.stage(o) < 1) return; const r = F.harvest(S, o.id); if (!r) return; if (r.full) { wk.fullT = Date.now() + 30e3; return fullToast('granary') } view.pop(o, `+${r.n} ${CROPS[r.crop].ic}`); cropLuck(r); bagBump(); view.sync(); lvUp(r.up); after() });
+  if (o.k === 'plot') return view.work(o, .6, () => { if (!o.crop || F.stage(o) < 1) return; const r = F.harvest(S, o.id); if (!r) return; if (r.full) { wk.fullT = Date.now() + 30e3; return fullToast('granary') } view.pop(o, `+1 ${CROPS[r.crop].ic}`); bagBump(); view.sync(); lvUp(r.up); after() });
   onUse(o);
 }
 function wkJobs() {
