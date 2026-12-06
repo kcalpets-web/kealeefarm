@@ -32,7 +32,7 @@ export const ISLANDS = {
       { id: 'door', at: [1.6, -12.5], need: ['key'], ic: '🚪', t: 'ประตูไม้', to: 3 },
       { id: 'rubble', at: [10.7, -6.5], need: ['hammer'], ic: '🪨', t: 'หินถล่ม', to: 4 },
       { id: 'vine', at: [-5.4, 3], need: ['torch'], ic: '🌿', t: 'เถาวัลย์', to: 5 },
-      { id: 'fire', at: [-2.5, 9], need: ['bucket'], ic: '🔥', t: 'กองไฟ', to: 6 },
+      { id: 'fire', at: [-2.5, 9], need: ['bucket'], ic: '🔥', t: 'เกวียนไฟไหม้', to: 6 },
       { id: 'cave', at: [-1.05, -3.1], need: ['lamp'], ic: '🕳️', t: 'ถ้ำมืด', to: 7 },
       { id: 'bridge', at: [2.96, 3], need: ['plank', 'rope'], ic: '🌉', t: 'สะพานพัง', to: 8 },
       { id: 'swamp', at: [5.5, 7.8], need: ['antidote'], ic: '☠️', t: 'บึงพิษ', to: 9 },
