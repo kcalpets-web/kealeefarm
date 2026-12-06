@@ -79,4 +79,7 @@ ok(BORDER.length === 5, 'ขอบ 5 สี เทา เขียว ฟ้า 
   ok(P.openEgg(t, 'egg0') && t.inv.coin === 0 && t.inv.gem === 0, '🥚 ไข่เริ่มต้น 300🪙 ไม่ใช้เพชร');
   ok(!P.openEgg(t, 'egg0') && !P.openEgg10(t, 'egg0'), 'เหรียญหมด = เปิดไม่ได้ · ไข่เหรียญไม่มีชุด 10');
   ok(EGGS.egg0.odds.E === 0 && EGGS.egg0.odds.L === 0, 'ไข่เริ่มต้นได้แค่ B/R') }
+{ const t = F.newFarm('ป้อนเกรด', {}, Math.random); const p = P.starter(t, 0) || t.pets[0]; t.inv.carrot_q3 = 2; const e0 = p.exp;
+  const r = P.feed(t, p.id, 'carrot_q3'); ok(r && t.inv.carrot_q3 === 1 && (p.exp !== e0 || r.up), '🥇 ผักทุกเกรดป้อนน้องได้ (EXP เท่าผักปกติ)');
+  t.inv.carrot_q4 = 0; ok(!P.feed(t, p.id, 'carrot_q4'), 'ไม่มีในคลัง = ป้อนไม่ได้') }
 console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

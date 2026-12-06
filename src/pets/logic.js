@@ -1,6 +1,6 @@
 // KEALEE FARM · ตรรกะสัตว์เลี้ยง (ไม่มีภาพ): ไข่ · ฟัก · ทีม · ให้อาหาร
 import { EGGS, OLD_EGG, FOODS, TEAM, SPECIES, RAR, BORDER, STARS, UP_SHARD, DUP_SHARD, petExpNeed, capOf, isMaxUp } from '../data/pets.js';
-import { BUILD, CROPS, penCap } from '../data/farm.js';
+import { BUILD, CROPS, ITEMS, penCap } from '../data/farm.js';
 import { lockOf, pay, gainXp } from '../farm/logic.js';
 // เลี้ยงน้อง = XP ผู้เล่น (ผู้ออกแบบ 4 ธ.ค.): ป้อนเอง 1 ชิ้น +FEED_XP · น้องในคอกกินเอง 1 ชิ้น +PEN_XP (pen/logic)
 export const FEED_XP = 2, PEN_XP = 1;
@@ -81,7 +81,7 @@ export function setTeam(s, petId, on) {
 export function gainExp(s, petId, n) { const p = ensure(s).pets.find(q => q.id === petId); if (!p || isFull(p)) return 0; p.exp += n; return levelUp(p) }
 // ป้อน: อาหาร (s.food) หรือผักดิบจากคลัง (s.inv · EXP น้อยกว่า)
 export function feed(s, petId, k) {
-  ensure(s); const p = s.pets.find(q => q.id === petId), f = FOODS[k] || CROPS[k], bag = FOODS[k] ? s.food : s.inv; if (!p || !f || !(bag[k] > 0) || isFull(p)) return null;
+  ensure(s); const p = s.pets.find(q => q.id === petId), f = FOODS[k] || CROPS[k] || CROPS[(ITEMS[k] || {}).base], bag = FOODS[k] ? s.food : s.inv; if (!p || !f || !(bag[k] > 0) || isFull(p)) return null;
   bag[k]--; p.exp += f.exp; const up = levelUp(p); s.stat.feed = (s.stat.feed || 0) + 1; return { up, lv: p.lv, pup: gainXp(s, FEED_XP) };
 }
 export { BUILD };

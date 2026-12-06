@@ -1098,10 +1098,11 @@ function tmrTick() {
   for (const id in tmrEl) if (!seen.has(+id)) { tmrEl[id].remove(); delete tmrEl[id] }
 }
 function closePetMenu() { if (!pmEl) return; pmEl.remove(); pmEl = null; cancelAnimationFrame(pmRaf); view.holdPet(pmId, false); pmId = null }
-const QMAX = 4, qOf = k => FOODS[k] ? { k, f: FOODS[k], n: S.food[k] || 0 } : CROPS[k] ? { k, f: CROPS[k], n: S.inv[k] || 0, raw: 1 } : null;
-const qPins = () => (S.qfeed || []).filter(k => FOODS[k] || CROPS[k]);
+const cropOf = k => CROPS[k] || CROPS[(ITEMS[k] || {}).base];
+const QMAX = 4, qOf = k => FOODS[k] ? { k, f: FOODS[k], n: S.food[k] || 0 } : cropOf(k) ? { k, f: cropOf(k), n: S.inv[k] || 0, raw: 1, q: (ITEMS[k] || {}).q || 0 } : null;
+const qPins = () => (S.qfeed || []).filter(k => FOODS[k] || cropOf(k));
 function quickFoods() { const pins = qPins(); if (pins.length) return pins.map(qOf);
-  return [...Object.keys(FOODS).map(qOf).filter(q => q.n > 0).sort((a, b) => b.f.exp - a.f.exp), ...Object.keys(CROPS).map(qOf).filter(q => q.n > 0).sort((a, b) => b.f.exp - a.f.exp)].slice(0, QMAX) }
+  return [...Object.keys(FOODS).map(qOf).filter(q => q.n > 0).sort((a, b) => b.f.exp - a.f.exp), ...cropKeys().map(qOf).filter(q => q.n > 0).sort((a, b) => b.f.exp - a.f.exp || a.q - b.q)].slice(0, QMAX) }
 function petMenu(id) {
   closePetMenu(); const p = S.pets.find(q => q.id === id); if (!p) return;
   const items = quickFoods(); /* ผู้ออกแบบ 6 ธ.ค.: ผู้เล่นเลือกปุ่มลัด 4 อย่างเอง (★ ในหน้าป้อน) · ยังไม่เลือก = 4 อย่างที่ EXP มากสุด */
@@ -1109,7 +1110,7 @@ function petMenu(id) {
   const draw = () => { const q = S.pets.find(r => r.id === id), full = PL.isFull(q), sp = [0, 0, 35, 50, 60][items.length] || 60, ang = items.length === 1 ? [0] : items.map((_, i) => -sp + i * 2 * sp / (items.length - 1));
     /* ผู้ออกแบบ 6 ธ.ค.: ไอคอนชิดเหนือหัวน้อง · โค้งรอบหัว รัศมี 54 · ชื่อ + ⋯ อยู่บนสุด */
     pmEl.innerHTML = `<div class="pmb"><b>${petName(q)} Lv ${q.lv}</b>${items.length ? '<span class="pmi more" data-pmall><span>⋯</span></span>' : ''}<i class="tbar"><i style="width:${Math.min(100, q.exp / petExpNeed(q.lv) * 100)}%"></i></i></div>` + (items.length ? items.map((it, i) => { const a = ang[i] * Math.PI / 180;
-      return `<div class="pmi ${it.raw ? 'raw' : ''} ${full || !it.n ? 'off' : ''}" data-pmk="${it.k}" style="left:${Math.sin(a) * 54}px;top:${-Math.cos(a) * 54 - 22}px"><span>${it.f.ic}</span><em>${it.n}</em></div>` }).join('')
+      return `<div class="pmi ${it.raw ? 'raw' : ''} ${full || !it.n ? 'off' : ''}" data-pmk="${it.k}" style="left:${Math.sin(a) * 54}px;top:${-Math.cos(a) * 54 - 22}px"><span>${it.f.ic}</span>${it.q ? `<b class="pq">${QUAL[it.q].ic}</b>` : ''}<em>${it.n}</em></div>` }).join('')
       : `<div class="pmi none" data-pmall style="left:0;top:-70px"><span>🛒</span></div><div class="pmno">ไม่มีอาหารในคลัง</div>`) };
   draw();
   const place = () => { const xy = view.petScreen(id); if (!xy || mode !== 'game') return closePetMenu(); const W = $('ov').clientWidth; pmEl.style.left = Math.max(80, Math.min(W - 80, xy[0])) + 'px'; pmEl.style.top = Math.max(150, xy[1]) + 'px'; /* ชิดขอบจอ = เลื่อนเข้ามานิดหน่อย */ pmRaf = requestAnimationFrame(place) }; place();
@@ -1124,8 +1125,8 @@ function petMenu(id) {
 addEventListener('pointerdown', e => { if (pmEl && !pmEl.contains(e.target)) closePetMenu() }, true);
 function feedPop(id, back) { /* ป้อนจากคลัง: อาหารปรุงแล้ว + ผักดิบ (EXP น้อยกว่า) · back = กลับไปหน้าไหน (ไม่ระบุ = ข้อมูลน้อง · null = ปิด) */
   const p = S.pets.find(q => q.id === id); if (!p) return close(); const goBack = back === undefined ? () => petInfo(id) : back;
-  const pins = qPins(), food = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0 || pins.includes(k)), raw = Object.entries(CROPS).filter(([k]) => (S.inv[k] || 0) > 0 || pins.includes(k)), full = PL.isFull(p);
-  const row = ([k, f], n) => `<div class="row ${n ? '' : 'dim'}" data-food="${k}"><span class="qpin ${pins.includes(k) ? 'on' : ''}" data-qpin="${k}">${pins.includes(k) ? '★' : '☆'}</span><span class="ic">${f.ic}</span><div style="flex:1"><b>${f.name} ×${n}</b><div class="s">+${f.exp} EXP</div></div><div class="btn ${full || !n ? 'off' : ''}">ป้อน</div></div>`;
+  const pins = qPins(), food = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0 || pins.includes(k)), raw = [...new Set([...cropKeys(), ...pins.filter(k => cropOf(k))])].map(k => [k, cropOf(k)]), full = PL.isFull(p);
+  const row = ([k, f], n) => `<div class="row ${n ? '' : 'dim'} ${(ITEMS[k] || {}).q ? 'q' + ITEMS[k].q : ''}" data-food="${k}"><span class="qpin ${pins.includes(k) ? 'on' : ''}" data-qpin="${k}">${pins.includes(k) ? '★' : '☆'}</span><span class="ic">${f.ic}</span><div style="flex:1"><b>${f.name}${qTag(k)} ×${n}</b><div class="s">+${f.exp} EXP</div></div><div class="btn ${full || !n ? 'off' : ''}">ป้อน</div></div>`;
   pop(`<h2>🍽️ ป้อน${petName(p)} · Lv ${p.lv}</h2><div class="bar" style="width:100%;margin:4px 0 8px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div><div class="s qhint">★ = ปุ่มลัดเหนือหัวน้อง เลือกได้ ${QMAX} อย่าง (${pins.length}/${QMAX})${pins.length ? '' : ' · ยังไม่เลือก = ขึ้นอาหาร EXP มากสุดเอง'}</div>${full ? `<div class="s" style="text-align:center;color:#d0702a">เลเวลLv 30 สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง</div>` : ''}
     <div style="max-height:52vh;overflow:auto">${food.length ? `<div class="s" style="margin:2px">🍳 อาหาร (EXP มาก)</div><div class="list">${food.map(f => row(f, S.food[f[0]])).join('')}</div>` : ''}
     ${raw.length ? `<div class="s" style="margin:8px 2px 2px">🥕 ผักดิบ (EXP น้อย · ทำอาหารที่ 🏚️ ยุ้ง ได้ EXP มากกว่า)</div><div class="list">${raw.map(c => row(c, S.inv[c[0]])).join('')}</div>` : ''}
@@ -1353,7 +1354,7 @@ addEventListener('resize', relayout); addEventListener('orientationchange', rela
 addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0) });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore' || mode === 'island')) { if (isl) IL.savePos(S, isl.kid, iv.pos); save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { feedPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)
