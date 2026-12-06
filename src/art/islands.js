@@ -2,7 +2,7 @@
 // ฉาก = รายการชิ้นส่วน (part) ของทั้งเกาะ → view รวมเป็นก้อนใหญ่ไม่กี่ก้อน (เร็วบนมือถือ)
 import { part as P } from './kit.js';
 import { BUILD_PARTS, DEBRIS_PARTS, SCENERY, CROP_PARTS, farmerParts } from './models.js';
-import { K3_OBS, k3Scene } from './k3town.js';
+import { K3_OBS, k3Scene, K3_REPAIR, K3_MOVE, stumpHouse, shroomGarden, gullyBridge, fireflyPond, basketLift } from './k3town.js';
 import { K2_OBS, k2Scene, K2_REPAIR, K2_HATS, K2_MOVE, lotusHouse, lotusPond, brookBridge, lampPier, skyAltar } from './k2town.js';
 
 // วางชิ้นส่วนชุดหนึ่งที่ (x,z) หมุน ry ย่อขยาย s (ใช้รวมหลายโมเดลเป็นก้อนเดียว)
@@ -159,7 +159,11 @@ const HATS = { none: 0, leaf: () => [P('cyl', [.05, .22, .05], [0, 1.14, 0], 0x4
 Object.assign(HATS, K2_HATS);
 export const villager = look => farmerParts({ ...look, hat: HATS[look.hat || 'none'] });
 /* 🪷 เกาะ 2: จุดซ่อม + ของแต่งฟาร์มที่ปลดล็อก (ชิ้นขยับรวมเป็นก้อนเดียว) */
-Object.assign(REPAIR_ART, K2_REPAIR);
+Object.assign(REPAIR_ART, K2_REPAIR, K3_REPAIR);
 const mv2 = (r, k) => { const m = K2_MOVE[k](); return [...r.parts, ...place(m.parts, m.at[0], m.at[2], 1, 0, m.at[1])] };
 Object.assign(BUILD_PARTS, { lotusHut: () => place(mv2(lotusHouse(1), 'lotus'), 0, 0, .62), lotusHutV: () => place(mv2(lotusHouse(1, 0xc8a8ff, 0xe8d8ff), 'lotus'), 0, 0, .62), lotusPond: () => place(mv2(lotusPond(1), 'pond'), 0, 0, .5),
   lanternBridge: () => place(mv2(brookBridge(1), 'bridge'), 0, 0, .42), lampPier: () => place(mv2(lampPier(1), 'pier'), 0, 0, .48), skyAltar: () => place(mv2(skyAltar(1), 'altar'), 0, 0, .55) });
+/* 🌳 เกาะ 3: ของแต่งฟาร์มจากหมู่บ้านต้นไม้ */
+const mv3 = (r, k) => { const m = K3_MOVE[k](); return [...r.parts, ...place(m.parts, m.at[0], m.at[2], 1, 0, m.at[1])] };
+Object.assign(BUILD_PARTS, { stumpHut: () => place(mv3(stumpHouse(1), 'house'), 0, 0, .42), stumpHutP: () => place(mv3(stumpHouse(1, 0xc85a8a), 'house'), 0, 0, .42), shroomGarden: () => place(mv3(shroomGarden(1), 'shroom'), 0, 0, .5),
+  gullyBridge: () => place(mv3(gullyBridge(1), 'bridge'), 0, 0, .42), fireflyPond: () => place(mv3(fireflyPond(1), 'pond'), 0, 0, .5), basketLift: () => place(mv3(basketLift(1), 'lift'), 0, 0, .4) });

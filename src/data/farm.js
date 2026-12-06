@@ -93,6 +93,13 @@ export const BUILD = {
   lampPier: { name: 'ท่าโคมลอย', ic: '🏮', w: 2, d: 2, cost: { plank: 4, reed: 8, coin: 800 }, fix: 'k2:pier', cat: 'deco' },
   skyAltar: { name: 'แท่นน้ำตกลอยฟ้า', ic: '💧', w: 2, d: 2, cost: { brick: 6, clay: 10, coin: 1200 }, fix: 'k2:altar', cat: 'deco' },
   lotusHutV: { name: 'บ้านบัวม่วง', ic: '🪻', w: 2, d: 2, cost: { reed: 12, coin: 900 }, fix: 'k2:lotusB', cat: 'deco' },
+  /* 🌳 เกาะ 3 (ผู้ออกแบบ 6 ธ.ค.): ซ่อมจุดในนครต้นไม้ยักษ์ → ปลดล็อก */
+  stumpHut: { name: 'บ้านตอไม้ฟ้า', ic: '🏠', w: 2, d: 2, cost: { hardwood: 12, coin: 900 }, fix: 'k3:hutA', cat: 'deco' },
+  shroomGarden: { name: 'สวนเห็ดเรืองแสง', ic: '🍄', w: 2, d: 2, cost: { mushroom: 10, coin: 900 }, fix: 'k3:shroom', cat: 'deco' },
+  gullyBridge: { name: 'สะพานเชือกข้ามผา', ic: '🪢', w: 2, d: 2, cost: { rope: 4, hardwood: 6, coin: 1000 }, fix: 'k3:bridge', cat: 'deco' },
+  fireflyPond: { name: 'บ่อหิ่งห้อย', ic: '✨', w: 2, d: 2, cost: { brick: 6, mushroom: 8, coin: 1100 }, fix: 'k3:pond', cat: 'deco' },
+  basketLift: { name: 'ลิฟต์ตะกร้า', ic: '🧺', w: 2, d: 2, cost: { rope: 6, hardwood: 14, coin: 1400 }, fix: 'k3:lift', cat: 'deco' },
+  stumpHutP: { name: 'บ้านตอไม้ชมพู', ic: '🌸', w: 2, d: 2, cost: { hardwood: 16, coin: 1300 }, fix: 'k3:hutB', cat: 'deco' },
   windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 600 }, lv: 7, cat: 'deco' },
   shed: { name: 'โรงงานและคลัง', ic: '🏭', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 1, cat: 'farm' }, /* 🏭 เก็บวัตถุดิบ + แปรรูป (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะช่าง) */
   granary: { name: 'ยุ้ง', ic: '🏚️', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 2, cat: 'farm' }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */

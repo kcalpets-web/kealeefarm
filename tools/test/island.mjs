@@ -66,7 +66,7 @@ ok(Math.abs(IL.eat(s6, 1, 'kibble').hp - .25) < 1e-6 && s6.food.kibble === 0 && 
   SL.claimShard(sc, K, 1, t0); SL.claimShard(sc, K, 2, t0); ok(IL.campGone(sc, K, 1, t0) && !IL.campGone(sc, K, 2, t0), '3★ รับแล้ว = หาย · 2★ ยังอยู่');
   ok(!IL.campGone(sc, K, 1, t0 + 7 * 864e5), 'สัปดาห์หน้ากลับมา') }
 // 🏘️ ซ่อมหมู่บ้าน: ต้องผ่านด่านก่อน · ซ่อมแล้วปลดล็อกของแต่ง · ครบ = all
-for (const [K, first, deco] of [['k1', 'house', 'pumpkinHouse'], ['k2', 'lotusA', 'lotusHut']]) { const sv = { stat: {}, inv: {}, lv: 30, stg: { best: {}, v: 2 } }, V = ISLANDS[K].village, gg = IL.grid(K); ok(V && V.spots.length >= 4, 'มีหมู่บ้าน');
+for (const [K, first, deco] of [['k1', 'house', 'pumpkinHouse'], ['k2', 'lotusA', 'lotusHut'], ['k3', 'hutA', 'stumpHut']]) { const sv = { stat: {}, inv: {}, lv: 30, stg: { best: {}, v: 2 } }, V = ISLANDS[K].village, gg = IL.grid(K); ok(V && V.spots.length >= 4, 'มีหมู่บ้าน');
   ok(IL.canFix(sv, K, first).need === 1 && !IL.repair(sv, K, first), 'ยังไม่ผ่านด่าน = ซ่อมไม่ได้'); ok(F.lockOf(sv, BUILD[deco]).fix, 'ของแต่งล็อกก่อนซ่อม');
   for (let n = 1; n <= 10; n++) sv.stg.best[K + '-' + n] = 1; const last = V.spots.map(q => IL.repair(sv, K, q.id)).pop();
   ok(last && last.all && IL.fixCount(sv, K)[0] === V.spots.length && IL.canFix(sv, K, first).done, 'ซ่อมครบ'); ok(V.spots.every(q => BUILD[q.deco] && !F.lockOf(sv, BUILD[q.deco])), 'ซ่อมแล้วปลดล็อกของแต่ง');

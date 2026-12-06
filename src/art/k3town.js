@@ -137,3 +137,64 @@ export function k3Scene(api, rnd) {
   for (let i = 0; i < 4; i++) out.push(...plc([P('box', [1.6, .1, .9], [0, .05, 0], 0x9a7048)], api.start ? api.start[0] : 2, (api.start ? api.start[1] : 19.5) + .4 + i * .9, 1, 0, 0));
   return { parts: out, water: [], glow };
 }
+
+/* 🏘️ จุดซ่อมหมู่บ้านเกาะ 3 (ผู้ออกแบบ 6 ธ.ค.): บ้านตอไม้ 2 หลัง · สวนเห็ดเรืองแสง · สะพานเชือกข้ามร่องผา · บ่อหิ่งห้อย · ลิฟต์ตะกร้า
+   ทุกชิ้นสูงไม่เกิน ~5 (กล้องมองจากทิศใต้) · ok 0 = พัง (ใบเหี่ยว เห็ดเทา ไม้หลุด) · move = ส่วนที่ขยับ */
+const FIRE = 0xfff2a0, FIRE2 = 0xb8ff9a, WATER = 0x3a8ab0, WATER2 = 0x6ac0d8, MUD = 0x5a4a34, STONE = 0x8a8a7a, STONE2 = 0xa8a898;
+/* 🏠 บ้านตอไม้: ตอยักษ์ (ลาน y 1.6) + บันได + บ้านบนกิ่ง + พุ่มใบเล็กข้างหลัง */
+export function stumpHouse(ok = 1, roof = ROOF) { const a = [], glow = [], LC = ok ? [LEAF, LEAF2] : [DEAD, DEAD2];
+  a.push(P('cyl', [2.2, 1.6, 2.2], [0, .8, 0], BARK), P('cyl', [2.6, .5, 2.6], [0, .25, 0], BARK2), P('cyl', [2.3, .12, 2.3], [0, 1.62, 0], 0xd8b07a));
+  for (let i = 0; i < 5; i++) { const g = i / 5 * 6.283 + .3; a.push(P('cone', [.5, 1.4, .5], [Math.cos(g) * 1.2, .25, Math.sin(g) * 1.2], ROOT, { r: [Math.sin(g) * 1.3, 0, -Math.cos(g) * 1.3] })) }
+  for (let i = 0; i < 5; i++) if (ok || i % 2) a.push(P('box', [.7, .1, .3], [.6 + i * .02, .25 + i * .3, 1.3 - i * .06], i % 2 ? PLANK : PLANK2)); /* บันได */
+  a.push(P('cyl', [.3, 2.4, .3], [-.7, 2.6, -.8], BARK3), P('sphere', [2.6, 1.8, 2.4], [-.8, 4.2, -1], LC[0]), P('sphere', [1.6, 1.2, 1.6], [.3, 4.6, -1.3], LC[1]));
+  const h = treeHouse(ok, roof); a.push(...off(h.parts, .1, 1.68, .1, .78)); glow.push(...gl(h.glow, .1, 1.68, .1, .78));
+  if (ok) for (const [x, z] of [[-1.05, .7], [1.05, .5]]) { a.push(P('cyl', [.04, .5, .04], [x, 1.9, z], BARK2), P('sphere', [.2, .24, .2], [x, 2.2, z], LAMP)); glow.push([x, 2.2, z, LAMP, 1]) }
+  return { parts: a, glow } }
+/* 🍄 สวนเห็ดเรืองแสง: เห็ดยักษ์ 3 ดอก + เห็ดจิ๋ว + หินเหยียบ · พัง = เห็ดเทาล้ม */
+export function shroomGarden(ok = 1) { const a = [P('cyl', [3.2, .1, 3.2], [0, .05, 0], ok ? 0x3a6a4a : 0x5a5440)], glow = [];
+  for (const [x, z, h, c, t] of [[-.8, -.5, 2.4, 0x6ae0ff, 0], [.9, -.2, 1.8, 0xff8ad8, .1], [0, .8, 1.3, 0x8af0a8, -.1]]) { const m = glowShroom(h, c, ok); a.push(...off(ok ? m.parts : m.parts.map(q => ({ ...q, r: [t + .5, 0, .4] })), x, 0, z)); glow.push(...gl(m.glow, x, 0, z)) }
+  for (let i = 0; i < 7; i++) { const g = i * .9, r = 1.3 + (i % 2) * .2, c = [0x6ae0ff, 0xff8ad8, 0xb89aff][i % 3]; a.push(P('cyl', [.06, .3, .06], [Math.cos(g) * r, .15, Math.sin(g) * r], STEM), P('dome', [.26, .16, .26], [Math.cos(g) * r, .3, Math.sin(g) * r], ok ? c : 0x8a8478)) }
+  for (const [x, z] of [[1.3, 1.2], [.6, 1.5], [-.3, 1.65]]) a.push(P('cyl', [.36, .08, .36], [x, .1, z], STONE2));
+  return { parts: a, glow } }
+/* 🪢 สะพานเชือกข้ามร่องผา: ร่องลึกมืด + เสา 4 ต้น + สะพาน · พัง = แผ่นไม้หลุด เชือกขาด */
+export function gullyBridge(ok = 1) { const a = [], glow = [];
+  a.push(P('box', [1.6, .1, 4.6], [0, -.02, 0], 0x2a4a3a), P('box', [.9, .11, 4.6], [0, -.01, 0], ok ? 0x3a8ab0 : 0x4a4434), P('box', [.4, .115, 4.6], [0, -.005, 0], ok ? 0x7ac8e0 : 0x5a5040)); /* ร่องผา + ลำธารก้นร่อง */
+  for (const k of [-1, 1]) for (let i = 0; i < 6; i++) a.push(P('rbox', [.6, .42 + (i % 2) * .16, .8], [k * 1.02, .14, -2 + i * .8], i % 2 ? STONE : STONE2, { k: .7, r: [0, i * .7, k * .15] })); /* ขอบผาหิน */
+  for (const x of [-1.75, 1.75]) for (const z of [-.6, .6]) { a.push(P('cyl', [.14, 1.3, .14], [x, .65, z], BARK2), P('cone', [.2, .16, .2], [x, 1.36, z], BARK3)); if (ok) { a.push(P('sphere', [.2, .26, .2], [x, 1.56, z], LAMP)); glow.push([x, 1.56, z, LAMP, 1]) } }
+  const b = ropeBridge([-1.75, .62, 0], [1.75, .62, 0], ok); a.push(...b.parts); glow.push(...b.glow);
+  if (!ok) a.push(P('box', [1, .07, .3], [.2, .05, 1.2], PLANK2, { r: [0, .8, .3] }), P('box', [1, .07, .3], [-.3, .05, -1.4], PLANK, { r: [0, -.5, -.2] }));
+  return { parts: a, glow } }
+/* ✨ บ่อหิ่งห้อย: แอ่งน้ำ + หินขอบ + กกเรืองแสง · พัง = แอ่งโคลนแห้ง */
+export function fireflyPond(ok = 1) { const a = [P('cyl', [3.4, .12, 2.8], [0, .06, 0], ok ? WATER : MUD), P('cyl', [2.6, .13, 2.1], [0, .065, 0], ok ? WATER2 : 0x6a5a40)], glow = [];
+  for (let i = 0; i < 12; i++) { const g = i / 12 * 6.283; a.push(P('rbox', [.5, .3, .4], [Math.cos(g) * 1.75, .12, Math.sin(g) * 1.45], i % 2 ? STONE : STONE2, { k: .7, r: [0, g, 0] })) }
+  for (const [x, z] of [[-1.2, -.8], [1.3, -.6], [-1.4, .5]]) for (let j = 0; j < 4; j++) { const h = .6 + j * .15; a.push(P('cyl', [.04, h, .04], [x + j * .1 - .15, h / 2, z + (j % 2) * .1], ok ? 0x6aa84a : 0x8a7a4a)); if (ok && j % 2) { a.push(P('sphere', [.09, .14, .09], [x + j * .1 - .15, h + .05, z + (j % 2) * .1], FIRE2)); glow.push([x + j * .1 - .15, h + .05, z, FIRE2, .5]) } }
+  if (ok) { for (const [x, z] of [[.3, .3], [-.5, -.2]]) a.push(P('cyl', [.4, .04, .4], [x, .14, z], 0x4aa86a), P('sphere', [.12, .1, .12], [x, .2, z], 0xfff2c0)); glow.push([0, .5, 0, FIRE, 2.2]) }
+  return { parts: a, glow } }
+/* 🧺 ลิฟต์ตะกร้า: ลำต้นสูง + ลานบน (y 4.6) + รอก + เชือก · ตะกร้าขึ้นลง (move 'lift') · พัง = ลานเอียง ตะกร้าคว่ำที่พื้น */
+export function basketLift(ok = 1) { const a = [], glow = [], LC = ok ? [LEAF, LEAF2] : [DEAD, DEAD2];
+  a.push(P('cyl', [1.2, 4, 1.2], [0, 2, 0], BARK), P('cyl', [1.5, .8, 1.5], [0, .4, 0], BARK2), P('cyl', [2.5, .16, 2.5], [.3, 3.6, 0], ok ? PLANK : PLANK2, ok ? {} : { r: [0, 0, .12] }));
+  for (let i = 0; i < 4; i++) { const g = i / 4 * 6.283 + .4; a.push(P('cone', [.45, 1.3, .45], [Math.cos(g) * .7, .2, Math.sin(g) * .7], ROOT, { r: [Math.sin(g) * 1.3, 0, -Math.cos(g) * 1.3] })) }
+  if (ok) for (let i = 0; i < 10; i++) { const g = i / 10 * 6.283; a.push(P('cyl', [.06, .4, .06], [.3 + Math.cos(g) * 1.15, 3.88, Math.sin(g) * 1.15], BARK2)) } /* ราวลาน */
+  a.push(P('sphere', [2.4, 1.5, 2.4], [-.4, 4.9, -.6], LC[0]), P('sphere', [1.4, 1, 1.4], [.6, 5.5, -.6], LC[1]));
+  a.push(P('box', [1.6, .12, .12], [1.1, 4.3, 0], BARK2), P('cyl', [.07, .7, .07], [.4, 3.95, 0], BARK2));
+  if (ok) { a.push(P('ring', [.5, .5, .5], [1.6, 4.15, 0], 0x8a6a3a, { r: [1.57, 0, 0] }), P('cyl', [.03, 3.6, .03], [1.84, 2.4, 0], ROPE), P('sphere', [.2, .24, .2], [-.6, 4.05, .9], LAMP), P('sphere', [.2, .24, .2], [1.2, 4.05, -.6], LAMP)); glow.push([-.6, 4.05, .9, LAMP, 1], [1.2, 4.05, -.6, LAMP, 1]) }
+  else a.push(P('cyl', [.5, .55, .5], [1.9, .3, .6], 0xb88a4a, { r: [1.4, 0, .3] }), P('cyl', [.03, 1.4, .03], [2.3, .05, .2], ROPE, { r: [0, 0, 1.4] }));
+  return { parts: a, glow } }
+const basket = () => [P('cyl', [.5, .5, .5], [0, .25, 0], 0xb88a4a), P('ring', [.5, .5, .5], [0, .5, 0], 0x8a6a3a, { r: [1.57, 0, 0] }), P('sphere', [.22, .2, .22], [-.1, .55, .05], 0xe85a4a), P('sphere', [.18, .16, .18], [.14, .55, -.08], 0xf0c040), P('cyl', [.03, .6, .03], [0, .8, 0], ROPE)];
+const flies = (n, r, c = FIRE) => Array.from({ length: n }, (_, i) => P('sphere', [.09, .09, .09], [Math.cos(i * 2.4) * r * (.6 + (i % 3) * .2), Math.sin(i * 1.7) * .4, Math.sin(i * 2.4) * r * (.6 + (i % 3) * .2)], i % 2 ? c : FIRE2));
+export const K3_MOVE = {
+  house: () => ({ at: [0, 3.4, 0], kind: 'orbit', parts: flies(5, 1.6) }),
+  shroom: () => ({ at: [0, 1.8, 0], kind: 'orbit', parts: flies(7, 1.5, 0x9af0ff) }),
+  bridge: () => ({ at: [0, .9, 0], kind: 'orbit', parts: flies(5, 1.4) }),
+  pond: () => ({ at: [0, .9, 0], kind: 'orbit', parts: flies(10, 1.6) }),
+  lift: () => ({ at: [1.84, .1, 0], kind: 'lift', h: 2.9, parts: basket() }),
+};
+const flyGlow = (m, n = 4) => { const r = m(); return r.parts.slice(0, n).map(q => [q.p[0] + r.at[0], q.p[1] + r.at[1], q.p[2] + r.at[2], FIRE, .5]) };
+export const K3_REPAIR = {
+  k3hutA: { broken: () => stumpHouse(0).parts, fixed: () => stumpHouse(1).parts, glow: () => stumpHouse(1).glow, move: K3_MOVE.house, done: 'บ้านตอไม้มีไฟอีกครั้ง หิ่งห้อยกลับมาบินรอบบ้าน!' },
+  k3shroom: { broken: () => shroomGarden(0).parts, fixed: () => shroomGarden(1).parts, glow: () => shroomGarden(1).glow, move: K3_MOVE.shroom, done: 'เห็ดยักษ์เรืองแสงส่องทางทั่วป่า!' },
+  k3bridge: { broken: () => gullyBridge(0).parts, fixed: () => gullyBridge(1).parts, glow: () => gullyBridge(1).glow, move: K3_MOVE.bridge, done: 'สะพานเชือกแข็งแรง โคมสว่างสองฝั่งผา!' },
+  k3pond: { broken: () => fireflyPond(0).parts, fixed: () => fireflyPond(1).parts, glow: () => [...fireflyPond(1).glow, ...flyGlow(K3_MOVE.pond)], move: K3_MOVE.pond, done: 'น้ำกลับมา หิ่งห้อยนับร้อยบินว่อนบ่อ!' },
+  k3lift: { broken: () => basketLift(0).parts, fixed: () => basketLift(1).parts, glow: () => basketLift(1).glow, move: K3_MOVE.lift, done: 'ลิฟต์ตะกร้าใช้ได้แล้ว ส่งของขึ้นลงต้นไม้ได้อีกครั้ง!' },
+  k3hutB: { broken: () => stumpHouse(0).parts, fixed: () => stumpHouse(1, 0xc85a8a).parts, glow: () => stumpHouse(1, 0xc85a8a).glow, move: K3_MOVE.house, done: 'บ้านตอไม้หลังคาชมพูสว่างไสว ชาวป่ากลับบ้านได้แล้ว!' },
+};
