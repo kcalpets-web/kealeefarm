@@ -2,7 +2,7 @@
 // ช่อง (x,z) อยู่ในช่วง [-N/2, N/2-1] · ของ 1 ชิ้นมีจุดเริ่ม (x,z) + ขนาด w×d (หมุน r = 0..3 · คี่ = สลับกว้าง/ลึก)
 import { RECIPES } from '../data/craft.js';
 export { STORES } from '../data/farm.js';
-import { REGROW_SEC, REGROW_CAP, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed, STORES, storeCap, MAT_VAL, LUCK } from '../data/farm.js';
+import { REGROW_SEC, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, ITEMS, xpNeed, STORES, storeCap, MAT_VAL, LUCK } from '../data/farm.js';
 
 // ---------- แปลงฟาร์ม (chunk) ----------
 // แปลง [cx,cz] ครอบช่อง x ∈ [cx·12−6, cx·12+6) · z เช่นเดียวกัน
@@ -211,11 +211,15 @@ export function regrow(s, now = Date.now(), rnd = Math.random) {
   if (!s.rg) s.rg = now;
   const due = Math.floor((now - s.rg) / (REGROW_SEC * 1000)); if (due <= 0) return 0;
   s.rg += due * REGROW_SEC * 1000;
-  let room = REGROW_CAP - s.debris.filter(d => d.rg).length, n = 0; if (room <= 0) return 0;
+  let n = 0;
   const occ = occupancy(s), free = [], me = (s.pos || [0, 0]).map(Math.floor), gz = gateZ(s);
-  for (const [cx, cz] of s.chunks) { const [x0, z0] = chunkMin(cx, cz); for (let x = x0; x < x0 + CH; x++) for (let z = z0; z < z0 + CH; z++) if (!occ.has(key(x, z)) && !(x === me[0] && z === me[1]) && !(Math.abs(x + .5) < 1.5 && z === gz - 1)) free.push([x, z]) }
-  for (let i = 0; i < Math.min(due, room) && free.length; i++) {
-    const [x, z] = free.splice(Math.floor(rnd() * free.length), 1)[0]; let v = rnd(), k = 'weed';
+  for (const [cx, cz] of s.chunks) { const [x0, z0] = chunkMin(cx, cz); for (let x = x0; x < x0 + CH; x++) for (let z = z0; z < z0 + CH; z++) if (!occ.has(key(x, z)) && !(Math.abs(x - me[0]) <= 1 && Math.abs(z - me[1]) <= 1) && !(Math.abs(x + .5) < 1.5 && z === gz - 1)) free.push([x, z]) }
+  /* ห้ามงอกจนปิดทาง: ทุกชิ้น (บ้าน แปลง คอก …) ที่ชาวสวนเดินไปถึงได้ ต้องยังไปถึงได้ (BFS จากตัวชาวสวน) */
+  const rings = s.objs.map(o => around(s, o).map(([x, z]) => key(x, z))), reach = () => { const seen = new Set([key(...me)]), qu = [me];
+    while (qu.length) { const [cx, cz] = qu.pop(); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = cx + dx, nz = cz + dz, nk = key(nx, nz); if (!seen.has(nk) && walkable(s, nx, nz, occ)) { seen.add(nk); qu.push([nx, nz]) } } } return seen };
+  const r0 = reach(), need = rings.filter(r => r.some(k => r0.has(k)));
+  for (let i = 0; i < due && free.length;) {
+    const [x, z] = free.splice(Math.floor(rnd() * free.length), 1)[0]; occ.set(key(x, z), { deb: 1 }); { const r = reach(); if (!need.every(q => q.some(k => r.has(k)))) { occ.delete(key(x, z)); continue } } i++; let v = rnd(), k = 'weed';
     for (const [kk, w] of REGROW_MIX) { if ((v -= w) < 0) { k = kk; break } }
     s.debris.push({ id: ++s.seq, deb: 1, rg: 1, k, x, z }); n++;
   }

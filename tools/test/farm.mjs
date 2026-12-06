@@ -47,8 +47,8 @@ s.inv.fiber = 5; const tr = F.place(s, 'woodtree', 2, 2, 0) || F.place(s, 'woodt
 ok(!F.chop(s, tr.o.id, tr.o.at + 60e3), 'ยังไม่โต ตัดไม่ได้'); s.inv.wood = 0; s.inv.stone = 0; const w0 = s.inv.wood; ok(F.chop(s, tr.o.id, tr.o.at + 601e3) && s.inv.wood === w0 + 4, 'โตแล้วตัดได้ไม้ 4');
 ok(F.treeStage(tr.o, tr.o.at + 1) < .01, 'ตัดแล้วกลับเป็นต้นกล้า งอกใหม่');
 // ของงอกใหม่เอง
-s.rg = Date.now() - 5 * 3600e3; const d0 = s.debris.length, g1 = F.regrow(s, Date.now(), rnd); ok(g1 === 10 - s.debris.filter(d => d.rg).length + g1 && g1 > 0 && s.debris.length === d0 + g1, 'ปิดเกม 5 ชม. → งอกใหม่ ' + g1 + ' ชิ้น');
-s.rg = Date.now() - 48 * 3600e3; F.regrow(s, Date.now(), rnd); ok(s.debris.filter(d => d.rg).length === 10, 'ค้างได้สูงสุด 10 ชิ้น');
+s.rg = Date.now() - 5 * 3600e3; const d0 = s.debris.length, g1 = F.regrow(s, Date.now(), rnd); ok(g1 === 15 && s.debris.length === d0 + g1, 'ปิดเกม 5 ชม. → งอกใหม่ 15 ชิ้น (ได้ ' + g1 + ')');
+s.rg = Date.now() - 365 * 24 * 3600e3; const g2 = F.regrow(s, Date.now(), rnd), me = (s.pos || [0, 0]).map(Math.floor); ok(g2 > 0 && !s.debris.some(d => Math.abs(d.x - me[0]) <= 1 && Math.abs(d.z - me[1]) <= 1), 'ปิดเกมนาน → งอกจนเต็ม · รอบตัวชาวสวนว่าง (' + g2 + ' ชิ้น)'); s.rg = Date.now() - 3600e3; ok(F.regrow(s, Date.now(), rnd) === 0, 'เต็มแล้วไม่งอกเพิ่ม'); ok(s.objs.every(o => F.pathTo(s, me, F.around(s, o))), 'งอกเต็มแล้วยังเดินไปถึงทุกอาคาร/แปลง');
 ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.debris.length, 'ของงอกใหม่ไม่ทับของเดิม');
 // จัดฟาร์ม: เก็บเข้าคลัง / วางกลับฟรี
 { const S2 = F.newFarm('จัด', {}, rnd), pl = S2.objs.find(o => o.k === 'plot'), house = S2.objs.find(o => o.k === 'house'), c0 = S2.inv.coin;

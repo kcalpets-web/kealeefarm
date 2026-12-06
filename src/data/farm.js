@@ -101,8 +101,8 @@ export const BUILD = {
   sellbox: { name: 'กล่องขายของ', ic: '📦', w: 1, d: 1, fixed: 1, cat: 'farm' },
 };
 // สิ่งกีดขวางในพื้นที่ใหม่ · แตะเพื่อเคลียร์
-// ของงอกใหม่เองในฟาร์ม: ทุก REGROW_SEC วินาทีงอก 1 ชิ้นในช่องว่าง (รวมตอนปิดเกม) · ค้างได้สูงสุด REGROW_CAP ชิ้น · ไม่มีก้อนใหญ่
-export const REGROW_SEC = 1200, REGROW_CAP = 10, REGROW_MIX = [['weed', .5], ['rock', .3], ['tree', .2]];
+// ของงอกใหม่เองในฟาร์ม: ทุก REGROW_SEC วินาทีงอก 1 ชิ้นในช่องว่าง (รวมตอนปิดเกม) · ค้างได้เรื่อยๆ จนเต็มช่องว่าง (ผู้ออกแบบ 6 ธ.ค.) · เว้นรอบตัวชาวสวน + หน้าประตู · ไม่มีก้อนใหญ่
+export const REGROW_SEC = 1200, REGROW_MIX = [['weed', .5], ['rock', .3], ['tree', .2]];
 // สัดส่วนสุ่มสิ่งกีดขวาง (แบบเดียวกันทุกแปลง)
 export const DEBRIS_MIX = [['weed', .42], ['rock', .17], ['stump', .14], ['tree', .15], ['bigRock', .06], ['bigTree', .06]];
 export const DEBRIS = {
