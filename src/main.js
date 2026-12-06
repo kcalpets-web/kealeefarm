@@ -21,6 +21,8 @@ import * as EL from './explore/logic.js';
 import { createExploreView } from './explore/view.js';
 import * as IL from './island/logic.js';
 import * as XL from './expe/logic.js';
+import * as OR from './order/logic.js';
+import { ORD_N, ORD_GEM } from './data/orders.js';
 import { createIslandView } from './island/view.js';
 import { ISLANDS, ITEMS as IITEMS, FRAG_NEED, FRAG_AT, HEAL_SEC, HEAL_FOOD, EXPE, EXPE_MIN, EXPE_MAX, EXPE_PETS, EXPE_GEM } from './data/islands.js';
 import { SPECIES, ELEM, RAR, BORDER, STARS, UP_SHARD, STARTERS, EGGS, FOODS, TEAM, petExpNeed, eggName, capOf, isMaxUp } from './data/pets.js';
@@ -342,6 +344,21 @@ function expePop(kid, pick = []) {
     <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big sec" data-x style="flex:1">ปิด</div><div class="btn big ${pick.length ? '' : 'off'}" data-xgo style="flex:2">🧭 ส่งสำรวจ</div></div>`, ev => {
     const c = ev.target.closest('[data-xp]'); if (c) { const id = +c.dataset.xp; if (pick.includes(id)) return expePop(kid, pick.filter(q => q !== id)); if (pick.length >= EXPE_PETS) return toast(`เลือกได้ ${EXPE_PETS} ตัว`); return expePop(kid, [...pick, id]) }
     if (!ev.target.closest('[data-xgo]')) return; const why = XL.can(S, kid, pick); if (why) return toast(why); XL.send(S, kid, pick); after(); view.sync && view.sync(); close(); toast(`🧭 ส่งน้อง ${pick.length} ตัวไปสำรวจ${K.name}แล้ว`); back() });
+}
+// ---------- 📋 ออเดอร์รายวัน (ผู้ออกแบบ 7 ธ.ค.) · ตรรกะ src/order/logic.js ----------
+const itInfo = k => FOODS[k] || ITEMS[k] || CROPS[k] || { ic: '❔', name: k };
+function orderPop() {
+  const O = OR.ensure(S), done = O.list.filter(o => o.done).length, rr = OR.rerollLeft(S);
+  const card = (o, i) => { const ok = OR.canDo(S, o), r = OR.reward(o, S.lv);
+    const lines = o.lines.map(L => { const it = itInfo(L.k), h = OR.haveN(S, L);
+      return `<div class="oln ${o.done || h >= L.n ? 'ok' : ''}"><span class="ic">${it.ic}</span><b>${it.name}${L.q ? ` <span class="qtag q${L.q}">${QUAL[L.q].ic} ${QUAL[L.q].name}ขึ้นไป</span>` : ''}</b><em>${o.done ? '✓' : `${Math.min(h, L.n)}/${L.n}`}</em></div>` }).join('');
+    return `<div class="ocard ${o.done ? 'done' : ok ? 'ok' : ''}"><div class="owho">${o.who}${o.done ? '<i>✓ ส่งแล้ว</i>' : ''}</div>${lines}
+      <div class="orw"><span>🪙 ${fmt(r.coin)} <small style="font-weight:600;color:#8a7a5a">+${r.xp} EXP</small></span>${o.done ? '' : `${rr > 0 ? `<div class="btn sec" data-orr="${i}">🔄</div>` : ''}<div class="btn ${ok ? '' : 'off'}" data-ogo="${i}">📦 ส่งของ</div>`}</div></div>` };
+  pop(`<h2>📋 ออเดอร์วันนี้</h2><div class="s" style="text-align:center">ส่งของได้ 🪙 1.5 เท่าของราคาขาย (ขอเกรดดาว 2 เท่า) · ออเดอร์ใหม่ทุกเที่ยงคืน</div>
+    <div class="bar" style="width:100%;margin:8px 0 2px"><i style="width:${done / ORD_N * 100}%"></i></div><div class="s" style="text-align:center">${O.gem ? `🎁 ส่งครบ ${ORD_N} ใบแล้ว · ได้ 💎${ORD_GEM}` : `ส่งแล้ว ${done}/${ORD_N} · ครบ ${ORD_N} ใบได้ 💎${ORD_GEM}`}${rr > 0 ? ' · 🔄 เปลี่ยนออเดอร์ได้อีก ' + rr + ' ครั้ง' : ''}</div>
+    <div style="max-height:56vh;overflow:auto;margin-top:6px">${O.list.map(card).join('')}</div><div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, e => {
+    const g = e.target.closest('[data-ogo]'); if (g) { const i = +g.dataset.ogo; if (!OR.canDo(S, O.list[i])) return toast('ของยังไม่ครบ'); const r = OR.deliver(S, i); if (!r) return; after(); toast(`📦 ส่งของแล้ว! +${fmt(r.coin)}🪙`); if (r.gem) toast(`🎁 ส่งครบ ${ORD_N} ใบ! +${r.gem}💎`); if (r.up) lvUp(r.up); return orderPop() }
+    const rr = e.target.closest('[data-orr]'); if (rr) { if (!OR.reroll(S, +rr.dataset.orr)) return toast('วันนี้เปลี่ยนออเดอร์ครบแล้ว'); after(); toast('🔄 เปลี่ยนออเดอร์แล้ว'); return orderPop() } });
 }
 function sweepOne(kid, n) {
   const r = XL.sweep(S, kid, n); if (!r) return null; after(); hud();
@@ -685,11 +702,12 @@ document.addEventListener('click', e => {
   if (t.dataset.a === 'ach') achPop();
 });
 // ---------- เมนูล่าง ----------
-const NAV = [['farm', '🏡', 'ฟาร์ม'], ['adv', '🗺️', 'ผจญภัย'], ['pets', '🐾', 'สัตว์'], ['build', '🛒', 'ร้าน'], ['bag', '🎒', 'คลัง'], ['lay', '✏️', 'จัดฟาร์ม'], ['ach', '🏆', 'รางวัล'], ['set', '⚙️', 'ตั้งค่า']];
+const NAV = [['farm', '🏡', 'ฟาร์ม'], ['adv', '🗺️', 'ผจญภัย'], ['pets', '🐾', 'สัตว์'], ['build', '🛒', 'ร้าน'], ['bag', '🎒', 'คลัง'], ['ord', '📋', 'ออเดอร์'], ['lay', '✏️', 'จัดฟาร์ม'], ['ach', '🏆', 'รางวัล'], ['set', '⚙️', 'ตั้งค่า']];
 let tab = 'farm', build = false;
 function nav(t) {
   const n = NAV.find(x => x[0] === t); if (n[3]) { toast(t === 'adv' ? '🗺️ ผจญภัยเปิดในขั้นถัดไป' : '🐾 สัตว์เลี้ยงมาในขั้นถัดไป'); return }
   if (t === 'bag') { bagPop(); return }
+  if (t === 'ord') { orderPop(); return }
   if (t === 'lay') { if (build) nav('farm'); openLayout(); return }
   if (t === 'ach') { achPop(); return }
   if (t === 'set') { settingsPop(); return }
@@ -715,8 +733,8 @@ function seenInit() { if (!S.seen) S.seen = unlocked().map(q => q.key) } // ค�
 const isNew = key => !(S.seen || []).includes(key);
 const newList = cat => { seenInit(); return unlocked().filter(q => isNew(q.key) && (!cat || q.cat === cat)) };
 function markSeen(cat) { const n = newList(cat); if (n.length) { S.seen.push(...n.map(q => q.key)); save(S) } }
-function navBadge() { if (!S) return; const n = newList().length, na = AC.readyCount(S), tg = document.querySelector('#nav .navTog'); if (tg) tg.classList.toggle('dot', n + na > 0);
-  for (const [id, c] of [['build', n], ['ach', na]]) { const el = document.querySelector(`#nav [data-tab="${id}"]`); if (!el) continue; let b = el.querySelector('.nb'); if (!c) { b && b.remove(); continue } if (!b) { b = document.createElement('i'); b.className = 'nb'; el.appendChild(b) } b.textContent = c } }
+function navBadge() { if (!S) return; const n = newList().length, na = AC.readyCount(S), no = OR.readyN(S), tg = document.querySelector('#nav .navTog'); if (tg) tg.classList.toggle('dot', n + na + no > 0);
+  for (const [id, c] of [['build', n], ['ach', na], ['ord', no]]) { const el = document.querySelector(`#nav [data-tab="${id}"]`); if (!el) continue; let b = el.querySelector('.nb'); if (!c) { b && b.remove(); continue } if (!b) { b = document.createElement('i'); b.className = 'nb'; el.appendChild(b) } b.textContent = c } }
 function catalog() {
   // ร้าน (ผู้ออกแบบ 3 ธ.ค.): ฟาร์ม · ไข่ · อาหาร · ตกแต่ง · ขยาย · ไข่/อาหารซื้อเก็บไว้ · ของฟาร์ม/ตกแต่งซื้อแล้ววางทันที
   view.setBuild(bcat === 'farm' || bcat === 'deco');
@@ -1398,7 +1416,7 @@ addEventListener('resize', relayout); addEventListener('orientationchange', rela
 addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0) });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore' || mode === 'island')) { if (isl) IL.savePos(S, isl.kid, iv.pos); save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { feedPop, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)
