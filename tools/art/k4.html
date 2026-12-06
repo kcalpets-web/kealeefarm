@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>k4</title>
+<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:14px;width:420px}h3{margin:10px 0 6px;font-size:16px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g4{grid-template-columns:repeat(4,1fr)}.c{background:#fff8e8;border-radius:12px;padding:6px;text-align:center}.c img{width:100%}.c small{display:block;font-size:12px;font-weight:700}.dk .c{background:#4a8a50;color:#fff}.wide img{width:100%;border-radius:12px;background:#4a8a50}</style></head><body>
+<!-- 🌋 เกาะ 4 ภูเขาไฟมังกร (ผู้ออกแบบ 7 ธ.ค.): ศัตรู · วัตถุดิบ · ของประดับ · รอดูภาพก่อนขึ้นเกม -->
+<h3>ฉากภูเขาไฟ (พื้น · วัตถุดิบ · ของประดับ)</h3><div class="wide" id="scene"></div>
+<div class="g dk" id="node" style="margin-top:8px"></div>
+<h3>ศัตรู</h3><div class="g" id="mob"></div>
+<h3>ไอคอนวัตถุดิบ</h3><div class="g g4" id="ic"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { K4_NODE, K4_DECO, K4_MOBS, ICONS_K4 } from '../../src/art/k4.js';
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setClearColor(0, 0);
+const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
+const box = new THREE.Box3(), v = new THREE.Vector3(), c3 = new THREE.Vector3();
+function shot(parts, sz, flat, w = sz, fit = .78) { R.setSize(w, sz); setLineRes(w * .55, sz * .55); const m = model(THREE, parts, { shadow: 0 }); sc.add(m); box.setFromObject(m); box.getSize(v); box.getCenter(c3);
+  const s = Math.max(v.x, v.y, v.z) * fit / (w / sz > 1 ? w / sz : 1), a = w / sz, cam = new THREE.OrthographicCamera(-s * a, s * a, s, -s, .1, 80); cam.position.set(c3.x + (flat ? 0 : 1.6) * 4, c3.y + (flat ? .3 : 1.9) * 4, c3.z + 3 * 4); cam.lookAt(c3);
+  R.render(sc, cam); sc.remove(m); return R.domElement.toDataURL() }
+const add = (id, u, n) => document.getElementById(id).insertAdjacentHTML('beforeend', `<div class="c"><img src="${u}"><small>${n}</small></div>`);
+const at = (ps, x, z, s = 1) => ps.map(q => ({ ...q, p: [q.p[0] * s + x, q.p[1] * s, q.p[2] * s + z], z: q.z.map(t => t * s) }));
+const P = (s, z, p, c) => ({ s, z, p, c, r: [0, 0, 0] });
+const scene = [P('box', [9, .1, 5], [0, -.05, 0], 0x5a4844), ...at(K4_DECO.lavaPool(), -2.8, .8), ...at(K4_DECO.obsidian(), -3.4, -1.4), ...at(K4_NODE.lavastone[0](), 2.6, -1.2), ...at(K4_NODE.ember[0](), .4, -1.4), ...at(K4_DECO.fireCrystal(), 3.6, 1), ...at(K4_DECO.vent(), -1, -1.6),
+  ...at(K4_MOBS.salamander(), 1.4, 1.2, 1.4), ...at(K4_MOBS.golem(), -.8, 1, 1.3), ...at(K4_MOBS.ashbat(), 2.8, .4, 1.3)];
+document.getElementById('scene').innerHTML = `<img src="${shot(scene, 220, 0, 400, .62)}">`;
+for (const [k, n] of [['lavastone', 'หินลาวา'], ['ember', 'ถ่านไฟ']]) { add('node', shot(K4_NODE[k][0](), 160), n); add('node', shot(K4_NODE[k][1](), 160), n + ' (เก็บแล้ว)') }
+for (const [k, n] of [['obsidian', 'หินออบซิเดียน'], ['lavaPool', 'บ่อลาวา'], ['fireCrystal', 'คริสตัลไฟ'], ['vent', 'ปล่องควัน']]) add('node', shot(K4_DECO[k](), 160), n);
+for (const [k, n] of [['salamander', 'ซาลาแมนเดอร์ไฟ (ไฟ)'], ['golem', 'โกเลมหินลาวา (ดิน)'], ['ashbat', 'ค้างคาวเถ้า (ลม)'], ['flameDragon', '👑 มังกรไฟเฒ่า (ไฟ)']]) add('mob', shot(K4_MOBS[k](), 200), n);
+for (const [k, e, n, fn, flat] of ICONS_K4) add('ic', shot(fn(), 128, flat), n);
+document.title = 'ready';
+</script></body></html>
