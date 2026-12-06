@@ -100,5 +100,15 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.click('[data-fix]'); await p.waitForTimeout(1500); ok(await ev(() => __kf.iv.cine), 'ซ่อมแล้วไม่มีคัตซีน'); await shot('09a-cine'); await p.waitForFunction(() => !__kf.iv.cine, null, { timeout: 12000 }).catch(() => errs.push('คัตซีนซ่อมไม่จบ')); await p.waitForTimeout(400); ok(await ev(() => __kf.islLogic.isFixed(__kf.S, 'k1', 'house') && __kf.S.inv.wood === 79), 'ซ่อมไม่สำเร็จ/ไม่หักของ');
   ok((await modal()).includes('บ้านฟักทอง'), 'ไม่บอกของที่ปลดล็อก'); await shot('09b-fixed'); await p.click('#modal [data-x]').catch(() => {});
   await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500); ok(await ev(() => !__kf.isl), 'ปุ่มกลับฟาร์มไม่ทำงาน');
+  // 🪷 เกาะ 2 นครบัวลอยน้ำ: เศษแผนที่เกาะ 1 ครบ → เข้าได้ · ทะเลสาบ · ใช้แพข้ามทางน้ำขาด → คัตซีน
+  await ev(() => { const S = __kf.S; S.isl.k1.frag = 4 }); ok(await ev(() => __kf.islLogic.islandOpen(__kf.S, 'k2')), 'เศษครบแล้วเกาะ 2 ไม่เปิด');
+  await ev(() => __kf.islEnter('k2')); await p.waitForTimeout(1500); ok(await ev(() => __kf.isl && __kf.isl.kid === 'k2'), 'เข้าเกาะ 2 ไม่ได้'); await shot('10-k2');
+  await ev(() => { const S = __kf.S; __kf.islLogic.items(S).raft = 1; for (const m of __kf.iv.mobs()) __kf.iv.removeMob(m.id); for (let x = -12; x < 0; x++) for (let z = 6; z < 18; z++) __kf.islLogic.reveal(S, 'k2', x, z, 1.5); __kf.iv.fogSync(); __kf.iv.tp(-5, 12.5); __kf.iv.campLock(99) });
+  await go(await ev(() => __kf.iv.targets().find(q => q.id === 'gap')), 15000); await p.waitForTimeout(300);
+  ok((await modal()).includes('แพ'), 'อุปสรรคเกาะ 2 ไม่ขึ้นป๊อปอัป'); await shot('10a-gap');
+  await p.click('[data-use]').catch(() => errs.push('เกาะ 2 ไม่มีปุ่มใช้')); await p.waitForFunction(() => !__kf.iv.animating, null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(900);
+  ok(await ev(() => __kf.iv.cine), 'เกาะ 2 เปิดทางไม่มีคัตซีน'); await shot('10b-cine'); await p.waitForFunction(() => !__kf.iv.cine, null, { timeout: 8000 }).catch(() => errs.push('คัตซีนเกาะ 2 ไม่จบ'));
+  ok(await ev(() => __kf.S.isl.k2.used.includes('gap')), 'เกาะ 2 ใช้แพแล้วไม่บันทึก'); await p.click('#modal [data-x]').catch(() => {});
+  await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500);
   console.log('👾 สู้มอนสเตอร์ระหว่างทาง', mobFights, 'ครั้ง'); console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); await b.close(); if (errs.length) process.exit(1);
 })();

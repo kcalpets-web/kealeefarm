@@ -8,10 +8,12 @@ import { PETS, MOBS } from '../art/creatures.js';
 import { SCENES, OBS_ART, OBS_ROT, chestParts, place, campfire, REPAIR_ART, villager } from '../art/islands.js';
 import { ISLANDS, MOB_SEE, MOB_SPD, MOB_HOME } from '../data/islands.js';
 
-const SZ = .8, SPEED = 3.6, WDC = 0x8a5a2e, CAMP_R = 1.9, FOG_C = new THREE.Color(0x161a2c), GROUND = { dirt: [0xb08452, 0xcfa46a], grass: [0x8fd46a, 0xa6e07c] };
+const SZ = .8, SPEED = 3.6, WDC = 0x8a5a2e, CAMP_R = 1.9, FOG_C = new THREE.Color(0x161a2c), GROUND = { dirt: [0xb08452, 0xcfa46a], grass: [0x8fd46a, 0xa6e07c], marsh: [0x8a7452, 0xa8905e] };
+/* โทนฉากต่อเกาะ (เกาะ 2 = พลบค่ำ) */
+const THEMES = { day: { sky: 0x4aa0d8, sea: 0x4aa0d8, hemi: [0xfaf6ff, 0x8a9a70, 1.5], sun: [0xfff0d8, 1.9], lake: 0x4aa8e0, grass: [0x7cc65a, 0x72bc52], sand: [0xd6c7a4, 0xcbb994] }, dusk: { sky: 0x7a5a9a, sea: 0x3a6aa0, hemi: [0xffe0f0, 0x5a5a8a, 1.45], sun: [0xffb888, 1.6], lake: 0x3a8ac8, grass: [0x6ab878, 0x5eae70], sand: [0xb8b08a, 0xaaa27e] } };
 export function createIslandView({ renderer, canvas, overlay, hooks }) {
   const scene = new THREE.Scene(), SEA = new THREE.Color(0x4aa0d8); scene.background = SEA;
-  scene.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(3, 6, 4); scene.add(sun);
+  const hemi = new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5); scene.add(hemi); const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(3, 6, 4); scene.add(sun);
   const cam = new THREE.PerspectiveCamera(45, 1, .1, 200), dust = makeDust(THREE, scene);
   // ---------- หมอก: ทุกวัสดุบนเกาะมืดลงตามช่องที่ยังไม่เปิด (texture ตาราง · กรองเนียน) ----------
   const FU = { uFog: { value: null }, uO: { value: new THREE.Vector2() }, uS: { value: new THREE.Vector2(1, 1) }, uFC: { value: FOG_C.clone() }, uFA: { value: .1 } };
@@ -27,6 +29,8 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   const ui = document.createElement('div'); ui.className = 'islOv'; overlay.appendChild(ui); ui.style.display = 'none';
   let this_h = () => 0, kid = null, I = null, cfg = null, world = null, farmer = null, pet = null, active = false, frozen = false, fogTex = null, fogData = null;
   const pos = new THREE.Vector2(), petP = new THREE.Vector2(), safe = new THREE.Vector2(); let campLock = 0; let face = 0, sp = 0, path = null, goal = null, walked = 0, zoom = 1, lastStep = 0;
+  const glows = []; let GT = null; const glowTex = () => { if (GT) return GT; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return GT = new THREE.CanvasTexture(c) };
+  function glowTick(T) { for (const q of glows) { q.m.visible = cfg.seenAt(q.x, q.z); if (!q.m.visible) continue; if (q.r < .6) { q.m.position.set(q.x + Math.sin(T * .7 + q.ph) * .4, q.y + Math.sin(T * 1.3 + q.ph) * .25, q.z + Math.cos(T * .6 + q.ph) * .4); q.m.material.opacity = .5 + .4 * Math.sin(T * 3 + q.ph) } } }
   const objs = { obs: {}, chest: {}, node: {}, fix: {}, folk: [] }, labels = new Map(), mobs = []; let grace = 0;
 
   // ---------- สร้างเกาะ ----------
@@ -39,7 +43,8 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   function start(k, c) {
     kid = k; I = ISLANDS[k]; cfg = c; if (world) scene.remove(world); world = new THREE.Group(); scene.add(world); ui.innerHTML = ''; labels.clear(); objs.obs = {}; objs.chest = {}; objs.node = {}; objs.fix = {}; objs.folk = [];
     const g = c.grid; FU.uO.value.set(-I.hx, -I.hz); FU.uS.value.set(g.W, g.H); fogData = new Uint8Array(g.W * g.H * 4); fogTex = new THREE.DataTexture(fogData, g.W, g.H); fogTex.magFilter = fogTex.minFilter = THREE.LinearFilter; FU.uFog.value = fogTex; fogSync();
-    scene.background = c.snap ? null : SEA; FU.uFC.value.set(c.snap ? 0xeef3f8 : FOG_C); FU.uFA.value = c.snap ? .12 : .1; /* ภาพแผนที่โลก: ที่ยังไม่สำรวจ = เมฆขาว */ if (!c.snap) { const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: 0x4aa0d8 })); sea.rotation.x = -Math.PI / 2; sea.position.y = -.4; world.add(sea) }
+    const TH = THEMES[I.theme] || THEMES.day; SEA.set(TH.sky); hemi.color.set(TH.hemi[0]); hemi.groundColor.set(TH.hemi[1]); hemi.intensity = TH.hemi[2]; sun.color.set(TH.sun[0]); sun.intensity = TH.sun[1];
+    scene.background = c.snap ? null : SEA; FU.uFC.value.set(c.snap ? 0xeef3f8 : FOG_C); FU.uFA.value = c.snap ? .12 : .1; /* ภาพแผนที่โลก: ที่ยังไม่สำรวจ = เมฆขาว */ if (!c.snap) { const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: TH.sea })); sea.rotation.x = -Math.PI / 2; sea.position.y = -.4; world.add(sea) }
     slab(1.4, .4, 0xf2dca0, -.05); slab(0, .45, 0x7cc65a, -.02);
     // พื้น (ผู้ออกแบบ 7 ธ.ค.): ทางดินเนียนในร่อง · ตลิ่งลาดขึ้นสองข้าง (หิน/ทราย → หญ้าบนสัน) · ลำธารผ่ากลางตลิ่ง · ลานเรียบไม่มีตลิ่ง
     const dSeg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) };
@@ -48,30 +53,43 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     const flat = (x, z) => (I.flat || []).some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1), ss = t => t * t * (3 - 2 * t);
     /* 🏘️ ลานรอบจุดซ่อม (บนตลิ่ง): ยอดเรียบ PAD_H รัศมี R แล้วค่อยๆ กลืนกับพื้นรอบข้าง */
     const pads = ((I.village || {}).spots || []).map(q => [q.at[0], q.at[1], 1.5 * (q.s || 1)]), PAD_H = 1.5, onPad = (x, z) => pads.some(([px, pz, r]) => Math.hypot(x - px, z - pz) < r + .2);
-    const height0 = (x, z) => { if (!inIsland(x, z)) return -.3; if (flat(x, z)) return 0; const dp = dPath(x, z), dr = dRiv(x, z), d = Math.min(dp, dr);
-      const top = 1.5 + .25 * Math.sin(x * .9 + 1) * Math.cos(z * .7) + .12 * Math.sin(x * 2.3 + z * 1.7); if (dr < dp && dr < .9) return -.12; return d < 1.1 ? 0 : d < 2.6 ? ss((d - 1.1) / 1.5) * top : top };
+    /* 🏞️ ทะเลสาบกลางเกาะ (I.lake) + เกาะกลางน้ำ (I.isle) · dLake < 0 = ในน้ำ · ทางที่ผ่านน้ำ = สะพานไม้ */
+    const LK = I.lake, IS = I.isle, dLake = (x, z) => LK ? (Math.hypot((x - LK[0]) / LK[2], (z - LK[1]) / LK[3]) - 1) * Math.min(LK[2], LK[3]) : 99, dIsle = (x, z) => IS ? Math.hypot(x - IS[0], z - IS[1]) - IS[2] : 99;
+    const inWater = (x, z) => dLake(x, z) < 0 && dIsle(x, z) > 0;
+    const height0 = (x, z) => { if (!inIsland(x, z)) return -.3; if (flat(x, z)) return 0; const dl = dLake(x, z), di = dIsle(x, z); if (di < 0) return 0; if (dl < 0) return -.38 * ss(Math.min(1, Math.min(-dl, di) / .9));
+      const dp = dPath(x, z), dr = Math.min(dRiv(x, z), dl), d = Math.min(dp, dr);
+      const top = (I.bank || 1.5) + .25 * Math.sin(x * .9 + 1) * Math.cos(z * .7) + .12 * Math.sin(x * 2.3 + z * 1.7); if (dr < dp && dr < .9) return -.12; return d < 1.1 ? 0 : d < 2.6 ? ss((d - 1.1) / 1.5) * top : top };
     const height = (x, z) => { let h = height0(x, z); if (h < -.1 || dPath(x, z) < 1.05) return h; for (const [px, pz, r] of pads) { const d = Math.hypot(x - px, z - pz); if (d < r + .9) { const w = ss(Math.min(1, (r + .9 - d) / .9)); h = h * (1 - w) + PAD_H * w } } return h };
     { const S = .4, nx = Math.round(I.hx * 2 / S) + 4, nz = Math.round(I.hz * 2 / S) + 4; let geo = new THREE.PlaneGeometry(nx * S, nz * S, nx, nz); geo.rotateX(-Math.PI / 2);
       { const P3 = geo.attributes.position; for (let i = 0; i < P3.count; i++) P3.setY(i, height(P3.getX(i), P3.getZ(i))) } geo = geo.toNonIndexed();
       /* สีทีละสามเหลี่ยม (ขอบคม แบบ low-poly) · ทาง = ดิน · ขอบทาง = ดินเข้ม · ตลิ่ง = หินทราย · สัน = หญ้า */
       const P3 = geo.attributes.position, col = [], c = new THREE.Color(), [edge, mid] = GROUND[I.ground] || GROUND.dirt;
       for (let i = 0; i < P3.count; i += 3) { const x = (P3.getX(i) + P3.getX(i + 1) + P3.getX(i + 2)) / 3, z = (P3.getZ(i) + P3.getZ(i + 1) + P3.getZ(i + 2)) / 3, h = (P3.getY(i) + P3.getY(i + 1) + P3.getY(i + 2)) / 3, dp = dPath(x, z), dr = dRiv(x, z), n = Math.sin(x * 12.9 + z * 78.2) * 43758.5, r = n - Math.floor(n);
-        if (!inIsland(x, z)) c.setHex(0xf2dca0); else if (dr < dp && dr < 1.2) c.setHex(h < -.05 ? 0x5ab4e8 : 0xd8c08a); else if (flat(x, z) || onPad(x, z)) c.setHex(dp < 1.05 ? mid : 0x8acc5e);
-        else if (dp < 1.05) c.setHex(edge); else if (h < 1.05) c.setHex(r < .5 ? 0xd6c7a4 : 0xcbb994); else c.setHex(r < .5 ? 0x7cc65a : 0x72bc52);
+        if (!inIsland(x, z)) c.setHex(0xf2dca0); else if (dIsle(x, z) < 0) c.setHex(dp < 1.05 ? 0xe8dcc0 : r < .5 ? 0xd8ccb0 : 0xccc0a4); else if (dLake(x, z) < 0) c.setHex(0x4a7a8a); else if (dLake(x, z) < 1.2) c.setHex(r < .5 ? 0xd8c08a : 0xcbb37e); else if (dr < dp && dr < 1.2) c.setHex(h < -.05 ? 0x5ab4e8 : 0xd8c08a); else if (flat(x, z) || onPad(x, z)) c.setHex(dp < 1.05 ? mid : 0x8acc5e);
+        else if (dp < 1.05) c.setHex(edge); else if (h < (I.bank || 1.5) * .7) c.setHex(r < .5 ? TH.sand[0] : TH.sand[1]); else c.setHex(r < .5 ? TH.grass[0] : TH.grass[1]);
         for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b) }
       geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, fogify(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))); world.add(m); this_h = height;
       /* กรวดริมทาง + หญ้าบนตลิ่ง (รวมเป็นก้อนเดียว) */ let sd2 = 5; const r2 = () => (sd2 = sd2 * 16807 % 2147483647) / 2147483647, pb = [];
-      for (const [a, b] of g.segs) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx2 = -(b[1] - a[1]) / L, nz2 = (b[0] - a[0]) / L; for (let t = 0; t < L; t += .55) { const side = r2() < .5 ? -1 : 1, o = 1.0 + r2() * .35, x = a[0] + (b[0] - a[0]) * t / L + nx2 * o * side, z = a[1] + (b[1] - a[1]) * t / L + nz2 * o * side; if (flat(x, z) || dPath(x, z) < .9 || dRiv(x, z) < 1.2) continue;
+      for (const [a, b] of g.segs) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx2 = -(b[1] - a[1]) / L, nz2 = (b[0] - a[0]) / L; for (let t = 0; t < L; t += .55) { const side = r2() < .5 ? -1 : 1, o = 1.0 + r2() * .35, x = a[0] + (b[0] - a[0]) * t / L + nx2 * o * side, z = a[1] + (b[1] - a[1]) * t / L + nz2 * o * side; if (flat(x, z) || dPath(x, z) < .9 || dRiv(x, z) < 1.2 || dLake(x, z) < 1 || dIsle(x, z) < .5) continue;
         if (r2() < .6) pb.push(...place([P('rbox', [.16 + r2() * .14, .09, .13 + r2() * .1], [0, .04, 0], r2() < .5 ? 0x9e9a90 : 0xb8b2a4, { k: .7 })], x, z, 1, r2() * 3, height(x, z)));
         else pb.push(...place([P('cone', [.1, .3, .1], [-.06, .15, 0], 0x6ab84a), P('cone', [.09, .24, .09], [.07, .12, .03], 0x7ac85a)], x + nx2 * side * .5, z + nz2 * side * .5, 1, 0, height(x + nx2 * side * .5, z + nz2 * side * .5))) } }
       world.add(mdl(pb, 0));
       /* ทางดินขอบเนียน: แถบ 2 ชั้นวางทับพื้น (ขอบเข้ม · กลางอ่อน) ตามเส้นหัก + วงกลมที่ข้อต่อ */
-      const strip = (w, colr, y) => { const mt = flatMat(colr); for (const [a, b] of g.segs) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), q = new THREE.Mesh(new THREE.PlaneGeometry(w, L), mt); q.rotation.set(-Math.PI / 2, 0, Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI, 'YXZ'); q.rotation.order = 'YXZ'; q.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); q.rotation.x = -Math.PI / 2; q.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); world.add(q)
+      const wetSeg = ([a, b]) => inWater((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      const strip = (w, colr, y) => { const mt = flatMat(colr); for (const [a, b] of g.segs) { if (wetSeg([a, b])) continue; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), q = new THREE.Mesh(new THREE.PlaneGeometry(w, L), mt); q.rotation.set(-Math.PI / 2, 0, Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI, 'YXZ'); q.rotation.order = 'YXZ'; q.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); q.rotation.x = -Math.PI / 2; q.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); world.add(q)
         for (const e of [a, b]) { const d = new THREE.Mesh(new THREE.CircleGeometry(w / 2, 24), mt); d.rotation.x = -Math.PI / 2; d.position.set(e[0], y, e[1]); world.add(d) } } };
-      strip(2.25, edge, .012); strip(1.85, mid, .022) }
+      strip(2.25, edge, .012); strip(1.85, mid, .022);
+      /* น้ำในทะเลสาบ + สะพานไม้ตามทางที่ผ่านน้ำ (แผ่นไม้ · เสา · ราว) */
+      if (LK) { const wm = new THREE.Mesh(new THREE.CircleGeometry(1, 48), flatMat(TH.lake)); wm.rotation.x = -Math.PI / 2; wm.scale.set(LK[2], LK[3], 1); wm.position.set(LK[0], -.008, LK[1]); world.add(wm); /* เหนือแผ่นฐานเกาะ (y -.02) */
+        const bw = []; for (const [a, b] of g.segs.filter(wetSeg)) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = Math.atan2(b[0] - a[0], b[1] - a[1]), n = Math.floor(L / .42);
+          for (let i = 0; i <= n; i++) { const t = i / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; bw.push(...place([P('box', [2.1, .09, .36], [0, .05, 0], i % 2 ? 0xa87a4a : 0x9a6a3e)], x, z, 1, ry, 0));
+            if (i % 4 === 0) for (const k of [-1, 1]) bw.push(...place([P('cyl', [.12, .9, .12], [k * 1.05, .1, 0], 0x6a4a2e), P('box', [.08, .08, 1.7], [k * 1.05, .5, .85], 0x8a5a34)], x, z, 1, ry, 0)) } }
+        world.add(mdl(bw, 0)) } }
     // ฉาก (สุ่มแบบตายตัวต่อเกาะ) → รวมเป็นก้อนละช่อง 8×8
     let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-    const sc = (SCENES[k] || (() => ({ parts: [], water: [] })))({ dPath, inIsland, h: this_h, vil: pads.map(([x, z, r]) => [x - r, z - r, x + r, z + r]) }, rnd), bins = new Map();
+    const sc = (SCENES[k] || (() => ({ parts: [], water: [] })))({ dPath, inIsland, dLake, dIsle, isle: IS, h: this_h, vil: pads.map(([x, z, r]) => [x - r, z - r, x + r, z + r]) }, rnd), bins = new Map();
+    /* ✨ แสงเรือง (หิ่งห้อย ดอกบัว โคม): sprite บวกแสง · ซ่อนในหมอก (glowTick) */
+    glows.length = 0; for (const [x, y, z, col, r] of sc.glow || []) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, blending: THREE.AdditiveBlending, transparent: true, opacity: .8, depthWrite: false })); m.position.set(x, y, z); m.scale.setScalar(r); world.add(m); glows.push({ m, x, y, z, r, ph: Math.random() * 6 }) }
     for (const q of sc.parts) { const key = Math.floor(q.p[0] / 8) + ',' + Math.floor(q.p[2] / 8); if (!bins.has(key)) bins.set(key, []); bins.get(key).push(q) }
     for (const parts of bins.values()) world.add(mdl(parts, 0));
     const wm = flatMat(0x5ab4e8); for (const [x, z, l, w, r] of sc.water) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, .04, l), wm); m.position.set(x, .03, z); m.rotation.y = r; world.add(m) }
@@ -80,7 +98,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     const campPts = [];
     for (const [n, [x, z]] of Object.entries(I.nodes)) { const st = cfg.camp ? cfg.camp(+n) : {}, tc = st.boss ? 0x8a3a5a : st.g ? 0xc8503a : 0xd8a040, cand = [];
       for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, tx = x + Math.cos(a) * 1.9, tz = z + Math.sin(a) * 1.9; if (inIsland(tx, tz)) cand.push([dPath(tx, tz), tx, tz, a]) }
-      cand.sort((p, q) => q[0] - p[0]); const picks = []; for (const q of cand) { if (q[0] < 1.15) break; if (picks.every(p => Math.abs(Math.atan2(Math.sin(p[3] - q[3]), Math.cos(p[3] - q[3]))) > 1.2)) picks.push(q); if (picks.length >= 2) break }
+      cand.sort((p, q) => q[0] - p[0]); const picks = []; if ((I.bare || []).includes(+n)) cand.length = 0; for (const q of cand) { if (q[0] < 1.15) break; if (picks.every(p => Math.abs(Math.atan2(Math.sin(p[3] - q[3]), Math.cos(p[3] - q[3]))) > 1.2)) picks.push(q); if (picks.length >= 2) break }
       const parts = []; picks.forEach(([, tx, tz, a], i) => parts.push(...place([P('cone', [.95, 1.1, .95], [0, .55, 0], i ? tc : 0xe8d8b0), P('cone', [.3, .5, .3], [0, .3, .42], 0x3a2a1a), P('cyl', [.04, .4, .04], [0, 1.2, 0], WDC)], tx, tz, st.boss ? 1.25 : 1, -a + 1.57, this_h(tx, tz) - .05)));
       /* กองไฟ + ธง ข้างเต็นท์ (นอกทาง · ผู้ออกแบบ 7 ธ.ค.: กองไฟไม่ขวางทางเดิน) */
       const side = (q, da, r) => { for (const k of [1, -1]) { const a = q[3] + da * k, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; if (inIsland(px, pz) && dPath(px, pz) > 1.25) return [px, pz] } return null };
@@ -88,7 +106,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       const fl = picks[1] || picks[0], gp = fl && side(fl, -.5, 2.2); if (gp) { parts.push(...place([P('cyl', [.05, 1.8, .05], [0, .9, 0], WDC), P('box', [.6, .36, .04], [.3, 1.6, 0], st.boss ? 0x6a2a4a : 0xc8503a)], gp[0], gp[1], 1, 0, this_h(...gp))) }
       const o = new THREE.Group(), base = mdl(parts, .3); o.add(base); world.add(o);
       let lead = null; if (st.lead) { lead = mdl(st.lead(), .35); lead.scale.setScalar(SZ * (st.boss ? 1.9 : st.g ? 1.6 : 1.35)); lead.position.set(x, 0, z); lead.rotation.y = Math.atan2(c.pos[0] - x, c.pos[1] - z); world.add(lead) }
-      const won = mdl([P('box', [.6, .36, .04], [.3, 1.6, 0], 0x5aa83a)], 0); world.add(won); won.visible = false; if (gp) won.position.set(gp[0], this_h(...gp) + .01, gp[1]);
+      const won = mdl([P('box', [.6, .36, .04], [.3, 1.6, 0], 0x5aa83a)], 0); world.add(won); won.visible = false; if (gp) won.position.set(gp[0], this_h(...gp) + .01, gp[1]); else won.position.set(x + 1.2, 0, z);
       objs.node[n] = { o, lead, won, x, z }; label('n' + n, 'iNode', x, z, st.boss ? 2.9 : 2.4) }
     for (const o of I.obs) label('o' + o.id, 'iObs', o.at[0], o.at[1], 2.4, o.ic);
     for (const ch of I.chests) label('c' + ch.id, 'iChest', ch.at[0], ch.at[1], 1.1, '🎁');
@@ -171,9 +189,11 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       for (let i = 0; i <= 12; i++) { const t = i / 12, px = ox + ux * L * t, pz = oz + uz * L * t; setTimeout(() => { spark(px, .25, pz, 0, 1.4, 0, 0xfff2a0, 1.1, 0, .1); spark(px + R(.3), .15, pz + R(.3), 0, .9, 0, 0xffd84a, .9, 0, .07) }, i * 90) }
       focus(ox + ux * L, oz + uz * L, 0, .85); cap(`ไปต่อได้แล้ว → ด่าน ${o.to}`); await wait(2) }) }
   // อุปสรรค/หีบ เปลี่ยนสถานะ → สร้างโมเดลใหม่ · ป้ายจุดด่านตามสถานะ
+  /* อุปสรรคที่ไม่ได้กำหนดมุม: หันตามทาง (แกน z ของโมเดล = แนวทางเดิน) */
+  const segRot = ([x, z]) => { let best = null, bd = 1e9; for (const [a, b] of cfg.grid.segs) { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); if (d < bd) { bd = d; best = Math.atan2(dx, dz) } } return best || 0 };
   function refresh() {
     for (const o of I.obs) { const open = cfg.isOpen(o.id); if (objs.obs[o.id] && objs.obs[o.id].userData.open === open) continue; if (objs.obs[o.id]) world.remove(objs.obs[o.id]);
-      const A = OBS_ART[o.id] || OBS_ART.boulder, m = mdl((open ? A.open : A.shut)(), 0); m.position.set(o.at[0], 0, o.at[1]); m.rotation.y = OBS_ROT[o.id] || 0; m.userData.open = open; world.add(m); objs.obs[o.id] = m }
+      const A = OBS_ART[o.id] || OBS_ART.boulder, m = mdl((open ? A.open : A.shut)(), 0); m.position.set(o.at[0], 0, o.at[1]); m.rotation.y = OBS_ROT[o.id] ?? segRot(o.at); m.userData.open = open; world.add(m); objs.obs[o.id] = m }
     /* 🏘️ หมู่บ้าน: จุดซ่อม พัง/ซ่อมแล้ว · ชาวบ้านโผล่ตามที่ซ่อม */
     const V = I.village; if (V) { for (const q of V.spots) { const ok = !!(cfg.fixed && cfg.fixed(q.id)); if (objs.fix[q.id] && objs.fix[q.id].userData.ok === ok) continue; if (objs.fix[q.id]) world.remove(objs.fix[q.id]);
         const A = REPAIR_ART[q.art], m = mdl((ok ? A.fixed : A.broken)(), .35); m.scale.setScalar(q.s || 1); m.position.set(q.at[0], this_h(...q.at) - .02, q.at[1]); m.rotation.y = q.ry || 0; m.userData.ok = ok;
@@ -221,7 +241,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     sp += ((moving ? 1 : 0) - sp) * Math.min(1, dt * 8);
     farmer.yawT = face; farmer.root.position.set(pos.x, 0, pos.y); animFarmer(farmer, sp, dt, { work: !!anim && !anim.swap && !['key', 'rope'].includes(anim.fx) }); dust.update(dt, pos.x, pos.y, sp);
     if (pet) { const bx = pos.x - Math.sin(face) * 1, bz = pos.y - Math.cos(face) * 1, dx = bx - petP.x, dz = bz - petP.y, l = Math.hypot(dx, dz); if (l > .15) { petP.x += dx * Math.min(1, dt * 3); petP.y += dz * Math.min(1, dt * 3); pet.rotation.y = Math.atan2(dx, dz) } pet.position.set(petP.x, Math.abs(Math.sin(T * 9)) * .06 * Math.min(1, l), petP.y) }
-    if (anim) animTick(dt); sparkTick(dt); mobTick(dt, T); fixTick(dt); moveTick(T); camTick(dt);
+    if (anim) animTick(dt); sparkTick(dt); mobTick(dt, T); fixTick(dt); moveTick(T); camTick(dt); glowTick(T);
     if (mark.visible) mark.position.y = .12 + Math.abs(Math.sin(T * 5)) * .3;
     /* ⛺ เดินเข้ารัศมีแคมป์ที่ยังไม่ผ่าน = สู้ · จำจุดปลอดภัยล่าสุด (หนี/แพ้ = ถอยกลับไปที่นั่น) */
     if (!frozen && !anim && cfg.camp) { let inC = null, nearC = false; for (const [n, C] of Object.entries(objs.node)) { if (!C.lead || !C.lead.visible) continue; const d = Math.hypot(C.x - pos.x, C.z - pos.y); if (!C.done) { if (d < CAMP_R + .9) nearC = true; if (d < CAMP_R && !inC) inC = +n }

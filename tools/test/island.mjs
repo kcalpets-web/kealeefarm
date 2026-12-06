@@ -71,5 +71,14 @@ ok(Math.abs(IL.eat(s6, 1, 'kibble').hp - .25) < 1e-6 && s6.food.kibble === 0 && 
   for (let n = 1; n <= 10; n++) sv.stg.best['k1-' + n] = 1; const last = V.spots.map(q => IL.repair(sv, K, q.id)).pop();
   ok(last && last.all && IL.fixCount(sv, K)[0] === V.spots.length && IL.canFix(sv, K, 'house').done, 'ซ่อมครบ'); ok(V.spots.every(q => BUILD[q.deco] && !F.lockOf(sv, BUILD[q.deco])), 'ซ่อมแล้วปลดล็อกของแต่ง');
   ok(V.spots.every(q => Object.keys(q.cost).every(k => FITEMS[k])), 'ค่าซ่อมใช้ของที่มีจริง') }
+// 🪷 เกาะ 2: ข้อมูลครบ · เล่นตามโซ่ (ของจากด่านก่อนหน้าเปิดทางด่านถัดไป) · เซฟเก่า (ผ่านด่าน k2 แบบเดิม) ย้ายมาได้
+{ const K2 = 'k2', J = ISLANDS[K2], g2 = IL.grid(K2); ok(Object.keys(J.nodes).length === 10, 'เกาะ 2 จุดด่านครบ');
+  for (const o of J.obs) { ok((o.need || []).every(it => ITEMS[it]), 'k2 ' + o.id + ' ของไม่มีจริง'); ok(g2.obsCells[o.id].length > 0, 'k2 ' + o.id + ' ไม่อยู่บนทาง') }
+  for (const p of [...Object.values(J.nodes), ...J.chests.map(c => c.at), J.start, ...J.mobs.map(m => [m[0], m[1]])]) ok(g2.walk[g2.at(...p)], 'k2 ไม่อยู่บนทาง ' + p);
+  const t = { stat: {}, inv: {}, isl: { items: { rope: 1 } } }, cn = n => IL.reachable(t, K2, J.nodes[n]);
+  for (let n = 1; n <= 10; n++) { ok(cn(n), 'k2 ไปด่าน ' + n + ' ได้'); for (let m = n + 1; m <= 10; m++) ok(!cn(m), `k2 ยังไม่ควรไปด่าน ${m} (อยู่ ${n})`); SL.record(t, K2, n, 1); IL.grant(t, K2, n); if (n < 10) ok(IL.use(t, K2, J.obs.find(o => o.to === n + 1).id).ok, 'k2 เปิดทางไปด่าน ' + (n + 1)) }
+  ok(IL.isOpen(t, K2, 'raftTie') && IL.ensure(t, K2).frag === FRAG_NEED, 'k2 ทางลัดเปิด · เศษแผนที่ครบ');
+  const old = { stat: {}, inv: {}, isl: { items: { rope: 1 } }, stg: { best: { 'k2-1': 2, 'k2-2': 3, 'k2-3': 1, 'k2-4': 1 }, v: 2 } }; IL.ensure(old, K2);
+  ok(IL.reachable(old, K2, J.nodes[4]) && !IL.reachable(old, K2, J.nodes[5]) && IL.items(old).bell === 1 && IL.check(old, K2, 'mist').ok, 'k2 เซฟเก่าย้ายมาได้ (ถึงด่าน 4 · มีกระดิ่งเปิดหมอกไปด่าน 5)') }
 ok(JSON.stringify(s3).length < 4000, 'เซฟไม่ใหญ่เกิน');
 console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); if (errs.length) process.exit(1);

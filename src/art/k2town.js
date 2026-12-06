@@ -72,3 +72,64 @@ export function k2TownScene(ok = 1) { const parts = [], glow = [], add = (r, x, 
     for (const [x, z] of [[-1.6, 9], [1.2, 10], [-6.5, 9.5], [6, 10.2], [-10, 5], [10.2, 5.5], [0, 12]]) add(floatLamp(), x, 0, z, 1) }
   add(skyFalls(9, ok), -9, 0, -16, 1);
   return { parts, glow } }
+
+// ---------- 🚧 อุปสรรคเกาะ 2 (แกน z ของโมเดล = แนวทางเดิน · กั้นขวางแกน x กว้าง ~2.6) · shut = ปิด · open = เปิดแล้ว ----------
+const WATER = 0x4a9ad0, WATER2 = 0x7ac0e8, PLANK = 0xa87a4a, PLANK_D = 0x5a4a3a, REED = 0x7aa84a, REED2 = 0x8ab85a, CAT = 0x7a4a2a, MIST = 0xd8c8f0, MIST2 = 0xb8a8e0;
+const channel = (w = 1.5) => [P('box', [2.9, .05, w], [0, .03, 0], WATER), P('box', [2.9, .052, w * .45], [0, .035, 0], WATER2), ...[-1, 1].flatMap(k => [P('box', [2.9, .1, .14], [0, .05, k * (w / 2 + .05)], 0x8a7452)])];
+const reedTuft = (x, z, h = 1.4, c = REED) => [P('cone', [.12, h, .12], [x, h / 2, z], c), P('cone', [.1, h * .8, .1], [x + .1, h * .4, z + .06], REED2, { r: [0, 0, -.15] }), P('cyl', [.07, .26, .07], [x, h * .82, z], CAT)];
+const raftParts = () => [...[-.75, -.38, 0, .38, .75].map(x => P('cyl', [.36, 2.2, .36], [x, .1, 0], x ? 0x9a6a3a : 0x8a5a30, { r: [1.57, 0, 0] })), ...[-.7, .7].map(z => P('box', [1.9, .06, .1], [0, .3, z], 0xd8b878))];
+const frogBody = (sleep = 1) => [P('sphere', [2, 1.3, 1.7], [0, .65, 0], 0x5ab84a), P('sphere', [1.4, .8, 1.2], [0, .45, .4], 0xd8e8a0), ...[-1, 1].flatMap(k => [P('sphere', [.55, .5, .5], [k * .55, 1.3, .45], 0x5ab84a), P(sleep ? 'box' : 'sphere', sleep ? [.32, .05, .06] : [.26, .26, .12], [k * .55, 1.36, .7], sleep ? 0x2a3a2a : 0x1a1a1a),
+  P('sphere', [.7, .4, .9], [k * .95, .25, -.2], 0x4aa83a)]), P('box', [.7, .04, .05], [0, .85, .95], 0x2a4a2a, { r: [0, 0, sleep ? 0 : .1] })];
+export const K2_OBS = {
+  gap: { shut: () => [...channel(1.6), ...[-1, 1].map(k => P('box', [.5, .08, .3], [k * .7, .1, .95], PLANK_D, { r: [.2, k * .3, 0] })), ...reedTuft(-1.4, .9), ...reedTuft(1.4, -.9, 1.2)],
+    open: () => [...channel(1.6), ...raftParts().map(q => ({ ...q, p: [q.p[0], q.p[1] + .02, q.p[2]] })), ...reedTuft(-1.4, .9), ...reedTuft(1.4, -.9, 1.2)] },
+  reeds: { shut: () => { const a = []; for (let i = 0; i < 16; i++) a.push(...reedTuft(-1.3 + (i % 8) * .37, (i < 8 ? -.35 : .35) + Math.sin(i) * .1, 1.5 + Math.sin(i * 3) * .35, i % 2 ? REED : 0x6a983a)); return a },
+    open: () => { const a = []; for (let i = 0; i < 10; i++) a.push(P('cyl', [.06, .16, .06], [-1.2 + i * .27, .08, Math.sin(i) * .35], REED)); a.push(P('cyl', [.5, 1.2, .5], [1.6, .3, .6], 0xa8b860, { r: [1.57, 0, .3] }), P('box', [.5, .06, .1], [1.6, .3, .6], 0x8a5a3a)); return a } },
+  clam: { shut: () => [P('sphere', [2.5, .9, 1.9], [0, .45, 0], 0xb8a0d8), P('sphere', [2.5, .9, 1.9], [0, .7, 0], 0xc8b4e8), ...[-.8, -.4, 0, .4, .8].map(x => P('box', [.06, .5, 1.9], [x, .8, 0], 0xa890c8, { r: [0, 0, x * .3] })), P('box', [2.3, .06, .08], [0, .58, .9], 0x5a4a7a)],
+    open: () => [P('sphere', [2, .7, 1.5], [1.5, .35, .3], 0xb8a0d8), P('sphere', [2, .7, 1.5], [1.5, 1.05, -.45], 0xc8b4e8, { r: [-1, 0, 0] }), P('sphere', [.45, .45, .45], [1.5, .6, .35], 0xfff6ff)] },
+  mist: { shut: () => { const a = []; for (let i = 0; i < 11; i++) a.push(P('sphere', [1 + (i % 3) * .3, .8 + (i % 2) * .3, 1], [-1.2 + (i % 6) * .48, .5 + Math.floor(i / 6) * .65, Math.sin(i * 2) * .4], i % 2 ? MIST : MIST2));
+      a.push(...[-.3, -.1, .35, .55].map((x, i) => P('sphere', [.1, .14, .06], [x, 1.25 - (i > 1 ? .2 : 0), .55], 0x3a2a5a))); return a },
+    open: () => [P('sphere', [.4, .3, .4], [1.5, 1.4, .3], MIST), P('sphere', [.3, .22, .3], [-1.6, 1.8, -.2], MIST2)] },
+  whirl: { shut: () => [P('cyl', [2.8, .06, 2.4], [0, .03, 0], WATER), ...[1.9, 1.4, .9, .45].map((r, i) => P('ring', [r, r, .6], [0, .07 + i * .01, 0], i % 2 ? 0xd8f0ff : WATER2, { r: [1.57, 0, 0] })), P('cyl', [.3, .08, .3], [0, .06, 0], 0x1a4a6a)],
+    open: () => [P('cyl', [2.8, .06, 2.4], [0, .03, 0], WATER), ...[-.8, 0, .8].map((z, i) => P('rbox', [.9, .16, .55], [i % 2 ? .1 : -.1, .1, z], 0xb8b2a4, { k: .6 })), P('cyl', [.1, .8, .1], [1.55, .45, .2], 0x5a5a6a), P('ring', [.4, .4, .4], [1.55, .2, .2], 0x5a5a6a, { r: [1.57, 0, 0] })] },
+  frog: { shut: () => [...frogBody(1), P('sphere', [.15, .15, .15], [.9, 1.7, .4], 0xffffff), P('sphere', [.2, .2, .2], [1.15, 2, .4], 0xffffff)],
+    open: () => frogBody(0).map(q => ({ ...q, z: q.z.map(v => v * .6), p: [1.9 + q.p[0] * .6, q.p[1] * .6, -.3 + q.p[2] * .6] })) },
+  eel: { shut: () => [...channel(1.4), ...[0, 1, 2, 3, 4, 5].map(i => P('sphere', [.34, .3, .3], [-1 + i * .4, .25 + Math.sin(i * 1.3) * .2, Math.cos(i) * .15], i % 2 ? 0x3a6a9a : 0x4a7aaa)), P('sphere', [.38, .34, .34], [1.2, .5, 0], 0x3a6a9a), P('sphere', [.08, .08, .08], [1.35, .58, .14], 0xfff2a0),
+      ...[-.6, .2, .9].map((x, i) => P('box', [.07, .7, .07], [x, .95, 0], 0xfff060, { r: [0, 0, i % 2 ? .5 : -.5] }))],
+    open: () => [...channel(1.4), ...[-.75, -.25, .25, .75].map(x => P('box', [.44, .08, 1.8], [x, .09, 0], PLANK)), P('sphere', [.7, .5, .7], [1.75, .3, .7], 0x6a8aa0), P('ring', [.7, .7, .7], [1.75, .35, .7], 0xd8c8a0, { r: [1.57, 0, 0] })] },
+  walk: { shut: () => [...channel(1.8), ...[-.8, .5].map((x, i) => P('box', [.4, .07, 1.9], [x, .07, 0], PLANK_D, { r: [0, 0, i ? .2 : -.15] })), P('box', [.4, .06, .8], [.1, .03, .6], 0x4a3a2a, { r: [.3, .4, 0] })],
+    open: () => [...channel(1.8), ...[-.8, -.4, 0, .4, .8].map(x => P('box', [.38, .08, 2.1], [x, .09, 0], x ? PLANK : 0xb88a5a)), ...[-1, 1].flatMap(k => [P('cyl', [.08, .7, .08], [k * 1.1, .35, -.8], 0x6a4a2e), P('cyl', [.08, .7, .08], [k * 1.1, .35, .8], 0x6a4a2e), P('box', [.06, .06, 1.7], [k * 1.1, .65, 0], 0x8a5a34)])] },
+  sgate: { shut: () => [...[-1, 1].flatMap(k => [P('cyl', [.5, 2.6, .5], [k * 1.35, 1.3, 0], 0xd8d0c0), P('cyl', [.62, .2, .62], [k * 1.35, 2.65, 0], 0xf0c040), ...[0, 1, 2, 3, 4].map(i => P('drop', [.18, .4, .1], [k * 1.35 + Math.cos(i * 1.26) * .2, 2.9, Math.sin(i * 1.26) * .2], 0xf6a8c8, { r: [Math.sin(i * 1.26) * .5, 0, -Math.cos(i * 1.26) * .5] }))]),
+      P('box', [2.3, 2.2, .12], [0, 1.2, 0], 0x8ae8ff), P('box', [1.6, 1.6, .14], [0, 1.2, 0], 0xc8f8ff), P('hex', [.5, .14, .5], [0, 1.2, .08], 0xf0c040, { r: [1.57, 0, 0] })],
+    open: () => [...[-1, 1].flatMap(k => [P('cyl', [.5, 2.6, .5], [k * 1.35, 1.3, 0], 0xd8d0c0), P('cyl', [.62, .2, .62], [k * 1.35, 2.65, 0], 0xf0c040), P('sphere', [.34, .34, .34], [k * 1.35, 2.95, 0], 0x9af0ff)]), P('box', [3.2, .2, .3], [0, 2.85, 0], 0xf0c040)] },
+  raftTie: { shut: () => [...channel(1.6), ...raftParts().map(q => ({ ...q, z: q.z.map(v => v * .7), p: [1.9 + q.p[0] * .7, q.p[1] * .7 + .02, -.2 + q.p[2] * .7] })), P('cyl', [.1, .7, .1], [1.7, .35, 1], 0x6a4a2e)],
+    open: () => [...channel(1.6), ...raftParts().map(q => ({ ...q, p: [q.p[0], q.p[1] + .02, q.p[2]] }))] },
+  kelp: { shut: () => { const a = []; for (let i = 0; i < 14; i++) a.push(P('drop', [.3, 1.5 + Math.sin(i) * .3, .2], [-1.25 + (i % 7) * .42, .7, i < 7 ? -.25 : .25], i % 2 ? 0x2a6a4a : 0x3a7a3a, { r: [0, 0, Math.sin(i * 2) * .3] })); a.push(...[0, 1, 2].map(i => P('ring', [.6, .6, .6], [-.8 + i * .8, .9, 0], 0x3a6a3a, { r: [0, i, .4] }))); return a },
+    open: () => [...[-1, -.4, .3, .9].map(x => P('cyl', [.08, .2, .08], [x, .1, Math.sin(x * 3) * .3], 0x2a2420)), P('disc', [1.6, .02, 1.2], [0, .015, 0], 0x4a4440)] },
+};
+
+/* 🎨 ฉากเกาะ 2: ต้นหลิว ดงกก ใบบัว/ดอกบัวในทะเลสาบ หินตะไคร่ บ้านบัวร้าง (ซ่อมได้ภายหลัง) · ศาลพังบนเกาะกลางน้ำ · เกาะลอยฟ้า (น้ำตกหยุด) */
+const plc = (parts, x, z, s = 1, ry = 0, y = 0) => { const c = Math.cos(ry), n = Math.sin(ry); return parts.map(q => { const px = q.p[0] * s, pz = q.p[2] * s; return { ...q, z: q.z.map(v => v * s), p: [x + px * c + pz * n, y + q.p[1] * s, z - px * n + pz * c], r: [q.r[0], q.r[1] + ry, q.r[2]] } }) };
+const willow = (s = 1) => { const a = [P('cyl', [.32, 1.9, .32], [0, .95, 0], 0x5a4a3a), P('cyl', [.18, .9, .18], [.35, 1.7, 0], 0x5a4a3a, { r: [0, 0, -.6] }), P('sphere', [1.9, .9, 1.9], [0, 2.2, 0], 0x7ab88a)]; for (let i = 0; i < 12; i++) { const g = i / 12 * 6.283, r = .75 + (i % 2) * .2; a.push(P('drop', [.32, 1.7 + (i % 3) * .25, .22], [Math.cos(g) * r, 1.35, Math.sin(g) * r], i % 2 ? 0x9ad8a0 : 0x7ac090, { r: [Math.PI, g, 0] })) } return a }; /* หลิวใบห้อยสีฟ้าอมเขียว */
+const glowShroom = () => ({ parts: [P('cyl', [.12, .5, .12], [0, .25, 0], 0xe8e0d0), P('dome', [.5, .3, .5], [0, .5, 0], 0x8ae0f0), P('cyl', [.08, .3, .08], [.3, .15, .1], 0xe8e0d0), P('dome', [.3, .18, .3], [.3, .3, .1], 0xc8a8ff)], glow: [[0, .55, 0, 0x8ae8ff, .9], [.3, .33, .1, 0xc8a8ff, .6]] }); /* เห็ดเรืองแสง */
+const mossRock = () => [P('rbox', [1.4, .9, 1.1], [0, .4, 0], 0x8a9a8a, { k: .7 }), P('rbox', [1.2, .25, 1], [0, .82, 0], 0x6aa860, { k: .8 })];
+export function k2Scene(api, rnd) {
+  const out = [], glow = [], add = (p, x, z, s = 1, ry = 0, y = api.h(x, z) - .04) => { const r = typeof p === 'function' ? p() : p; out.push(...plc(r.parts || r, x, z, s, ry, y)); for (const [a, b, c, col, rr] of r.glow || []) glow.push([x + a * s, y + b * s, z + c * s, col, rr * s * 1.3]) };
+  for (let gx = -17; gx <= 17; gx += 1.4) for (let gz = -20; gz <= 20; gz += 1.4) {
+    const x = gx + (rnd() - .5) * .7, z = gz + (rnd() - .5) * .7, d = api.dPath(x, z), dl = api.dLake(x, z), k = rnd(), s = rnd(), ry = rnd() * 6.28;
+    if (!api.inIsland(x, z) || api.dIsle(x, z) < 1) continue;
+    if (dl < -1.2) { if (k < .18 && d > 1.6) add(k < .07 ? glowLotus(k < .035 ? 0xc8a8ff : 0xf6a8c8) : [P('cyl', [1, .05, 1], [0, 0, 0], 0x4aa86a), P('box', [.5, .06, .1], [.25, 0, .3], 0x3a8a5a, { r: [0, -.6, 0] })], x, z, .7 + s * .5, ry, .005); continue }
+    if (d < 2.3 || dl < 1.3) { if (d > 1.3 && dl > -.3 && k < .35) add(() => reedTuft(0, 0, 1 + s * .5), x, z, 1, ry); continue }
+    if (k < .07) glow.push([x, 1 + s * 1.5, z, s < .5 ? 0xfff2a0 : 0xa8ffe0, .45]); /* หิ่งห้อย */
+    const tall = api.dPath(x, z - 2.2) > 2 && api.dPath(x, z - 4.4) > 2 && api.dLake(x, z - 3) > 0; /* ต้นหลิวสูง: ห้ามอยู่ฝั่งกล้อง (ใต้) ของทาง/ทะเลสาบ ไม่งั้นบัง */
+    if (k < .3) add(tall ? willow : mossRock, x, z, tall ? .8 + s * .4 : .7 + s * .4, ry); else if (k < .42) add(mossRock, x, z, .8 + s * .5, ry);
+    else if (k < .62 && d > 2.9) add([P('cyl', [1.6 + s, .06, 1.3 + s * .6], [0, .03, 0], 0x4a90b8), P('cyl', [1.2 + s * .7, .065, .9 + s * .4], [0, .035, 0], 0x6aaed0), P('cyl', [.5, .07, .5], [.3, .04, .1], 0x4aa86a)], x, z, 1, ry); /* แอ่งน้ำ */
+    else if (k < .85) add(() => [...reedTuft(-.3, 0, 1.3), ...reedTuft(.3, .2, 1.1), ...reedTuft(0, -.3, 1.5)], x, z, 1, ry);
+    else if (k < .92 || !tall) add(glowShroom, x, z, .9 + s * .4, ry); else add(willow, x, z, 1.1, ry);
+  }
+  const sh = waterShrine(0); add(sh.parts, api.isle[0], api.isle[1] - 1.4, .42, 0, 0);
+  for (const [x, z, ry] of [[-3.5, 18.6, .3], [3.8, 19.2, -.4], [-15.5, 10, .8], [15.5, 12, -.8]]) add(lotusHouse(0).parts, x, z, .75, ry);
+  for (let i = 0; i < 4; i++) out.push(...plc([P('box', [1.6, .1, .9], [0, .05, 0], 0x9a7048)], 0, 19.6 + i * .9, 1, 0, 0));
+  add(skyFalls(9, 0).parts, -15, -27, .8, 0, 0);
+  return { parts: out, water: [], glow };
+}

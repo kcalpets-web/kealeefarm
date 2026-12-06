@@ -2,6 +2,7 @@
 // ฉาก = รายการชิ้นส่วน (part) ของทั้งเกาะ → view รวมเป็นก้อนใหญ่ไม่กี่ก้อน (เร็วบนมือถือ)
 import { part as P } from './kit.js';
 import { BUILD_PARTS, DEBRIS_PARTS, SCENERY, CROP_PARTS, farmerParts } from './models.js';
+import { K2_OBS, k2Scene } from './k2town.js';
 
 // วางชิ้นส่วนชุดหนึ่งที่ (x,z) หมุน ry ย่อขยาย s (ใช้รวมหลายโมเดลเป็นก้อนเดียว)
 export const place = (parts, x, z, s = 1, ry = 0, y = 0) => { const c = Math.cos(ry), n = Math.sin(ry);
@@ -53,6 +54,7 @@ export const OBS_ART = {
   boulder: { shut: () => place(DEBRIS_PARTS.bigRock(), 0, 0, 1.6), open: rocksSmall },
 };
 // ทิศอุปสรรค (หมุนให้ขวางทาง) · ทางลงล่าง/ขึ้นบน = 0 · ทางซ้าย-ขวา = π/2
+Object.assign(OBS_ART, K2_OBS); /* อุปสรรคเกาะ 2 (หันตามทางอัตโนมัติ) */
 export const OBS_ROT = { cliff: .25, door: Math.PI / 2, rubble: 0, vine: Math.PI / 2, fire: 0, cave: -.2, bridge: 0, swamp: 0, gate: 0, slide: .8, log: Math.PI / 2 + .05, boulder: .5 };
 
 // ---------- ฉากเกาะ: ผนังทาง (ของที่ผ่านไม่ได้) + ของประจำเกาะ ----------
@@ -82,6 +84,7 @@ export const SCENES = {
     for (let i = 0; i < 4; i++) add([P('box', [1.4, .1, .9], [0, .05, 0], 0xb08050)], -9.5, 16.3 + i * .9, 1, 0, 0); add(BUILD_PARTS.boat, -7.7, 21, 1.1, 0, -.35); add(campfire, -11.6, 16.2, 1.1, 0, 0); /* กองไฟท่าเรือ: ข้างท่า ไม่ขวางทาง */
     return { parts: out, water };
   },
+  k2: k2Scene,
 };
 
 // ---------- 🏘️ หมู่บ้านประจำเกาะ (ผู้ออกแบบ 7 ธ.ค.): จุดซ่อม = สภาพพัง (broken) → ซ่อมแล้ว (fixed) · ซ่อมเสร็จปลดล็อกของแต่งฟาร์มธีมเกาะ ----------
