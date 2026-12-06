@@ -86,7 +86,7 @@ export function k4Scene(api, rnd) {
   const out = [], glow = [], add = (p, x, z, s = 1, ry = 0, y = api.h(x, z) - .04) => { const r = typeof p === 'function' ? p() : p; out.push(...off(r.parts || r, 0, 0, 0, 1).map(q => { const c = Math.cos(ry), n = Math.sin(ry), px = q.p[0] * s, pz = q.p[2] * s; return { ...q, z: q.z.map(v => v * s), p: [x + px * c + pz * n, y + q.p[1] * s, z - px * n + pz * c], r: [(q.r || [0, 0, 0])[0], ((q.r || [0, 0, 0])[1]) + ry, (q.r || [0, 0, 0])[2]] } }));
     for (const [a, b, cc, col, rr] of r.glow || []) glow.push([x + a * s, y + b * s, z + cc * s, col, rr * s * 1.3]) };
   const K = api.peak || [-2, -19.5], nearPeak = (x, z) => Math.hypot((x - K[0]) / 1.2, z - K[1]) < 7.5;
-  { const v = volcano(1); out.push(...off(v.parts, K[0], -.3, K[1] - 1.5, .85)); glow.push(...gl(v.glow, K[0], -.3, K[1] - 1.5, .85)) }
+  /* ภูเขาไฟ + รูปปั้นมังกร = ฉากจบ (I.finale 'flame' · K4_REPAIR.k4flame) */
   for (let gx = -19; gx <= 19; gx += 1.5) for (let gz = -22; gz <= 22; gz += 1.5) {
     const x = gx + (rnd() - .5) * .8, z = gz + (rnd() - .5) * .8, d = api.dPath(x, z), k = rnd(), s = rnd(), ry = rnd() * 6.28;
     if (!api.inIsland(x, z) || nearPeak(x, z) || (api.folk || []).some(([fx, fz]) => Math.hypot(x - fx, z - fz) < 1.8) || (api.vil || []).some(([x0, z0, x1, z1]) => x > x0 - .8 && x < x1 + .8 && z > z0 - .8 && z < z1 + 2.6)) continue;
@@ -145,3 +145,14 @@ export const K4_REPAIR = {
   k4spire: { broken: () => spireTower(0).parts, fixed: () => spireTower(1).parts, glow: () => spireTower(1).glow, move: K4_MOVE.spire, done: 'ยอดหอออบซิเดียนส่องแสงเตือนภัยได้อีกครั้ง!' },
   k4forgeB: { broken: () => forgeHouse(0).parts, fixed: () => forgeHouse(1, 0x3a6ab8).parts, glow: () => forgeHouse(1, 0x3a6ab8).glow, move: K4_MOVE.forge, done: 'บ้านช่างหลังคาฟ้าสว่างไสว ชาวนครกลับบ้านได้แล้ว!' },
 };
+
+/* 🐉 ฉากจบเกาะ 4 (ผู้ออกแบบ 7 ธ.ค.): รูปปั้นมังกรหิน (จุดกลาง) + ภูเขาไฟด้านหลัง (ย้ายมาจากฉากเกาะ = เปลี่ยนสภาพได้)
+   ก่อนจบ = ภูเขาไฟคลั่ง (ลาวาไหล ควันเถ้าพวยพุ่ง) รูปปั้นตาดับ · จบแล้ว = ศิลาเปลวไฟลอยหมุนที่ปากมังกร (move 'ring' · ยกจากพื้นในคัตซีน) ภูเขาไฟสงบ (ลาวาเย็นเป็นเปลือก แสงอุ่นจางๆ) */
+const FIN_S = .5, VOL_Z = -11.6, VOL_S = 1.7, MOUTH = [.2, 6.9, 3.1];
+const isMouth = q => q.s === 'pyr' && Math.abs(q.p[2] - 2.6) < .01;
+const flameScene = ok => { const st = dragonStatue(ok), v = volcano(ok ? 0 : 1), vp = ok ? v.parts.filter(q => !(q.s === 'sphere' && q.p[1] > 10)) : [...v.parts, ...Array.from({ length: 7 }, (_, i) => P('sphere', [1.8 + i * .5, 1.3 + i * .35, 1.8 + i * .5], [.4 + Math.sin(i) * .6, 12 + i * 1.3, .2 - i * .3], i % 2 ? ASH : 0x5a5254))];
+  return { parts: [...st.parts.filter(q => !isMouth(q)), ...off(vp, 0, -.3 / FIN_S, VOL_Z, VOL_S)],
+    glow: [...st.glow.filter(g => Math.abs(g[2] - 2.6) > .01 || g[1] < 7), ...(ok ? [[.4, 10.5, .2, LAVA2, 3], [-1.5, 6, 3, LAVA, 1.4], [2, 4, 4, LAVA, 1.4]].map(([x, y, z, c, r]) => [x * VOL_S, y * VOL_S - .6, z * VOL_S + VOL_Z, c, r * VOL_S]) : [])] } };
+const flameRing = () => [P('pyr', [.7, 1.1, .7], [0, .35, 0], FCRY), P('pyr', [.7, .6, .7], [0, -.45, 0], FCRY, { r: [Math.PI, 0, 0] }), ...Array.from({ length: 6 }, (_, i) => { const g = i / 6 * 6.283; return P('pyr', [.18, .32, .18], [Math.cos(g) * 1.1, Math.sin(i * 1.7) * .2, Math.sin(g) * 1.1], i % 2 ? FCRY : FCRY2) })];
+K4_REPAIR.k4flame = { broken: () => flameScene(0).parts, fixed: () => flameScene(1).parts, glow: () => [...flameScene(1).glow, [...MOUTH, FCRY2, 3.2]],
+  move: () => ({ at: MOUTH, kind: 'ring', core: [.32, 0xfff0c0], parts: flameRing() }), done: 'ศิลาเปลวไฟกลับคืนสู่ปากมังกร ภูเขาไฟสงบแล้ว!' };

@@ -105,5 +105,5 @@ console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจ
 // ⛩️ ฉากจบเกาะ 2: ยังไม่ชนะบอส = ไม่ due · ชนะแล้ว = due ครั้งเดียว · เกาะ 1 ไม่มีฉากจบ
 { const sv = { stat: {}, inv: {}, lv: 30, stg: { best: {}, v: 2 } }; let bad = '';
   if (IL.finDue(sv, 'k2') || IL.finish(sv, 'k2')) bad = 'ยังไม่ชนะบอสแต่ฉากจบขึ้น'; sv.stg.best['k2-10'] = 1;
-  if (!IL.finDue(sv, 'k2') || !IL.finish(sv, 'k2') || IL.finDue(sv, 'k2') || !IL.finDone(sv, 'k2')) bad = 'ฉากจบเกาะ 2 ผิด'; sv.stg.best['k1-10'] = 1; if (IL.finDue(sv, 'k1')) bad = 'เกาะ 1 ไม่ควรมีฉากจบ'; if (IL.finDue(sv, 'k3')) bad = 'เกาะ 3 ยังไม่ชนะบอสแต่ฉากจบขึ้น'; sv.stg.best['k3-10'] = 1; if (!IL.finish(sv, 'k3') || !IL.finDone(sv, 'k3')) bad = 'ฉากจบเกาะ 3 ผิด';
-  if (bad) { console.log('❌ ' + bad); process.exit(1) } else console.log('✅ ฉากจบเกาะ 2 + 3 ผ่าน') }
+  if (!IL.finDue(sv, 'k2') || !IL.finish(sv, 'k2') || IL.finDue(sv, 'k2') || !IL.finDone(sv, 'k2')) bad = 'ฉากจบเกาะ 2 ผิด'; sv.stg.best['k1-10'] = 1; if (IL.finDue(sv, 'k1')) bad = 'เกาะ 1 ไม่ควรมีฉากจบ'; if (IL.finDue(sv, 'k3')) bad = 'เกาะ 3 ยังไม่ชนะบอสแต่ฉากจบขึ้น'; sv.stg.best['k3-10'] = 1; if (!IL.finish(sv, 'k3') || !IL.finDone(sv, 'k3')) bad = 'ฉากจบเกาะ 3 ผิด'; if (IL.finDue(sv, 'k4')) bad = 'เกาะ 4 ยังไม่ชนะบอสแต่ฉากจบขึ้น'; sv.stg.best['k4-10'] = 1; if (!IL.finDue(sv, 'k4') || !IL.finish(sv, 'k4') || !IL.finDone(sv, 'k4')) bad = 'ฉากจบเกาะ 4 ผิด';
+  if (bad) { console.log('❌ ' + bad); process.exit(1) } else console.log('✅ ฉากจบเกาะ 2 + 3 + 4 ผ่าน') }

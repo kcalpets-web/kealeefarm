@@ -189,16 +189,16 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   function fixTick(dt) { const f = fixFx; if (!f) return; f.t += dt; const m = f.m; if (m) { m.position.x = f.x + Math.sin(f.t * 55) * .04; m.rotation.z = Math.sin(f.t * 31) * .02 }
     if (Math.floor(f.t / .22) !== Math.floor((f.t - dt) / .22)) for (let i = 0; i < 6; i++) spark(f.x + R(.7), f.y + .5 + Math.random() * .6, f.z + R(.7), R(2), 2 + Math.random() * 2, R(2), pick([0xb07a44, 0x8a5a30, 0x9e9a90, 0xc8bfa8]), .9, -9, .07 + Math.random() * .06) }
   /* ⛩️ ฉากจบเกาะ (ผู้ออกแบบ 6 ธ.ค.): ศาลพังสั่น → ลูกแก้ววิญญาณลอยขึ้นกลับที่ → แสงระเบิด → แสงทั้งเกาะสว่างวาบ → กล้องกวาดรอบทะเลสาบ · onSwap = บันทึกว่าซ่อมแล้ว */
-  function finaleCine(onSwap) { const F = I.finale; if (!F) return Promise.resolve(); const [x, z] = F.at, y = this_h(x, z), k = F.s || 1, C = F.caps || [];
+  function finaleCine(onSwap) { const F = I.finale; if (!F) return Promise.resolve(); const [x, z] = F.at, y = this_h(x, z), k = F.s || 1, C = F.caps || []; const FC = F.fx || [0x9af0ff, 0xffffff, 0xfff2a0, 0xffc8e8]; /* สีประกาย (เกาะ 4 = ไฟ) */
     const bl = objs.node[F.n] && objs.node[F.n].lead; if (bl) bl.visible = false; /* บอสหลบระหว่างฉากจบ (refresh คืนให้) */
     return cineRun(async cap => { focus(x, z + 1, y + 1, .62); cap(C[0] || ''); await wait(1.2);
       fixFx = { x, z, y, t: 0, m: objs.fix[F.id] }; await wait(1.4); fixFx = null; onSwap && onSwap(); refresh();
       const m = objs.fix[F.id], v = m && m.userData.mv; if (v) v.lift = 1; for (const g of (m && m.userData.gl) || []) g.m.visible = false;
-      for (let i = 0; i < 30; i++) { const a = i / 30 * 6.283; spark(x + Math.cos(a) * 1.4, y + .4, z + Math.sin(a) * 1.4, Math.cos(a) * 3, 1 + Math.random() * 2, Math.sin(a) * 3, i % 3 ? 0x9af0ff : 0xffffff, .9, -2, .14) }
+      for (let i = 0; i < 30; i++) { const a = i / 30 * 6.283; spark(x + Math.cos(a) * 1.4, y + .4, z + Math.sin(a) * 1.4, Math.cos(a) * 3, 1 + Math.random() * 2, Math.sin(a) * 3, i % 3 ? FC[0] : FC[1], .9, -2, .14) }
       const top = v ? v.at[1] : 9; /* ความสูงลูกแก้ว/หัวใจ (หน่วยโมเดล) */ let u = 0; while (u < 1) { await wait(.016); u = Math.min(1, u + .016 / 2.2); if (m) m.scale.setScalar(k * (.3 + .7 * back(Math.min(1, u * 2)))); if (v) v.o.position.y = 1.2 + (v.at[1] - 1.2) * ease(u);
-        focus(x, z + 1, y + 1 + 2.6 * ease(u), .62 + .2 * u); if (Math.random() < .5) spark(x + R(.4), y + (1.2 + (top - 1.2) * ease(u)) * k, z + R(.4), R(.6), -1, R(.6), pick([0x9af0ff, 0xffffff, 0xfff2a0]), .8, 0, .1) }
+        focus(x, z + 1, y + 1 + 2.6 * ease(u), .62 + .2 * u); if (Math.random() < .5) spark(x + R(.4), y + (1.2 + (top - 1.2) * ease(u)) * k, z + R(.4), R(.6), -1, R(.6), pick(FC.slice(0, 3)), .8, 0, .1) }
       if (v) v.lift = 0; for (const g of (m && m.userData.gl) || []) g.m.visible = true;
-      for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, b = Math.random() * 3.14; spark(x, y + top * k, z, Math.cos(a) * Math.sin(b) * 5, Math.cos(b) * 5, Math.sin(a) * Math.sin(b) * 5, pick([0x9af0ff, 0xffffff, 0xfff2a0, 0xffc8e8]), 1.6, -1.5, .16) }
+      for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, b = Math.random() * 3.14; spark(x, y + top * k, z, Math.cos(a) * Math.sin(b) * 5, Math.cos(b) * 5, Math.sin(a) * Math.sin(b) * 5, pick(FC), 1.6, -1.5, .16) }
       cap(C[1] || ''); flare = 1; await wait(2.2);
       if (F.pan) { cap(C[2] || ''); for (const [px, pz, py, zm, t] of F.pan) { focus(px, pz, py, zm); await wait(t || 2) } focus(x, z + 1, y + 2.5, .8); await wait(1.4); return } /* กล้องกวาดตามจุดที่กำหนด (เกาะ 3: ยอดต้นไม้โลก → หมู่บ้าน) */
       const L = I.lake || [x, z, 6, 6]; focus(L[0] - L[2] * .7, L[1] + L[3] * .5, 0, .95); cap(C[2] || ''); await wait(2.2); focus(L[0] + L[2] * .7, L[1] + L[3] * .3, 0, .95); await wait(2); focus(x, z + 1, y + 2.5, .8); await wait(1.4) }) }
