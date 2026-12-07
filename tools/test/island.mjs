@@ -100,6 +100,10 @@ for (const [K, first, deco] of [['k1', 'house', 'pumpkinHouse'], ['k2', 'lotusA'
   ok(IL.islandOpen({ stat: {}, inv: {}, isl: { k3: { fog: '', used: [], chest: [], frag: 4, pos: null, got: [] } }, stg: { best: {}, v: 2 } }, 'k4'), 'เศษแผนที่เกาะ 3 ครบ → เปิดเกาะ 4');
   ok(IL.islandOpen({ stat: {}, inv: {}, isl: { k2: { fog: '', used: [], chest: [], frag: 4, pos: null, got: [] } }, stg: { best: {}, v: 2 } }, 'k3'), 'เศษแผนที่เกาะ 2 ครบ → เปิดเกาะ 3');
 ok(JSON.stringify(s3).length < 4000, 'เซฟไม่ใหญ่เกิน');
+/* 🎒 แถบด่วนบนเกาะ (v0.45): อาหารในเป้ → ฟื้นน้องที่เลือดน้อยสุด */
+{ const t = { stat: {}, inv: {}, bag: { n: 20, sl: [{ k: 'kibble', n: 2 }, { k: 'wood', n: 1 }] } }; IL.setHp(t, 'a', .9); IL.setHp(t, 'b', .2);
+  const r = IL.healBag(t, ['a', 'b', 'c'], 0); ok(r && r.id === 'b' && Math.abs(IL.hp(t, 'b') - .45) < 1e-6 && t.bag.sl[0].n === 1, 'อาหารในเป้ฟื้นตัวที่เลือดน้อยสุด');
+  ok(IL.healBag(t, ['a'], 1).why === 'no', 'ของที่ไม่ใช่อาหารฟื้นเลือดไม่ได้'); ok(IL.healBag(t, ['c'], 0).why === 'full' && t.bag.sl[0].n === 1, 'เลือดเต็มทุกตัว = ไม่เสียอาหาร') }
 console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); if (errs.length) process.exit(1);
 
 // ⛩️ ฉากจบเกาะ 2: ยังไม่ชนะบอส = ไม่ due · ชนะแล้ว = due ครั้งเดียว · เกาะ 1 ไม่มีฉากจบ

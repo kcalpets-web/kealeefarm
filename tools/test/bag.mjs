@@ -23,4 +23,9 @@ s.en = { v: 100, t: Date.now() }; ok(B.use(s, fi).why === 'full' && B.count(s, '
 /* อัปช่องด้วย 🪙 */
 s.inv.coin = 0; ok(!B.upgrade(s), '🪙 ไม่พอ = อัปไม่ได้'); s.inv.coin = 30000; ok(B.upgrade(s) && s.bag.n === 30 && s.bag.sl.length === 30 && !s.inv.coin, 'อัปเป็น 30 ช่อง (🪙30,000)');
 s.bag.n = 40; ok(!B.nextUp(s), '40 ช่อง = สูงสุด');
+/* 🏝️ ของจากเกาะ (v0.45): 🪙💎 เข้ากระเป๋าตังค์ · วัตถุดิบเข้าเป้ · เป้เต็ม = เข้าคลัง */
+{ const t = F.newFarm('เกาะ', {}); const c0 = t.inv.coin || 0, r = B.loot(t, { coin: 50, gem: 2, wood: 3 });
+  ok(t.inv.coin === c0 + 50 && t.inv.gem >= 2 && B.count(t, 'wood') === 3 && !t.inv.wood && r.bag.wood === 3, 'ของเกาะ: เงินเข้ากระเป๋า · ไม้เข้าเป้');
+  const b = B.ensure(t); for (let i = 0; i < b.n; i++) b.sl[i] = { k: 'stone', n: B.BAG.max }; const w0 = t.inv.wood || 0, r2 = B.loot(t, { wood: 4 });
+  ok(r2.over.wood === 4 && (t.inv.wood === w0 + 4 || r2.sold), 'เป้เต็ม = ไม้เข้าคลังแทน') }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่านทั้งหมด'); process.exit(fail ? 1 : 0);

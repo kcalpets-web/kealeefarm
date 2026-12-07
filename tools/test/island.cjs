@@ -41,6 +41,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.waitForFunction(() => !!__kf.bat, null, { timeout: 8000 }).catch(() => {}); ok(await ev(() => !!__kf.bat && __kf.bctx.kind === 'mob' && __kf.bctx.island), 'มอนสเตอร์ไม่วิ่งเข้าหา/ไม่เข้าสู้');
   await p.waitForTimeout(800); await autoOn(); await p.waitForFunction(() => !__kf.bat, null, { timeout: 90000 }).catch(() => {}); await p.waitForTimeout(400);
   ok(await ev(() => !__kf.iv.mobs().some(m => m.id === 'm0') && __kf.isl.dead.has('m0')), 'ชนะแล้วมอนสเตอร์ไม่หาย'); ok((await ev(() => __kf.S.inv.coin)) > coin0, 'ชนะมอนสเตอร์ไม่ได้เหรียญ'); await shot('01c-mobwin');
+  ok(await ev(() => !!document.querySelector('#qbar') && getComputedStyle(document.querySelector('#qbar')).display !== 'none'), 'บนเกาะต้องมีแถบด่วน');
+  /* 🎒 แถบด่วนบนเกาะ (v0.45): แตะอาหาร = ฟื้นเลือดน้องที่เลือดน้อยสุด */
+  { const slot = await ev(() => { const S = __kf.S, b = S.bag, i = b.sl.findIndex(q => !q); b.sl[i] = { k: 'kibble', n: 2 }; __kf.islLogic.setHp(S, S.team[1], .3); __kf.qbar(); return i });
+    if (slot < 10) { await ev(i => document.querySelectorAll('#qbar .qs')[i].click(), slot); await p.waitForTimeout(250); await shot('01d-qbar-heal');
+      ok(Math.abs((await ev(() => __kf.islLogic.hp(__kf.S, __kf.S.team[1]))) - .55) < .01 && (await ev(i => __kf.S.bag.sl[i].n, slot)) === 1, 'แตะอาหารบนแถบด่วนต้องฟื้นเลือดน้อง') }
+    await ev(i => { __kf.S.bag.sl[i] = null; __kf.islLogic.setHp(__kf.S, __kf.S.team[1], 1) }, slot) }
   // ⛺ เดินเข้ารัศมีแคมป์ด่าน 1 = เข้าสู้เอง (ผู้ออกแบบ 7 ธ.ค.)
   await go({ t: 'node', n: 1, p: [-9.5, 3], y: .5 }, 15000);
   ok(await ev(() => !!__kf.bat && __kf.bctx.kind === 'lead' && __kf.bctx.n === 1), 'เดินเข้าแคมป์ 1 ไม่เข้าสู้'); await shot('02-camp1');

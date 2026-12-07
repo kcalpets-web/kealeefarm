@@ -1,14 +1,17 @@
 // KEALEE FARM · 🏖️ ตรรกะชายหาด (ไม่มีภาพ · ผู้ออกแบบ 7 ธ.ค.)
 // s.beach = { fix: ['pier','hut'], rod: ขั้นเบ็ด, bait: { worm: n }, use: 1 (ใช้เหยื่อ), seen: 1 (เคยเข้า) }
-// ซ่อม: canFix/repair · ตกปลา: castSec (เวลารอ) → catchFish (สุ่มปลา + เกรด → ยุ้ง · เกิน = ขาย) · เบ็ด: rodUp · เหยื่อ: buyBait
+// ซ่อม: canFix/repair · ตกปลา: castSec (เวลารอ) → catchFish (สุ่มปลา + เกรด → 🎒 เป้) · เบ็ด: rodUp · เหยื่อ: buyBait
 import { FISH, RODS, BAIT, SPOTS, BFIX, RAR_ORDER, BOOK_GEM } from '../data/beach.js';
 import { QUAL, qKey } from '../data/farm.js';
 import { canPay, pay, stash, gainXp, give } from '../farm/logic.js';
+import * as BC from '../bag/core.js';
 
 export function ensure(s) { if (!s.beach) s.beach = { fix: [], rod: 0, bait: {}, use: 1 }; const b = s.beach; b.fix = b.fix || []; b.bait = b.bait || {}; return b }
 const stat = (s, k, n = 1) => { s.stat = s.stat || {}; s.stat[k] = (s.stat[k] || 0) + n };
 export const isFixed = (s, id) => ensure(s).fix.includes(id);
 export const canFish = s => isFixed(s, 'pier'); /* ซ่อมท่าน้ำ = ได้เบ็ด */
+export const fishKeys = () => Object.keys(FISH).flatMap(k => FISH[k].junk ? [qKey(k, 0)] : QUAL.map((_, q) => qKey(k, q)));
+export const bagOk = s => BC.fitsAny(s, fishKeys()); /* 🎒 เป้เต็ม = ตกไม่ได้ (เหมือนเหมือง) */
 export function canFix(s, id) { const f = BFIX[id]; if (!f) return { ok: false, why: 'ไม่มีจุดนี้' }; if (isFixed(s, id)) return { ok: false, why: 'ซ่อมแล้ว' };
   if (f.need && !isFixed(s, f.need)) return { ok: false, why: `ซ่อม${BFIX[f.need].name}ก่อน` }; if (!canPay(s, f.cost)) return { ok: false, why: 'ของไม่พอ', poor: 1 }; return { ok: true } }
 export function repair(s, id) { if (!canFix(s, id).ok) return false; pay(s, BFIX[id].cost); ensure(s).fix.push(id); stat(s, 'bfix'); return true }
@@ -30,12 +33,12 @@ export function rollFish(s, spot = 'shore', rnd = Math.random) {
   const pool = Object.keys(FISH).filter(k => i === 4 ? FISH[k].junk : FISH[k].rar === RAR_ORDER[i]); const k = pool[Math.floor(rnd() * pool.length) % pool.length];
   if (FISH[k].junk) return { k, q: 0 }; const bt = baitOn(s); let v = rnd() * Math.max(.1, 1 - rod(s).qb - (bt ? BAIT[bt].qb || 0 : 0)), q = 0; for (let j = QUAL.length - 1; j > 0; j--) { if (v < QUAL[j].p) { q = j; break } v -= QUAL[j].p } return { k, q } }
 export const bookN = s => Object.keys(ensure(s).book || {}).filter(k => FISH[k] && !FISH[k].junk).length;
-/* ได้ปลา: ใช้เหยื่อ 1 · เข้ายุ้ง (เต็ม = ขายเป็นเหรียญ) · EXP ชาวสวน */
+/* ได้ปลา: ใช้เหยื่อ 1 · เข้า 🎒 เป้ (เต็ม = เข้ายุ้ง/ขาย · ปกติ bagOk กันไว้ก่อนเหวี่ยง) · EXP ชาวสวน */
 export function catchFish(s, spot = 'shore', rnd = Math.random) {
   if (!canFish(s)) return null; const b = ensure(s), bt = baitOn(s); if (bt) b.bait[bt]--;
-  const { k, q } = rollFish(s, spot, rnd), key = qKey(k, q), F = FISH[k], st = stash(s, { [key]: 1 });
+  const { k, q } = rollFish(s, spot, rnd), key = qKey(k, q), F = FISH[k], st = BC.add(s, key, 1) ? { sold: 0, bag: 1 } : { ...stash(s, { [key]: 1 }), bag: 0 };
   stat(s, 'fish'); if (F.rar && F.rar !== 'B') stat(s, 'fish' + F.rar); if (q) stat(s, 'fq' + q);
   b.book = b.book || {}; b.best = b.best || {}; const fresh = !b.book[k]; b.book[k] = (b.book[k] || 0) + 1; if (q > (b.best[k] || 0)) b.best[k] = q;
   const gem = fresh && F.rar ? BOOK_GEM[F.rar] : 0; if (gem) give(s, { gem });
-  return { k, q, key, f: F, sold: st.sold, bait: bt, fresh, gem, up: gainXp(s, F.xp) };
+  return { k, q, key, f: F, sold: st.sold, bag: st.bag, bait: bt, fresh, gem, up: gainXp(s, F.xp) };
 }

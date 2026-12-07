@@ -1,6 +1,6 @@
 // KEALEE FARM · 🎒 เป้ ↔ คลัง (ไม่มีภาพ): toStore / dump (เป้ → 🏚️ ยุ้ง/🏭 คลัง ตามชนิด · ไม่เกินที่ว่าง) · fromStore (คลัง → เป้) · upgrade (🪙)
 import { BAG, ensure, count, used, total, room, fitsAny, add, addAll, take, swap, drop } from './core.js';
-import { binOf, space, counted, pay } from '../farm/logic.js';
+import { binOf, space, counted, pay, stash } from '../farm/logic.js';
 import { FOODS } from '../data/pets.js';
 import * as E from '../energy/logic.js';
 export { BAG, ensure, count, used, total, room, fitsAny, add, addAll, take, swap, drop };
@@ -17,3 +17,7 @@ export const usable = k => isFood(k) && E.foodEn(k) > 0;
 export function use(s, i) { const q = ensure(s).sl[i]; if (!q) return null; if (!usable(q.k)) return { why: 'no' }; const k = q.k, g = E.gain(s, k); if (!g) return { why: 'full' }; take(s, i, 1); s.stat = s.stat || {}; s.stat.qbUse = (s.stat.qbUse || 0) + 1; return { k, en: g } }
 export const nextUp = s => BAG.up.find(u => u.n > ensure(s).n) || null;
 export function upgrade(s) { const u = nextUp(s); if (!u || !pay(s, { coin: u.coin })) return null; ensure(s).n = u.n; ensure(s); return u }
+
+/* 🏝️ ของจากเกาะ/หีบ/มอนสเตอร์: เงิน 🪙💎 เข้ากระเป๋าตังค์ · วัตถุดิบเข้า 🎒 เป้ · เป้เต็ม = เข้าคลัง (เต็มอีก = ขาย) · คืน { bag, over, sold } */
+export function loot(s, items = {}) { const bag = {}, rest = {}; for (const [k, v] of Object.entries(items)) { if (!v) continue; if (!counted(k)) { s.inv[k] = (s.inv[k] || 0) + v; continue } const a = add(s, k, v); if (a) bag[k] = a; if (a < v) rest[k] = v - a }
+  const st = Object.keys(rest).length ? stash(s, rest) : { sold: 0 }; return { bag, over: rest, sold: st.sold || 0 } }

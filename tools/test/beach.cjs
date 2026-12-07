@@ -40,7 +40,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   for (let i = 0; i < 60 && !(await ev(() => document.getElementById('modal').classList.contains('on'))); i++) await W(250);
   await shot('b8-catch'); if (!/ได้ปลา|ของแปลก/.test(await modal())) errs.push('ตกปลาเสร็จต้องเด้งป๊อปอัปปลา');
   if ((await ev(() => __kf.S.stat.fish)) !== 1) errs.push('ต้องนับปลา 1 ตัว');
-  if (!(await ev(() => Object.keys(__kf.S.inv).some(k => k.startsWith('f_') && __kf.S.inv[k] > 0)))) errs.push('ปลาต้องเข้าคลัง');
+  if (!(await ev(() => __kf.S.bag.sl.some(q => q && q.k.startsWith('f_'))))) errs.push('ปลาต้องเข้า 🎒 เป้'); await shot('b8b-qbar-fish');
+  /* 🎒 เป้เต็ม = ตกไม่ได้ (v0.45) */
+  { const keep = await ev(() => JSON.stringify(__kf.S.bag.sl)); await ev(() => document.querySelector('#modal [data-x]').click()); await W(200);
+    await ev(() => { const b = __kf.S.bag; for (let i = 0; i < b.n; i++) b.sl[i] = { k: 'wood', n: 999 } }); const f0 = await ev(() => __kf.S.stat.fish);
+    await ev(() => __kf.beachFish()); await W(400); if (await ev(() => __kf.bch.fishing)) errs.push('เป้เต็มต้องตกไม่ได้'); await shot('b8c-bag-full');
+    if (!/เป้/.test(await modal())) errs.push('เป้เต็มต้องเปิดหน้าเป้'); await ev(k => { __kf.S.bag.sl = JSON.parse(k) }, keep); if ((await ev(() => __kf.S.stat.fish)) !== f0) errs.push('เป้เต็มไม่ควรได้ปลา') }
   await ev(() => document.querySelector('#modal [data-x]').click()); await W(200);
   /* ปลายท่า */
   await ev(() => __kf.bch.tp(3, -9.3)); await W(500); if ((await ev(() => __kf.bch.spot())) !== 'pier') errs.push('ปลายท่าต้องเป็นจุดตก pier'); await shot('b9-pier-end');

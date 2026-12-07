@@ -5,6 +5,7 @@ import { ISLANDS, ITEMS, FRAG_AT, FRAG_NEED, WALK_R, OBS_R, FOG_R, HEAL_SEC, CHE
 import { KINGDOMS, STAGES, mobOf, mobKinds } from '../data/stages.js';
 import { SPECIES } from '../data/pets.js';
 import * as SL from '../stage/logic.js';
+import * as BC from '../bag/core.js';
 
 export const has = kid => !!ISLANDS[kid];
 // ---------- ตาราง (คำนวณครั้งเดียวต่อเกาะ) ----------
@@ -115,6 +116,9 @@ export const heal = (s, id, f) => setHp(s, id, hp(s, id) + f);
 export function eat(s, id, k) { const f = HEAL_FOOD[k]; if (!f || !(s.food && s.food[k] > 0) || hp(s, id) >= 1) return null; s.food[k]--; setHp(s, id, hp(s, id) + f); return { hp: hp(s, id) } }
 // ⛺ แคมป์ 3★ ที่รับรางวัลสัปดาห์นี้แล้ว = หายไป (ผู้ออกแบบ 7 ธ.ค.) · จันทร์ 00:00 กลับมาให้สู้ใหม่ (รอบเดียวกับเศษน้องรายสัปดาห์)
 export const campGone = (s, kid, n, t = Date.now()) => SL.best(s, kid, n) >= 3 && SL.shardSp(kid, n) != null && !SL.shardReady(s, kid, n, t);
+/* 🎒 แถบด่วนบนเกาะ: อาหารช่อง i → ฟื้นเลือดน้องในทีมที่เลือดน้อยสุด (v0.45) · คืน { id, k, hp } หรือ { why: 'no'|'full' } */
+export function healBag(s, team, i) { const q = BC.ensure(s).sl[i]; if (!q) return null; const f = HEAL_FOOD[q.k]; if (!f) return { why: 'no' };
+  const id = team.filter(x => hp(s, x) < 1).sort((a, b) => hp(s, a) - hp(s, b))[0]; if (id == null) return { why: 'full' }; const k = q.k; BC.take(s, i, 1); setHp(s, id, hp(s, id) + f); return { id, k, hp: hp(s, id) } }
 export const teamDown = (s, team) => team.length > 0 && team.every(id => hp(s, id) <= 0);
 export function lose(s, kid) { savePos(s, kid, null) }
 // ธาตุของน้องในทีม (ที่ยังไม่ล้ม)
