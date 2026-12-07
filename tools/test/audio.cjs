@@ -14,8 +14,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.goto('http://kf.local/kealeefarm/'); await W(1200); await p.click('[data-l="guest"]'); await W(400); await p.fill('#nm', 'น้อง'); await p.click('#goB'); await W(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await W(2600); await p.click('#hOk'); await ev(() => { if (__kf.S) __kf.S.noAuto = 1 }); await W(500);
   const st = () => ev(() => ({ t: __kf.AU.track, v: __kf.AU.vol }));
   await p.mouse.click(195, 400); await W(800); let a = await st(); if (a.t !== 'farm') errs.push('ในฟาร์มต้องเล่นเพลงฟาร์ม ' + a.t);
-  await ev(() => { __kf.S.lv = 6; __kf.mineEnter(1) }); await W(300); await ev(() => document.querySelector('#modal [data-ef="1"]').click()); await W(800); a = await st(); console.log('เหมือง', a.t); if (a.t !== 'mine') errs.push('ในเหมืองต้องเล่นเพลงเหมือง ' + a.t);
-  await ev(() => __kf.mineLeave && __kf.mineLeave()); await W(800); a = await st(); if (a.t !== 'farm') errs.push('ออกเหมืองต้องกลับเพลงฟาร์ม ' + a.t);
+  /* v0.49 ไม่มีฉากเหมือง (ส่งน้องทำงาน) */
   await ev(() => __kf.nav('set')); await W(400);
   if (!(await ev(() => document.querySelectorAll('#modal [data-vol]').length === 2))) errs.push('ตั้งค่าต้องมีแถบเพลง/เสียง');
   await p.screenshot({ path: OUT + '/au-set.png' });
