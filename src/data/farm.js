@@ -116,6 +116,7 @@ export const BUILD = {
   shed: { name: 'โรงงานและคลัง', ic: '🏭', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 1, cat: 'farm', max: 1 }, /* 🏭 เก็บวัตถุดิบ + แปรรูป (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะช่าง) */
   granary: { name: 'ยุ้ง', ic: '🏚️', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 2, cat: 'farm', max: 1 }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */
   cold: { name: 'ห้องเย็น', ic: '❄️', w: 2, d: 2, cost: { wood: 15, stone: 10, coin: 300 }, lv: 1, cat: 'farm', max: 1 }, /* ❄️ เก็บปลา/เนื้อสัตว์ · หลังแรกฟรี (ผู้ออกแบบ 7 ธ.ค.) */
+  mill: { name: 'โรงผลิตไม้', ic: '🪵', w: 2, d: 2, cost: { wood: 20, stone: 10, coin: 200 }, lv: 1, cat: 'farm', max: [[1, 1], [10, 2], [20, 3]] }, /* 🪵 ส่งน้องตัดไม้ (ผู้ออกแบบ 7 ธ.ค. · src/job/logic.js) · สร้างได้ Lv 1 = 1 · Lv 10 = 2 · Lv 20 = 3 */
   furnace: { name: 'เตาหลอม', ic: '🔥', w: 2, d: 2, cost: { stone: 30, brick: 10, coin: 800 }, lv: 6, cat: 'farm' }, /* 🔥 หลอมแร่จากเหมือง + อัปอีเต้อ (src/data/smelt.js · ผู้ออกแบบ 8 ธ.ค.) */
   pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 1, cat: 'farm' }, /* คอกแรกฟรีตอนเริ่มเกม */
   house: { name: 'บ้าน', ic: '🏡', w: 3, d: 3, fixed: 1, cat: 'farm' },

@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>mill</title>
+<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:14px;width:760px}h3{margin:10px 0 6px;font-size:16px}.g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.c{background:#fffdf5;border-radius:14px;padding:6px;text-align:center}</style></head><body>
+<!-- 🪵 โรงผลิตไม้ (ผู้ออกแบบ 7 ธ.ค.) · กองไม้ตามของที่ค้าง · เทียบยุ้ง/โรงงาน -->
+<h3>🪵 โรงผลิตไม้ (2×2) · กองไม้โตตามไม้ที่รอเก็บ</h3><div class="g" id="k"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { SHED_PARTS } from '../../src/art/kitchen.js';
+import { MILL_PARTS, millPile } from '../../src/art/mill.js';
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setClearColor(0, 0);
+const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
+const cam = new THREE.OrthographicCamera(-.62, .62, .62, -.62, .1, 20); cam.position.set(1.6, 1.9, 3); cam.lookAt(0, .32, 0);
+const box = new THREE.Box3(), v = new THREE.Vector3();
+function shot(fn, sz, fit) { R.setSize(sz, sz); setLineRes(sz * .55, sz * .55); const m = model(THREE, fn(), { shadow: 0 }); m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar(fit / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0)); sc.add(m); R.render(sc, cam); sc.remove(m); return R.domElement.toDataURL() }
+const add = (u, n, w = '100%') => document.getElementById('k').insertAdjacentHTML('beforeend', `<div class="c"><img src="${u}" style="width:${w}"><br><small>${n}</small></div>`);
+add(shot(MILL_PARTS, 500, .9), '🪵 ว่าง'); add(shot(() => [...MILL_PARTS(), ...millPile(3)], 500, .9), '🪵 ไม้เต็ม'); add(shot(SHED_PARTS, 500, .9), '🏭 โรงงาน (เทียบ)');
+add(shot(MILL_PARTS, 96, .86), 'ไอคอน 96px', '96px');
+document.title = 'ready';
+</script></body></html>

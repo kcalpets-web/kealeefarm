@@ -32,7 +32,7 @@ export function preview(s, kid, ids, ms) {
 export function can(s, kid, ids) {
   if (!isOpen(s, kid)) return 'ชนะบอสเกาะนี้ก่อน'; if (cur(s, kid)) return 'เกาะนี้มีทีมสำรวจอยู่แล้ว';
   if (!ids.length || ids.length > EXPE_PETS || new Set(ids).size !== ids.length) return `เลือกน้อง 1–${EXPE_PETS} ตัว`;
-  for (const id of ids) { if (!s.pets.some(p => p.id === id)) return 'ไม่พบน้อง'; if (s.team.includes(id)) return 'น้องในทีมสู้ส่งไม่ได้'; if (away(s, id)) return 'น้องตัวนี้ออกสำรวจอยู่' }
+  for (const id of ids) { if (!s.pets.some(p => p.id === id)) return 'ไม่พบน้อง'; if (s.team.includes(id)) return 'น้องในทีมสู้ส่งไม่ได้'; if (away(s, id)) return 'น้องตัวนี้ไม่ว่าง (สำรวจ/ทำงาน)' }
   return '';
 }
 export function send(s, kid, ids, now = Date.now()) { if (can(s, kid, ids)) return false; ex(s)[kid] = { pets: [...ids], t0: now }; return true }

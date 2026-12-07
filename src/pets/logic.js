@@ -71,7 +71,7 @@ export function openEgg10(s, id, rnd = Math.random) {
   for (let i = 0; i < 10; i++) { const hit = out.some(r => RK[SPECIES[r.pet ? r.pet.sp : r.sp].rar] >= RK[e.min10]); out.push(gain(s, pull(s, id, rnd, i === 9 && !hit ? e.min10 : undefined))) }
   return out;
 }
-export const away = (s, id) => Object.values(s.expe || {}).some(e => e.pets.includes(id)); /* 🧭 ออกสำรวจอยู่ (src/expe/logic.js) */
+export const away = (s, id) => Object.values(s.expe || {}).some(e => e.pets.includes(id)) || Object.values(s.jobs || {}).some(j => j.pets.includes(id)); /* 🐾 ทำงานอยู่ (src/job/logic.js) */ /* 🧭 ออกสำรวจอยู่ (src/expe/logic.js) */
 export function setTeam(s, petId, on) {
   ensure(s); const i = s.team.indexOf(petId);
   if (on && i < 0) { if (away(s, petId)) return false; if (s.team.length >= TEAM) return false; s.team.push(petId); return true } /* น้องในทีมก็อยู่ในคอก (ผู้ออกแบบ 6 ธ.ค.) */

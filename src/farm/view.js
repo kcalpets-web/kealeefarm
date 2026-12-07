@@ -1,7 +1,8 @@
 // KEALEE FARM · ฉากฟาร์ม 3D: พื้น · รั้ว · ของ · ชาวสวน · กล้อง · ลากนิ้วเดิน · แตะของ · โหมดสร้าง
 import * as THREE from '../../lib/three.module.min.js';
-import { make, model, eggParts, penParts, WOODTREE_PARTS, BUILD_PARTS, DEBRIS_PARTS, CROP_PARTS, SCENERY, fieldCrop } from '../art/models.js';
+import { make, model, eggParts, penParts, WOODTREE_PARTS, BUILD_PARTS, DEBRIS_PARTS, CROP_PARTS, SCENERY, fieldCrop, millPile } from '../art/models.js';
 import { BUILD, DEBRIS } from '../data/farm.js';
+import { JOB } from '../data/jobs.js';
 import { EGGS, SPECIES } from '../data/pets.js';
 import { PETS } from '../art/creatures.js';
 import * as F from './logic.js';
@@ -80,11 +81,13 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   const center = o => { if (o.deb) return [o.x + .5, o.z + .5]; const [w, d] = F.dims(o.k, o.r); return [o.x + w / 2, o.z + d / 2] };
   function cropKey(o, now) { if (!o.crop) return 'none'; const st = F.stage(o, now); return o.crop + ':' + (st >= 1 ? 2 : st >= .5 ? 1 : 0) }
   const treeKey = (o, now) => { const st = F.treeStage(o, now); return st >= 1 ? 2 : st >= .4 ? 1 : 0 };
+  const pileOf = o => { const j = (S().jobs || {})['mill:' + o.id]; if (!j || !j.n) return 0; const c = JOB.mill.lvs[j.lv || 0].cap, r = j.n / c; return r >= 1 ? 3 : r >= .4 ? 2 : 1 };
   function nodeFor(o, now) {
     if (o.deb) return make(THREE, 'deb_' + o.k, DEBRIS_PARTS[o.k], { shadow: .32 });
     if (BUILD[o.k].grow) { const st = treeKey(o, now); return make(THREE, 'wt' + st, WOODTREE_PARTS[st], { shadow: st ? .35 : 0 }) }
     const g = o.k === 'pen' ? make(THREE, 'b_pen' + (o.lv || 0) + (o.open ? 'o' : 'c'), () => penParts(o.lv || 0, !!o.open), { shadow: .66 }) : make(THREE, 'b_' + o.k, BUILD_PARTS[o.k], { shadow: F.isField(o) || o.k === 'path' ? 0 : .3 + BUILD[o.k].w * .12 });
     if (o.k === 'pen' && Object.values(o.food || {}).some(v => v > 0)) g.add(make(THREE, 'penFood', () => [P('box', [.6, .08, .26], [.7, .21, -.9], 0xd89a50), ...[[.5, 0xe8403a], [.68, 0xf0a030], [.86, 0x8ad04a]].map(([x, c]) => P('sphere', [.12, .1, .12], [x, .27, -.9], c))], { shadow: 0 }));
+    if (o.k === 'mill' && pileOf(o)) g.add(make(THREE, 'mpile' + pileOf(o), () => millPile(pileOf(o)), { shadow: 0 }));
     if (o.k === 'field' && o.crop) { const [c, st] = cropKey(o, now).split(':'), n = o.n || 9; g.add(make(THREE, 'fcrop_' + c + st + '_' + n, () => fieldCrop(c, +st, n), { shadow: 0 })) }
     if (o.k === 'plot' && o.crop) { const [c, st] = cropKey(o, now).split(':'); const m = make(THREE, 'crop_' + c + st, () => st === '0' ? CROP_PARTS.sprout() : st === '1' ? CROP_PARTS.grow(c) : CROP_PARTS[c](), { shadow: 0 }); g.add(m) }
     return g;
@@ -93,7 +96,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     const s = S(), now = Date.now(); if (JSON.stringify(s.chunks) !== builtSize) buildWorld();
     const live = new Set();
     for (const o of [...s.objs, ...s.debris]) {
-      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (F.isField(o) ? cropKey(o, now) + (o.n || '') : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : o.k === 'pen' ? 'f' + +Object.values(o.food || {}).some(v => v > 0) + (o.lv || 0) + (o.open ? 'o' : 'c') : '');
+      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (F.isField(o) ? cropKey(o, now) + (o.n || '') : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : o.k === 'mill' ? 'p' + pileOf(o) : o.k === 'pen' ? 'f' + +Object.values(o.food || {}).some(v => v > 0) + (o.lv || 0) + (o.open ? 'o' : 'c') : '');
       let n = nodes.get(o.id); if (n && n.key === key) continue;
       if (n) objs.remove(n.g); const g = nodeFor(o, now), [cx, cz] = center(o); g.position.set(cx, 0, cz); g.rotation.y = -(o.r || 0) * Math.PI / 2;
       objs.add(g); nodes.set(o.id, { g, key, o });
@@ -110,7 +113,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   const troughAt = (o, cx, cz) => local(o, cx, cz, .7, -.62);
   function syncPets() {
     const s = S(), pens = s.objs.filter(o => o.k === 'pen');
-    const list = pens.flatMap(o => (o.pets || []).map(id => ({ p: (s.pets || []).find(q => q.id === id), pen: o }))).filter(q => q.p && !Object.values(s.expe || {}).some(e => e.pets.includes(q.p.id))); /* 🧭 ออกสำรวจ = ไม่อยู่ในฟาร์ม */
+    const list = pens.flatMap(o => (o.pets || []).map(id => ({ p: (s.pets || []).find(q => q.id === id), pen: o }))).filter(q => q.p && !Object.values(s.jobs || {}).some(j => j.pets.includes(q.p.id)) && !Object.values(s.expe || {}).some(e => e.pets.includes(q.p.id))); /* 🧭 ออกสำรวจ = ไม่อยู่ในฟาร์ม */
     const k = list.map(q => q.p.id + ':' + q.p.sp + '@' + q.pen.id + ',' + q.pen.x + ',' + q.pen.z + ',' + (q.pen.r || 0) + (q.pen.open ? 'o' : '')).join();
     if (k === petKey) return; petKey = k; petObjs.forEach(p => scene.remove(p.o)); petObjs = [];
     list.forEach(({ p, pen }, i) => {

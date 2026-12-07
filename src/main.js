@@ -21,6 +21,8 @@ import * as EL from './explore/logic.js';
 import { createExploreView } from './explore/view.js';
 import * as IL from './island/logic.js';
 import * as XL from './expe/logic.js';
+import * as JB from './job/logic.js';
+import { JOB } from './data/jobs.js';
 import * as OR from './order/logic.js';
 import { ORD_N, ORD_GEM } from './data/orders.js';
 import { createIslandView } from './island/view.js';
@@ -382,6 +384,30 @@ function expePop(kid, pick = []) {
     const c = ev.target.closest('[data-xp]'); if (c) { const id = +c.dataset.xp; if (pick.includes(id)) return expePop(kid, pick.filter(q => q !== id)); if (pick.length >= EXPE_PETS) return toast(`เลือกได้ ${EXPE_PETS} ตัว`); return expePop(kid, [...pick, id]) }
     if (!ev.target.closest('[data-xgo]')) return; const why = XL.can(S, kid, pick); if (why) return toast(why); XL.send(S, kid, pick); after(); view.sync && view.sync(); close(); toast(`🧭 ส่งน้อง ${pick.length} ตัวไปสำรวจ${K.name}แล้ว`); back() });
 }
+// ---------- 🐾 งานน้อง (ผู้ออกแบบ 7 ธ.ค.): 🪵 โรงผลิตไม้ · ⛏️ เหมือง · 🎣 ท่าน้ำ · ตรรกะ src/job/logic.js ----------
+const SUIT_TXT = ['ปกติ', 'เหมาะ', 'เหมาะมาก'], SUIT_CL = ['', 'ok', 'best'];
+function jobPop(site, pickMode = false, back = null) {
+  const J = JOB[JB.kindOf(site)], again = (pm = false) => jobPop(site, pm, back); JB.tick(S, site); const j = JB.job(S, site), c = JB.cap(S, site), ps = JB.pets(S, site), sl = JB.slots(S, site), ph = JB.perHour(S, site), nx = JB.nextSec(S, site), uc = JB.upCost(S, site), nl = J.lvs[j.lv + 1];
+  if (pickMode) { const cand = JB.cands(S, site);
+    return pop(`<h2>${J.ic} เลือกน้องไป${J.verb}</h2><div class="s" style="text-align:center">น้องในทีมสู้/ออกสำรวจส่งไม่ได้ · น้องที่ทำงานสู้/สำรวจไม่ได้<br>ธาตุที่เหมาะ: ${Object.entries(J.suit).map(([e, v]) => `${ELEM[e]} ×${v}`).join(' · ')} · เลเวลน้อง +2%/Lv</div>
+      <div class="xgrid">${cand.map(p => { const t = JB.suitTag(site, p); return `<div class="xit jsuit${t}" data-jp="${p.id}">${pic(p.sp, 36)}<b>Lv ${p.lv}</b><small>${SUIT_TXT[t]} ×${JB.mulOf(site, p).toFixed(2)}</small></div>` }).join('') || '<div class="s" style="grid-column:1/-1;text-align:center;margin:10px">ไม่มีน้องว่าง (น้องนอกทีม) · ได้น้องเพิ่มจาก 🥚 ไข่</div>'}</div>
+      <div class="btn big sec" data-jb style="margin-top:10px">กลับ</div>`, e => {
+      if (e.target.closest('[data-jb]')) return again(); const c2 = e.target.closest('[data-jp]'); if (!c2) return; const why = JB.can(S, site, +c2.dataset.jp); if (why) return toast(why);
+      JB.assign(S, site, +c2.dataset.jp); after(); view.sync && view.sync(); again() }) }
+  const slotsH = Array.from({ length: sl }, (_, i) => { const p = ps[i]; return p ? `<div class="xit on" data-jr="${p.id}">${pic(p.sp, 36)}<b>Lv ${p.lv}</b><small>${SUIT_TXT[JB.suitTag(site, p)]} · แตะเพื่อเรียกกลับ</small></div>` : `<div class="xit" data-jadd><b style="font-size:26px">＋</b><small>ส่งน้อง</small></div>` }).join('');
+  const r = c ? j.n / c : 0, gotN = Object.keys(j.got).length;
+  pop(`<h2>${J.ic} ${J.name} <span class="s">ขั้น ${j.lv + 1}/${J.lvs.length}</span></h2>
+    <div class="gcap ${r >= 1 ? 'full' : r >= .9 ? 'warn' : ''}"><b>รอเก็บ ${fmt(j.n)}/${fmt(c)}</b><small>${r >= 1 ? 'เต็ม! หยุดผลิต · แตะเก็บ' : ph ? `${fmt(Math.round(ph))} ชิ้น/ชม.${nx != null ? ` · ชิ้นต่อไป ${Math.ceil(nx)} วิ` : ''}` : 'ยังไม่มีน้องทำงาน'}</small><i class="tbar"><i style="width:${Math.min(100, r * 100)}%"></i></i></div>
+    <div class="row" style="margin-top:6px"><span class="ic">📦</span><div style="flex:1;text-align:left"><b>${gotN ? itemsTxt(j.got) : 'ยังไม่มีของ'}</b>${JB.kindOf(site) === 'fish' ? `<div class="s">📖 สมุดปลา ${BEL.bookN(S)} ชนิด · ชนิดใหม่ได้ 💎</div>` : ''}</div><div class="btn ${gotN ? 'gold' : 'off'}" data-jc>เก็บ</div></div>
+    <div class="s" style="margin:8px 2px 2px">🐾 น้องทำงาน ${ps.length}/${sl}</div><div class="xgrid">${slotsH}</div>
+    ${nl ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขั้น ${j.lv + 2}: น้อง ${nl.pets} ตัว · เก็บได้ ${fmt(nl.cap)}${JB.kindOf(site) === 'mine' ? ' · แร่ลึกขึ้น' : JB.kindOf(site) === 'fish' ? ' · ปลาดีขึ้น' : ''}</b><div class="s">${cost(uc)}</div></div><div class="btn ${JB.canUp(S, site) ? 'gold' : 'off'}" data-ju>อัป</div></div>` : '<div class="s" style="text-align:center;margin-top:6px">⭐ ขั้นสูงสุดแล้ว</div>'}
+    <div class="btn big sec" data-${back ? 'jb' : 'x'} style="margin-top:8px">${back ? 'กลับ' : 'ปิด'}</div>`, e => {
+    if (e.target.closest('[data-jb]')) { close(); return back() }
+    if (e.target.closest('[data-jadd]')) return again(true);
+    const rm = e.target.closest('[data-jr]'); if (rm) { JB.unassign(S, site, +rm.dataset.jr); after(); view.sync && view.sync(); return again() }
+    if (e.target.closest('[data-jc]')) { if (!gotN) return toast('ยังไม่มีของ'); const g = JB.collect(S, site); if (g.full && !g.n && !g.got.gem) return toast('คลังเต็ม · ขายของในคลังก่อน'); sfx('harvest'); toast(`${J.ic} เก็บ ${itemsTxt(g.got)}${g.full ? ' · คลังเต็ม ของที่เหลือรออยู่' : ''}`); bagBump(); lvUp(g.up); after(); view.sync && view.sync(); return again() }
+    if (e.target.closest('[data-ju]')) { if (!JB.upgrade(S, site)) return toast(uc ? 'ของไม่พอ: ' + cost(uc) : 'ขั้นสูงสุดแล้ว'); toast(`⬆ ${J.name}ขั้น ${j.lv + 1}!`); after(); view.sync && view.sync(); return again() } });
+}
 // ---------- 📋 ออเดอร์รายวัน (ผู้ออกแบบ 7 ธ.ค.) · ตรรกะ src/order/logic.js ----------
 const itInfo = k => FOODS[k] || ITEMS[k] || CROPS[k] || { ic: '❔', name: k };
 function orderPop() {
@@ -696,6 +722,7 @@ function onUse(o) {
   if (o.k === 'gembench') return gemPop(o.id);
   if (o.k === 'granary') return granaryPop(undefined, false, o.id);
   if (o.k === 'cold') return coldPop(o.id);
+  if (o.k === 'mill') return jobPop('mill:' + o.id);
   if (BUILD[o.k].soon) return toast(`${BUILD[o.k].ic} ${BUILD[o.k].soon}`);
 }
 function after() { MS.mark(S); save(S); hud(); qbar() }
@@ -1852,6 +1879,7 @@ function showUpdate(v) {
   d.querySelector('#updLater').onclick = () => { d.remove(); setTimeout(() => { updShown = false }, 10 * 60e3) };
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate() });
+setInterval(() => { if (S && S.jobs && JB.tickAll(S) && mode === 'game' && view.sync) view.sync() }, 5000); /* 🐾 งานน้องผลิตต่อ (กองไม้ในฉาก) */
 setInterval(checkUpdate, 5 * 60e3); setTimeout(checkUpdate, 8000);
 window.__kf.checkUpdate = checkUpdate; window.__kf.showUpdate = showUpdate;
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
