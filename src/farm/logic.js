@@ -161,7 +161,7 @@ export const valOf = k => CROPS[k] ? CROPS[k].sell : ITEMS[k] && (ITEMS[k].base 
 /* ⭐ สุ่มคุณภาพตอนเก็บ: คืนขั้น 0–4 */
 export const rollQ = (rnd = Math.random) => { let u = rnd(); for (let q = QUAL.length - 1; q > 0; q--) { if (u < QUAL[q].p) return q; u -= QUAL[q].p } return 0 };
 /* 🧑‍🌾 คนงานทำ = ไม่ล้นเข้าเป้ (ผู้ออกแบบ 8 ธ.ค.) · noBag(fn) */
-let bagOn = true; export function noBag(fn) { bagOn = false; try { return fn() } finally { bagOn = true } }
+let bagOn = false; export function noBag(fn) { return fn() } /* v0.46: ของในฟาร์มเข้าคลังอย่างเดียว (ไม่ล้นเข้าเป้) */
 // เก็บเข้ายุ้ง/คลัง: ส่วนที่เกินความจุ → 🎒 เป้ (ผู้ออกแบบ 8 ธ.ค.) → เป้เต็มด้วย = ขายเป็นเหรียญ · คืน { sold, over (ที่ขาย), bag (ที่เข้าเป้) }
 export function stash(s, items = {}) {
   const room = { granary: space(s, 'granary'), shed: space(s, 'shed') }; let sold = 0; const over = {}, bag = {};
@@ -184,8 +184,10 @@ export function luck(s, k, rnd = Math.random) { const L = LUCK[k]; if (!L) retur
   if (L.coin && rnd() < L.coin[0]) b.coin = L.coin[1] + Math.floor(rnd() * (L.coin[2] - L.coin[1] + 1));
   if (L.gem && rnd() < L.gem) { b.gem = 1 + (L.gem2 && rnd() < .3 ? L.gem2 : 0); stat(s, 'luckGem', b.gem) }
   if (!b.coin && !b.gem) return null; give(s, b); return b }
+/* v0.46 คลังเต็ม = เก็บไม่ได้ (ไม่ขายทิ้ง) · คืนชื่อที่เก็บที่เต็ม หรือ null */
+export const fullFor = (s, items = {}) => { for (const k of Object.keys(items)) if (counted(k) && space(s, binOf(k)) <= 0) return binOf(k); return null };
 export function clearDebris(s, id, rnd = Math.random) {
-  const i = s.debris.findIndex(q => q.id === id), d = s.debris[i]; if (!d) return null;
+  const i = s.debris.findIndex(q => q.id === id), d = s.debris[i]; if (!d) return null; const fb = fullFor(s, DEBRIS[d.k].give); if (fb) return { full: fb };
   s.debris.splice(i, 1); const D = DEBRIS[d.k], st = stash(s, D.give); stat(s, 'clear'); if (d.k !== 'weed') stat(s, 'clearHard');
   return { give: D.give, sold: st.sold, luck: luck(s, d.k, rnd), up: gainXp(s, D.xp) };
 }
@@ -215,7 +217,7 @@ export const treeStage = (o, now = Date.now()) => Math.min(1, (now - (o.at || 0)
 export const treeLeft = (o, now = Date.now()) => Math.max(0, BUILD[o.k].grow - (now - (o.at || 0)) / 1000);
 export function chop(s, id, now = Date.now(), rnd = Math.random) {
   const o = s.objs.find(q => q.id === id); if (!o || !BUILD[o.k].grow || treeStage(o, now) < 1) return null;
-  const b = BUILD[o.k]; o.at = now; const st = stash(s, b.give); stat(s, 'chop'); return { give: b.give, sold: st.sold, luck: luck(s, o.k, rnd), up: gainXp(s, b.xp) };
+  const b = BUILD[o.k], fb = fullFor(s, b.give); if (fb) return { full: fb }; o.at = now; const st = stash(s, b.give); stat(s, 'chop'); return { give: b.give, sold: st.sold, luck: luck(s, o.k, rnd), up: gainXp(s, b.xp) };
 }
 // ---------- ของงอกใหม่เอง (หญ้า หิน ต้นไม้เล็ก) ----------
 // คิดย้อนหลังตามเวลาที่ผ่านไป · ช่องว่างใดก็ได้ในฟาร์ม ยกเว้นช่องที่ชาวสวนยืน และหน้าประตู

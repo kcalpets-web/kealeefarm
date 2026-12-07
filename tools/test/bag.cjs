@@ -17,6 +17,15 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => document.querySelector('#modal [data-fbag="kibble"]').click()); await W(300); await p.screenshot({ path: OUT + '/qu1.png' });
   await ev(() => document.querySelector('#modal [data-fb="5"]').click()); await W(300); await ev(() => document.getElementById('modal').classList.remove('on'));
   const i = await ev(() => __kf.S.bag.sl.findIndex(q => q && q.k === 'kibble')); if (i < 0 || i > 9) errs.push('อาหารต้องอยู่ในแถบด่วน ' + i);
+  if (await vis('#qbar .qSl')) errs.push('v0.46 ในฟาร์มต้องไม่มีแถบเป้');
+  /* 📦 คลัง → แท็บ 🎒 เป้ */
+  await ev(() => __kf.bagPop()); await W(300); await ev(() => document.querySelector('#modal [data-bt="pack"]').click()); await W(300); await p.screenshot({ path: OUT + '/qu2-pack.png' });
+  if (!/เป้/.test(await modal()) || !/เทเข้าคลังทั้งหมด/.test(await modal()) || !/กลับ/.test(await modal())) errs.push('คลัง → แท็บเป้ ต้องเปิดเป้ + ปุ่มเท + กลับคลัง');
+  await ev(() => document.querySelector('#modal [data-bback]').click()); await W(300); if (!/ยุ้ง|คลัง/.test(await modal()) || /เทเข้าคลังทั้งหมด/.test(await modal())) errs.push('ปุ่มกลับต้องกลับหน้าคลัง');
+  await ev(() => document.getElementById('modal').classList.remove('on'));
+  /* นอกฟาร์ม (เหมือง) = แถบเป้ · แตะอาหาร = กิน */
+  await ev(() => { __kf.S.lv = 6; __kf.mineEnter() }); await W(400); await ev(() => document.querySelector('#modal [data-ef="1"]').click()); await W(1500);
+  if (!(await vis('#qbar .qSl'))) errs.push('นอกฟาร์มต้องเห็นแถบเป้');
   await W(400); const e0 = await ev(() => __kf.energy.val(__kf.S)); await ev(i => document.querySelector(`#qbar [data-qb="${i}"]`).click(), i); await W(300);
   const e1 = await ev(() => __kf.energy.val(__kf.S)), n1 = await ev(i => __kf.S.bag.sl[i] && __kf.S.bag.sl[i].n, i); console.log('en', e0, '→', e1, 'left', n1);
   if (!(e1 > e0) || n1 !== 4) errs.push('แตะอาหารบนแถบ = กิน ⚡ ขึ้น · หัก 1'); await p.screenshot({ path: OUT + '/qu2.png' });
