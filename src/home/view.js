@@ -1,7 +1,8 @@
 // KEALEE FARM · ฉาก 3D ในบ้าน: ห้อง 6×6 (ผนังหลัง/ซ้ายสูง · ด้านหน้าตัดออก) · ของแต่ง · แตะเดิน · ลากเลื่อน · สองนิ้วซูม · โหมดจัดบ้าน · เลือกห้องต่อเติม
 import * as THREE from '../../lib/three.module.min.js';
 import { make, model } from '../art/models.js';
-import { farmerRig, animFarmer, ease } from '../art/rig.js';
+import { farmerRig, animFarmer, ease, blanketParts } from '../art/rig.js';
+import { restMul, restPose, restSeat, EN } from '../energy/logic.js';
 import { part as P } from '../art/kit.js';
 import { FURN_PARTS } from '../art/home.js';
 import { PETS } from '../art/creatures.js';
@@ -15,7 +16,7 @@ export function createHomeView({ renderer, canvas, overlay, getState, hooks }) {
   scene.add(new THREE.HemisphereLight(0xfff4e8, 0x6a5a4a, 1.7)); const sun = new THREE.DirectionalLight(0xfff0d8, 1.3); sun.position.set(3, 8, 5); scene.add(sun);
   const cam = new THREE.PerspectiveCamera(42, 1, .1, 100), world = new THREE.Group(), furn = new THREE.Group(); scene.add(world, furn);
   const pos = new THREE.Vector2(2.5, ROOM - .5), camT = new THREE.Vector3(3, 0, 3), face = { y: Math.PI };
-  let farmer = null, wspd = 0, fk = '', pet = null, petK = '', active = false, path = null, onArrive = null, walkT = 0, zoom = 1, free = false, editOn = false, roomOn = false, ghost = null, roomKey = '';
+  let farmer = null, wspd = 0, fk = '', pet = null, petK = '', active = false, path = null, onArrive = null, walkT = 0, zoom = 1, free = false, editOn = false, roomOn = false, ghost = null, roomKey = '', rest = null;
   const nodes = new Map(); let slotEls = [];
 
   // ---------- ห้อง ----------
@@ -60,6 +61,11 @@ export function createHomeView({ renderer, canvas, overlay, getState, hooks }) {
   function toScreen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(cam), r = canvas.getBoundingClientRect(), o = overlay.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width + r.left - o.left, (1 - v.y) / 2 * r.height + r.top - o.top] }
   const here = () => [Math.floor(pos.x), Math.floor(pos.y)];
   function go(targets, then) { const from = here(); if (targets.some(([x, z]) => x === from[0] && z === from[1])) { then && then(); return } const p = H.pathTo(S(), from, targets); if (!p) { hooks.toast && hooks.toast('ไปไม่ถึง 🚧'); return } path = p.slice(1); onArrive = then; free = false }
+  /* 🪑 นั่ง/🛏️ นอนพัก (⚡ ฟื้นเร็วขึ้น) · rest = { o, pose, back: [x,z] ที่ยืนก่อนนั่ง, bl: ผ้าห่ม } */
+  function stand() { if (!rest) return; if (rest.bl) scene.remove(rest.bl); pos.set(rest.back[0], rest.back[1]); rest = null; if (farmer) { farmer.pose = null; farmer.seat = 0 } hooks.onRest && hooks.onRest(null) }
+  function sit(o) { if (!restMul(o.k)) return false; stand(); const pose = restPose(o.k); rest = { o, pose, back: [pos.x, pos.y] };
+    if (pose === 'lie') { const [w, d] = H.dims(o.k, o.r); rest.bl = model(THREE, blanketParts(), { shadow: 0 }); rest.bl.position.set(o.x + w / 2, .08, o.z + d / 2); rest.bl.rotation.y = -(o.r || 0) * Math.PI / 2; scene.add(rest.bl) }
+    hooks.onRest && hooks.onRest(o); return true }
   // ---------- ของลอย (โหมดจัดบ้าน) ----------
   const footMat = new THREE.MeshBasicMaterial({ color: 0x5ad06a, transparent: true, opacity: .45, depthWrite: false });
   function setGhost(g) {
@@ -96,6 +102,7 @@ export function createHomeView({ renderer, canvas, overlay, getState, hooks }) {
     if (!down || e.pointerId !== down.id) return; const d = down; down = null;
     if (d.gd && d.moved) { hooks.onGhostDrop && hooks.onGhostDrop(); return } if (d.moved) return;
     const g = groundAt(e.clientX, e.clientY); if (!g) return; const [x, z] = g, s = S();
+    if (!roomOn && !editOn) { if (rest && H.at(s, x, z) === rest.o) return; stand() }
     if (roomOn) { const rx = Math.floor(x / ROOM), rz = Math.floor(z / ROOM); if (H.roomSlots(s).some(r => r[0] === rx && r[1] === rz)) hooks.onRoomTap && hooks.onRoomTap(rx, rz); return }
     if (editOn) { hooks.onEditTap && hooks.onEditTap(x, z, H.at(s, x, z)); return }
     if (z >= ROOM - 1 && z <= ROOM + 1 && x >= 1 && x <= 4 && H.roomOf(x, ROOM - 1)[0] === 0) return go(H.FRONT, () => { face.y = 0; hooks.onExit && hooks.onExit() }); // แตะประตูหน้าบ้าน = ออก
@@ -110,7 +117,9 @@ export function createHomeView({ renderer, canvas, overlay, getState, hooks }) {
     if (path && path.length) { const [tx, tz] = path[0], gx = tx + .5, gz = tz + .5, dx = gx - pos.x, dz = gz - pos.y, L = Math.hypot(dx, dz); wspd = ease(wspd, SPEED * (path.length === 1 ? Math.max(.4, Math.min(1, L / .8)) : 1), dt); const st = wspd * dt;
       if (L <= st) { pos.set(gx, gz); path.shift(); if (!path.length) { path = null; const a = onArrive; onArrive = null; a && a() } } else { pos.x += dx / L * st; pos.y += dz / L * st; face.y = Math.atan2(dx, dz) } moving = true } else wspd = 0;
     walkT = moving ? walkT + dt : 0;
-    if (farmer) { farmer.root.position.set(pos.x, .08, pos.y); farmer.yawT = face.y; animFarmer(farmer, moving ? wspd / SPEED : 0, dt) }
+    if (farmer && rest) { const o = rest.o, [w, d] = H.dims(o.k, o.r), yaw = -(o.r || 0) * Math.PI / 2, lz = rest.pose === 'lie' ? EN.lieZ : 0; farmer.pose = rest.pose; farmer.seat = restSeat(o.k);
+      farmer.root.position.set(o.x + w / 2 + Math.sin(yaw) * lz, .08, o.z + d / 2 + Math.cos(yaw) * lz); farmer.yaw = farmer.yawT = yaw; animFarmer(farmer, 0, dt) }
+    else if (farmer) { farmer.root.position.set(pos.x, .08, pos.y); farmer.yawT = face.y; animFarmer(farmer, moving ? wspd / SPEED : 0, dt) }
     if (pet) { const q = pet; if (q.wait > 0) q.wait -= dt; else if (!q.tgt) { const x = Math.floor(pos.x + (Math.random() - .5) * 4), z = Math.floor(pos.y + (Math.random() - .5) * 4); if (H.walkable(S(), x, z) && H.pathTo(S(), [Math.floor(q.p.x), Math.floor(q.p.y)], [[x, z]])) q.tgt = [x + .5, z + .5]; else q.wait = .5 }
       else { const dx = q.tgt[0] - q.p.x, dz = q.tgt[1] - q.p.y, L = Math.hypot(dx, dz), st = dt * 1.4; if (L <= st) { q.p.set(...q.tgt); q.tgt = null; q.wait = 1.5 + Math.random() * 3 } else { const nx = q.p.x + dx / L * st, nz = q.p.y + dz / L * st; if (H.walkable(S(), Math.floor(nx), Math.floor(nz)) && H.canStep(S(), Math.floor(q.p.x), Math.floor(q.p.y), Math.floor(nx), Math.floor(nz))) q.p.set(nx, nz); else { q.tgt = null; q.wait = .5 } q.o.rotation.y = Math.atan2(dx, dz) } }
       q.o.position.set(q.p.x, .08 + (q.wait > 0 ? 0 : Math.abs(Math.sin(T * 10)) * .05), q.p.y) }
@@ -120,9 +129,10 @@ export function createHomeView({ renderer, canvas, overlay, getState, hooks }) {
   }
   return {
     sync, update, render: () => renderer.render(scene, cam), resize: (w, h) => { cam.aspect = w / h; cam.updateProjectionMatrix() },
-    setActive: b => { active = b; if (!b) { slotEls.forEach(e => e.remove()); slotEls = [] } },
-    enter: () => { pos.set(2.5, ROOM - .5); path = null; face.y = Math.PI; free = false; camT.set(3, 0, 3); zoom = 1; roomKey = ''; editOn = roomOn = false; setGhost(null); sync() },
-    setEdit: on => { editOn = on; if (!on) setGhost(null); sync() }, setRooms: on => { roomOn = on; if (on) { free = true; const b = H.homeBounds(S()); camT.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2) } else free = false; slots() },
+    setActive: b => { active = b; if (!b) { stand(); slotEls.forEach(e => e.remove()); slotEls = [] } },
+    sit, stand, get rest() { return rest && { k: rest.o.k, pose: rest.pose, mul: restMul(rest.o.k) } },
+    enter: () => { stand(); pos.set(2.5, ROOM - .5); path = null; face.y = Math.PI; free = false; camT.set(3, 0, 3); zoom = 1; roomKey = ''; editOn = roomOn = false; setGhost(null); sync() },
+    setEdit: on => { if (on) stand(); editOn = on; if (!on) setGhost(null); sync() }, setRooms: on => { roomOn = on; if (on) { free = true; const b = H.homeBounds(S()); camT.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2) } else free = false; slots() },
     setGhost, ghostTo, ghostRotate, get ghost() { return ghost }, centerTile, tileAt: groundAt, toScreen, farmerPos: () => [pos.x, pos.y], teleport: (x, z) => { pos.set(x, z); path = null },
     get editOn() { return editOn }, get roomOn() { return roomOn },
   };

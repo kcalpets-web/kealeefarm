@@ -35,6 +35,7 @@ import { createBeachView } from './beach/view.js';
 import { BFIX, BAIT, SPOTS, rarCol, FISH, RODS, BOOK_GEM } from './data/beach.js';
 import { FURN_PARTS } from './art/home.js';
 import { setLineRes } from './art/kit.js';
+import * as E from './energy/logic.js';
 import { ICONS, ICONS2, ICONS4, ICONS5, ICONS1B, ICONS_K2, ICONS_LATE, ICONS_K3, ICONS_K4, ICON_ALIAS } from './art/icons.js';
 
 // รูปทรงที่ไม่มี index อยู่แล้ว → คืนตัวเดิม (กัน warning เต็ม console)
@@ -137,7 +138,7 @@ $('cOpt').addEventListener('click', e => { const t = e.target.closest('[data-k]'
 function startGame() {
   $('hud').style.display = ''; $('nav').style.display = '';
   mode = 'game'; show('game'); mini = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = null;
-  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onUse, onObjTap: o => onObjTap(o), onWalk: () => { wk.pause = 5; wk.want = null; gateHide() }, onBuildTap, onBuildPress, onGhostDrop, onPet: id => petMenu(id), toast, onToolEnd, onExpandTap } });
+  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onRest, onUse, onObjTap: o => onObjTap(o), onWalk: () => { wk.pause = 5; wk.want = null; gateHide() }, onBuildTap, onBuildPress, onGhostDrop, onPet: id => petMenu(id), toast, onToolEnd, onExpandTap } });
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
@@ -703,7 +704,7 @@ function bagBump() { const b = document.querySelector('#nav [data-tab="bag"]'); 
 // ---------- HUD ----------
 function hudInit() {
   $('hud').innerHTML = `<div class="top"><div class="pill tap" data-a="me"><span id="hLv" class="lv"></span><div><div id="hNm" class="nm"></div><div class="bar"><i id="hXp"></i></div></div></div>
-    <div class="res"><span class="pill">🪙 <b id="r_coin"></b></span><span class="pill">💎 <b id="r_gem"></b></span><span class="mat" id="mats"><span class="pill">🪵 <b id="r_wood"></b></span><span class="pill">🪨 <b id="r_stone"></b></span><span class="pill">🌿 <b id="r_fiber"></b></span></span></div></div>
+    <div class="res"><span class="pill tap" data-a="en">⚡ <b class="enV"></b></span><span class="pill">🪙 <b id="r_coin"></b></span><span class="pill">💎 <b id="r_gem"></b></span><span class="mat" id="mats"><span class="pill">🪵 <b id="r_wood"></b></span><span class="pill">🪨 <b id="r_stone"></b></span><span class="pill">🌿 <b id="r_fiber"></b></span></span></div></div>
     <div id="qCard" class="pill tap quest" data-a="quest"></div>
 `; /* ⚙️ ✏️ 🏆 ย้ายไปอยู่ในเมนูล่างขวา (ผู้ออกแบบ 5 ธ.ค.) */
 }
@@ -718,6 +719,7 @@ function hud() {
 document.addEventListener('click', e => {
   const t = e.target.closest('#hud [data-a]'); if (!t || mode !== 'game') return;
   if (t.dataset.a === 'quest') { const q = F.claimQuest(S); if (q) { toast(`🎁 เควสสำเร็จ! ${cost(q.give)}`); after(); if (q.wk) wkIntro() } else { const c = F.quest(S); toast('📜 ' + c.t + (c.tip ? ' · ' + c.tip : '')) } }
+  if (t.dataset.a === 'en') enPop();
   if (t.dataset.a === 'set') settingsPop();
   if (t.dataset.a === 'lay') openLayout();
   if (t.dataset.a === 'me') housePop();
@@ -1124,7 +1126,26 @@ const OBJ_BTN = {
   sellbox: () => [{ ic: '📦', t: 'ขายของ', go: () => sellPop() }],
   granary: o => [{ ic: '🏚️', t: 'เปิดยุ้ง', go: () => granaryPop(undefined, false, o.id) }],
   shed: o => [{ ic: '🏭', t: 'โรงงาน', go: () => wbPop(o.id) }],
+  bench: o => [{ ic: '🪑', t: 'นั่งพัก', go: () => restAt(o) }], logBench: o => [{ ic: '🪑', t: 'นั่งพัก', go: () => restAt(o) }],
 };
+/* ⚡ พลังงาน (ผู้ออกแบบ 8 ธ.ค.): 🎣 ตกปลา / ⛏️ เหมือง ใช้ · ฟื้นเองตามเวลา · 🪑 นั่ง ×2–3 / 🛏️ นอน ×6 (เฉพาะตอนเปิดเกม) · 🍲 กินอาหาร = ฟื้นทันที */
+let restO = null, zzEl = null;
+function restAt(o) { view.walkTo(o, () => { if (view.sit(o)) restHint(o) }) }
+function restHint(o) { const m = E.restMul(o.k); toast(E.restPose(o.k) === 'lie' ? `💤 นอนพัก · ⚡ ฟื้นเร็ว ×${m} · แตะพื้นเพื่อลุก` : `🪑 นั่งพัก · ⚡ ฟื้นเร็ว ×${m} · แตะพื้นเพื่อลุก`) }
+function onRest(o) { restO = o; if (!o && zzEl) { zzEl.remove(); zzEl = null } }
+function restTick(dt, v) { const r = v && v.rest; if (!r || !restO) { if (zzEl) { zzEl.remove(); zzEl = null } return }
+  E.rest(S, dt, r.mul); if (!zzEl) { zzEl = document.createElement('div'); zzEl.className = 'zz'; $('ov').appendChild(zzEl) }
+  const o = restO, [w, d] = mode === 'home' ? H.dims(o.k, o.r) : F.dims(o.k, o.r), [x, y] = v.toScreen(o.x + w / 2, r.pose === 'lie' ? 1.3 : 1.9, o.z + d / 2);
+  zzEl.style.left = x + 'px'; zzEl.style.top = y + 'px'; setH(zzEl, `${r.pose === 'lie' ? '💤' : '🪑'} ⚡ ${E.val(S)}/${E.EN.max} <small>×${r.mul}</small>`) }
+let enT = 0; function enTick(dt) { if ((enT -= dt) > 0 || !S) return; enT = .5; const v = E.val(S); for (const e of document.querySelectorAll('.enV')) if (e.textContent !== '' + v) e.textContent = v }
+function enPop() {
+  const v = E.val(S), food = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0 && E.foodEn(k)).sort((a, b) => E.foodEn(a[0]) - E.foodEn(b[0]));
+  const row = ([k, f]) => `<div class="row" data-eat="${k}"><span class="ic">${f.ic}</span><div style="flex:1"><b>${f.name} ×${S.food[k]}</b><div class="s">⚡ +${E.foodEn(k)}</div></div><div class="btn ${v >= E.EN.max ? 'off' : ''}">กิน</div></div>`;
+  pop(`<h2>⚡ พลังงาน ${v}/${E.EN.max}</h2><div class="bar" style="width:100%;margin:4px 0 6px"><i style="width:${v / E.EN.max * 100}%;background:#f5c542"></i></div>
+    <div class="s" style="text-align:center">${v >= E.EN.max ? 'เต็มแล้ว ✨' : `ฟื้นเอง 1 ทุก ${E.EN.regenSec} วิ · เต็มใน ~${E.fullMin(S)} นาที`}<br>🎣 ตกปลา ใช้ ⚡${E.EN.cost.fish} · 🪑 นั่งพัก ฟื้น ×2–3 · 🛏️ นอนในบ้าน ฟื้น ×6</div>
+    <div style="max-height:46vh;overflow:auto;margin-top:6px">${food.length ? `<div class="list">${food.map(row).join('')}</div>` : '<div class="s" style="text-align:center;margin:10px">ยังไม่มีอาหาร · ทำได้ที่ 🏚️ ยุ้ง หรือ 🍳 ครัว</div>'}</div>
+    <div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, e => { const b = e.target.closest('[data-eat]'); if (!b) return; const g = E.eat(S, b.dataset.eat); if (!g) return toast('⚡ เต็มแล้ว'); toast(`😋 ⚡ +${g}`); save(S); enT = 0; enPop() });
+}
 const gateHide = () => { if (gateEl) { gateEl.remove(); gateEl = null; gateId = null } };
 // 🍀 ของที่ได้จากเคลียร์/ตัด + โชค (🪙/💎 เพิ่ม · ผู้ออกแบบ 6 ธ.ค.)
 const lootTxt = r => (r.sold ? `🏭เต็ม +${r.sold}🪙` : Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')) + (r.luck ? ' ✨' + Object.entries(r.luck).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ') : '');
@@ -1397,7 +1418,7 @@ function settingsPop() {
 let home = null, hmode = '';
 function enterHome() {
   gateHide();
-  if (!home) home = createHomeView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { toast, onExit: leaveHome, onEditTap: homeEditTap, onEditPress: homeEditPress, onGhostDrop: () => { if (home.ghost && home.ghost.ok) homeDrop() }, onRoomTap, onFurn: o => { if (FURN[o.k].cook) granaryPop('cook', true) } } });
+  if (!home) home = createHomeView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onRest, toast, onExit: leaveHome, onEditTap: homeEditTap, onEditPress: homeEditPress, onGhostDrop: () => { if (home.ghost && home.ghost.ok) homeDrop() }, onRoomTap, onFurn: o => { if (E.restMul(o.k) && home.sit(o)) return restHint(o); if (FURN[o.k].cook) granaryPop('cook', true) } } });
   H.ensure(S); if (build) nav('farm'); view.setActive(false); view.hideTools(); mode = 'home'; hmode = ''; home.setActive(true); home.enter(); resize();
   $('hud').style.display = 'none'; $('nav').style.display = 'none'; $('homeHud').classList.add('on'); homeHud();
 }
@@ -1409,7 +1430,7 @@ function leaveHome() {
 }
 function homeHud() {
   if (mode !== 'home') return; const g = home.ghost, st = Object.entries(H.ensure(S).store).filter(([, n]) => n > 0);
-  let top = `<div class="atop"><span class="pill tap" data-hv="exit">🚪 ออกจากบ้าน</span><span class="pill">🪙 ${fmt(S.inv.coin)}</span></div>`, bot;
+  let top = `<div class="atop"><span class="pill tap" data-hv="exit">🚪 ออกจากบ้าน</span><span class="pill tap" data-hv="en">⚡ <b class="enV">${E.val(S)}</b></span><span class="pill">🪙 ${fmt(S.inv.coin)}</span></div>`, bot;
   if (hmode === 'edit') {
     top = `<div class="atop"><span class="pill">✏️ จัดบ้าน</span><span class="btn" data-hv="done" style="padding:6px 14px">✔ เสร็จ</span></div>`;
     bot = `<div class="lbar">${g ? `<div><b>${fic(g.k)} ${FURN[g.k].name}</b><span class="s"> · ลากหรือแตะพื้นเพื่อย้าย</span><div style="display:flex;gap:6px;margin-top:6px"><div class="btn off" data-hv="x" style="flex:1">✕</div><div class="btn blue" data-hv="r" style="flex:1">⟳ หมุน</div><div class="btn blue" data-hv="st" style="flex:1.3">⬇️ เก็บ</div><div class="btn" data-hv="ok" style="flex:1.3">✔ วาง</div></div></div>`
@@ -1438,6 +1459,7 @@ $('homeHud').addEventListener('click', e => {
   const t = e.target.closest('[data-hv],[data-hun]'); if (!t || !home) return; const a = t.dataset.hv, g = home.ghost;
   if (t.dataset.hun) { const [x, z] = home.centerTile(), k = t.dataset.hun; home.setGhost({ k, x, z, r: 0 }); home.ghostTo(x, z); return homeHud() }
   if (a === 'exit') return leaveHome();
+  if (a === 'en') return enPop();
   if (a === 'shop') return homeShop();
   if (a === 'edit') { hmode = 'edit'; home.setEdit(true); return homeHud() }
   if (a === 'done') { hmode = ''; home.setEdit(false); after(); return homeHud() }
@@ -1462,7 +1484,7 @@ function beachEnter() {
 }
 function beachLeave(then) { if (mode !== 'beach') return; bmHide(); bch.setActive(false); $('beachHud').classList.remove('on'); mode = 'game'; $('hud').style.display = ''; $('nav').style.display = ''; view.setActive(true); resize(); view.sync(); save(S); hud(); if (then) then() }
 function beachHud() {
-  const H = $('beachHud'); if (!H.firstChild) H.innerHTML = `<div class="atop"><span class="pill">🏖️ ชายหาด</span><span class="pill bRod tap" data-bh="rod"></span></div><div class="atop bTop2"><span class="pill bCoin"></span><span class="pill bWorm tap" data-bh="bait"></span></div>
+  const H = $('beachHud'); if (!H.firstChild) H.innerHTML = `<div class="atop"><span class="pill">🏖️ ชายหาด</span><span class="pill bRod tap" data-bh="rod"></span></div><div class="atop bTop2"><span class="pill tap" data-bh="en">⚡ <b class="enV"></b></span><span class="pill bCoin"></span><span class="pill bWorm tap" data-bh="bait"></span></div>
     <div class="iBtns"><div class="tap iRb" data-bh="book"><b>📖</b><small>สมุดปลา</small></div><div class="tap iRb" data-bh="bag"><b>🎒</b><small>คลัง</small></div><div class="tap iRb home" data-bh="home"><b>🏡</b><small>ฟาร์ม</small></div></div>`;
   const b = BEL.ensure(S), R0 = BEL.rod(S), q = c => H.querySelector(c);
   q('.bRod').style.display = BEL.canFish(S) ? '' : 'none'; setH(q('.bRod'), `🎣 ${R0.name}`); q('.bRod').style.boxShadow = `0 0 0 3px ${R0.col}`;
@@ -1470,7 +1492,7 @@ function beachHud() {
   q('[data-bh="book"]').style.display = BEL.canFish(S) ? '' : 'none';
 }
 $('beachHud').addEventListener('click', e => { const t = e.target.closest('[data-bh]'); if (!t || mode !== 'beach' || bch.cine) return; const a = t.dataset.bh;
-  if (a === 'home') beachLeave(); else if (a === 'bag') bagPop(); else if (a === 'rod') rodPop(); else if (a === 'bait') baitPop(); else if (a === 'book') bookPop() });
+  if (a === 'en') enPop(); else if (a === 'home') beachLeave(); else if (a === 'bag') bagPop(); else if (a === 'rod') rodPop(); else if (a === 'bait') baitPop(); else if (a === 'book') bookPop() });
 /* แตะเรือ/กระท่อม/ท่าน้ำ/ซุ้ม = ไอคอนกลมเหนือของ (แบบเดียวกับของในฟาร์ม) */
 const BCH_BTN = {
   boat: () => [{ ic: '🗺️', t: 'ผจญภัย', go: () => beachLeave(() => nav('adv')) }, { ic: '🌍', t: 'แผนที่โลก', go: () => beachLeave(() => S.boat ? openWorld() : boatIntro()) }],
@@ -1495,7 +1517,8 @@ function bfixPop(id) {
 }
 let fixedPending = null;
 /* 🎣 ตกปลา: แตะ 🎣 → รอ (เบ็ด/เหยื่อ) → ป๊อปอัปปลาที่ได้ · เดิน = ยกเลิก */
-function beachFish() { if (!BEL.canFish(S)) return; bmHide(); const b = BEL.ensure(S); if (b.use && !BEL.baitOn(S) && BEL.isFixed(S, 'hut') && !beachFish.warn) { beachFish.warn = 1; toast(`${BAIT[BEL.baitSel(S)].ic} เหยื่อหมด · ซื้อที่กระท่อม (ตกได้แต่ไม่มีโบนัส)`) } bch.fish(BEL.castSec(S)) }
+function beachFish() { if (!BEL.canFish(S)) return; bmHide(); const b = BEL.ensure(S); if (b.use && !BEL.baitOn(S) && BEL.isFixed(S, 'hut') && !beachFish.warn) { beachFish.warn = 1; toast(`${BAIT[BEL.baitSel(S)].ic} เหยื่อหมด · ซื้อที่กระท่อม (ตกได้แต่ไม่มีโบนัส)`) }
+  if (!E.use(S, E.EN.cost.fish)) { toast(`⚡ พลังงานไม่พอ (ใช้ ${E.EN.cost.fish}) · กินอาหาร หรือนั่ง/นอนพัก`); return enPop() } enT = 0; bch.fish(BEL.castSec(S)) }
 function beachCatch(spot) {
   const r = BEL.catchFish(S, spot); if (!r) return; after(); beachHud(); bagBump(); const f = r.f, Q = QUAL[r.q] || {}, rc = f.junk ? '#8a7a6a' : rarCol(f.rar);
   pop(`<h2>${f.junk ? '😅 ได้ของแปลก' : '🎣 ได้ปลา!'}</h2><div class="bCatch" style="--rc:${rc}"><span>${f.ic}</span>${r.q ? `<i class="qb">${Q.ic}</i>` : ''}</div>
@@ -1540,14 +1563,14 @@ let last = performance.now(), saveT = 3, hudT = 0;
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (mode !== 'game') { if (gateEl) gateHide(); for (const id in tmrEl) { tmrEl[id].remove(); delete tmrEl[id] } }
-  qArrowTick();
+  qArrowTick(); enTick(dt);
   if (mode === 'battle' && bv) { bv.update(dt); bv.render(); batTick(dt) }
   else if (mode === 'island' && iv) { if (!modal.classList.contains('on')) iv.update(dt); iv.render(); if ((hudT -= dt) <= 0) { hudT = .5; islHud() } }
   else if (mode === 'explore' && ex) { if (run && !run.over && !modal.classList.contains('on')) { exTick(dt); if ((hudT -= dt) <= 0) { hudT = .25; exHud() } } ex.render() }
-  else if (mode === 'home' && home) { IL.healTick(S, dt); home.update(dt); home.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
+  else if (mode === 'home' && home) { IL.healTick(S, dt); home.update(dt); home.render(); restTick(dt, home); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
   else if (mode === 'boat' && bs) { bs.update(dt); bs.render() }
   else if (mode === 'beach' && bch) { if (!modal.classList.contains('on')) bch.update(dt); bch.render(); bmTick(dt); if ((hudT -= dt) <= 0) { hudT = .5; beachHud() } if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
-  else if (mode === 'game' && view) { IL.healTick(S, dt); view.update(dt); view.render(); gateTick(dt); tmrTick(); wkTick(dt); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
+  else if (mode === 'game' && view) { IL.healTick(S, dt); view.update(dt); view.render(); gateTick(dt); tmrTick(); wkTick(dt); restTick(dt, view); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
   else if (mini) mini.render(dt);
 }
 /* หมุนจอ (ผู้ออกแบบ 6 ธ.ค.): iOS ปรับขนาดช้ากว่า event + หน้าเลื่อนค้าง → ตำแหน่งแตะเพี้ยน · ดึงหน้ากลับ 0,0 แล้วคำนวณขนาดซ้ำหลายจังหวะ */
@@ -1557,7 +1580,7 @@ addEventListener('resize', relayout); addEventListener('orientationchange', rela
 addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0) });
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore' || mode === 'island' || mode === 'beach')) { if (isl) IL.savePos(S, isl.kid, iv.pos); save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { bookPop, beachEnter, beachLeave, beachTarget, bfixPop, baitPop, rodPop, beachCatch, beachLogic: BEL, get bch() { return bch }, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { energy: E, enPop, beachFish, bookPop, beachEnter, beachLeave, beachTarget, bfixPop, baitPop, rodPop, beachCatch, beachLogic: BEL, get bch() { return bch }, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

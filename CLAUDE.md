@@ -55,6 +55,8 @@ src/ach/logic.js      🏆 ความสำเร็จ (ACH · ready · claim
 src/data/beach.js     🏖️ ชายหาด: FISH (10 ชนิด + ของแปลก · ลงทะเบียน ITEMS fish:1 → ยุ้ง) · RODS 5 ขั้น (สีขอบ BORDER · sec รอ · w น้ำหนัก B/R/E/L/ของแปลก · qb เกรด · up ค่าอัป) · BAIT 3 ชนิด (rare/epic/qb · rod = ต้องเบ็ดขั้น) · BOOK_GEM 📖 · SPOTS ริมน้ำ/ปลายท่า · BFIX ซ่อม pier/hut · 🍣 อาหารจากปลา = FOODS (fix 'beach:pier' · noBuy) + RECIPES ใน src/data/craft.js (CR.have/take รวมปลาทุกเกรด) + HEAL_FOOD
 src/beach/logic.js    ตรรกะหาด (ไม่มีภาพ · s.beach {fix rod bait use seen book}): canFix/repair · canFish (ซ่อมท่าน้ำ) · rodUp/buyBait (ซ่อมกระท่อม) · castSec · baitSel/setBait/baitLock · odds/rollFish/catchFish (fresh = ชนิดใหม่ → 💎 · book/best) · bookN · 📋 ออเดอร์ขอปลา (order/logic line)
 src/beach/view.js     ฉาก 3D หาด (ภาพ src/art/beach.js): แตะพื้น = เดิน (BFS ตาราง .5) · แตะ boat/pier/hut/gate → hooks.onTarget → main.js beachTarget (.omenu BCH_BTN) · ริมน้ำ/ปลายท่า = ปุ่ม 🎣 (spot) → fish(sec) → hooks.onFishDone → beachCatch · fixAnim · cineAt · main.js beachEnter/beachLeave/bfixPop/baitPop/rodPop (mode 'beach' · #beachHud) · เควส go.bt = เป้าบนหาด (bchQ) · tools/test/beach.mjs/.cjs
+src/data/energy.js    ⚡ พลังงาน: EN (max 100 · regenSec 72 · rest ตัวคูณที่พัก chair/bench/logBench ×2 sofa ×3 bed ×6 · seat ความสูงที่นั่ง · cost.fish 2)
+src/energy/logic.js   ตรรกะ ⚡ (ไม่มีภาพ · s.en {v,t}): cur/val/use/has · rest (นั่ง/นอน ทุกเฟรม) · restMul/restPose/restSeat · foodEn/eat · ท่า A.pose 'sit'/'lie' ใน src/art/rig.js (blanketParts) · view.sit(o)/stand()/rest ในฟาร์ม (bench → OBJ_BTN 🪑) + ในบ้าน (แตะเก้าอี้/โซฟา/เตียง) · main.js enPop/restTick/enTick (.enV) · tools/test/energy.mjs/.cjs
 src/intro/boat.js     ⛵ คัตซีนผจญภัยครั้งแรก (ฉากแยก: หาด ท่าน้ำ เรือ · เดินขึ้นเรือ → เปลี่ยนชุดในห้องเรือ → ชุดนักผจญภัย → เรือออก) · main.js boatIntro (ปุ่มผจญภัยตอน !S.boat · ข้ามได้) · ชุด advLook/hatExplorer/advGear ใน src/art/models.js (farmerParts รับ look.gear) · main.js advL() ใช้บนเกาะ/ในด่าน
 📜 เควส: QUESTS ใน src/data/farm.js ตาม id (s.qd ทำแล้ว · s.qa ถึงคิว · auto = ถึงคิวแล้วเคยทำ → ข้าม · skip · wk = ปลดล็อกชาวสวนทำงานเอง s.wk) · เควสอัปเดตระบบใหม่ = ต่อท้ายรายการ (ห้ามเปลี่ยน id) · go = ลูกศรชี้เป้า (deb/obj/nav/card) → main.js qTarget/qArrowTick (.qArrow) · questMig ย้ายเซฟเก่า (s.q เลข → QUEST_OLD)
 src/main.js           (คนงาน: wkTick/wkJobs/wkDo · wkOn = S.wk && !S.noAuto · wkIntro · แตะของ: onObjTap/OBJ_BTN · ป้ายเวลาโรงงาน: tmrTick)
@@ -78,7 +80,7 @@ tools/art/            ห้องทำภาพตัวอย่าง (old/ 
 
 ## ทดสอบก่อน commit
 ```bash
-node tools/test/farm.mjs && node tools/test/pets.mjs && node tools/test/home.mjs && node tools/test/stages.mjs && node tools/test/pen.mjs && node tools/test/craft.mjs && node tools/test/island.mjs && node tools/test/expe.mjs && node tools/test/order.mjs && node tools/test/beach.mjs
+node tools/test/farm.mjs && node tools/test/pets.mjs && node tools/test/home.mjs && node tools/test/stages.mjs && node tools/test/pen.mjs && node tools/test/craft.mjs && node tools/test/island.mjs && node tools/test/expe.mjs && node tools/test/order.mjs && node tools/test/beach.mjs && node tools/test/energy.mjs
 NODE_PATH=$(npm root -g) node tools/test/smoke.cjs /tmp/kf     # ต้องจบด้วย ✅ ผ่าน
 NODE_PATH=$(npm root -g) node tools/test/cloud.cjs /tmp/kfc    # เข้าสู่ระบบ/คลาวด์
 NODE_PATH=$(npm root -g) node tools/test/update.cjs /tmp/kfu   # ป๊อปอัปอัปเดต
@@ -90,6 +92,7 @@ NODE_PATH=$(npm root -g) node tools/test/craft.cjs /tmp/kfcr    # โต๊ะ�
 NODE_PATH=$(npm root -g) node tools/test/expe.cjs /tmp/kfx      # สำรวจ + กวาด
 NODE_PATH=$(npm root -g) node tools/test/order.cjs /tmp/kfo      # ออเดอร์รายวัน
 NODE_PATH=$(npm root -g) node tools/test/beach.cjs /tmp/kfbe     # 🏖️ ชายหาด + ตกปลา
+NODE_PATH=$(npm root -g) node tools/test/energy.cjs /tmp/kfen     # ⚡ พลังงาน · นั่ง/นอน
 NODE_PATH=$(npm root -g) node tools/test/worker.cjs /tmp/kfwk   # คนงาน + แตะของ = ไอคอน
 NODE_PATH=$(npm root -g) node tools/test/layout.cjs /tmp/kflay  # ทุกจอ (ดูภาพ)
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล

@@ -16,6 +16,7 @@ export const has = (s, n, now = Date.now()) => cur(s, now) >= n;
 /* พัก (เรียกทุกเฟรมตอนนั่ง/นอน) · ฟื้นเพิ่มจากปกติ (mul - 1) เท่า */
 export function rest(s, dt, mul, now = Date.now()) { if (!(mul > 1)) return; const v = cur(s, now); s.en.v = Math.min(EN.max, v + dt * (mul - 1) / EN.regenSec) }
 export const restMul = k => EN.rest[k] || 0;
+export const restSeat = k => EN.seat[k] || .45;
 export const restPose = k => EN.bed.includes(k) ? 'lie' : 'sit';
 /* 🍲 กินอาหาร: ฟื้นตาม EXP ของอาหาร (ขั้นต่ำ 5 · สูงสุดเต็ม) */
 export const foodEn = k => FOODS[k] ? Math.max(5, Math.min(EN.max, Math.round(FOODS[k].exp / EN.foodDiv))) : 0;
