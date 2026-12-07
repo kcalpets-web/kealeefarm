@@ -60,8 +60,11 @@ function spawnDebris(s, cx, cz, n, rnd, start = false) {
 }
 
 // ---------- ของ ----------
-export const canPay = (s, cost = {}) => Object.entries(cost).every(([k, v]) => (s.inv[k] || 0) >= v);
-export function pay(s, cost = {}) { if (!canPay(s, cost)) return false; for (const [k, v] of Object.entries(cost)) s.inv[k] -= v; return true }
+/* 💎 ค่าสร้างที่เป็นพลอยเจียระไน (cg_ เกรดปกติ) = ใช้ได้ทุกเกรด หักเกรดต่ำก่อน (ผู้ออกแบบ 7 ธ.ค.) */
+const anyQ = k => !!(ITEMS[k] || {}).cut && !ITEMS[k].q, qKeys = k => [k, ...[1, 2, 3, 4].map(q => k + '_q' + q).filter(x => ITEMS[x])];
+export const payHave = (s, k) => anyQ(k) ? qKeys(k).reduce((a, x) => a + (s.inv[x] || 0), 0) : s.inv[k] || 0;
+export const canPay = (s, cost = {}) => Object.entries(cost).every(([k, v]) => payHave(s, k) >= v);
+export function pay(s, cost = {}) { if (!canPay(s, cost)) return false; for (const [k, v] of Object.entries(cost)) { if (!anyQ(k)) { s.inv[k] -= v; continue } let n = v; for (const x of qKeys(k)) { const t = Math.min(n, s.inv[x] || 0); s.inv[x] -= t; n -= t; if (!n) break } } return true }
 export function give(s, items = {}) { for (const [k, v] of Object.entries(items)) s.inv[k] = (s.inv[k] || 0) + v }
 export function gainXp(s, n) { s.xp += n; let up = 0; while (s.xp >= xpNeed(s.lv)) { s.xp -= xpNeed(s.lv); s.lv++; up++ } return up }
 const stat = (s, k, n = 1) => s.stat[k] = (s.stat[k] || 0) + n;

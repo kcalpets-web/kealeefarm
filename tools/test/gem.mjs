@@ -30,4 +30,8 @@ ok(G.unequip(s, 77, 'ring') && s.inv.j_ring_amethyst === 1 && !p.eq.ring, 'ถ�
 ok(Math.abs(G.jewelBonus('j_brace_dragon_q4').spd - .03 * 2 * 2.2) < 1e-9, 'ผลึกมังกร กำไล เกรดม่วง = ทุกค่า +13.2%');
 p.lv = 5; ok(G.petBonus(p).hp === 0, 'ช่องยังไม่เปิดตามเลเวล = ไม่นับ');
 ok(G.jewelsFor(s, 'ring')[0] === 'j_ring_ruby_q2', 'รายการแหวนในคลัง เกรดสูงก่อน');
+/* ของแต่ง: พลอยเจียระไนเกรดไหนก็ได้ หักเกรดต่ำก่อน */
+const c = BUILD.gemLamp.cost; s.inv.coin = 99999; s.inv.bar_fe = 10; s.inv.cg_quartz = 1; s.inv.cg_quartz_q3 = 5;
+ok(F.canPay(s, c) && F.pay(s, c) && s.inv.cg_quartz === 0 && s.inv.cg_quartz_q3 === 3, 'โคมควอตซ์: ใช้ควอตซ์เจียระไนทุกเกรด หักเกรดปกติก่อน');
+s.inv.cg_quartz_q3 = 2; ok(!F.canPay(s, c), 'รวมทุกเกรดไม่ถึง 3 = สร้างไม่ได้');
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่านทั้งหมด'); process.exit(fail ? 1 : 0);
