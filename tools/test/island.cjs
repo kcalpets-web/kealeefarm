@@ -106,7 +106,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.click('[data-fgo]').catch(() => errs.push('ไม่มีปุ่มไปผจญภัยหลังฟื้น')); await p.waitForTimeout(1200); ok(await ev(() => !!__kf.isl), 'ฟื้นแล้วกดไปผจญภัยไม่เข้าเกาะ');
   // บนเกาะ: 🎒 กระเป๋า → แท็บน้อง → ป้อนสตูว์ให้ครบทุกตัว · น้องเลือดน้อย = จุดแดงที่กระเป๋า
   ok(await ev(() => document.querySelector('[data-ih="bag"]').classList.contains('hurt')), 'น้องเลือดน้อยไม่มีจุดแดงที่กระเป๋า'); await shot('07bb-hurt');
-  for (let i = 0; i < 3; i++) { await p.click('[data-ih="bag"]'); await p.waitForTimeout(200); await ev(i => { const a = document.querySelectorAll('#modal [data-fp]'); a[i % a.length].click() }, i); await p.waitForTimeout(200); await p.click('[data-ff="stew"]').catch(() => {}); await p.waitForTimeout(150); await p.click('#modal [data-x]').catch(() => {}) }
+  /* v0.46 บนเกาะ: อาหารจากเป้เท่านั้น → ใส่สตูว์ในเป้ → แตะแถบด่วน → เลือกน้อง */
+  { const sl = await ev(() => { const b = __kf.S.bag, j = b.sl.findIndex(q => !q); b.sl[j] = { k: 'stew', n: 5 }; __kf.qbar(); return j });
+    for (const id of await ev(() => __kf.S.team)) { await ev(j => document.querySelectorAll('#qbar .qs')[j].click(), sl); await p.waitForTimeout(200); await ev(id => { const a = document.querySelector(`#modal [data-hp="${id}"]`); if (a && !a.classList.contains('off')) a.click() }, id); await p.waitForTimeout(200); await p.click('#modal [data-x]').catch(() => {}); await p.waitForTimeout(150) } }
   ok(await ev(() => __kf.S.team.every(id => __kf.islLogic.hp(__kf.S, id) >= 1)), 'ป้อนสตูว์บนเกาะไม่ฟื้นเต็ม'); ok(await ev(() => !document.querySelector('[data-ih="bag"]').classList.contains('hurt')), 'เลือดเต็มแล้วจุดแดงไม่หาย'); await shot('07c-full');
   await ev(() => document.querySelector('[data-ih="home"]').click()); await p.waitForTimeout(500);
   // เข้าใหม่ = เริ่มท่าเรือ · ของยังอยู่ · หมอกจำไว้
