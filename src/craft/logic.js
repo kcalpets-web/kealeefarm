@@ -1,7 +1,7 @@
 // ตรรกะแปรรูปที่ 🏭 โรงงานและคลัง (เดิมโต๊ะช่าง · ไม่มีภาพ) · คิวอยู่บนของในฟาร์ม: o.q = [{ r, end }] เรียงตามเวลาเสร็จ
 import { RECIPES, WB_Q, STATION, MAT_LV } from '../data/craft.js';
 import { CROPS, ITEMS, QUAL, qKey } from '../data/farm.js';
-import '../data/beach.js'; import { SMELT } from '../data/smelt.js'; import { GEM } from '../data/gem.js'; /* 💎 พลอย/เครื่องประดับ (cat gem/jewel → โต๊ะช่างอัญมณี · ตรงเกรด) */ /* 🔥 ลงทะเบียนแท่งแร่ (cat bar → เตาหลอม) */ /* 🐟 ลงทะเบียนปลาใน ITEMS (สูตรอาหารปลา) */
+import '../data/beach.js'; import '../data/catch.js'; import { SMELT } from '../data/smelt.js'; import { GEM } from '../data/gem.js'; /* 💎 พลอย/เครื่องประดับ (cat gem/jewel → โต๊ะช่างอัญมณี · ตรงเกรด) */ /* 🔥 ลงทะเบียนแท่งแร่ (cat bar → เตาหลอม) */ /* 🐟 ลงทะเบียนปลาใน ITEMS (สูตรอาหารปลา) */
 import { FOODS } from '../data/pets.js';
 import { lockOf, canPay, pay, space, fits } from '../farm/logic.js';
 import { speed, siteOfObj } from '../job/logic.js'; /* 🐾 v0.50 ที่ผลิตต้องมีน้อง (ความเร็ว = รวมความเหมาะ) */
@@ -10,7 +10,7 @@ export const isStation = o => !!o && (o.k === 'shed' || o.k === 'granary' || o.k
 export const recipesOf = k => Object.keys(RECIPES).filter(r => STATION[RECIPES[r].cat] === k);
 export const isFood = k => !!FOODS[k];
 // สูตรล็อกถ้าอาหารที่ได้หรือผักที่ใช้ยังไม่ปลดล็อก
-export const recipeLock = (s, r) => { if (RECIPES[r].cat === 'mat' && s.lv < MAT_LV) return { lv: MAT_LV }; if (RECIPES[r].cat === 'bar' && s.lv < SMELT.lv) return { lv: SMELT.lv }; if ((RECIPES[r].cat === 'gem' || RECIPES[r].cat === 'jewel') && s.lv < GEM.lv) return { lv: GEM.lv }; for (const k of Object.keys(RECIPES[r].out)) if (FOODS[k]) { const l = lockOf(s, FOODS[k]); if (l) return l } for (const k of Object.keys(RECIPES[r].in)) if (CROPS[k]) { const l = lockOf(s, CROPS[k]); if (l) return { ...l, crop: k } } return null };
+export const recipeLock = (s, r) => { if (RECIPES[r].lv) { if (s.lv < RECIPES[r].lv) return { lv: RECIPES[r].lv } } else if (RECIPES[r].cat === 'mat' && s.lv < MAT_LV) return { lv: MAT_LV }; /* 🪤 กรงมี lv ของตัวเอง */ if (RECIPES[r].cat === 'bar' && s.lv < SMELT.lv) return { lv: SMELT.lv }; if ((RECIPES[r].cat === 'gem' || RECIPES[r].cat === 'jewel') && s.lv < GEM.lv) return { lv: GEM.lv }; for (const k of Object.keys(RECIPES[r].out)) if (FOODS[k]) { const l = lockOf(s, FOODS[k]); if (l) return l } for (const k of Object.keys(RECIPES[r].in)) if (CROPS[k]) { const l = lockOf(s, CROPS[k]); if (l) return { ...l, crop: k } } return null };
 const wb = (s, id) => { const o = s.objs.find(q => q.id === id && isStation(q)); if (o) o.q = o.q || []; return o };
 /* n = จำนวนชุด (อาหารที่ยุ้งเลือกได้ · อื่นๆ 1) · ไม่มีน้อง = null · คืน job { r, n, st, end, paid } */
 export const why = (s, id, r, n = 1) => { const o = wb(s, id), R = RECIPES[r]; if (!o || !R || STATION[R.cat] !== o.k) return 'bad'; if (recipeLock(s, r)) return 'lock'; if (!speed(s, siteOfObj(o))) return 'pet'; if (o.q.length >= WB_Q) return 'q';

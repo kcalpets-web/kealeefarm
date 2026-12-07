@@ -8,14 +8,13 @@ export const FEED_XP = 2, PEN_XP = 1;
 export function ensure(s) { s.pets = s.pets || []; s.team = s.team || []; s.eggs = s.eggs || {}; s.food = s.food || {}; s.shard = s.shard || {}; return s }
 // น้อง 1 ตัว = { id, sp, lv, exp, b: ขอบ 0..4, st: ดาว 0..3 } · ชนิดละ 1 ตัว
 // 🐾 น้องทุกตัวอยู่ในคอก (ผู้ออกแบบ 6 ธ.ค.): ที่ว่าง = ความจุรวม − น้องทั้งหมด · เต็ม = น้องใหม่กลายเป็นเศษ
-const penList = s => (s.objs || []).filter(o => o.k === 'pen');
-export const room = s => penList(s).reduce((a, o) => a + penCap(o), 0) - ensure(s).pets.length;
-function addPet(s, sp) { ensure(s); const p = { id: ++s.seq, sp, lv: 1, exp: 0, b: 0, st: 0 }; s.pets.push(p); if (s.team.length < TEAM) s.team.push(p.id);
-  const o = penList(s).find(q => (q.pets || []).length < penCap(q)); if (o) (o.pets = o.pets || []).push(p.id); return p }
+/* v0.50 เอาคอกออก (ผู้ออกแบบ 7 ธ.ค.): น้องเดินอิสระในฟาร์ม · ไม่จำกัดจำนวน (ชนิดละตัว ซ้ำ = เศษ) */
+export const room = () => Infinity;
+function addPet(s, sp, team = true) { ensure(s); const p = { id: ++s.seq, sp, lv: 1, exp: 0, b: 0, st: 0 }; s.pets.push(p); if (team && s.team.length < TEAM) s.team.push(p.id); return p }
 export const has = (s, sp) => ensure(s).pets.some(p => p.sp === sp);
 export const spOpen = () => true; /* ผู้ออกแบบ 4 ธ.ค.: น้องทุกตัวเปิดตั้งแต่เริ่ม */
 // ได้ชนิด sp (จากไข่): ยังไม่มี = ได้น้อง · มีแล้ว = เศษ DUP_SHARD · คืน { pet } | { sp, shard }
-export function gain(s, sp) { if (!has(s, sp) && room(s) > 0) return { pet: addPet(s, sp) }; const full = !has(s, sp); s.shard[sp] = (s.shard[sp] || 0) + DUP_SHARD; return { sp, shard: DUP_SHARD, full } } /* full = คอกเต็ม เลยเป็นเศษ */
+export function gain(s, sp, team = true) { if (!has(s, sp)) return { pet: addPet(s, sp, team) }; const full = !has(s, sp); s.shard[sp] = (s.shard[sp] || 0) + DUP_SHARD; return { sp, shard: DUP_SHARD, full } } /* full = คอกเต็ม เลยเป็นเศษ */
 // สัตว์ตัวแรก (ฟักทันที ไม่เสียเงิน)
 export function starter(s, sp) { ensure(s); if (s.pets.length) return null; return addPet(s, sp) }
 // สุ่มชนิดจากไข่: เลือกระดับตามโอกาส (ข้ามระดับที่ยังไม่มีชนิดเปิด) แล้วสุ่มชนิดในระดับนั้นเท่าๆ กัน

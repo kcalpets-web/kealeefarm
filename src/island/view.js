@@ -121,7 +121,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   }
   // 👾 มอนสเตอร์เดินในทาง: เดินเล่นรอบจุดเกิด · เห็นเรา (ใกล้ MOB_SEE + พ้นหมอก) = วิ่งเข้าหา (ช้ากว่าคน หนีทัน) · ชน = hooks.onMob
   function spawnMobs() { for (const m of mobs) world.remove(m.o); mobs.length = 0;
-    for (const q of cfg.mobs || []) { if (!MOBS[q.k]) continue; const o = mdl(MOBS[q.k](), .26); o.scale.setScalar(SZ * 1.15); o.position.set(q.x, 0, q.z); world.add(o); mobs.push({ q, o, x: q.x, z: q.z, tx: q.x, tz: q.z, w: Math.random() * 2 }) } }
+    for (const q of cfg.mobs || []) { const art = q.wild != null ? PETS[q.wild] && PETS[q.wild][2] : MOBS[q.k]; if (!art) continue; const o = mdl(art(), .26); /* 🪤 ภูตป่า = โมเดลน้อง */ o.scale.setScalar(SZ * 1.15); o.position.set(q.x, 0, q.z); world.add(o); mobs.push({ q, o, x: q.x, z: q.z, tx: q.x, tz: q.z, w: Math.random() * 2 }) } }
   function mobTick(dt, T) { let hit = null; grace = Math.max(0, grace - dt);
     for (const m of mobs) { const vis = cfg.seenAt(m.x, m.z); m.o.visible = vis; const d = Math.hypot(m.x - pos.x, m.z - pos.y), run = vis && !frozen && !anim && grace <= 0 && d < MOB_SEE;
       if (run) { m.tx = pos.x; m.tz = pos.y } else if ((m.w -= dt) < 0) { m.w = 1.5 + Math.random() * 2.5; m.tx = m.q.x + (Math.random() - .5) * MOB_HOME * 2; m.tz = m.q.z + (Math.random() - .5) * MOB_HOME * 2 }

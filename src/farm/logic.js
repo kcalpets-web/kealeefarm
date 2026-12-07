@@ -3,6 +3,7 @@
 import * as BC from '../bag/core.js';
 import { RECIPES } from '../data/craft.js';
 export { STORES } from '../data/farm.js';
+import { PEN_UP } from '../data/farm.js';
 import { REGROW_SEC, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, QUEST_OLD, ITEMS, xpNeed, STORES, storeCap, SLOT_MAX, MAT_VAL, LUCK, QUAL, qKey } from '../data/farm.js';
 
 // ---------- แปลงฟาร์ม (chunk) ----------
@@ -37,7 +38,7 @@ export function newFarm(name, look, rnd = Math.random) {
   };
   add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0);
   add(s, 'field', -5, 0, 0); s.fldv = 1; /* 🌱 แปลงผัก 3×3 ฟรี 1 แปลง */
-  add(s, 'pen', 2, 0, 0); /* 🐾 คอกแรกฟรี (ผู้ออกแบบ 6 ธ.ค.) */ addFree(s, 'granary', 3, -5); addFree(s, 'shed', -5, -5); addFree(s, 'cold', 4, 4); s.granv = s.shedv = s.coldv = 1; /* 🏚️ ยุ้ง + 🏭 โรงงานและคลัง ฟรี */
+  s.penx = 1; /* v0.50 ไม่มีคอก (น้องเดินอิสระ) */ addFree(s, 'granary', 3, -5); addFree(s, 'shed', -5, -5); addFree(s, 'cold', 4, 4); s.granv = s.shedv = s.coldv = 1; /* 🏚️ ยุ้ง + 🏭 โรงงานและคลัง ฟรี */
   spawnDebris(s, 0, 0, 22, rnd, true);
   return s;
 }
@@ -199,6 +200,10 @@ export function migStores(s) {
   return n + migLimit(s);
 }
 /* v0.49 สร้างได้จำกัด: เกินจำนวน → คืนค่าสร้าง (ของข้างในไม่หาย: คลังรวมกันอยู่แล้ว · คิวโรงงานคืนของ) · เก็บหลังแรกไว้ */
+/* v0.50 เซฟเก่า: เอาคอกออก · อาหารในรางคืนคลัง · คืนค่าสร้าง (คอกแรกฟรี) + ค่าขยายที่จ่ายไป */
+export function migPen(s) { if (s.penx) return 0; s.penx = 1; let n = 0, first = true;
+  for (const o of s.objs.filter(q => q.k === 'pen')) { unpen(s, o); s.objs.splice(s.objs.indexOf(o), 1); if (!first) give(s, o.paid || BUILD.pen.cost); first = false; for (let i = 0; i < (o.lv || 0); i++) give(s, PEN_UP[i]); n++ }
+  if (s.store && s.store.pen) { for (let i = 0; i < s.store.pen; i++) give(s, BUILD.pen.cost); n += s.store.pen; delete s.store.pen } return n }
 export function migLimit(s) { if (s.limv) return 0; s.limv = 1; let n = 0;
   for (const k of Object.keys(BUILD)) { const m = maxOf(s, k); if (m === Infinity) continue; s.store = s.store || {};
     while (builtN(s, k) > m) { n++; if (s.store[k]) { s.store[k]--; if (!s.store[k]) delete s.store[k] } else { const l = s.objs.filter(o => o.k === k), o = l[l.length - 1]; unpen(s, o); s.objs.splice(s.objs.indexOf(o), 1) } give(s, BUILD[k].cost || {}) } }

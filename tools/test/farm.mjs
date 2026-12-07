@@ -4,8 +4,8 @@ import { CROPS, QUESTS, BUILD } from '../../src/data/farm.js';
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('ทดสอบ', { skin: 0, hair: 0, outfit: 0 }, rnd);
-ok(s.objs.length === 7 && s.objs.filter(o => o.k === 'field').length === 1 && !s.objs.some(o => o.k === 'plot') && s.objs.some(o => o.k === 'cold') && s.objs.some(o => o.k === 'pen') && s.objs.some(o => o.k === 'granary') && s.objs.some(o => o.k === 'shed') && s.debris.length === 22, 'เริ่ม: บ้าน กล่องขาย แปลง 3×3 คอก ยุ้ง โรงงาน ห้องเย็น ฟรี · สิ่งกีดขวาง 22');
-const occ = F.occupancy(s); ok(occ.size === 9 + 1 + 9 + 9 + 4 + 4 + 4 + 22, 'ไม่มีของซ้อนกัน');
+ok(s.objs.length === 6 && s.objs.filter(o => o.k === 'field').length === 1 && !s.objs.some(o => o.k === 'plot') && s.objs.some(o => o.k === 'cold') && !s.objs.some(o => o.k === 'pen') && s.objs.some(o => o.k === 'granary') && s.objs.some(o => o.k === 'shed') && s.debris.length === 22, 'เริ่ม: บ้าน กล่องขาย แปลง 3×3 (ไม่มีคอก v0.50) ยุ้ง โรงงาน ห้องเย็น ฟรี · สิ่งกีดขวาง 22');
+const occ = F.occupancy(s); ok(occ.size === 9 + 1 + 9 + 4 + 4 + 4 + 22, 'ไม่มีของซ้อนกัน');
 // เคลียร์หญ้า 3
 for (const d of s.debris.filter(d => d.k === 'weed').slice(0, 3)) F.clearDebris(s, d.id);
 ok(F.claimQuest(s), 'เควส 1 เคลียร์หญ้า');
@@ -72,7 +72,7 @@ ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.
   const n = F.newFarm('ค', {}, rnd); ok(n.wk === 0 && F.quest(n).id === 'weed', 'ผู้เล่นใหม่: ทำงานเองปิด · เควสแรกเคลียร์หญ้า');
   n.qd.push('weed', 'plant', 'harvest', 'sell', 'rock'); ok(F.quest(n).id === 'helper' && F.claimQuest(n) && n.wk === 1, 'เควสปลดล็อกชาวสวนทำงานเอง');
   ok(F.quest(n).id === 'boat' && !F.claimQuest(n), 'เควสผจญภัยครั้งแรก (ยังไม่เจอเรือ = รับไม่ได้)'); n.boat = 1; ok(F.claimQuest(n) && F.quest(n).id === 'plot', 'เจอเรือ → รับได้');
-  n.stat.feed = 3; n.qd.push('plot', 'path'); ok(F.quest(n).id === 'cook', 'เคยป้อนอาหารแล้ว → ข้ามเควสป้อน');
+  n.stat.feed = 3; n.qd.push('plot', 'path'); ok(F.quest(n).id === 'catch', 'เคยป้อนอาหารแล้ว → ข้ามเควสป้อน (ถัดไป 🪤 จับ)'); n.qd.push('catch', 'staff'); F.quest(n);
   n.stat.cook = 1; ok(F.quest(n).id === 'cook' && F.claimQuest(n), 'ทำระหว่างเควส = ได้รางวัล (ไม่ข้าม)');
   const o = F.newFarm('เก่า', {}, rnd); delete o.qd; delete o.wk; o.q = 4; o.isl = { k1: { fix: [] } };
   ok(F.quest(o).id === 'rock' && o.wk === 1 && o.boat === 1 && o.qd.join() === 'weed,plant,harvest,sell', 'เซฟเก่า: ย้ายเควส · มีชาวสวนทำงานเอง · เคยผจญภัย = ไม่ต้องดูเรือ');

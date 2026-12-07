@@ -7,6 +7,7 @@ import { EGGS, SPECIES } from '../data/pets.js';
 import { PETS } from '../art/creatures.js';
 import * as F from './logic.js';
 import { part as P } from '../art/kit.js';
+import { palm } from '../art/beach.js';
 
 import { farmerRig, animFarmer, ease, makeDust } from '../art/rig.js';
 import { restMul, restPose, restSeat } from '../energy/logic.js';
@@ -37,10 +38,8 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   // ---------- พื้น รั้ว ฉากรอบนอก ----------
   // พื้น + รั้ว สร้างใหม่เมื่อแปลงเปลี่ยน · แปลงละ 12×12 · รั้วเฉพาะขอบที่ไม่ติดแปลงอื่น · ประตูที่ขอบใต้ของแปลงใต้สุดแนวกลาง
   function buildWorld() {
-    const s = S(), N = F.CH_SIZE; builtSize = JSON.stringify(s.chunks); world.clear();
-    const post = make(THREE, 'post', SCENERY.post, { shadow: 0 }), posts = new Set(), gl = [];
-    const rail = (x, z, len, rot) => { if (len <= 0) return; const m = make(THREE, 'rail' + len, () => SCENERY.rail(len), { shadow: 0 }); m.position.set(x, 0, z); m.rotation.y = rot; world.add(m) };
-    const addPost = (x, z) => { const k = x + ',' + z; if (posts.has(k)) return; posts.add(k); const m = post.clone(); m.position.set(x, 0, z); world.add(m) };
+    /* 🏝️ v0.50 ฟาร์มเป็นเกาะ (ผู้ออกแบบ 7 ธ.ค.): แปลงที่มี = หญ้า · รอบนอก = หาดทรายลาดลงทะเล (ไม่มีรั้ว) · ขยายฟาร์ม = เกาะใหญ่ขึ้น */
+    const s = S(), N = F.CH_SIZE; builtSize = JSON.stringify(s.chunks); world.clear(); const gl = [];
     for (const [cx, cz] of s.chunks) {
       const [x0, z0] = F.chunkMin(cx, cz), mx = x0 + N / 2, mz = z0 + N / 2;
       let g = new THREE.PlaneGeometry(N, N, N * 2, N * 2); g.rotateX(-Math.PI / 2);
@@ -48,33 +47,31 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
       for (let i = 0; i < p.count; i++) { grassCol(c, mx + p.getX(i), mz + p.getZ(i), true); col.push(c.r, c.g, c.b) }
       g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.position.set(mx, 0, mz); world.add(m);
-      // รั้ว 4 ด้าน (เฉพาะด้านที่ไม่มีแปลงติด)
-      const side = (nx, nz) => !F.owns(s, cx + nx, cz + nz);
-      if (side(0, -1)) { rail(mx, z0, N, 0); for (let i = 0; i <= N; i++) addPost(x0 + i, z0) }
-      if (side(-1, 0)) { rail(x0, mz, N, Math.PI / 2); for (let i = 0; i <= N; i++) addPost(x0, z0 + i) }
-      if (side(1, 0)) { rail(x0 + N, mz, N, Math.PI / 2); for (let i = 0; i <= N; i++) addPost(x0 + N, z0 + i) }
-      if (side(0, 1)) {
-        const zz = z0 + N;
-        rail(mx, zz, N, 0); for (let i = 0; i <= N; i++) addPost(x0 + i, zz) /* รั้วปิดรอบทิศ (ผู้ออกแบบ 6 ธ.ค.) · ออกผจญภัยใช้ปุ่มเมนู */
-      }
       for (let i = 0; i <= N; i++) gl.push(x0 + i, .02, z0, x0 + i, .02, z0 + N, x0, .02, z0 + i, x0 + N, .02, z0 + i);
     }
-    { const og = new THREE.PlaneGeometry(220, 220, 220, 220); og.rotateX(-Math.PI / 2); const p = og.attributes.position, col = [], c = new THREE.Color(); for (let i = 0; i < p.count; i++) { grassCol(c, p.getX(i), p.getZ(i), false); col.push(c.r, c.g, c.b) }
-      og.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const out = new THREE.Mesh(og, new THREE.MeshLambertMaterial({ vertexColors: true })); out.position.y = -.01; world.add(out) }
-    /* ไม่มีประตู/ป้ายทางออกแล้ว */
-    // ต้นไม้นอกรั้ว (ไม่ทับฟาร์ม ไม่บังทางออกประตู)
-    const b = F.bounds(s);
-    for (let i = 0; i < 70; i++) {
-      const x = b.x0 - 9 + rnd() * (b.x1 - b.x0 + 18), z = b.z0 - 9 + rnd() * (b.z1 - b.z0 + 18);
-      if (F.inside(s, Math.floor(x), Math.floor(z)) || [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([a, c]) => F.inside(s, Math.floor(x + a * 1.6), Math.floor(z + c * 1.6)))) continue;
-      const s2 = .8 + rnd() * .7, t = make(THREE, 'tree' + Math.round(s2 * 4), () => SCENERY.tree(Math.round(s2 * 4) / 4, i % 3 ? 0x5aa84a : 0x4e9a42)); t.position.set(x, 0, z); t.rotation.y = rnd() * 6; world.add(t);
-    }
-    /* ดอกไม้เล็กนอกรั้ว เป็นกอๆ (แบบ ข. · ไม่มีผลกับการเล่น) */
-    for (let i = 0; i < 60; i++) { const x = b.x0 - 8 + rnd() * (b.x1 - b.x0 + 16), z = b.z0 - 8 + rnd() * (b.z1 - b.z0 + 16); if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => F.inside(s, Math.floor(x + a), Math.floor(z + c)))) continue;
-      const cs = [0xffffff, 0xffe066, 0xff9ab8, 0xc8a8ff][i % 4], f = make(THREE, 'flw' + (i % 4), () => [[-.12, -.05], [.1, -.1], [0, .1], [.18, .08]].flatMap(([fx, fz]) => [P('cyl', [.025, .14, .025], [fx, .07, fz], 0x4a8a3a), P('sphere', [.1, .07, .1], [fx, .15, fz], cs), P('sphere', [.04, .035, .04], [fx, .18, fz], 0xffd040)]), { shadow: 0 }); f.position.set(x, 0, z); f.rotation.y = rnd() * 6; world.add(f) }
+    const rects = s.chunks.map(([cx, cz]) => { const [x0, z0] = F.chunkMin(cx, cz); return [x0, z0, x0 + N, z0 + N] });
+    const dist = (x, z) => Math.min(...rects.map(([a, b, c, d]) => Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - z, 0, z - d))));
+    const bd = F.bounds(s), cx0 = (bd.x0 + bd.x1) / 2, cz0 = (bd.z0 + bd.z1) / 2, R = Math.max(bd.x1 - bd.x0, bd.z1 - bd.z0) / 2 + 40;
+    const beachW = (x, z) => 2.2 + vnoise(x / 4.5 + 3, z / 4.5 + 7) * 1.8; /* ความกว้างหาด 2.2–4 ช่อง */
+    { /* หาด + ใต้น้ำ (heightfield) */ const seg = Math.round(R * 2 * 1.5), g = new THREE.PlaneGeometry(R * 2, R * 2, seg, seg); g.rotateX(-Math.PI / 2);
+      const p = g.attributes.position, col = [], c = new THREE.Color(), sand = new THREE.Color(0xf2dfa6), wet = new THREE.Color(0xd8c088), deep = new THREE.Color(0x3d8fb8), grass = new THREE.Color(0x8cc860);
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i) + cx0, z = p.getZ(i) + cz0, d = dist(x, z), w = beachW(x, z), t = d / w;
+        let y; if (d <= 0) { y = -.02; c.copy(grass) } else if (t < 1) { y = -.02 - Math.pow(t, 2.2) * .3; c.copy(sand).lerp(wet, Math.max(0, t - .6) / .4); if (d < .35) c.lerp(grass, 1 - d / .35) } else { y = -.32 - Math.min(1.4, (d - w) * .35); c.copy(wet).lerp(deep, Math.min(1, (d - w) / 3)) }
+        p.setY(i, y); col.push(c.r, c.g, c.b) }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); m.position.set(cx0, 0, cz0); world.add(m) }
+    { /* ทะเล: แบบเดียวกับชายหาด (สีเรียบ · คลื่นเบาๆ ใน loop) */ const g = new THREE.PlaneGeometry(R * 2.4, R * 2.4, 48, 48); sea = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x4ab0d8, flatShading: true, transparent: true, opacity: .82 }));
+      sea.rotation.x = -Math.PI / 2; sea.position.set(cx0, -.2, cz0); world.add(sea); seaP = g.attributes.position; sph = Float32Array.from({ length: seaP.count }, (_, i) => (i * 7.31) % 6.28) }
+    { /* ฟองคลื่นริมหาด: เส้นขาวตามระยะ ≈ ขอบน้ำ */ const pts = []; for (let x = Math.floor(cx0 - R); x < cx0 + R; x += .5) for (let z = Math.floor(cz0 - R); z < cz0 + R; z += .5) { const d = dist(x, z), w = beachW(x, z); if (Math.abs(d - w * .93) < .22 && rnd() < .55) pts.push([x, z]) }
+      const f = make(THREE, 'foam', () => [P('sphere', [.32, .03, .2], [0, 0, 0], 0xffffff)], { shadow: 0 }); for (const [x, z] of pts) { const m = f.clone(); m.position.set(x, -.19, z); m.rotation.y = rnd() * 6; world.add(m) } }
+    /* มะพร้าว + หินริมหาด (ไม่ทับฟาร์ม) */
+    for (let i = 0; i < 90; i++) { const x = cx0 + (rnd() - .5) * (bd.x1 - bd.x0 + 12), z = cz0 + (rnd() - .5) * (bd.z1 - bd.z0 + 12), d = dist(x, z), w = beachW(x, z); if (d < .9 || d > w * .7) continue;
+      if (i % 3) { const l = (rnd() - .5) * .3, t = make(THREE, 'palm' + Math.round(l * 20), () => palm(l)); t.position.set(x, -.02 - Math.pow(d / w, 2.2) * .3, z); t.rotation.y = rnd() * 6; t.scale.setScalar(.95 + rnd() * .3); world.add(t) }
+      else { const r = make(THREE, 'brock' + (i % 2), () => [P('dome', [.36, .22, .3], [0, 0, 0], i % 2 ? 0xb0a898 : 0x9a9488)], { shadow: 0 }); r.position.set(x, -.05, z); r.rotation.y = rnd() * 6; world.add(r) } }
     gridLines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(gl, 3)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45 }));
     gridLines.visible = buildOn; world.add(gridLines);
   }
+  let sea = null, seaP = null, sph = null;
   let gridLines = null;
 
   // ---------- ของในฟาร์ม ----------
@@ -107,40 +104,34 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     if (fk !== farmerKey) { const y = farmer ? farmer.yaw : 0; if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, s.look, { scale: SZ }); farmer.yaw = farmer.yawT = y; scene.add(farmer.root); farmerKey = fk }
   }
 
-  // ---------- สัตว์เลี้ยงในฟาร์ม (ผู้ออกแบบ 6 ธ.ค.): น้องทุกตัวอยู่ในคอก · ประตูเปิด = ออกมาเดินเล่นรอบฟาร์ม · แตะน้อง = ป้อนอาหาร ----------
-  let petKey = '', petObjs = [];
-  const local = (o, cx, cz, lx, lz) => { const a = -(o.r || 0) * Math.PI / 2; return [cx + lx * Math.cos(a) + lz * Math.sin(a), cz - lx * Math.sin(a) + lz * Math.cos(a)] };
-  const troughAt = (o, cx, cz) => local(o, cx, cz, .7, -.62);
+  // ---------- 🐾 น้องเดินอิสระในฟาร์ม (v0.50 เอาคอกออก · ผู้ออกแบบ 7 ธ.ค.): โชว์ไม่เกิน PET_SHOW ตัว (ทีมก่อน แล้วเลเวลสูง) · ไม่โชว์ตัวที่ทำงาน/สำรวจ · แตะ = ป้อน ----------
+  const PET_SHOW = 8; let petKey = '', petObjs = [];
   function syncPets() {
-    const s = S(), pens = s.objs.filter(o => o.k === 'pen');
-    const list = pens.flatMap(o => (o.pets || []).map(id => ({ p: (s.pets || []).find(q => q.id === id), pen: o }))).filter(q => q.p && !Object.values(s.jobs || {}).some(j => j.pets.includes(q.p.id)) && !Object.values(s.expe || {}).some(e => e.pets.includes(q.p.id))); /* 🧭 ออกสำรวจ = ไม่อยู่ในฟาร์ม */
-    const k = list.map(q => q.p.id + ':' + q.p.sp + '@' + q.pen.id + ',' + q.pen.x + ',' + q.pen.z + ',' + (q.pen.r || 0) + (q.pen.open ? 'o' : '')).join();
-    if (k === petKey) return; petKey = k; petObjs.forEach(p => scene.remove(p.o)); petObjs = [];
-    list.forEach(({ p, pen }, i) => {
+    const s = S(), busy = new Set([...Object.values(s.jobs || {}).flatMap(j => j.pets), ...Object.values(s.expe || {}).flatMap(e => e.pets || [])]), team = s.team || [];
+    const list = (s.pets || []).filter(p => !busy.has(p.id)).sort((a, b) => (team.includes(b.id) - team.includes(a.id)) || b.lv - a.lv).slice(0, PET_SHOW);
+    const k = list.map(p => p.id + ':' + p.sp).join() + '|' + JSON.stringify(s.chunks);
+    if (k === petKey) return; petKey = k; const old = new Map(petObjs.map(q => [q.id, q])); petObjs.forEach(p => scene.remove(p.o)); petObjs = [];
+    list.forEach((p, i) => {
       const o = make(THREE, 'pet' + p.sp, PETS[p.sp][2], { shadow: .24 }); o.scale.setScalar(SZ);
-      const [cx, cz] = center(pen), box = { cx, cz, o: pen, tr: troughAt(pen, cx, cz), out: !!pen.open, gate: local(pen, cx, cz, 0, 2.2) };
-      const ps = box.out ? new THREE.Vector2(box.gate[0] + (Math.random() - .5) * 2.4, box.gate[1] + (Math.random() - .5) * 1.4) : new THREE.Vector2(cx + (Math.random() - .5) * 2, cz + (Math.random() - .5) * 2);
-      o.position.set(ps.x, 0, ps.y); scene.add(o); petObjs.push({ o, p: ps, tgt: null, wait: Math.random() * 2, i, box, id: p.id });
+      let ps = old.get(p.id) && old.get(p.id).p; if (!ps) { for (let t = 0; t < 30 && !ps; t++) { const x = Math.floor(pos.x + (Math.random() - .5) * 10), z = Math.floor(pos.y + (Math.random() - .5) * 10); if (F.walkable(s, x, z)) ps = new THREE.Vector2(x + .5, z + .5) } ps = ps || new THREE.Vector2(pos.x + .8, pos.y + .8) }
+      o.position.set(ps.x, 0, ps.y); scene.add(o); petObjs.push({ o, p: ps, tgt: null, wait: Math.random() * 2, i, id: p.id });
     });
   }
   function updPets(dt, T) {
     for (const q of petObjs) {
       if (q.hop > 0) { q.hop -= dt; q.o.position.y = Math.abs(Math.sin(q.hop * 12)) * .25 }
       if (q.hold) { q.tgt = null; if (!(q.hop > 0)) q.o.position.y = 0; continue } /* เมนูอาหารเปิดอยู่ = ยืนรอ */
-      if (q.wait > 0) { q.wait -= dt; if (!(q.hop > 0)) q.o.position.y = q.eat ? Math.abs(Math.sin(T * 8 + q.i)) * .04 : 0; continue }
-      q.eat = 0;
-      if (!q.tgt) { const b = q.box;
-        if (!b.out) { q.tgt = [b.cx + (Math.random() - .5) * 2.1, b.cz + (Math.random() - .5) * 2.1]; q.toEat = 0; continue }
-        /* ออกมาเดินเล่น: สุ่มเดินรอบตัว · ไกลคอกเกิน 7 ช่อง = เดินกลับมาทางคอก */
-        const far = Math.hypot(q.p.x - b.gate[0], q.p.y - b.gate[1]) > 7, bx = far ? b.gate[0] : q.p.x, bz = far ? b.gate[1] : q.p.y, x = Math.floor(bx + (Math.random() - .5) * 5), z = Math.floor(bz + (Math.random() - .5) * 5);
-        if (F.walkable(S(), x, z)) { q.tgt = [x + .5, z + .5]; q.toEat = 0 } else q.wait = .4; continue }
-      const dx = q.tgt[0] - q.p.x, dz = q.tgt[1] - q.p.y, L = Math.hypot(dx, dz), st = dt * (q.box.out ? 1.4 : 1.1);
-      if (L <= st) { q.p.set(...q.tgt); q.tgt = null; q.wait = 1.5 + Math.random() * 3; if (q.toEat) { q.eat = 1; q.wait = 2.5; const b = q.box; q.o.rotation.y = Math.atan2(b.tr[0] - b.cx, b.tr[1] - b.cz) } } else { q.p.x += dx / L * st; q.p.y += dz / L * st; q.o.rotation.y = Math.atan2(dx, dz); if (!(q.hop > 0)) q.o.position.y = Math.abs(Math.sin(T * 10 + q.i)) * .05 }
+      if (q.wait > 0) { q.wait -= dt; if (!(q.hop > 0)) q.o.position.y = 0; continue }
+      if (!q.tgt) { /* เดินเล่นสุ่มรอบตัว · ห่างชาวสวนเกิน 9 ช่อง = เดินกลับมาหา */
+        const far = Math.hypot(q.p.x - pos.x, q.p.y - pos.y) > 9, bx = far ? pos.x : q.p.x, bz = far ? pos.y : q.p.y, x = Math.floor(bx + (Math.random() - .5) * 6), z = Math.floor(bz + (Math.random() - .5) * 6);
+        if (F.walkable(S(), x, z)) q.tgt = [x + .5, z + .5]; else q.wait = .4; continue }
+      const dx = q.tgt[0] - q.p.x, dz = q.tgt[1] - q.p.y, L = Math.hypot(dx, dz), st = dt * 1.4;
+      if (L <= st) { q.p.set(...q.tgt); q.tgt = null; q.wait = 1.5 + Math.random() * 3 } else { q.p.x += dx / L * st; q.p.y += dz / L * st; q.o.rotation.y = Math.atan2(dx, dz); q.o.position.y = Math.abs(Math.sin(T * 10 + q.i)) * .06 }
       q.o.position.x = q.p.x; q.o.position.z = q.p.y;
     }
   }
   // แตะน้อง (≤ 44px บนจอ) · คืน id
-  function petAt(cx, cy) { const r = overlay.getBoundingClientRect(); let best = null, bd = 44; for (const q of petObjs) { const [x, y] = toScreen(q.p.x, .35, q.p.y), d = Math.hypot(x + r.left - cx, y + r.top - cy) * (q.box && !q.box.out ? 2 : 1); if (d < bd) { bd = d; best = q } } return best } /* น้องในคอกที่ปิด = ต้องแตะตรงตัว (ผู้ออกแบบ 6 ธ.ค.: แตะรั้ว/มุมคอก = ไอคอนคอก) */
+  function petAt(cx, cy) { const r = overlay.getBoundingClientRect(); let best = null, bd = 44; for (const q of petObjs) { const [x, y] = toScreen(q.p.x, .35, q.p.y), d = Math.hypot(x + r.left - cx, y + r.top - cy) ; if (d < bd) { bd = d; best = q } } return best } /* น้องในคอกที่ปิด = ต้องแตะตรงตัว (ผู้ออกแบบ 6 ธ.ค.: แตะรั้ว/มุมคอก = ไอคอนคอก) */
 
   // ---------- จอ ↔ พื้น ----------
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
@@ -343,6 +334,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     const mul = expandOn ? 4.4 : zoom * bz, off = new THREE.Vector3(0, 15.5, 12).multiplyScalar(mul * (cam.aspect < .7 ? 1.08 : 1)); cam.position.copy(camT).add(off); cam.lookAt(camT.x, 0, camT.z - .3);
     for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; f.m.scale.setScalar(1 + f.t * 4); f.m.material.opacity = 1 - f.t / .4; if (f.t > .4) { scene.remove(f.m); fx.splice(i, 1) } }
     updPets(dt, T);
+    if (seaP) { for (let i = 0; i < seaP.count; i++) seaP.setZ(i, Math.sin(T * 1.3 + sph[i]) * .04); seaP.needsUpdate = true } /* 🌊 คลื่น */
     if ((cropT -= dt) <= 0) { cropT = .5; sync() }
     placeTools();
     if ((badgeT -= dt) <= 0 || moving) { badgeT = .1; updBadges(now) } sparkAnim(T);

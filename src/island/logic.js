@@ -4,6 +4,7 @@
 import { ISLANDS, ITEMS, FRAG_AT, FRAG_NEED, WALK_R, OBS_R, FOG_R, HEAL_SEC, CHEST_GIVE, HEAL_FOOD } from '../data/islands.js';
 import { KINGDOMS, STAGES, mobOf, mobKinds } from '../data/stages.js';
 import { SPECIES } from '../data/pets.js';
+import { FOES } from '../data/battle.js';
 import * as SL from '../stage/logic.js';
 import * as BC from '../bag/core.js';
 
@@ -133,9 +134,13 @@ export const whereItem = (kid, it) => { const e = Object.entries(ISLANDS[kid].re
 // จุดเกิดตายตัว (ISLANDS[kid].mobs = [x, z, ด่าน]) · ชนิด + เลเวลตามด่านนั้น (ลูกกระจ๊อก = เลเวลต่ำสุดของด่าน · สลับชนิดตามลำดับ)
 // ไม่เซฟ: เข้าเกาะใหม่ = เกิดใหม่ครบ (ฆ่าแล้วหายเฉพาะรอบที่อยู่บนเกาะ)
 const MS = {};
+/* 🪤 ภูตป่าของเกาะ: ธาตุเดียวกับมอนสเตอร์บนเกาะ · ระดับทั่วไป/หายาก */
+export function wildPool(kid) { const els = new Set(STAGES[kid].flatMap(st => st.foes.map(f => f[0] === 'pet' ? SPECIES[f[2]].el : (FOES[f[0]] || {}).el)).filter(Boolean));
+  return SPECIES.map((q, i) => i).filter(i => (SPECIES[i].rar === 'B' || SPECIES[i].rar === 'R') && els.has(SPECIES[i].el)) }
 export function mobSpots(kid) {
   if (MS[kid]) return MS[kid];
-  return (MS[kid] = (ISLANDS[kid].mobs || []).map(([x, z, n], i) => { const st = STAGES[kid][n - 1], ks = mobKinds(st); return { id: 'm' + i, x, z, n, ...mobOf(st, ks[i % ks.length]), tier: SL.tierOf(kid) } }));
+  return (MS[kid] = (ISLANDS[kid].mobs || []).map(([x, z, n], i) => { const st = STAGES[kid][n - 1], ks = mobKinds(st), m = { id: 'm' + i, x, z, n, ...mobOf(st, ks[i % ks.length]), tier: SL.tierOf(kid) };
+    if (i % 2) { const pool = wildPool(kid); if (pool.length) { m.wild = pool[(i * 7 + n) % pool.length]; m.k = 'pet' } } /* 🪤 v0.50 ภูตป่าเดินบนเกาะ (ทุกตัวที่ 2) */ return m }));
 }
 
 // 🏘️ ซ่อมหมู่บ้าน (ผู้ออกแบบ 7 ธ.ค.): จุดซ่อม → จ่ายของ (main.js) → fix · ซ่อมครบ = รางวัล village.done
