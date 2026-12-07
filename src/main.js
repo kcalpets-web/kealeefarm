@@ -1448,12 +1448,14 @@ function granaryPop(tab = gTab, inHome = false, id = gId) {
   modal.querySelectorAll('[data-cs]').forEach(el => { el.oninput = () => { const row = el.closest('[data-cr]'); setN(row, row.dataset.cr, +el.value) } });
 }
 function bagBody(b) { /* b = 'granary' (อาหาร + ผัก) · 'cold' (ปลา) · 'shed' (วัตถุดิบ) · ไม่ระบุ = ทั้งหมด */
-  const cells = keys => keys.filter(k => S.inv[k] > 0).map(k => { const q = ITEMS[k].q || 0; return `<div class="cell tap${q ? ' q' + q : ''}" data-sell="${k}">${q ? `<i class="qb">${QUAL[q].ic}</i>` : ''}<span>${ITEMS[k].ic}</span><b>${fmt(S.inv[k])}</b><small>${ITEMS[k].name}${q ? `<br>${QUAL[q].name}` : ''}</small></div>` }).join('') || '<div class="s" style="grid-column:1/-1;text-align:left">ว่างเปล่า</div>';
+  /* ช่องคลังแบบเดียวกับ 🎒 เป้ (ผู้ออกแบบ 7 ธ.ค.): ช่องสี่เหลี่ยม 5 คอลัมน์ · ไอคอน + เกรด + จำนวนมุมขวาล่าง · แตะ = ขาย/ใส่เป้ */
+  const emp = '<div class="s" style="grid-column:1/-1;text-align:left">ว่างเปล่า</div>', sq = (k, n, at) => `<div class="qs" ${at}="${k}">${slotH({ k, n })}${n === 1 ? '<small>1</small>' : ''}</div>`;
+  const cells = keys => keys.filter(k => S.inv[k] > 0).map(k => sq(k, S.inv[k], 'data-sell')).join('') || emp;
   const crops = cropKeys(), mats = Object.keys(ITEMS).filter(k => F.counted(k) && F.binOf(k) === 'shed');
-  const foods = Object.entries(FOODS).filter(([k]) => (S.food || {})[k] > 0).map(([k, f]) => `<div class="cell tap" data-fbag="${k}"><span>${f.ic}</span><b>${fmt(S.food[k])}</b><small>${f.name}</small></div>`).join('');
+  const foods = Object.entries(FOODS).filter(([k]) => (S.food || {})[k] > 0).map(([k]) => sq(k, S.food[k], 'data-fbag')).join('');
   const fk = Object.keys(ITEMS).filter(k => F.counted(k) && F.binOf(k) === 'cold');
-  return (!b || b === 'granary' ? `<div class="s bagh">🍳 อาหารน้อง <small>(แตะเพื่อใส่ 🎒 เป้ · ป้อนน้องแตะน้องในฟาร์ม)</small></div><div class="grid">${foods || '<div class="s" style="grid-column:1/-1;text-align:left">ยังไม่มี · ทำที่ 🏚️ ยุ้ง / 🍳 ครัวในบ้าน หรือซื้อที่ 🛒 ร้าน</div>'}</div>
-    <div class="s bagh">🏚️ ผัก <small>(แตะเพื่อขาย)</small></div><div class="grid">${cells(crops)}</div>` : '') + (!b || b === 'cold' ? `<div class="s bagh">❄️ ปลา/เนื้อสัตว์ <small>(แตะเพื่อขาย)</small></div><div class="grid">${cells(fk)}</div>` : '') + (!b || b === 'shed' ? `<div class="s bagh">🏭 วัตถุดิบ <small>(แตะเพื่อขาย)</small></div><div class="grid">${cells(mats)}</div>` : '');
+  return (!b || b === 'granary' ? `<div class="s bagh">🍳 อาหารน้อง <small>(แตะเพื่อใส่ 🎒 เป้ · ป้อนน้องแตะน้องในฟาร์ม)</small></div><div class="bgrid st">${foods || '<div class="s" style="grid-column:1/-1;text-align:left">ยังไม่มี · ทำที่ 🏚️ ยุ้ง / 🍳 ครัวในบ้าน หรือซื้อที่ 🛒 ร้าน</div>'}</div>
+    <div class="s bagh">🏚️ ผัก <small>(แตะเพื่อขาย)</small></div><div class="bgrid st">${cells(crops)}</div>` : '') + (!b || b === 'cold' ? `<div class="s bagh">❄️ ปลา/เนื้อสัตว์ <small>(แตะเพื่อขาย)</small></div><div class="bgrid st">${cells(fk)}</div>` : '') + (!b || b === 'shed' ? `<div class="s bagh">🏭 วัตถุดิบ <small>(แตะเพื่อขาย)</small></div><div class="bgrid st">${cells(mats)}</div>` : '');
 }
 /* 🎒 คลัง 2 แท็บ (ผู้ออกแบบ 6 ธ.ค.): 🗄️ ของ · 🔨 สร้าง = ของตกแต่งจากวัตถุดิบล้วน ไม่ใช้เหรียญ → วางในฟาร์ม */
 /* 🎒 เป้คู่กับคลัง (ผู้ออกแบบ 8 ธ.ค.): แถวเป้ย่อบนหน้าคลัง · เท 2 ทาง: หน้าคลัง ⇧ = คลัง → เป้ (เติมกองที่มีในเป้) · หน้าเป้ ⇩ = เป้ → คลัง (ของที่คลังมีอยู่แล้ว) · แตะช่อง = เปิดเป้ */
