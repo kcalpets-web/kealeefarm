@@ -37,7 +37,7 @@ export function newFarm(name, look, rnd = Math.random) {
   };
   add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0);
   for (const [x, z] of [[-3, 0], [-2, 0], [-3, 1], [-2, 1]]) add(s, 'plot', x, z, 0);
-  add(s, 'pen', 2, 0, 0); /* 🐾 คอกแรกฟรี (ผู้ออกแบบ 6 ธ.ค.) */ addFree(s, 'granary', 3, -5); addFree(s, 'shed', -5, -5); addFree(s, 'cold', 6, -5); s.granv = s.shedv = s.coldv = 1; /* 🏚️ ยุ้ง + 🏭 โรงงานและคลัง ฟรี */
+  add(s, 'pen', 2, 0, 0); /* 🐾 คอกแรกฟรี (ผู้ออกแบบ 6 ธ.ค.) */ addFree(s, 'granary', 3, -5); addFree(s, 'shed', -5, -5); addFree(s, 'cold', 4, 4); s.granv = s.shedv = s.coldv = 1; /* 🏚️ ยุ้ง + 🏭 โรงงานและคลัง ฟรี */
   spawnDebris(s, 0, 0, 22, rnd, true);
   return s;
 }
@@ -180,7 +180,7 @@ export function migStores(s) {
   let n = 0; for (const o of s.objs.filter(q => q.k === 'workbench')) { o.k = 'shed'; const at = canPlace(s, 'shed', o.x, o.z, 0, o) ? [o.x, o.z] : nearFree(s, 'shed', o.x, o.z, 0); o.r = 0;
     if (at) { o.x = at[0]; o.z = at[1] } else { s.objs.splice(s.objs.indexOf(o), 1); unpen(s, { ...o, k: 'workbench' }); s.store = s.store || {}; s.store.shed = (s.store.shed || 0) + 1 } n++ }
   if (s.store && s.store.workbench) { s.store.shed = (s.store.shed || 0) + s.store.workbench; delete s.store.workbench; n++ }
-  for (const [b, f, x, z] of [['granary', 'granv', 3, -5], ['shed', 'shedv', -5, -5], ['cold', 'coldv', 6, -5]]) { if (s[f]) continue; s[f] = 1; if (stores(s, b).length || (s.store || {})[b]) continue; n++; if (!addFree(s, b, x, z)) { s.store = s.store || {}; s.store[b] = (s.store[b] || 0) + 1 } }
+  for (const [b, f, x, z] of [['granary', 'granv', 3, -5], ['shed', 'shedv', -5, -5], ['cold', 'coldv', 4, 4]]) { if (s[f]) continue; s[f] = 1; if (stores(s, b).length || (s.store || {})[b]) continue; n++; if (!addFree(s, b, x, z)) { s.store = s.store || {}; s.store[b] = (s.store[b] || 0) + 1 } }
   return n;
 }
 // 🍀 โชค: สุ่มเหรียญ/เพชรเพิ่ม (ไม่ติดที่เก็บ) · คืน { coin?, gem? } | null

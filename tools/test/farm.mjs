@@ -17,7 +17,7 @@ ok(!F.harvest(s, plot.id, t0 + 30e3), 'ยังไม่โต เก็บไ�
 ok(F.claimQuest(s), 'เควส 3 เก็บ'); const c0 = s.inv.coin; ok(F.sellAll(s).coin === CROPS.carrot.sell && s.inv.coin === c0 + 12, 'ขายได้ 12');
 ok(F.claimQuest(s), 'เควส 4 ขาย');
 // สร้าง
-const r = F.place(s, 'plot', 3, 2, 0) || F.place(s, 'plot', 4, 4, 0); ok(r, 'สร้างแปลงผัก');
+const r = F.place(s, 'plot', 3, 2, 0) || F.place(s, 'plot', 4, 4, 0) || F.place(s, 'plot', 0, 5, 0) || F.place(s, 'plot', 5, 3, 0); ok(r, 'สร้างแปลงผัก');
 ok(!F.place(s, 'plot', -1, -4, 0), 'วางทับบ้านไม่ได้'); ok(!F.place(s, 'plot', 6, 0, 0), 'วางนอกรั้วไม่ได้');
 const house = s.objs.find(o => o.k === 'house'); ok(!F.remove(s, house.id), 'เก็บบ้านไม่ได้');
 const bal = s.inv.coin; ok(F.remove(s, r.o.id) && s.inv.coin === bal + 10, 'เก็บของได้เงินคืน');
