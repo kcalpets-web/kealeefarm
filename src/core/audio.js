@@ -63,11 +63,12 @@ export const TRACKS = {
     arp: 'pluck', arpPat: [0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1], arpV: .06, bass: 'bass16', bassPat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], bassOct: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1],
     drum: { kick: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0], snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1], shaker: [1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1] }, stab: [0, 6] },
   /* ⛏️ เหมือง (แก้ 7 ธ.ค.: ขุดๆ สนุกลึกลับ): A dorian 96 bpm · ไม้เคาะ = เสียงอีเต้อ · มาริมบาไล่วน · น้ำหยด · รอบคู่ระฆังแก้วนำ */
-  mine: { bpm: 96, steps: 16, rev: .35, chords: [C('A3 C4 E4'), C('D4 F#4 A4'), C('A3 C4 E4'), C('E3 G3 B3'), C('A3 C4 E4'), C('D4 F#4 A4'), C('F3 A3 C4'), C('E3 G#3 B3')],
-    mel: seq(`A4 - C5 - E5 - - D5 - C5 - - A4 - - -   F#4 - A4 - D5 - - C5 - A4 - - F#4 - - -   A4 - C5 - E5 - G5 - A5 - G5 - E5 - D5 -   E5 - - - B4 - - - G4 - - - B4 - - -
-              C5 - E5 - A5 - - G5 - E5 - - C5 - - -   D5 - F#5 - A5 - - F#5 - D5 - - A4 - - -   F5 - E5 - C5 - A4 - C5 - - - F5 - - -   E5 - - - G#4 - - - B4 - - - E5 - - -`), lead: ['marimba', 'bell'], leadV: .26,
-    arp: 'marimba', arpPat: [0, null, 2, null, 1, null, 2, null, 0, null, 2, null, 1, null, 2, 1], arpV: .09, bassPat: [0, null, null, null, null, null, 0, null, 2, null, null, null, 0, null, null, null],
-    drum: { block: [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0], shaker: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0] }, drip: { 5: 'E7', 27: 'B6', 45: 'A6', 61: 'E7', 83: 'C7', 109: 'G#6' }, pad: 1, padV: .03 },
+  /* ⛏️ เหมือง (แก้ 7 ธ.ค.: ลึกลับ): A minor + Bb (ฟรีเจียน) 64 bpm · ระฆังแก้วห่างๆ ก้องถ้ำ · เสียงหึ่งต่ำค้าง · มาริมบาต่ำเบาๆ สะท้อน · น้ำหยด · ไม่มีกลอง */
+  mine: { bpm: 64, rev: .6, chords: [C('A3 C4 E4'), C('Bb3 D4 F4'), C('A3 C4 E4'), C('E3 G#3 B3'), C('D3 F3 A3'), C('Bb3 D4 F4'), C('A3 C4 E4'), C('E3 G#3 B3')],
+    mel: seq(`E5 - - - - - C5 -   D5 - - - Bb4 - - -   A4 - C5 - B4 - - -   G#4 - - - - - - -
+              F5 - - - E5 - D5 -   D5 - - - - - F5 -   E5 - - - C5 - - B4   G#4 - - - - - - -`), lead: ['bell', 'bell', 'flute'], leadV: .12,
+    arp: 'marimba', arpPat: [null, null, null, 2, null, null, 1, null], arpV: .045, bassPat: [0, null, null, null, null, null, null, null],
+    drip: { 3: 'E7', 13: 'B6', 22: 'A6', 35: 'E7', 46: 'C7', 57: 'G#6' }, pad: 1, padV: .04, drone: 'A1', droneV: .05 },
   /* 🏖️ ชายหาด: F major 96 bpm · บอสซ่าสบายๆ · อูคูเลเล่ (พิณ) จังหวะขัด · ฟลุต */
   beach: { bpm: 96, rev: .2, chords: [C('F4 A4 C5'), C('D4 F4 A4'), C('G3 Bb3 D4'), C('C4 E4 G4'), C('F4 A4 C5'), C('A3 C4 E4'), C('Bb3 D4 F4'), C('C4 E4 G4')],
     mel: seq(`C6 - A5 - - F5 G5 A5   A5 - F5 - D5 - - -   D5 - G5 - Bb5 - A5 G5   E5 - - - C5 - - -
@@ -78,6 +79,7 @@ export const TRACKS = {
 export function playBar(ctx, out, tr, bar, loop, t) {
   const N = tr.steps || 8, st = 60 / tr.bpm * 4 / N, nb = tr.chords.length, ch = tr.chords[bar % nb], I = INST, b0 = (bar % nb) * N;
   if (tr.pad) for (const n of ch) I.pad(ctx, out, t, hz(n), st * N, tr.padV);
+  if (tr.drone) I.pad(ctx, out, t, hz(tr.drone), st * N, tr.droneV); /* เสียงหึ่งต่ำค้าง (เหมือง) */
   for (const s0 of tr.stab || []) ch.forEach(n => I.brass(ctx, out, t + s0 * st, hz(n) / 2, st * 1.5, .05));
   for (let i = 0; i < N; i++) {
     const at = t + i * st, m = tr.mel[b0 + i], lead = tr.lead[loop % tr.lead.length];
