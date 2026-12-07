@@ -13,7 +13,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   // 1) ร้าน → ไข่สุ่ม
   await ev(() => { const S = __kf.S, L = __kf.logic; S.lv = 4; Object.assign(S.inv, { coin: 999, wood: 40, stone: 30, fiber: 9, carrot: 4, wheat: 4 }); S.debris.splice(0);
     window.__wb = S.objs.find(o => o.k === 'shed').id; __kf.view.sync() }); /* 🏭 โรงงานและคลังฟรีตอนเริ่ม (แทนโต๊ะช่าง) */
-  const id = await ev(() => window.__wb); await ev(id => __kf.wbPop(id), id); await p.waitForTimeout(300); await shot('c1-wb');
+  const id = await ev(() => window.__wb); await ev(id => (__kf.staffAll(), __kf.wbPop(id)), id); await p.waitForTimeout(300); await shot('c1-wb');
   await ev(() => document.querySelector('#modal [data-wr="plank"]').click()); await p.waitForTimeout(200); await ev(() => document.querySelector('#modal [data-wr="plank"]').click()); await p.waitForTimeout(200);
   if (await ev(() => !!document.querySelector('#modal [data-wr="kibble"]'))) errs.push('โรงงานต้องไม่มีอาหาร');
   await ev(() => document.querySelector('#modal [data-wr="rope"]').click()); await p.waitForTimeout(1300); await shot('c2-queue');

@@ -44,7 +44,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const cid = await ev(() => { const S = __kf.S; S.inv.f_minnow_q1 = 4; S.inv.f_crab = 2; const o = S.objs.find(q => q.k === 'cold'); return o && o.id });
   if (!cid) errs.push('ต้องมีห้องเย็นฟรีในฟาร์ม'); else { await ev(id => __kf.coldPop(id), cid); await W(400); await p.screenshot({ path: OUT + '/cold1.png' });
     if (!/ห้องเย็น/.test(await modal()) || !(await ev(() => !!document.querySelector('#modal [data-sell="f_crab"]')))) errs.push('ห้องเย็นต้องมีปลาแตะขาย');
-    await ev(() => __kf.granaryPop('bag')); await W(300); if (await ev(() => !!document.querySelector('#modal [data-sell="f_crab"]'))) errs.push('ปลาต้องไม่อยู่ในยุ้ง') }
+    await ev(() => (__kf.staffAll(), __kf.granaryPop('bag'))); await W(300); if (await ev(() => !!document.querySelector('#modal [data-sell="f_crab"]'))) errs.push('ปลาต้องไม่อยู่ในยุ้ง') }
   const c0 = await ev(() => { const S = __kf.S; __kf.bagLogic.addAll(S, { f_crab_q2: 7 }); return S.inv.coin }); const si = await ev(() => __kf.S.bag.sl.findIndex(q => q && q.k === 'f_crab_q2'));
   await ev(i => __kf.bagFull(i), si); await W(300); await p.screenshot({ path: OUT + '/sell1.png' });
   if (!(await ev(() => !!document.querySelector('#modal [data-bsell]')))) errs.push('เป้ต้องมีปุ่ม 🪙 ขาย');
