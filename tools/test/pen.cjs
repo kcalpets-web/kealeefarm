@@ -55,7 +55,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     if (k === 'house') { if (!(await ev(() => !!document.querySelector('#homeHud.on')))) errs.push('กด เข้าบ้าน แล้วต้องเข้าบ้าน'); await ev(() => __kf.leaveHome()); await p.waitForTimeout(400); continue }
     if (!(await ev(() => document.getElementById('modal').classList.contains('on'))) || !re.test(await modal())) errs.push(`กดไอคอน ${lab} แล้วต้องเปิดหน้านั้น`);
     await ev(() => document.getElementById('modal').classList.remove('on')); await p.waitForTimeout(200) }
-  { await tapObj('shed'); await p.mouse.click(30, 760); await p.waitForTimeout(300); if (await p.$('.omenu')) errs.push('แตะที่อื่นแล้วไอคอนต้องหาย') }
+  { await tapObj('shed'); await p.mouse.click(30, 640); await p.waitForTimeout(300); if (await p.$('.omenu')) errs.push('แตะที่อื่นแล้วไอคอนต้องหาย') }
   /* กล่องขายของ: แตะผัก → เลือกจำนวน → ขาย → กลับกล่อง (ผู้ออกแบบ 6 ธ.ค.) */
   { await ev(() => { __kf.S.inv.carrot = 20; __kf.S.inv.wheat = 5; __kf.sellPop() }); await p.waitForTimeout(200); await shot('n4k-sellbox');
     const c0 = await ev(() => __kf.S.inv.coin); await p.click('#modal [data-sell="carrot"]'); await p.waitForTimeout(200); await p.fill('#modal [data-cs]', '7'); await shot('n4l-sellpick'); await p.click('#modal [data-sgo]'); await p.waitForTimeout(200);
