@@ -51,5 +51,11 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => document.querySelector('#modal [data-bsell]').click()); await W(300); await ev(() => document.querySelector('#modal [data-qm="-1"]').click()); await W(150); await p.screenshot({ path: OUT + '/sell2.png' });
   await ev(() => document.querySelector('#modal [data-qgo]').click()); await W(300);
   if (!(await ev(c => __kf.bagLogic.count(__kf.S, 'f_crab_q2') === 1 && __kf.S.inv.coin > c, c0))) errs.push('ขายจากเป้ 6 ชิ้นต้องเหลือ 1 + ได้เหรียญ');
+  /* 🗂️ หมวดในเป้ (ผู้ออกแบบ 7 ธ.ค.) */
+  await ev(() => { const S = __kf.S; __kf.bagLogic.addAll(S, { wood: 5, carrot: 3, copper: 2 }); __kf.bagFull(-1) }); await W(300);
+  const nAll = await ev(() => document.querySelectorAll('#modal [data-bs]').length);
+  await ev(() => document.querySelector('#modal [data-bc="crop"]').click()); await W(300); await p.screenshot({ path: OUT + '/cat1.png' });
+  if (!(await ev(() => [...document.querySelectorAll('#modal [data-bs]')].every(e => /🥕|carrot|img/.test(e.innerHTML)) && document.querySelectorAll('#modal [data-bs]').length === __kf.bagLogic.catN(__kf.S, 'crop')))) errs.push('กดหมวดผักต้องโชว์เฉพาะผัก');
+  await ev(() => document.querySelector('#modal [data-bc="all"]').click()); await W(200); if ((await ev(() => document.querySelectorAll('#modal [data-bs]').length)) !== nAll) errs.push('กดทั้งหมดต้องโชว์ครบทุกช่อง');
   console.log(errs.length ? '❌ ' + errs.join('\n') : '✅ ผ่าน'); await b.close(); process.exit(errs.length ? 1 : 0);
 })();

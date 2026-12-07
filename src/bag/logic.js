@@ -1,11 +1,16 @@
 // KEALEE FARM · 🎒 เป้ ↔ คลัง (ไม่มีภาพ): toStore / dump (เป้ → 🏚️ ยุ้ง/🏭 คลัง ตามชนิด · ไม่เกินที่ว่าง) · fromStore (คลัง → เป้) · upgrade (🪙)
 import { BAG, ensure, count, used, total, room, fitsAny, add, addAll, take, swap, drop } from './core.js';
-import { binOf, space, counted, pay, stash, valOf } from '../farm/logic.js';
+import { binOf, space, counted, pay, stash, valOf, isCrop } from '../farm/logic.js';
+import { ITEMS } from '../data/farm.js';
 import { FOODS } from '../data/pets.js';
 import * as E from '../energy/logic.js';
 export { BAG, ensure, count, used, total, room, fitsAny, add, addAll, take, swap, drop };
 /* ช่อง i → คลัง (n ชิ้น · ไม่ระบุ = ทั้งกอง) · คืนจำนวนที่ย้ายได้ */
 export const isFood = k => !!FOODS[k];
+/* 🗂️ หมวดในเป้ (ผู้ออกแบบ 7 ธ.ค.): ช่องรวมกันเหมือนเดิม · ปุ่มหมวดด้านบน = โชว์เฉพาะหมวดนั้น */
+export const CATS = [['all', '🎒', 'ทั้งหมด'], ['food', '🍲', 'อาหาร'], ['crop', '🥕', 'ผัก'], ['fish', '🐟', 'ปลา'], ['mat', '🪵', 'วัตถุดิบ'], ['ore', '⛏️', 'แร่/พลอย']];
+export const catOf = k => { const it = ITEMS[k] || {}; return FOODS[k] ? 'food' : it.fish || it.meat ? 'fish' : isCrop(k) ? 'crop' : it.ore || it.bar || it.cut || it.jewel || k === 'spirit' ? 'ore' : 'mat' };
+export const catN = (s, c) => ensure(s).sl.filter(q => q && (c === 'all' || catOf(q.k) === c)).length;
 /* 🍲 อาหารเก็บใน s.food (ไม่จำกัดที่) · ของอื่นเข้าคลังตามชนิด */
 export function toStore(s, i, n) { const q = ensure(s).sl[i]; if (!q) return 0; if (isFood(q.k)) { const t = take(s, i, n), k0 = q.k; s.food = s.food || {}; s.food[k0] = (s.food[k0] || 0) + t; return t } const want = Math.min(n == null ? q.n : n, q.n), t = counted(q.k) ? Math.min(want, space(s, binOf(q.k))) : want; if (t <= 0) return 0; const k = q.k; take(s, i, t); s.inv[k] = (s.inv[k] || 0) + t; return t }
 /* 🪙 ขายจากเป้ได้ทุกที่ (ผู้ออกแบบ 7 ธ.ค.): ของนับได้ที่มีราคา · คืน { n, coin } */

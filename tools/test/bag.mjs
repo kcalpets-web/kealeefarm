@@ -38,4 +38,7 @@ s.bag.n = 40; ok(!B.nextUp(s), '40 ช่อง = สูงสุด');
 { const t = F.newFarm('ขาย', {}); B.add(t, 'stone', 10); const i = t.bag.sl.findIndex(q => q && q.k === 'stone'), c0 = t.inv.coin, v = F.valOf('stone');
   const r = B.sell(t, i, 4); ok(r && r.n === 4 && t.inv.coin === c0 + 4 * v && t.bag.sl[i].n === 6, 'ขายจากเป้ 4 ชิ้น = เหรียญตามราคาคลัง');
   ok(B.sell(t, i).n === 6 && !t.bag.sl[i], 'ขายทั้งกอง = ช่องว่าง'); t.bag.sl[0] = { k: 'kibble', n: 2 }; ok(!B.sell(t, 0, 1) && !B.sellable('kibble'), 'อาหารน้องขายจากเป้ไม่ได้') }
+/* 🗂️ หมวดในเป้ */
+ok(B.catOf('kibble') === 'food' && B.catOf('carrot_q1') === 'crop' && B.catOf('wood') === 'mat' && B.catOf('copper') === 'ore', 'หมวด: อาหาร ผัก วัตถุดิบ แร่');
+{ const t = F.newFarm('หมวด', {}); B.add(t, 'wood', 3); B.add(t, 'carrot', 2); ok(B.catN(t, 'all') === 2 && B.catN(t, 'crop') === 1 && B.catN(t, 'fish') === 0, 'นับช่องตามหมวด') }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่านทั้งหมด'); process.exit(fail ? 1 : 0);

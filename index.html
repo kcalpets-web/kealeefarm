@@ -217,6 +217,11 @@ body:not(.navBar) #nav:not(.hide){display:grid;grid-template-columns:repeat(3,50
 .bgrid .qs.e{background:#f1e8d6}
 .bgrid .qs.qk{outline:2px solid #9ad07a}
 .bgrid.st{max-height:none;overflow:visible;margin-top:4px}
+.bcats{display:flex;gap:5px;overflow-x:auto;margin-top:6px;padding-bottom:2px;scrollbar-width:none}
+.bcats::-webkit-scrollbar{display:none}
+.bcats>div{flex:none;padding:5px 10px;border-radius:14px;background:#f1e8d6;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+.bcats>div.on{background:#7cc85a;color:#fff}
+.bcats small{opacity:.75;font-size:11px}
 .bgrid .qs.sel{outline:3px solid #f0a020;background:#fff1c8}
 .bgrid .qs b{font-size:26px}.bgrid .qs b img.ico{width:36px;height:36px}.bgrid .qs small{font-size:12px}
 .bgrid.mini{grid-template-columns:repeat(10,1fr);gap:3px;max-height:none;margin-top:4px}.bgrid.mini .qs b{font-size:16px}.bgrid.mini .qs b img.ico{width:22px;height:22px}.bgrid.mini .qs small{font-size:9px}.bgrid.mini .qs.qk{outline:none}
