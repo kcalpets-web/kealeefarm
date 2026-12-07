@@ -68,7 +68,7 @@ document.addEventListener('visibilitychange', () => AU.pause(document.hidden));
 setInterval(() => { const w = MUS[mode] || 'farm'; if (AU.track !== w) AU.music(w) }, 300);
 
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: !low });
-function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); setLineRes(w, h); view && view.resize(w, h); home && home.resize(w, h); bv && bv.resize(w, h); ex && ex.resize(w, h); iv && iv.resize(w, h); bs && bs.resize(w, h); bch && bch.resize(w, h); mv && mv.resize(w, h); mini && mini.resize(w, h) }
+function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); setLineRes(w, h); view && view.resize(w, h); home && home.resize(w, h); bv && bv.resize(w, h); ex && ex.resize(w, h); iv && iv.resize(w, h); bs && bs.resize(w, h); bch && bch.resize(w, h); mini && mini.resize(w, h) }
 
 // ---------- ฉากเล็ก: หน้าเริ่ม / สร้างตัว ----------
 let mini = null, bs = null; /* bs = ⛵ ฉากเรือ */
@@ -797,7 +797,7 @@ $('nav').addEventListener('click', e => { if (e.target.closest('[data-back]')) r
 let bcat = 'farm';
 // ---------- ของใหม่ในร้าน (ผู้ออกแบบ 4 ธ.ค.): ปลดล็อกแล้วแต่ยังไม่เคยเห็น = "ใหม่!" · S.seen = รายการที่เปิดดูแล้ว ----------
 function shopItems() {
-  return [...Object.entries(BUILD).filter(([, b]) => !b.fixed && !b.hide).map(([k, b]) => ({ key: 'b:' + k, cat: b.cat, it: b, ic: bic(k), nm: b.name })),
+  return [...Object.entries(BUILD).filter(([k, b]) => !b.fixed && !b.hide && !(b.max === 1 && F.atMax(S, k))).map(([k, b]) => ({ key: 'b:' + k, cat: b.cat, it: b, ic: bic(k), nm: b.name })),
     ...Object.entries(CROPS).map(([k, c]) => ({ key: 'c:' + k, cat: 'farm', it: c, ic: c.ic, nm: 'เมล็ด' + c.name })),
     ...Object.entries(EGGS).map(([k, e]) => ({ key: 'e:' + k, cat: 'egg', it: e, ic: e.ic, nm: e.name })),
     ...Object.entries(FOODS).filter(([, f]) => !f.noBuy).map(([k, f]) => ({ key: 'f:' + k, cat: 'food', it: f, ic: f.ic, nm: f.name }))];
