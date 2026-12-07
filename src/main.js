@@ -775,7 +775,8 @@ const newList = cat => { seenInit(); return unlocked().filter(q => isNew(q.key) 
 function markSeen(cat) { const n = newList(cat); if (n.length) { S.seen.push(...n.map(q => q.key)); save(S) } }
 function navBadge() { if (!S) return; const n = newList().length, na = AC.readyCount(S), no = OR.readyN(S), tg = document.querySelector('#nav .navTog'); if (tg) tg.classList.toggle('dot', n + na + no > 0);
   for (const [id, c] of [['build', n], ['ach', na], ['ord', no]]) { const el = document.querySelector(`#nav [data-tab="${id}"]`); if (!el) continue; let b = el.querySelector('.nb'); if (!c) { b && b.remove(); continue } if (!b) { b = document.createElement('i'); b.className = 'nb'; el.appendChild(b) } b.textContent = c } }
-function catalog() {
+function catalog() { catalog0(); const g = document.querySelector('#buildBar .seg'), o = g && g.querySelector('.on'); if (o && g.scrollWidth > g.clientWidth) g.scrollLeft = o.offsetLeft - (g.clientWidth - o.offsetWidth) / 2 /* แท็บที่เลือกอยู่กลางแถบเสมอ */ }
+function catalog0() {
   // ร้าน (ผู้ออกแบบ 3 ธ.ค.): ฟาร์ม · ไข่ · อาหาร · ตกแต่ง · ขยาย · ไข่/อาหารซื้อเก็บไว้ · ของฟาร์ม/ตกแต่งซื้อแล้ววางทันที
   view.setBuild(bcat === 'farm' || bcat === 'deco');
   /* ของที่ไม่ต้องวางในฟาร์ม (ไข่ · อาหาร · แลกน้อง) = หน้าร้านเต็มจอ ไม่ต้องเห็นฟาร์ม (ผู้ออกแบบ 4 ธ.ค.) */

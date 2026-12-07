@@ -23,5 +23,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!(await ev(() => !!document.querySelector('[data-mb="plank:1"]')))) errs.push('ได้ไม้แผ่นแล้ว = ขายไม้แผ่น');
   await ev(() => document.querySelector('[data-mb="plank:1"]').click()); await W(300);
   if ((await ev(() => __kf.S.inv.plank)) !== 1) errs.push('เหรียญไม่พอต้องซื้อไม่ได้'); await shot('m2-poor');
+  await ev(() => { const S = __kf.S; S.inv.coin = 5000; S.mseen = ['clay', 'reed', 'hardwood', 'mushroom', 'lavastone', 'ember', 'plank', 'brick', 'rope']; document.querySelector('[data-cat="mat"]').click() }); await W(300);
+  if ((await ev(() => document.querySelectorAll('[data-mb$=":1"]').length)) !== 12) errs.push('เคยได้ครบ = ขาย 12 ชนิด'); await shot('m3-all');
   console.log(errs.length ? '❌ ' + errs.join('\n') : '✅ ผ่าน'); await b.close(); process.exit(errs.length ? 1 : 0);
 })();
