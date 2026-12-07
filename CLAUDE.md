@@ -18,6 +18,7 @@ index.html            หน้าเกม + CSS
 sw.js                 ออฟไลน์ (scope ./) · เปลี่ยน VERSION ทุกครั้งที่ปล่อย
 src/data/farm.js      ตัวเลขฟาร์ม (VER · ผัก · สิ่งก่อสร้าง · สิ่งกีดขวาง · เควส · ขนาดฟาร์ม)
 src/core/save.js      เซฟ/โหลด (แยกตามผู้เล่น: Guest / g_<uid>)
+src/core/audio.js     🎵 เสียง (สังเคราะห์ Web Audio): INST เครื่องดนตรี · TRACKS farm island battle mine beach · SFX · AU {unlock pause setVol music sfx} · main.js MUS (mode → เพลง · เช็กทุก 300ms) · sfx(k) · ตั้งค่า [data-vol] · เก็บ kealeefarm_vol · tools/test/audio.cjs
 src/core/cloud.js     เข้าสู่ระบบ Google + เซฟคลาวด์ (Firebase hello-54c01 ร่วมกับเป็นสุข · เอกสาร kealeefarm/{uid})
 src/farm/logic.js     ตรรกะฟาร์ม (ไม่มีภาพ): วาง/ย้าย/เก็บ · ปลูก/เก็บ/ขาย · ขยาย · หาทางเดิน · ที่เก็บ (STORES): 🏚️ ยุ้ง granary = ผัก · 🏭 โรงงานและคลัง shed = วัตถุดิบ · ❄️ ห้องเย็น cold = ปลา/เนื้อสัตว์ (isCold · ฟรี 1 หลัง s.coldv · ภาพ src/art/cold.js · main.js coldPop) · binOf/storedIn/capacity/space(s,b) · stash (เกิน = ขายเป็นเหรียญ) · harvest เต็ม = {full} · storeUpgrade · lastGran · migStores (โต๊ะช่าง → shed)
 src/farm/view.js      ฉาก 3D ฟาร์ม · แตะเดิน · ลากเลื่อนฉาก · สองนิ้วซูม · โหมดสร้าง · เลือกแปลงขยาย
@@ -109,6 +110,7 @@ NODE_PATH=$(npm root -g) node tools/test/smelt.cjs /tmp/kfsm     # 🔥 เต�
 NODE_PATH=$(npm root -g) node tools/test/bag.cjs /tmp/kfbag      # 🎒 เป้ · แถบด่วนกินอาหาร
 NODE_PATH=$(npm root -g) node tools/test/gem.cjs /tmp/kfgem      # 💎 โต๊ะช่างอัญมณี · เครื่องประดับน้อง
 NODE_PATH=$(npm root -g) node tools/test/mshop.cjs /tmp/kfms     # 🪵 ร้านวัตถุดิบ
+NODE_PATH=$(npm root -g) node tools/test/audio.cjs /tmp/kfau      # 🎵 เพลง/เสียง
 NODE_PATH=$(npm root -g) node tools/test/worker.cjs /tmp/kfwk   # คนงาน + แตะของ = ไอคอน
 NODE_PATH=$(npm root -g) node tools/test/layout.cjs /tmp/kflay  # ทุกจอ (ดูภาพ)
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล

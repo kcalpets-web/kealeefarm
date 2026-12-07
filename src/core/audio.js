@@ -132,17 +132,19 @@ function tick() {
 let busG = null; const out = () => busG;
 export const AU = {
   /* แตะจอครั้งแรก = เปิดเสียง (นโยบายเบราว์เซอร์) */
-  unlock() { const c = init(); if (c && c.state === 'suspended') c.resume(); if (cur && !iv) AU.music(cur, 1) },
+  unlock() { const c = init(); if (!c) return; const go = () => { if (cur && !iv && !document.hidden) AU.music(cur, 1) }; if (c.state === 'suspended' && !document.hidden) c.resume().then(go, () => {}); else go() },
+  /* ซ่อนแท็บ/สลับแอป = หยุดเสียง */
+  pause(h) { if (!ctx) return; if (h) ctx.suspend(); else ctx.resume().then(() => { if (cur && !iv) AU.music(cur, 1) }, () => {}) },
   setVol(v = {}) { Object.assign(vol, v); if (!ctx) return; musG.gain.setTargetAtTime(vol.mus * .7, ctx.currentTime, .05); sfxG.gain.setTargetAtTime(vol.sfx, ctx.currentTime, .05) },
   get vol() { return { ...vol } },
   get track() { return cur },
   /* เปลี่ยนเพลง (ค่อยๆ เบาเพลงเดิมลง) · null = หยุด */
   music(name, force) {
-    if (name === cur && !force) return; cur = name; if (!init() || ctx.state !== 'running') return;
+    if (name === cur && !force) return; cur = name; if (!ctx || ctx.state !== 'running') return; /* ยังไม่แตะจอ = จำไว้ก่อน */
     const t = ctx.currentTime; if (busG) { const old = busG; old.gain.setTargetAtTime(0, t, .25); setTimeout(() => old.disconnect(), 1500) }
     clearInterval(iv); iv = 0; if (!name || !TRACKS[name]) return;
     busG = ctx.createGain(); busG.gain.setValueAtTime(0, t); busG.gain.linearRampToValueAtTime(1, t + 1.2); const tr = TRACKS[name], w = ctx.createGain(); w.gain.value = tr.rev; busG.connect(dry); busG.connect(w); w.connect(wet);
     bar = 0; loop = 0; nextT = t + .1; tick(); iv = setInterval(tick, 60);
   },
-  sfx(name) { if (!vol.sfx || !SFX[name] || !init() || ctx.state !== 'running') return; SFX[name](ctx, sfxG, ctx.currentTime + .01) },
+  sfx(name) { if (!vol.sfx || !SFX[name] || !ctx || ctx.state !== 'running') return; SFX[name](ctx, sfxG, ctx.currentTime + .01) },
 };
