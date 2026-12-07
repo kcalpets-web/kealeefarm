@@ -11,5 +11,6 @@ s.inv.clay = 1; ok(MS.mark(s) === 1 && MS.list(s).includes('clay'), 'ได้�
 ok(MS.buy(s, 'plank', 1).why === 'lock', 'ยังไม่เคยได้ไม้แผ่น = ซื้อไม่ได้');
 s.inv.coin = 50; ok(MS.buy(s, 'wood', 10).why === 'coin', 'เหรียญไม่พอ');
 s.inv.coin = 500; const w = s.inv.wood || 0; ok(MS.buy(s, 'wood', 10).ok && s.inv.wood === w + 10 && s.inv.coin === 410, 'ซื้อไม้ 10 = 90🪙');
+ok(MS.maxBuy(s, 'wood') === Math.min(999, Math.floor(410 / 9), F.space(s, 'shed')) && MS.maxBuy(s, 'plank') === 0, 'สูงสุด = เหรียญ/ที่ว่าง · ยังไม่ขาย = 0'); s.inv.coin = 1e6; ok(MS.maxBuy(s, 'fiber') === Math.min(999, F.space(s, 'shed')) && MS.buy(s, 'fiber', 1000).why === 'lock', 'ซื้อครั้งละไม่เกิน 999'); s.inv.coin = 410;
 s.inv.stone = (s.inv.stone || 0) + F.space(s, 'shed'); ok(F.space(s, 'shed') === 0 && MS.buy(s, 'wood', 1).why === 'full' && s.inv.coin === 410, 'คลังเต็ม = ซื้อไม่ได้ ไม่เสียเหรียญ');
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่านทั้งหมด'); process.exit(fail ? 1 : 0);

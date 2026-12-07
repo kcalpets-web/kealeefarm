@@ -797,8 +797,8 @@ function catalog0() {
     $('buildBar').innerHTML = seg + `<div class="eggs">${rows}</div><div class="s" style="text-align:center;margin-top:4px">🪙 ไข่เริ่มต้น · 💎 ไข่หายาก (เพชรได้จาก 🏆 ความสำเร็จ) · ได้ตัวที่มีแล้ว = 🧩 เศษ 40</div>`; return;
   }
   if (bcat === 'mat') { /* 🪵 ร้านวัตถุดิบ (ผู้ออกแบบ 7 ธ.ค.): ราคา = ราคาขาย × 3 · ของที่เคยได้แล้ว · เข้า 🏭 คลัง */ MS.mark(S); const sp = F.space(S, 'shed');
-    $('buildBar').innerHTML = seg + `<div class="cat">${MS.list(S).map(k => { const pr = MS.price(k); return `<div class="it mit ${S.inv.coin >= pr && sp ? '' : 'poor'}"><b>${ITEMS[k].ic}</b><div>${ITEMS[k].name}</div><small>🪙${pr} · มี ${fmt(S.inv[k] || 0)}</small><div class="mbs">${MS.MSHOP.packs.map(n => `<span class="btn ${S.inv.coin >= pr * n && sp >= n ? '' : 'off'}" data-mb="${k}:${n}">×${n}</span>`).join('')}</div></div>` }).join('')}</div>
-      <div class="s" style="text-align:center;margin-top:4px">วัตถุดิบขาด ซื้อได้ที่นี่ (แพงกว่าราคาขาย 3 เท่า) · ของเข้า 🏭 คลัง · ที่ว่าง ${fmt(sp)} · ได้วัตถุดิบใหม่ครั้งแรก = ขายในร้านด้วย</div>`; return }
+    $('buildBar').innerHTML = seg + `<div class="cat">${MS.list(S).map(k => { const pr = MS.price(k); return `<div class="it ${S.inv.coin >= pr && sp ? '' : 'poor'}" data-mb="${k}"><b>${ITEMS[k].ic}</b><div>${ITEMS[k].name}</div><small>🪙${pr} / ชิ้น</small><small>มี ${fmt(S.inv[k] || 0)}</small></div>` }).join('')}</div>
+      <div class="s" style="text-align:center;margin-top:4px">วัตถุดิบขาด ซื้อได้ที่นี่ (แพงกว่าราคาขาย 3 เท่า) · ของเข้า 🏭 คลัง · แตะเพื่อเลือกจำนวน · ที่ว่าง ${fmt(sp)} · ได้วัตถุดิบใหม่ครั้งแรก = ขายในร้านด้วย</div>`; return }
   if (bcat === 'food') {
     const items = (bcat === 'egg' ? Object.entries(EGGS).map(([k, e]) => ({ k, e, ic: e.ic, nm: e.name, sub: oddsTxt(e), have: (S.eggs || {})[k] || 0 }))
       : Object.entries(FOODS).map(([k, e]) => ({ k, e, ic: e.ic, nm: e.name, sub: `+${e.exp} EXP`, have: (S.food || {})[k] || 0 }))).filter(q => !F.lockOf(S, q.e)); // แสดงเฉพาะของที่ปลดล็อกแล้ว (ผู้ออกแบบ 4 ธ.ค.)
@@ -814,7 +814,7 @@ function catalog0() {
 }
 $('buildBar').addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'); if (c) { if (c.dataset.cat === 'exp') return openExpand(); $('toast').innerHTML = ''; /* เปลี่ยนแท็บ = ล้างข้อความเด้งของแท็บเดิม (ผู้ออกแบบ 6 ธ.ค.) */ bcat = c.dataset.cat; view.setGhost(null); catalog(); return }
-  const mb = e.target.closest('[data-mb]'); if (mb) { const [k, n] = mb.dataset.mb.split(':'), r = MS.buy(S, k, +n); if (!r.ok) return r.why === 'full' ? fullToast('shed') : toast(r.why === 'coin' ? `🪙 ไม่พอ (ต้องใช้ ${fmt(MS.price(k) * n)})` : 'ยังซื้อไม่ได้'); toast(`+${n}${ITEMS[k].ic} ${ITEMS[k].name} (−🪙${fmt(MS.price(k) * n)})`); after(); return catalog() }
+  const mb = e.target.closest('[data-mb]'); if (mb) return matBuyPop(mb.dataset.mb);
   const bs = e.target.closest('[data-bs]'); if (bs) return shardPop(+bs.dataset.bs, () => { close(); catalog() });
   const tr = e.target.closest('[data-tr]'); if (tr) { const sp = +tr.dataset.tr; if ((S.shard[sp] || 0) < PL.tradeCost(sp)) return toast(`🧩 เศษ${SPECIES[sp].name}ไม่พอ (${S.shard[sp] || 0}/${PL.tradeCost(sp)}) · ซื้อเศษได้ที่แท็บ 💎 ซื้อเศษ`); const p = PL.trade(S, sp); if (!p) return toast('🐾 คอกเต็ม · ขยายคอกหรือสร้างคอกเพิ่มก่อน'); after(); view.sync(); return hatchShow({ pet: p }, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() }) }
   const e1 = e.target.closest('[data-e1]'); if (e1) return eggOpen(e1.dataset.e1);
@@ -1460,6 +1460,22 @@ function bagPop(t = 'have') {
 /* 💠 ผลึกวิญญาณจากเหมือง → เศษน้องที่มีแล้ว (ผู้ออกแบบ 8 ธ.ค. · B 1→5 · R 1→2 · E 1→1 · L 2→1) · โชว์เมื่อมี 💠 หรือเคยได้ */
 const spRow = sp => { const r = SM.spiritOf(sp), have = S.inv.spirit || 0; if (!r || !(have || (S.mine && S.mine.best))) return ''; const own = PL.has(S, sp), ok = SM.canSpirit(S, sp);
   return `<div class="wrow" style="margin-top:8px"><b class="wic">💠</b><div style="flex:1;text-align:left"><b>แลกผลึกวิญญาณ</b> <small class="s">มี 💠${have}</small><div class="s">${own ? `💠${r.cost} → เศษ ×${r.n}` : 'แลกได้เฉพาะน้องที่มีแล้ว'}</div></div><div class="btn ${ok ? 'gold' : 'off'}" data-spx>แลก</div></div>` };
+// 🪵 ซื้อวัตถุดิบ: − จำนวน ＋ (พิมพ์ได้ · สูงสุด 999 · ไม่เกินเหรียญ/ที่ว่าง) → ซื้อ
+function matBuyPop(k) {
+  const it = ITEMS[k], pr = MS.price(k), max = MS.maxBuy(S, k); let n = Math.min(1, max);
+  pop(`<h2>${it.ic} ซื้อ${it.name}</h2><div class="s" style="text-align:center">ชิ้นละ 🪙${pr} · มี ${fmt(S.inv[k] || 0)} · 🪙 ${fmt(S.inv.coin || 0)} · ที่ว่างในคลัง ${fmt(F.space(S, 'shed'))}</div>
+    <div class="qstep"><div class="btn sec" data-qm="-1">−</div><input type="number" inputmode="numeric" min="0" max="${max}" value="${n}" data-qn><div class="btn sec" data-qm="1">＋</div></div>
+    <div class="qchips">${[['−10', -10], ['+10', 10], ['+100', 100], ['สูงสุด ' + max, 'max']].map(([t, v]) => `<div class="btn sec" data-qa="${v}">${t}</div>`).join('')}</div>
+    ${max ? '' : `<div class="s" style="text-align:center;margin-top:6px">${F.space(S, 'shed') ? '🪙 ไม่พอ' : '🏭 คลังเต็ม'}</div>`}
+    <div class="btn big gold" data-qgo style="margin-top:10px">ซื้อ <b data-qt></b></div><div class="btn big sec" data-back style="margin-top:6px">กลับ</div>`, e => {
+    if (e.target.closest('[data-back]')) { close(); return catalog() }
+    const m = e.target.closest('[data-qm]'); if (m) return set(n + +m.dataset.qm);
+    const a = e.target.closest('[data-qa]'); if (a) return set(a.dataset.qa === 'max' ? max : n + +a.dataset.qa);
+    if (e.target.closest('[data-qgo]')) { if (!n) return toast(max ? 'เลือกจำนวนก่อน' : F.space(S, 'shed') ? '🪙 ไม่พอ' : '🏭 คลังเต็ม'); const r = MS.buy(S, k, n); if (!r.ok) return r.why === 'full' ? fullToast('shed') : toast('🪙 ไม่พอ'); after(); toast(`+${n}${it.ic} ${it.name} (−🪙${fmt(pr * n)})`); close(); return catalog() }
+  });
+  const inp = modal.querySelector('[data-qn]'), set = v => { n = Math.max(0, Math.min(max, v | 0)); if (+inp.value !== n) inp.value = n; modal.querySelector('[data-qt]').textContent = '🪙' + fmt(pr * n); modal.querySelector('[data-qgo]').className = 'btn big ' + (n ? 'gold' : 'off') };
+  inp.oninput = () => set(+inp.value); inp.onfocus = () => inp.select(); set(n);
+}
 function shardPop(sp, back) {
   PL.ensure(S); const q = SPECIES[sp], own = PL.has(S, sp), need = own ? UP_SHARD : PL.tradeCost(sp), per = PL.shardGem(sp), have = S.shard[sp] || 0, max = PL.maxShardBuy(S, sp);
   let n = Math.min(max, Math.max(0, need - have));
