@@ -50,4 +50,21 @@ s.inv.wood = 0; { const st = s.inv.wood; ok(F.remove(s, m1.o.id) && !s.jobs[site
 { const o = F.newFarm('เก่า', {}, rnd); o.inv.coin = 0; o.beach = { fix: ['pier', 'hut'], rod: 3, bait: { worm: 4, glow: 2 }, use: 1 }; o.mine = { deep: 45, best: 45, pick: 2 };
   ok(JB.migrate(o, BAIT, PICKS, bandOf) && JB.lvOf(o, 'fish') === 3 && JB.lvOf(o, 'mine') === 2 && o.inv.coin === 4 * 6 + 2 * 60 + 500 + 1500 && o.inv.bar_cu === 5 && o.inv.bar_fe === 8 && !o.beach.bait && !o.mine.pick && !JB.migrate(o, BAIT, PICKS, bandOf), 'เซฟเก่า: เบ็ด → ท่าน้ำ · ชั้นลึก → เหมือง · เหยื่อ/อีเต้อคืนของ · ครั้งเดียว') }
 ok(JOB.mill.lvs.map(l => l.cap).join() === '50,150,400' && JOB.mill.sec === 120, 'ตัวเลขโรงไม้ตามที่เสนอ');
+// 🏭 v0.50 ที่ผลิตต้องใช้น้อง: ไม่มีน้อง = ต่อคิวไม่ได้ · ความเร็ว = รวมความเหมาะ · เรียกกลับหมด = หยุดรอ · ส่งใหม่ = ทำต่อ
+{ const CR = await import('../../src/craft/logic.js'); const t = F.newFarm('ผลิต', {}, rnd); t.debris.splice(0); t.pets = []; t.team = []; t.seq = 200; t.lv = 4;
+  const mk2 = (el, lv = 1) => { const p = { id: ++t.seq, sp: sp(el), lv, exp: 0, b: 0, st: 0 }; t.pets.push(p); return p };
+  const sh = F.stores(t, 'shed')[0], gr = F.stores(t, 'granary')[0], site = 'shed:' + sh.id, T0 = 1e12; t.inv.wood = 30;
+  ok(CR.why(t, sh.id, 'plank') === 'pet' && !CR.enqueue(t, sh.id, 'plank', T0), 'ไม่มีน้อง = ต่อคิวไม่ได้');
+  const e = mk2('earth'), w = mk2('wind'); ok(JB.isSt(site) && JB.assign(t, site, e.id, T0) && JB.speed(t, site) === 1.5, 'น้องดินที่โรงงาน = ×1.5');
+  const j = CR.enqueue(t, sh.id, 'plank', T0); ok(j && j.end === T0 + 120e3 / 1.5, 'ไม้แผ่น 120 วิ ÷ 1.5 = 80 วิ');
+  JB.unassign(t, site, e.id, T0 + 40e3); ok(!j.end && Math.abs(j.left - 60e3) < 1, 'เรียกกลับหมด = หยุดรอ (เหลืองาน 60 วิ)'); ok(CR.paused(sh) && !CR.ready(sh, T0 + 1e9), 'หยุดรอ = ไม่เสร็จ');
+  JB.assign(t, site, w.id, T0 + 100e3); ok(j.end === T0 + 160e3, 'ส่งน้องลม (×1) = ทำต่ออีก 60 วิ');
+  t.inv.coin = 9999; t.inv.wood += 40; t.inv.stone = 20; ok(JB.upgrade(t, site) && JB.slots(t, site) === 2, 'อัปขั้น 2 = น้อง 2 ตัว');
+  JB.assign(t, site, e.id, T0 + 130e3); ok(Math.abs(j.end - (T0 + 130e3 + 30e3 / 2.5)) < 1, 'เพิ่มน้องดิน = เร็วขึ้น ×2.5');
+  ok(CR.collect(t, sh.id, T0 + 200e3).plank === 1, 'เสร็จแล้วเก็บได้');
+  /* 🏚️ ยุ้ง: อาหารต่อคิว n ชุด */
+  t.inv.carrot = 6; t.inv.wheat = 6; ok(CR.why(t, gr.id, 'kibble', 3) === 'pet', 'ยุ้งไม่มีน้อง = ทำอาหารไม่ได้'); const f = mk2('fire'); JB.assign(t, 'granary:' + gr.id, f.id, T0);
+  const k = CR.enqueue(t, gr.id, 'kibble', T0, 3); ok(k && t.inv.carrot === 3 && k.end === T0 + 180e3 * 3 / 1.5 && CR.maxN(t, 'kibble') === 3, 'ขนมเม็ด 3 ชุด · ไฟ ×1.5');
+  t.food = {}; const g = CR.collect(t, gr.id, k.end); ok(g.kibble === 9 && t.food.kibble === 9 && t.stat.cook === 3, 'เก็บ = ขนมเม็ด 9 เข้าอาหาร');
+  ok(!CR.enqueue(t, sh.id, 'kibble', T0), 'อาหารทำที่โรงงานไม่ได้'); }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

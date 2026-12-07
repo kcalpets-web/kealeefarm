@@ -1,4 +1,5 @@
 // ทดสอบ 💎 เหมืองขั้น 4 (ผู้ออกแบบ 7 ธ.ค.): node tools/test/gem.mjs
+import { staff } from './_pet.mjs';
 import * as G from '../../src/gem/logic.js';
 import * as CR from '../../src/craft/logic.js';
 import * as F from '../../src/farm/logic.js';
@@ -11,7 +12,7 @@ ok(BUILD.gembench && BUILD.gembench.lv === G.GEM.lv && BUILD.gembench.w === 2, '
 ok(['gemLamp', 'gemFount', 'rubyCat', 'dragonGate'].every(k => BUILD[k] && BUILD[k].cat === 'deco'), 'ของแต่ง 4 ชิ้น');
 ok(G.GEMS.every(g => [0, 1, 2, 3, 4].every(q => ITEMS[G.cutKey(g, q)] && MAT_VAL[G.cutKey(g, q)] && F.binOf(G.cutKey(g, q)) === 'shed')), 'พลอยเจียระไน 4 × 5 เกรด เข้า 🏭');
 ok(CR.recipesOf('gembench').length === 80 && !CR.recipesOf('shed').some(r => CR.RECIPES[r].cat === 'gem'), 'สูตรอยู่ที่โต๊ะช่างอัญมณีเท่านั้น (เจียระไน 20 + เครื่องประดับ 60)');
-const o = { id: 999, k: 'gembench', x: 0, z: 0, r: 0 }; s.objs.push(o); s.lv = 6; s.inv.ruby = 4; s.inv.ruby_q2 = 3;
+const o = { id: 999, k: 'gembench', x: 0, z: 0, r: 0 }; s.objs.push(o); staff(s, o); s.lv = 6; s.inv.ruby = 4; s.inv.ruby_q2 = 3;
 ok(CR.isStation(o) && !CR.enqueue(s, 999, 'cg_ruby_q2', 0), 'Lv 6 ยังทำไม่ได้'); s.lv = 7;
 ok(CR.enqueue(s, 999, 'cg_ruby_q2', 0) && s.inv.ruby === 4 && s.inv.ruby_q2 === 1, 'เจียระไนเกรดเงิน: ใช้ทับทิมเกรดเงิน 2 (ไม่แตะเกรดปกติ)');
 ok(!CR.enqueue(s, 999, 'cg_ruby_q2', 0), 'เกรดเดียวกันไม่พอ = ทำไม่ได้ (ไม่ดึงเกรดอื่น)');

@@ -102,10 +102,13 @@ export function move(s, id, x, z, r) {
   const o = s.objs.find(q => q.id === id); if (!o || !canPlace(s, o.k, x, z, r, o)) return false;
   Object.assign(o, { x, z, r }); return true;
 }
+const stJob = (s, o) => { if (s.jobs) delete s.jobs[o.k + ':' + o.id] }; /* 🐾 ที่ผลิตถูกเก็บ/รื้อ = น้องกลับ */
 // คอกสัตว์ถูกเก็บ/รื้อ → อาหารในรางคืนกระเป๋า · น้องออกจากคอก (ดู src/pen/logic.js)
 function unpen(s, o) {
+  stJob(s, o);
+  if (o.k === 'granary' && o.q) { o.k = 'shed'; unpen(s, o); o.k = 'granary'; return } /* 🏚️ v0.50 ยุ้งมีคิวอาหาร */
   if (o.k === 'mill' && s.jobs && s.jobs['mill:' + o.id]) { const j = s.jobs['mill:' + o.id]; delete s.jobs['mill:' + o.id]; stash(s, j.got || {}); return } /* 🪵 น้องกลับ · ไม้ที่ค้างเข้าคลัง */
-  if ((o.k === 'workbench' || o.k === 'kitchen' || o.k === 'shed' || o.k === 'furnace' || o.k === 'gembench') && o.q) { /* โต๊ะช่าง: เสร็จแล้ว → ของเข้ากระเป๋า · ยังไม่เสร็จ → คืนวัตถุดิบ */ const now = Date.now(); s.food = s.food || {}; for (const j of o.q) { const R = RECIPES[j.r], done = j.end <= now; for (const [k, v] of Object.entries(done ? R.out : j.paid || R.in)) { if (done && !ITEMS[k]) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v } } delete o.q; return }
+  if ((o.k === 'workbench' || o.k === 'kitchen' || o.k === 'shed' || o.k === 'furnace' || o.k === 'gembench') && o.q) { /* โต๊ะช่าง: เสร็จแล้ว → ของเข้ากระเป๋า · ยังไม่เสร็จ → คืนวัตถุดิบ */ const now = Date.now(); s.food = s.food || {}; for (const j of o.q) { const R = RECIPES[j.r], done = j.end && j.end <= now, m = done ? j.n || 1 : 1; for (const [k, v] of Object.entries(done ? R.out : j.paid || R.in)) { if (done && !ITEMS[k]) s.food[k] = (s.food[k] || 0) + v * m; else s.inv[k] = (s.inv[k] || 0) + v * m } } delete o.q; stJob(s, o); return }
   if (o.k !== 'pen') return; s.food = s.food || {}; for (const [k, v] of Object.entries(o.food || {})) s.food[k] = (s.food[k] || 0) + v; delete o.food; delete o.pets; delete o.t }
 // เซฟเก่า (v0.27.0–0.27.6): โต๊ะครัวนอกบ้าน → 🏚️ ยุ้ง (ที่เดิม ถ้าไม่พอวางใกล้ๆ ไม่มีที่ = เข้าคลังของ) · คืนจำนวนที่เปลี่ยน
 export function migKitchen(s) {

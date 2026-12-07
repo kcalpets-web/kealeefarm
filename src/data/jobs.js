@@ -1,6 +1,7 @@
 // KEALEE FARM · 🐾 งานน้อง (ผู้ออกแบบ 7 ธ.ค. · docs/NEXT.md ข้อ 4–6): ส่งน้องไปทำงาน → ผลิตของตามเวลาจริง → ผู้เล่นแตะเก็บ
 // ทุกงานใช้ระบบเดียวกัน: ขั้น (lv) = จำนวนน้อง + เพดานเก็บ · เต็ม = หยุดผลิต · ความเร็ว = ธาตุเหมาะ × (1 + 2%/Lv น้อง)
 // mill = 🪵 โรงผลิตไม้ (สิ่งก่อสร้างในฟาร์ม · สร้างได้ตามเลเวล) · mine = ⛏️ เหมือง (ระดับ = ช่วงแร่) · fish = 🎣 ท่าน้ำ (ระดับ = เบ็ดเดิม)
+function ST_LVS() { return [{ pets: 1 }, { pets: 2, up: { wood: 40, stone: 20, coin: 500 } }, { pets: 3, up: { plank: 20, brick: 20, coin: 2000 } }] }
 export const JOB = {
   mill: { name: 'โรงผลิตไม้', ic: '🪵', verb: 'ตัดไม้', sec: 120, suit: { leaf: 1.5, earth: 1.2 },
     lvs: [{ pets: 1, cap: 50 }, { pets: 2, cap: 150, up: { wood: 60, stone: 30, coin: 600 } }, { pets: 3, cap: 400, up: { wood: 150, stone: 80, coin: 2500 } }] },
@@ -9,6 +10,11 @@ export const JOB = {
       { pets: 3, cap: 300, up: { bar_fe: 12, bar_ag: 8, coin: 8000 } }, { pets: 3, cap: 400, up: { bar_ag: 12, bar_au: 8, coin: 20000 } }] },
   fish: { name: 'ท่าน้ำ', ic: '🎣', verb: 'ตกปลา', sec: 240, suit: { water: 1.5, wind: 1.2 },
     lvs: [{ pets: 1, cap: 30 }, { pets: 2, cap: 60 }, { pets: 2, cap: 100 }, { pets: 3, cap: 150 }, { pets: 3, cap: 200 }] }, /* ค่าอัป = RODS[lv].up (src/data/beach.js) */
+  /* 🏭 ที่ผลิต (ผู้ออกแบบ 7 ธ.ค. · NEXT ข้อ 8): st = ใช้น้องเร่งคิวผลิต (ไม่มีเพดาน · ไม่มีน้อง = ต่อคิวไม่ได้) · ความเร็ว = รวมความเหมาะทุกตัว */
+  shed: { name: 'โรงงานและคลัง', ic: '🏭', verb: 'แปรรูป', st: 1, suit: { earth: 1.5, fire: 1.2 }, lvs: ST_LVS() },
+  granary: { name: 'ยุ้ง', ic: '🏚️', verb: 'ทำอาหาร', st: 1, suit: { fire: 1.5, leaf: 1.2 }, lvs: ST_LVS() },
+  furnace: { name: 'เตาหลอม', ic: '🔥', verb: 'หลอมแร่', st: 1, suit: { fire: 1.5, earth: 1.2 }, lvs: ST_LVS() },
+  gembench: { name: 'โต๊ะช่างอัญมณี', ic: '💎', verb: 'เจียระไน', st: 1, suit: { earth: 1.5, water: 1.2 }, lvs: ST_LVS() },
 };
 export const PET_LV_BONUS = .02;
 /* ⛏️ เหมือง: ต่อชิ้น หิน 40% (ถ่านหิน 10%) · แร่ 60% (ช่วงของระดับ 70% · ช่วงต่ำกว่า 30%) · 💎/💠 โอกาสแยก (ไม่กินเพดาน) */

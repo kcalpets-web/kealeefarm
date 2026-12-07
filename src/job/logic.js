@@ -27,6 +27,16 @@ export const mulOf = (site, p) => suitOf(site, p) * (1 + PET_LV_BONUS * ((p.lv |
 export const pets = (s, site) => has(s, site) ? s.jobs[site].pets.map(id => s.pets.find(p => p.id === id)).filter(Boolean) : [];
 /* ชิ้นต่อชั่วโมง (ทุกตัวรวมกัน) */
 export const perHour = (s, site, list = pets(s, site)) => list.reduce((a, p) => a + mulOf(site, p), 0) * 3600 / J(site).sec;
+/* 🏭 ที่ผลิต (JOB[k].st): site = '<ชนิด>:<id>' · ความเร็วคิว = รวมความเหมาะทุกตัว (0 = ไม่มีน้อง = ต่อคิวไม่ได้/หยุดรอ) */
+export const isSt = site => !!(J(site) || {}).st;
+export const siteOfObj = o => o.k + ':' + o.id;
+export const speed = (s, site, list = pets(s, site)) => list.reduce((a, p) => a + mulOf(site, p), 0);
+const objOf = (s, site) => (s.objs || []).find(o => o.id === +site.split(':')[1]);
+/* น้องเปลี่ยน → เลื่อนเวลาเสร็จของคิวที่ยังไม่เสร็จ (ส่วนที่ทำไปแล้วเก็บไว้) · ความเร็ว 0 = หยุดรอ (j.left = งานที่เหลือ ms ที่ความเร็ว 1) */
+export function retime(o, sp0, sp1, now = Date.now()) { if (!o || !o.q) return; let cur = now;
+  for (const j of o.q) { if (j.end && j.end <= now) continue;
+    const left = j.end ? (j.end - Math.max(now, j.st != null ? j.st : now)) * sp0 : j.left || 0;
+    if (sp1 > 0) { j.st = cur; j.end = cur + left / sp1; cur = j.end; delete j.left } else { j.left = left; delete j.end; delete j.st } } }
 export const full = (s, site) => has(s, site) && s.jobs[site].n >= cap(s, site);
 
 /* ---------- ผลิต ---------- */
@@ -51,12 +61,12 @@ function roll(s, site, j, rnd) {
 }
 /* คิดย้อนหลัง: ทุกตัวช่วยกัน · เต็มเพดาน = หยุด (ไม่สะสมเศษ) · คืนจำนวนชิ้นใหม่ */
 export function tick(s, site, now = Date.now(), rnd = Math.random) {
-  if (!has(s, site)) return 0; const j = s.jobs[site], c = cap(s, site); if (!j.t) j.t = now; const dt = Math.max(0, now - j.t) / 1000; j.t = now;
+  if (!has(s, site) || isSt(site)) return 0; const j = s.jobs[site], c = cap(s, site); if (!j.t) j.t = now; const dt = Math.max(0, now - j.t) / 1000; j.t = now;
   if (!j.pets.length || j.n >= c) { j.acc = 0; return 0 }
   j.acc += dt * perHour(s, site) / 3600; let k = Math.min(Math.floor(j.acc), c - j.n); j.acc -= Math.floor(j.acc); const made = k;
   while (k-- > 0) { roll(s, site, j, rnd); j.n++ } if (j.n >= c) j.acc = 0; return made;
 }
-export const tickAll = (s, now = Date.now(), rnd = Math.random) => Object.keys(s.jobs || {}).reduce((a, k) => a + tick(s, k, now, rnd), 0);
+export const tickAll = (s, now = Date.now(), rnd = Math.random) => Object.keys(s.jobs || {}).filter(k => !isSt(k)).reduce((a, k) => a + tick(s, k, now, rnd), 0);
 /* วินาทีถึงชิ้นถัดไป (null = ไม่มีน้อง/เต็ม) */
 export const nextSec = (s, site) => { const j = has(s, site) && s.jobs[site], r = perHour(s, site) / 3600; return !j || !r || full(s, site) ? null : Math.max(0, (1 - j.acc) / r) };
 
@@ -64,8 +74,8 @@ export const nextSec = (s, site) => { const j = has(s, site) && s.jobs[site], r 
 export function can(s, site, id) { const p = s.pets.find(q => q.id === id); if (!p) return 'ไม่พบน้อง'; if (lockOf(s, site)) return lockOf(s, site); if (busy(s, id)) return 'น้องทำงานอยู่';
   if ((s.team || []).includes(id)) return 'น้องในทีมสู้ส่งไม่ได้'; if (Object.values(s.expe || {}).some(e => e.pets.includes(id))) return 'น้องออกสำรวจอยู่';
   if (pets(s, site).length >= slots(s, site)) return 'ที่ทำงานเต็ม'; return null }
-export function assign(s, site, id, now = Date.now()) { if (can(s, site, id)) return false; tick(s, site, now); const j = job(s, site); if (!j.t) j.t = now; j.pets.push(id); return true }
-export function unassign(s, site, id, now = Date.now()) { if (!has(s, site)) return false; tick(s, site, now); const j = s.jobs[site], i = j.pets.indexOf(id); if (i < 0) return false; j.pets.splice(i, 1); return true }
+export function assign(s, site, id, now = Date.now()) { if (can(s, site, id)) return false; tick(s, site, now); const j = job(s, site), sp0 = speed(s, site); if (!j.t) j.t = now; j.pets.push(id); if (isSt(site)) retime(objOf(s, site), sp0, speed(s, site), now); return true }
+export function unassign(s, site, id, now = Date.now()) { if (!has(s, site)) return false; tick(s, site, now); const j = s.jobs[site], i = j.pets.indexOf(id), sp0 = speed(s, site); if (i < 0) return false; j.pets.splice(i, 1); if (isSt(site)) retime(objOf(s, site), sp0, speed(s, site), now); return true }
 /* น้องที่ส่งได้ เรียงเหมาะสุดก่อน */
 export const cands = (s, site) => s.pets.filter(p => !busy(s, p.id) && !(s.team || []).includes(p.id) && !Object.values(s.expe || {}).some(e => e.pets.includes(p.id))).sort((a, b) => mulOf(site, b) - mulOf(site, a));
 

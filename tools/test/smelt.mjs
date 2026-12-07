@@ -1,4 +1,5 @@
 // ทดสอบ 🔥 เตาหลอม + 💠 แลกเศษ (ผู้ออกแบบ 8 ธ.ค.): node tools/test/smelt.mjs
+import { staff } from './_pet.mjs';
 import * as SM from '../../src/smelt/logic.js';
 import * as CR from '../../src/craft/logic.js';
 import * as F from '../../src/farm/logic.js';
@@ -12,7 +13,7 @@ ok(BUILD.furnace && BUILD.furnace.lv === SM.SMELT.lv && BUILD.furnace.w === 2, '
 ok(Object.keys(SM.BARS).every(k => ITEMS[k] && MAT_VAL[k] && F.binOf(k) === 'shed' && CR.RECIPES[k].cat === 'bar'), 'แท่งแร่ = ของใน 🏭 · มีราคา · สูตร cat bar');
 ok(CR.recipesOf('furnace').length === 5 && !CR.recipesOf('shed').some(r => CR.RECIPES[r].cat === 'bar'), 'สูตรแท่งแร่อยู่ที่เตาเท่านั้น (5 สูตร)');
 /* วางเตา + หลอม */
-s.lv = 5; s.inv.copper = 7; s.inv.coal = 3; const o = { id: 999, k: 'furnace', x: 0, z: 0, r: 0 }; s.objs.push(o);
+s.lv = 5; s.inv.copper = 7; s.inv.coal = 3; const o = { id: 999, k: 'furnace', x: 0, z: 0, r: 0 }; s.objs.push(o); staff(s, o);
 ok(CR.isStation(o) && !CR.enqueue(s, 999, 'bar_cu', 0), 'Lv 5 ยังหลอมไม่ได้'); s.lv = 6;
 ok(!CR.enqueue(s, 999, 'plank', 0), 'สูตรโรงงานทำที่เตาไม่ได้');
 ok(CR.enqueue(s, 999, 'bar_cu', 0) && CR.enqueue(s, 999, 'bar_cu', 0) && s.inv.copper === 1 && s.inv.coal === 1, 'หลอม 2 แท่ง หักแร่ 6 ถ่าน 2');
