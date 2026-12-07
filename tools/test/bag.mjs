@@ -11,8 +11,8 @@ B.add(s, 'copper', 3); B.add(s, 'copper_q1', 2); ok(B.used(s) === 4, 'เกร�
 ok(B.swap(s, 2, 9) && s.bag.sl[9].k === 'copper' && !s.bag.sl[2], 'สลับช่อง (จัดแถบด่วนเอง)');
 B.add(s, 'coal', 4); const ci = s.bag.sl.findIndex(q => q && q.k === 'coal'); s.bag.sl[8] = { k: 'coal', n: 2 }; ok(B.swap(s, 8, ci) && s.bag.sl[ci].n === 6 && !s.bag.sl[8], 'ลากชนิดเดียวกันทับ = รวมกอง');
 /* เป้ → คลัง */
-const st0 = s.inv.stone || 0, room = F.space(s, 'shed'); const m = B.toStore(s, 0); ok(m === Math.min(999, room) && s.inv.stone === st0 + m, 'ย้ายช่องเข้าคลัง (ไม่เกินที่ว่าง)');
-s.objs.filter(o => o.k === 'shed').forEach(o => o.lv = 0); s.inv.wood = F.capacity(s, 'shed'); const left0 = B.total(s); const d = B.dump(s); ok(d.moved === 0 && d.left === left0, 'คลังเต็ม = ย้ายไม่ได้ ของยังอยู่ในเป้'); s.inv.wood = 0; s.inv.stone = 0; s.bag.sl.forEach(q => q && q.k === 'stone' && (q.n = 10));
+const st0 = s.inv.stone || 0, room = F.space(s, 'shed', s.bag.sl[0].k); const m = B.toStore(s, 0); ok(m === Math.min(999, room) && s.inv.stone === st0 + m, 'ย้ายช่องเข้าคลัง (ไม่เกินที่ว่าง)');
+s.inv.stone = 0; s.inv.wood = 0; s.inv.wood = 999 * (F.capacity(s, 'shed') - F.storedIn(s, 'shed')); const left0 = B.total(s); const d = B.dump(s); ok(d.moved === 0 && d.left === left0, 'คลังเต็ม = ย้ายไม่ได้ ของยังอยู่ในเป้'); s.inv.wood = 0; s.inv.stone = 0; s.bag.sl.forEach(q => q && q.k === 'stone' && (q.n = 10));
 const d2 = B.dump(s); ok(d2.moved > 0 && d2.left === 0 && B.used(s) === 0, 'เทเข้าคลังทั้งหมด');
 s.inv.carrot = 5; ok(B.fromStore(s, 'carrot', 3) === 3 && s.inv.carrot === 2 && B.count(s, 'carrot') === 3, 'หยิบจากคลังใส่เป้');
 B.add(s, 'coal', 7); const di = s.bag.sl.findIndex(q => q && q.k === 'coal'); ok(B.drop(s, di).n === 7 && !s.bag.sl[di] && !B.count(s, 'coal'), '🗑️ ทิ้งทั้งกอง');

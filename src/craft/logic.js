@@ -3,7 +3,7 @@ import { RECIPES, WB_Q, STATION, MAT_LV } from '../data/craft.js';
 import { CROPS, ITEMS, QUAL, qKey } from '../data/farm.js';
 import '../data/beach.js'; import { SMELT } from '../data/smelt.js'; import { GEM } from '../data/gem.js'; /* 💎 พลอย/เครื่องประดับ (cat gem/jewel → โต๊ะช่างอัญมณี · ตรงเกรด) */ /* 🔥 ลงทะเบียนแท่งแร่ (cat bar → เตาหลอม) */ /* 🐟 ลงทะเบียนปลาใน ITEMS (สูตรอาหารปลา) */
 import { FOODS } from '../data/pets.js';
-import { lockOf, canPay, pay, space } from '../farm/logic.js';
+import { lockOf, canPay, pay, space, fits } from '../farm/logic.js';
 export { RECIPES, WB_Q, STATION, MAT_LV };
 export const isStation = o => !!o && (o.k === 'shed' || o.k === 'furnace' || o.k === 'gembench');
 export const recipesOf = k => Object.keys(RECIPES).filter(r => STATION[RECIPES[r].cat] === k);
@@ -18,7 +18,7 @@ export function enqueue(s, id, r, now = Date.now()) {
 export const ready = (o, now = Date.now()) => (o.q || []).filter(j => j.end <= now).length;
 export function collect(s, id, now = Date.now()) {
   const o = wb(s, id); if (!o) return null; const got = {}; s.food = s.food || {};
-  while (o.q.length && o.q[0].end <= now) { const need = Object.entries(RECIPES[o.q[0].r].out).reduce((a, [k, v]) => a + (isFood(k) ? 0 : v), 0); if (need > space(s, 'shed')) { got.full = 1; break } /* 🏚️ ยุ้งเต็ม = รอในโต๊ะ */ const j = o.q.shift(); for (const [k, v] of Object.entries(RECIPES[j.r].out)) { if (isFood(k)) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v; got[k] = (got[k] || 0) + v } s.stat = s.stat || {}; s.stat.craft = (s.stat.craft || 0) + 1 }
+  while (o.q.length && o.q[0].end <= now) { const out = Object.fromEntries(Object.entries(RECIPES[o.q[0].r].out).filter(([k]) => !isFood(k))); if (!fits(s, out)) { got.full = 1; break } /* 🏚️ ยุ้งเต็ม = รอในโต๊ะ */ const j = o.q.shift(); for (const [k, v] of Object.entries(RECIPES[j.r].out)) { if (isFood(k)) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v; got[k] = (got[k] || 0) + v } s.stat = s.stat || {}; s.stat.craft = (s.stat.craft || 0) + 1 }
   return got;
 }
 // 🐟 ปลา / ⛏️ แร่ในสูตร = ทุกเกรดรวมกัน (หักเกรดต่ำก่อน) · ของอื่น = ตรงชื่อ

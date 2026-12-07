@@ -53,12 +53,9 @@ export const penCap = o => PEN_CAPS[o.lv || 0];
 // 💰 ราคา (ผู้ออกแบบ 6 ธ.ค.): ของตกแต่ง Lv 1–11 เหรียญ ×2 · Lv 13–30 ×1.5 · ของที่ใช้เล่น (แปลง คอก โต๊ะช่าง ยุ้ง) คงเดิม
 // ที่เก็บของ (ผู้ออกแบบ 6 ธ.ค.): 🏚️ ยุ้ง = ผัก · 🏭 โรงงานและคลัง = วัตถุดิบ (ไม้ หิน หญ้าแห้ง ไม้แผ่น อิฐ เชือก …) · ไม่นับ 🪙 💎 อาหารน้อง
 // ความจุรวมทุกหลังชนิดเดียวกัน · ขยายหลังละ 2 ขั้น · ได้ฟรีอย่างละ 1 หลังตอนเริ่ม · หลังสุดท้ายเก็บ/รื้อไม่ได้
-export const STORES = {
-  granary: { caps: [200, 350, 500], up: [{ wood: 40, plank: 6, coin: 500 }, { plank: 15, brick: 10, coin: 1800 }] },
-  shed: { caps: [300, 500, 800], up: [{ plank: 10, brick: 6, coin: 600 }, { plank: 20, brick: 15, coin: 2000 }] },
-  cold: { caps: [150, 250, 400], up: [{ wood: 30, stone: 20, coin: 800 }, { plank: 12, brick: 8, coin: 2500 }] }, /* ❄️ ห้องเย็น (ผู้ออกแบบ 7 ธ.ค.): ปลา/เนื้อสัตว์ */
-};
-export const storeCap = o => STORES[o.k].caps[o.lv || 0];
+export const STORES = { granary: { caps: [120], up: [] }, shed: { caps: [120], up: [] }, cold: { caps: [120], up: [] } }; /* v0.49 (ผู้ออกแบบ 7 ธ.ค.): ที่เก็บแบบเป้ 120 ช่อง × 999 ต่อช่อง · ไม่มีขยาย · สร้างได้อย่างละหลังเดียว */
+export const SLOT_MAX = 999;
+export const storeCap = o => STORES[o.k].caps[0];
 // ยุ้งเต็ม: ของจากด่าน/เคลียร์ของ/ตัดต้นไม้ที่เกิน → ขายเป็นเหรียญอัตโนมัติ (ผักใช้ราคาขาย · วัตถุดิบใช้ราคานี้)
 export const MAT_VAL = { wood: 3, stone: 3, fiber: 1, plank: 12, brick: 12, rope: 8, clay: 4, reed: 4, hardwood: 8, mushroom: 6, lavastone: 10, ember: 8 };
 export const BUILD = {
@@ -115,9 +112,9 @@ export const BUILD = {
   obsSpire: { name: 'หอออบซิเดียน', ic: '🗻', w: 2, d: 2, cost: { lavastone: 16, rope: 6, coin: 1800 }, fix: 'k4:spire', cat: 'deco' },
   forgeHutB: { name: 'บ้านช่างหลังคาฟ้า', ic: '🏤', w: 2, d: 2, cost: { lavastone: 16, ember: 8, coin: 1700 }, fix: 'k4:forgeB', cat: 'deco' },
   windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 600 }, lv: 7, cat: 'deco' },
-  shed: { name: 'โรงงานและคลัง', ic: '🏭', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 1, cat: 'farm' }, /* 🏭 เก็บวัตถุดิบ + แปรรูป (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะช่าง) */
-  granary: { name: 'ยุ้ง', ic: '🏚️', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 2, cat: 'farm' }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */
-  cold: { name: 'ห้องเย็น', ic: '❄️', w: 2, d: 2, cost: { wood: 15, stone: 10, coin: 300 }, lv: 1, cat: 'farm' }, /* ❄️ เก็บปลา/เนื้อสัตว์ · หลังแรกฟรี (ผู้ออกแบบ 7 ธ.ค.) */
+  shed: { name: 'โรงงานและคลัง', ic: '🏭', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 1, cat: 'farm', max: 1 }, /* 🏭 เก็บวัตถุดิบ + แปรรูป (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะช่าง) */
+  granary: { name: 'ยุ้ง', ic: '🏚️', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 2, cat: 'farm', max: 1 }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */
+  cold: { name: 'ห้องเย็น', ic: '❄️', w: 2, d: 2, cost: { wood: 15, stone: 10, coin: 300 }, lv: 1, cat: 'farm', max: 1 }, /* ❄️ เก็บปลา/เนื้อสัตว์ · หลังแรกฟรี (ผู้ออกแบบ 7 ธ.ค.) */
   furnace: { name: 'เตาหลอม', ic: '🔥', w: 2, d: 2, cost: { stone: 30, brick: 10, coin: 800 }, lv: 6, cat: 'farm' }, /* 🔥 หลอมแร่จากเหมือง + อัปอีเต้อ (src/data/smelt.js · ผู้ออกแบบ 8 ธ.ค.) */
   pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 1, cat: 'farm' }, /* คอกแรกฟรีตอนเริ่มเกม */
   house: { name: 'บ้าน', ic: '🏡', w: 3, d: 3, fixed: 1, cat: 'farm' },
