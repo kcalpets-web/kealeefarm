@@ -1,9 +1,9 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>smelt</title>
 <style>body{margin:0;background:#2a2420;font-family:'Noto Sans Thai',sans-serif;color:#f4ecd8;padding:14px}h3{margin:12px 0 6px;font-size:16px}.r{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}.r div{text-align:center;font-size:13px}img{display:block;border-radius:10px}</style></head><body>
-<!-- 🔥 เตาหลอม + แท่งแร่ + พลั่ว (ภาพตัวอย่าง · ผู้ออกแบบตรวจก่อนขึ้นเกม) -->
+<!-- 🔥 เตาหลอม + แท่งแร่ + อีเต้อ (ภาพตัวอย่าง · ผู้ออกแบบตรวจก่อนขึ้นเกม) -->
 <h3>🔥 เตาหลอม (2×2 ในฟาร์ม) · ไฟติด / ดับ</h3><div class="r" id="k"></div>
 <h3>🧱 แท่งแร่ 5 ชนิด</h3><div class="r" id="k2"></div>
-<h3>⛏️ พลั่ว 6 ขั้น: หิน · ทองแดง · เหล็ก · เงิน · ทอง · มิธริล</h3><div class="r" id="k3"></div>
+<h3>⛏️ อีเต้อ 6 ขั้น: หิน · ทองแดง · เหล็ก · เงิน · ทอง · มิธริล</h3><div class="r" id="k3"></div>
 <script type="module">
 import * as THREE from '../../lib/three.module.min.js';
 import { model, setLineRes } from '../../src/art/kit.js';
@@ -20,7 +20,9 @@ for (const lit of [1, 0]) { const s = sc(); add(s, furnace(lit)); if (lit) { con
   shot(s, 420, 420, [3.4, 3.4, 4.2], [0, .8, 0], 'k', lit ? '🔥 กำลังหลอม' : 'ว่าง') }
 { const s = sc(0x4a4038); ['copper', 'iron', 'silver', 'gold', 'mithril'].forEach((m, i) => { add(s, bar(m), (i - 2) * .9, .5, .3); add(s, barStack(m), (i - 2) * .9, -.6, -.2) });
   shot(s, 760, 300, [0, 2.2, 3.4], [0, .1, 0], 'k2', 'ทองแดง · เหล็ก · เงิน · ทอง · มิธริล (แถวหลัง = กองในคลัง)', 640) }
-{ const s = sc(0x4a4038); ['stone', 'copper', 'iron', 'silver', 'gold', 'mithril'].forEach((m, i) => { const o = add(s, pickaxe(m), (i - 2.5) * .9, 0, 0, 1); o.rotation.z = .35; o.position.y = .1 });
-  shot(s, 820, 320, [0, 1.2, 4.2], [0, .6, 0], 'k3', 'ขั้น 0–5 (เริ่มที่พลั่วหิน)', 700) }
+{ const s = sc(0x4a4038); ['stone', 'copper', 'iron', 'silver', 'gold', 'mithril'].forEach((m, i) => { const o = add(s, pickaxe(m), (i - 2.5) * 1.5, 0, 0, 1) });
+  shot(s, 1000, 380, [0, 1.1, 6.2], [0, .6, 0], 'k3', 'ขั้น 0–5 (เริ่มที่อีเต้อหิน) · เงิน/ทอง/มิธริลมีอัญมณีกลางหัว', 860) }
+{ const s = sc(0x4a4038); ['iron', 'mithril'].forEach((m, i) => { const o = add(s, pickaxe(m), (i - .5) * 1.8, 0, .25); o.rotation.z = i ? -.5 : .5 });
+  shot(s, 600, 380, [0, 1.6, 4], [0, .6, 0], 'k3', 'เอียง (แบบที่ชาวสวนถือ)', 420) }
 document.title = 'ready';
 </script></body></html>

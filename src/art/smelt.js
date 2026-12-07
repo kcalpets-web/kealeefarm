@@ -1,9 +1,9 @@
-// KEALEE FARM · 🔥 เตาหลอม + แท่งแร่ + ⛏️ พลั่ว 6 ขั้น (ผู้ออกแบบ 8 ธ.ค. · ภาพตัวอย่าง tools/art/smelt.html · รอผู้ออกแบบดูก่อนขึ้นเกม)
+// KEALEE FARM · 🔥 เตาหลอม + แท่งแร่ + ⛏️ อีเต้อ 6 ขั้น (ผู้ออกแบบ 8 ธ.ค. · ภาพตัวอย่าง tools/art/smelt.html · รอผู้ออกแบบดูก่อนขึ้นเกม)
 // ทุกฟังก์ชันคืนรายการชิ้นส่วน P(...) แบบ ข. (kit.js)
 import { part as P, pair } from './kit.js';
 
 const STONE = 0x8a8478, STONE2 = 0x6e6a62, BRICK = 0xb05a3a, BRICK2 = 0x8a4228, WOOD = 0x8a5a34, WOOD2 = 0xa8743e, IRON = 0x4e525a, FIRE = 0xff7a1a, FIRE2 = 0xffd04a;
-/* โลหะ: สีแท่ง/หัวพลั่ว */
+/* โลหะ: สีแท่ง/หัวอีเต้อ */
 export const METAL = {
   stone: { c: 0x9a8a78, c2: 0xc0b4a4 }, copper: { c: 0xd8743a, c2: 0xf0a060 }, iron: { c: 0x8a8e9a, c2: 0xc0c4d0 },
   silver: { c: 0xd8e0e8, c2: 0xffffff }, gold: { c: 0xf0b020, c2: 0xffe070 }, mithril: { c: 0x5ad0f0, c2: 0xc8f8ff },
@@ -11,10 +11,13 @@ export const METAL = {
 /* 🧱 แท่งแร่ (ทรงคางหมู) */
 export const bar = (m = 'copper') => { const M = METAL[m]; return [P('rbox', [.5, .16, .24], [0, .08, 0], M.c, { k: .3 }), P('rbox', [.4, .06, .16], [0, .18, 0], M.c2, { k: .4 }), P('box', [.14, .02, .04], [-.08, .215, -.03], 0xffffff)] };
 export const barStack = (m = 'copper') => [...bar(m), ...bar(m).map(q => ({ ...q, p: [q.p[0] + .02, q.p[1] + .22, q.p[2]], r: [0, .5, 0] }))];
-/* ⛏️ พลั่ว: ด้ามไม้ + หัวโลหะโค้ง */
-export const pickaxe = (m = 'stone') => { const M = METAL[m], gem = m === 'mithril' ? [P('sphere', [.1, .1, .1], [0, .92, .05], 0x9af0ff)] : m === 'gold' ? [P('sphere', [.08, .08, .08], [0, .92, .05], 0xe02a4a)] : [];
-  return [P('cyl', [.07, 1.0, .07], [0, .5, 0], WOOD), P('cyl', [.09, .16, .09], [0, .12, 0], 0x5a3a22), P('box', [.16, .14, .14], [0, .92, 0], M.c),
-    ...pair([P('cone', [.12, .44, .12], [.28, .9, 0], M.c, { r: [0, 0, -1.35] }), P('cone', [.05, .18, .05], [.47, .86, 0], M.c2, { r: [0, 0, -1.6] })]), ...gem] };
+/* ⛏️ อีเต้อ (ขวานขุดแร่): ด้ามไม้ตรง · หัวโลหะโค้งรูปจันทร์เสี้ยว (ปลายแหลมโค้งลงทั้งสองข้าง) · ขั้นสูงมีอัญมณีกลางหัว */
+const ARC = [[0, 0, .2, .17], [.17, -.015, .19, .15], [.32, -.05, .17, .13], [.45, -.11, .14, .11], [.55, -.19, .11, .085], [.62, -.28, .08, .06]];
+export const pickaxe = (m = 'stone') => { const M = METAL[m], H = 1.02;
+  const head = ARC.flatMap(([x, y, h, d], i) => { const a = i ? Math.atan2(ARC[i][1] - ARC[i - 1][1], ARC[i][0] - ARC[i - 1][0]) : 0; return pair([P('box', [.19, h, d], [x, H + y, 0], i < 2 ? M.c : M.c2, { r: [0, 0, a] })]) });
+  const tip = pair([P('cone', [.05, .14, .05], [.66, H - .38, 0], M.c2, { r: [0, 0, Math.PI - .55] })]);
+  const gem = m === 'mithril' ? [P('sphere', [.1, .1, .06], [0, H, .1], 0x9af0ff)] : m === 'gold' ? [P('sphere', [.09, .09, .06], [0, H, .1], 0xe02a4a)] : m === 'silver' ? [P('sphere', [.07, .07, .05], [0, H, .1], 0x9ab8ff)] : [];
+  return [P('cyl', [.075, 1.1, .075], [0, .55, 0], WOOD), P('cyl', [.1, .2, .1], [0, .14, 0], 0x5a3a22), P('cyl', [.09, .06, .09], [0, .02, 0], 0x5a3a22), P('box', [.16, .26, .2], [0, H, 0], M.c), P('box', [.2, .05, .22], [0, H - .14, 0], 0x5a3a22), ...head, ...tip, ...gem] };
 /* 🔥 เตาหลอม 2×2: ฐานหิน · ตัวเตาอิฐโดม · ปากเตามีไฟ · ปล่องควัน · ทั่งตีเหล็ก · ที่สูบลม · ชั้นวางแท่งแร่ */
 export const furnace = (lit = 1) => [
   P('rbox', [1.9, .16, 1.9], [0, .08, 0], STONE2, { k: .3 }), P('rbox', [1.8, .06, 1.8], [0, .17, 0], STONE, { k: .3 }),
