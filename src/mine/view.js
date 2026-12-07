@@ -87,8 +87,8 @@ export function createMineView({ renderer, canvas, overlay, getState, hooks }) {
       const dx = m.tx - m.x, dz = m.tz - m.z, d = Math.hypot(dx, dz), st = dt * .9; if (d > .01) { if (d <= st) { m.x = m.tx; m.z = m.tz } else { m.x += dx / d * st; m.z += dz / d * st } m.o.rotation.y = Math.atan2(dx, dz) }
       m.o.position.set(m.x, m.q.k === 'caveBat' ? .25 + Math.sin(T * 4 + m.q.id) * .1 : Math.abs(Math.sin(T * 6)) * (d > .01 ? .05 : 0), m.z);
       if (active && !grace && Math.hypot(m.x - pos.x, m.z - pos.y) < .75 && hooks.onMob) { path = then = null; stopDig(); grace = 3; hooks.onMob(m.q); break } }
-    const want = new THREE.Vector3(0, 0, Math.max(-OZ + 2.6, Math.min(OZ - 2.9, pos.y))); /* ห้องกว้างพอดีจอ: กล้องตามแค่แนวลึก */ camT.lerp(want, Math.min(1, dt * 5));
-    const o = new THREE.Vector3(0, 15.5, 12).multiplyScalar(.9 * zoom * (cam.aspect < .7 ? 1.08 : 1)); cam.position.copy(camT).add(o); cam.lookAt(camT.x, 0, camT.z - .3); fx.update(dt, cam) }
+    const want = new THREE.Vector3(0, 0, Math.max(-OZ + 3.4, Math.min(OZ - 3.2, pos.y)) - 1.4); /* ห้องกว้างพอดีจอ: กล้องตามแค่แนวลึก */ camT.lerp(want, Math.min(1, dt * 5));
+    const o = new THREE.Vector3(0, 15.5, 12).multiplyScalar(zoom * (cam.aspect < .7 ? 1.26 : .9)) /* มือถือแนวตั้ง: เห็นครบ 9 ช่อง */; cam.position.copy(camT).add(o); cam.lookAt(camT.x, 0, camT.z - .3); fx.update(dt, cam) }
   return {
     start, update, render: () => renderer.render(scene, cam), resize: (w, h) => { cam.aspect = w / h; cam.updateProjectionMatrix() },
     setActive: b => { active = b; ui.style.display = b ? '' : 'none'; if (!b) { stopDig(); path = then = null } }, rebuild: arrive,
