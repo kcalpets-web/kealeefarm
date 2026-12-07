@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>store-icon</title>
+<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:14px;width:420px}h3{margin:10px 0 6px;font-size:16px}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.c{background:#fffdf5;border-radius:14px;padding:6px 2px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.12)}.c img{width:84px;height:84px}.c small{display:block;font-weight:700}
+.nav{display:flex;justify-content:space-around;background:#fffdf5;border-radius:16px;padding:8px 4px;margin-top:6px}.nav div{text-align:center;font-size:11px;font-weight:700}.nav img{width:30px;height:30px;display:block;margin:0 auto}</style></head><body>
+<!-- ไอคอน 🗄️ คลัง (ผู้ออกแบบ 8 ธ.ค. · v0.46): แยกจาก 📦 กล่องขายของ และ 🎒 เป้ -->
+<h3>ไอคอนคลัง (ตัวเลือก)</h3><div class="g" id="m"></div>
+<h3>เทียบในเมนูล่าง</h3><div id="h"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes, part as P } from '../../src/art/kit.js';
+import { ICONS4, ICON_STORE } from '../../src/art/icons.js';
+import { BUILD_PARTS } from '../../src/art/models.js';
+const SZ = 128, R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(SZ, SZ); R.setClearColor(0, 0);
+setLineRes(SZ * .55, SZ * .55);
+const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
+const cam = new THREE.OrthographicCamera(-.62, .62, .62, -.62, .1, 20); cam.position.set(1.6, 1.9, 3); cam.lookAt(0, .32, 0);
+const box = new THREE.Box3(), v = new THREE.Vector3();
+const shot = (fn, flat) => { const m = new THREE.Group(); m.add(model(THREE, fn(), { shadow: 0 })); if (flat) { m.quaternion.copy(cam.quaternion); m.rotateY(.3) }
+  m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar(1 / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0));
+  sc.add(m); R.render(sc, cam); const u = R.domElement.toDataURL(); sc.remove(m); return u };
+const list = [...ICON_STORE.map(([k, , n, fn]) => [k, n, fn]), ['sell', 'กล่องขายของ (เดิม 📦)', () => BUILD_PARTS.sellbox()], ['bag', 'เป้ 🎒', ICONS4.find(i => i[0] === 'bag')[3]]];
+const url = {}; for (const [k, n, fn] of list) { url[k] = shot(fn); document.getElementById('m').insertAdjacentHTML('beforeend', `<div class="c"><img src="${url[k]}"><small>${n}</small></div>`) }
+const four = ICONS4.filter(i => ['farm', 'adv', 'pets', 'shop'].includes(i[0])).map(i => [i[0], i[2], shot(i[3], i[4])]);
+document.getElementById('h').innerHTML = ICON_STORE.map(([k, , n]) => `<div class="nav">${[...four, [k, 'คลัง', url[k]]].map(([, t, u]) => `<div><img src="${u}">${t}</div>`).join('')}</div><small>${n}</small>`).join('');
+document.title = 'ready';
+</script></body></html>

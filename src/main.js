@@ -1379,13 +1379,22 @@ function bagBody(b) { /* b = 'granary' (อาหาร + ผัก) · 'shed' (
     <div class="s bagh">🏚️ ผัก <small>(แตะเพื่อขาย)</small></div><div class="grid">${cells(crops)}</div>${fishK().length ? `<div class="s bagh">🐟 ปลา <small>(แตะเพื่อขาย)</small></div><div class="grid">${cells(fishK())}</div>` : ''}` : '') + (b !== 'granary' ? `<div class="s bagh">🏭 วัตถุดิบ <small>(แตะเพื่อขาย)</small></div><div class="grid">${cells(mats)}</div>` : '');
 }
 /* 🎒 คลัง 2 แท็บ (ผู้ออกแบบ 6 ธ.ค.): 📦 ของ · 🔨 สร้าง = ของตกแต่งจากวัตถุดิบล้วน ไม่ใช้เหรียญ → วางในฟาร์ม */
+/* 🎒 เป้คู่กับคลัง (ผู้ออกแบบ 8 ธ.ค.): แถวเป้ย่อบนหน้าคลัง · ⇩ เท = ของที่คลังมีอยู่แล้วเด้งเข้าคลัง · แตะช่อง = เปิดเป้ */
+function bagMini() { const b = BG.ensure(S), m = b.sl.some(q => q && BG.inStore(S, q.k));
+  return `<div class="bmini"><div class="bh"><span>🎒 เป้ ${BG.used(S)}/${b.n}</span><span style="flex:1"></span><div class="btn ${m ? 'gold' : 'off'}" data-bstack>⇩ เทของที่มีในคลัง</div><div class="btn ${BG.used(S) ? 'sec' : 'off'}" data-bdumpall>เททั้งหมด</div></div><div class="bgrid mini">${b.sl.map((x, i) => `<div class="qs${x ? '' : ' e'}" data-bm="${i}">${slotH(x)}</div>`).join('')}</div></div>` }
+function stackToast(r) { if (!r.moved) return toast('ไม่มีของในเป้ที่คลังมีอยู่แล้ว · แตะช่องเพื่อใส่ของใหม่ทีละชนิด'); toast(`⇩ เข้าคลัง ${fmt(r.moved)} ชิ้น${r.left ? ` · เหลือในเป้ ${fmt(r.left)}` : ''}`) }
+function bagMiniTap(e, back) {
+  if (e.target.closest('[data-bstack]')) { stackToast(BG.stack(S)); after(); back(); return 1 }
+  if (e.target.closest('[data-bdumpall]')) { const r = BG.dump(S); if (!r.moved && r.left) toast('คลังเต็ม · ขยายหรือขายของในคลังก่อน'); else if (r.moved) toast(`📦 เข้าคลัง ${fmt(r.moved)} ชิ้น${r.left ? ` · เหลือในเป้ ${fmt(r.left)} (คลังเต็ม)` : ''}`); after(); back(); return 1 }
+  const c = e.target.closest('[data-bm]'); if (c) { bagFull(BG.ensure(S).sl[+c.dataset.bm] ? +c.dataset.bm : -1); return 1 } }
 function bagPop(t = 'have') {
-  const seg = `<div class="seg">${[['have', '📦 ของ'], ['make', '🔨 สร้าง'], ['pack', '🎒 เป้']].map(([c, n]) => `<div class="${t === c ? 'on' : ''}" data-bt="${c}">${n}</div>`).join('')}</div>`;
+  const seg = `<div class="seg">${[['have', '📦 ของ'], ['make', '🔨 สร้าง']].map(([c, n]) => `<div class="${t === c ? 'on' : ''}" data-bt="${c}">${n}</div>`).join('')}</div>`;
   const make = () => { const l = Object.entries(BUILD).filter(([k, b]) => !b.fixed && F.canCraft(k) && !F.lockOf(S, b)).sort(([a], [b]) => F.canPay(S, F.matCost(b)) - F.canPay(S, F.matCost(a)));
     return `<div class="cat" style="flex-wrap:wrap;justify-content:center;overflow-x:hidden;overflow-y:auto;max-height:54vh">${l.map(([k, b]) => { const c = F.matCost(k); return `<div class="it ${F.canPay(S, c) ? '' : 'poor'}" data-mk="${k}"><b>${bic(k)}</b><div>${b.name}</div><small>${cost(c)}</small><small>${b.w}×${b.d}</small></div>` }).join('') || '<div class="s" style="padding:14px 6px">ยังไม่มีของที่สร้างได้</div>'}</div><div class="s" style="text-align:center;margin-top:4px">ใช้วัตถุดิบล้วน ไม่ใช้เหรียญ · ปลดล็อกของใหม่ตามเลเวล/ซ่อมหมู่บ้าน</div>` };
   if (t === 'pack') return bagFull(-1);
-  pop(`<h2>📦 คลัง</h2>${seg}${t === 'make' ? make() : gBar('granary') + gBar('shed') + bagBody()}<div class="btn big" data-x style="margin-top:12px">ปิด</div>`, e => {
+  pop(`<h2>📦 คลัง</h2>${seg}${t === 'make' ? make() : bagMini() + gBar('granary') + gBar('shed') + bagBody()}<div class="btn big" data-x style="margin-top:12px">ปิด</div>`, e => {
     const b = e.target.closest('[data-bt]'); if (b) return bagPop(b.dataset.bt);
+    if (bagMiniTap(e, () => bagPop())) return;
     const m = e.target.closest('[data-mk]'); if (m) { const k = m.dataset.mk, c = F.matCost(k); if (!F.canPay(S, c)) return toast('วัตถุดิบไม่พอ: ' + cost(c)); close(); bcat = 'deco'; nav('build'); gHow = 'mat'; const [x, z] = view.screenCenterTile(); view.setGhost({ k, x, z, r: 0 }); view.ghostTo(x, z); ghostBar(); return }
     const c = e.target.closest('[data-sell]'); if (c) sellItemPop(c.dataset.sell, bagPop) }) }
 // ขายของในยุ้ง (ผู้ออกแบบ 6 ธ.ค.): เลื่อนเลือกจำนวน 0 ➡️ ที่มี · ผัก = ราคาขาย · วัตถุดิบ = MAT_VAL
@@ -1649,7 +1658,7 @@ function foodBagPop(k) { const f = FOODS[k], have = (S.food || {})[k] || 0; if (
 const QB_MODES = ['mine', 'beach', 'island']; /* v0.46: เป้ = แถบด่วน ใช้นอกฟาร์มเท่านั้น */
 modal.addEventListener('click', e => { const f = e.target.closest('[data-fbag]'); if (f) foodBagPop(f.dataset.fbag) });
 function qbar() {
-  if (S && mode === 'game' && QB_MODES.includes(qbar.pm) && BG.used(S)) toast('🎒 กลับถึงฟาร์ม · มีของในเป้ · 📦 คลัง → 🎒 เป้ → เทเข้าคลัง'); qbar.pm = mode; /* v0.46 */
+  if (S && mode === 'game' && QB_MODES.includes(qbar.pm) && BG.used(S)) toast('🎒 กลับถึงฟาร์ม · มีของในเป้ · เปิด 📦 คลัง แล้วกด ⇩ เท'); qbar.pm = mode; /* v0.46 */
   let el = $('qbar'); if (!el) { el = document.createElement('div'); el.id = 'qbar'; document.body.appendChild(el); el.addEventListener('pointerdown', e => e.stopPropagation());
     el.addEventListener('click', e => { const t = e.target.closest('[data-qb]'); if (!t) return; const a = t.dataset.qb; if (a === 'hide') { BG.ensure(S).hide = 1; save(S); return qbar() } if (a === 'show') { BG.ensure(S).hide = 0; save(S); return qbar() } a === 'all' ? bagFull(-1) : qbUse(+a) }) }
   const on = S && QB_MODES.includes(mode) && !build && !lay && !(mode === 'game' && $('nav').style.display === 'none'); el.className = on ? 'on m-' + mode : ''; document.body.classList.toggle('qbOn', !!on && !(mode === 'game' && BG.ensure(S).hide));
@@ -1664,12 +1673,13 @@ function bagFull(sel = -1) {
   const q = b.sl[bagSel], it = q && itOf(q.k);
   const grid = `<div class="bgrid">${b.sl.map((x, i) => `<div class="qs${x ? '' : ' e'}${i === bagSel ? ' sel' : ''}${i < BG.BAG.quick ? ' qk' : ''}" data-bs="${i}">${slotH(x)}</div>`).join('')}</div>`;
   const info = q ? `<div class="wrow" style="margin-top:8px"><b class="wic">${it ? it.ic : '❔'}</b><div style="flex:1;text-align:left"><b>${it ? it.name : q.k}${qTag(q.k)}</b><div class="s">${fmt(q.n)} ชิ้น · แตะช่องอื่นเพื่อสลับ/รวมกอง</div></div>${mode === 'island' && HEAL_FOOD[q.k] ? '<div class="btn blue" data-buse style="flex:none">ป้อน</div>' : BG.usable(q.k) ? '<div class="btn blue" data-buse style="flex:none">กิน</div>' : ''}<div class="btn ${bagDrop === bagSel ? 'red' : 'sec'}" data-bdrop style="flex:none">${bagDrop === bagSel ? 'ทิ้งเลย?' : '🗑️'}</div>${farm ? `<div class="btn gold" data-bin style="flex:none">เข้าคลัง</div>` : ''}</div>` : `<div class="s" style="text-align:center;margin-top:8px">แตะช่องเพื่อเลือก · 10 ช่องแรก (ขอบเขียว) = แถบด่วน</div>`;
-  const acts = farm ? `<div class="btn ${BG.used(S) ? 'gold' : 'off'}" data-bdump style="margin-top:8px">📦 เทเข้าคลังทั้งหมด</div>` : `<div class="s" style="text-align:center;margin-top:8px">กลับฟาร์มเพื่อย้ายของเข้า 🏚️ ยุ้ง / 🏭 คลัง</div>`;
+  const acts = farm ? `<div style="display:flex;gap:6px;margin-top:8px"><div class="btn ${b.sl.some(x => x && BG.inStore(S, x.k)) ? 'gold' : 'off'}" data-bstack style="flex:3">⇩ เทของที่มีในคลัง</div><div class="btn ${BG.used(S) ? 'sec' : 'off'}" data-bdump style="flex:2">เททั้งหมด</div></div>` : `<div class="s" style="text-align:center;margin-top:8px">กลับฟาร์มเพื่อย้ายของเข้า 🏚️ ยุ้ง / 🏭 คลัง</div>`;
   const adv = Object.entries(IITEMS).filter(([id]) => (IL.items(S)[id] || 0) > 0), advH = adv.length ? `<div class="s" style="margin:8px 2px 4px;text-align:left">🧰 ของผจญภัย (ไม่กินช่อง · ใช้เปิดทางบนเกาะ)</div><div class="grid">${adv.map(([id, x]) => `<div class="cell"><span>${x.ic}</span><b>${x.t}</b><small>${IL.items(S)[id] > 1 ? '×' + IL.items(S)[id] : x.tool ? '🔧 ใช้ซ้ำได้' : ''}</small></div>`).join('')}</div>` : '';
   const up = nx ? `<div class="wrow" style="margin-top:8px"><b class="wic">🎒</b><div style="flex:1;text-align:left"><b>ขยายเป้เป็น ${nx.n} ช่อง</b><div class="s">🪙${fmt(nx.coin)}</div></div><div class="btn ${(S.inv.coin || 0) >= nx.coin ? 'gold' : 'off'}" data-bup>ขยาย</div></div>` : '';
   pop(`<h2>🎒 เป้ <small class="s">${BG.used(S)}/${b.n} ช่อง</small></h2>${grid}${info}${acts}${advH}${up}${farm ? '<div class="btn big sec" data-bback style="margin-top:8px">↩ กลับ 📦 คลัง</div>' : ''}<div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
     const c = e.target.closest('[data-bs]'); if (c) { const i = +c.dataset.bs; if (bagSel >= 0 && bagSel !== i && b.sl[bagSel]) { BG.swap(S, bagSel, i); after(); return bagFull(-1) } return bagFull(b.sl[i] && bagSel !== i ? i : -1) }
     if (e.target.closest('[data-bback]')) return bagPop();
+    if (e.target.closest('[data-bstack]')) { stackToast(BG.stack(S)); after(); return bagFull(-1) }
     if (e.target.closest('[data-buse]')) { qbUse(bagSel); return modal.classList.contains('on') && bagFull(b.sl[bagSel] ? bagSel : -1) }
     if (e.target.closest('[data-bdrop]')) { if (bagDrop !== bagSel) { bagDrop = bagSel; return bagFull(bagSel) } const d = BG.drop(S, bagSel); bagDrop = -1; if (d) toast(`🗑️ ทิ้ง${it ? it.name : ''} ${fmt(d.n)} ชิ้น`); after(); return bagFull(-1) }
     if (e.target.closest('[data-bin]')) { const n = BG.toStore(S, bagSel); if (!n) { fullToast(F.binOf(q.k)); return } toast(`📦 เข้าคลัง +${fmt(n)}${it ? it.ic : ''}`); after(); return bagFull(b.sl[bagSel] ? bagSel : -1) }

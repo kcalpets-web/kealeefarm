@@ -16,19 +16,24 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const has = await ev(() => !!document.querySelector('#modal [data-fbag="kibble"]')); if (!has) errs.push('ยุ้งต้องแตะอาหารใส่เป้ได้');
   await ev(() => document.querySelector('#modal [data-fbag="kibble"]').click()); await W(300); await p.screenshot({ path: OUT + '/qu1.png' });
   await ev(() => document.querySelector('#modal [data-fb="5"]').click()); await W(300); await ev(() => document.getElementById('modal').classList.remove('on'));
-  const i = await ev(() => __kf.S.bag.sl.findIndex(q => q && q.k === 'kibble')); if (i < 0 || i > 9) errs.push('อาหารต้องอยู่ในแถบด่วน ' + i);
+  let i = await ev(() => __kf.S.bag.sl.findIndex(q => q && q.k === 'kibble')); if (i < 0 || i > 9) errs.push('อาหารต้องอยู่ในแถบด่วน ' + i);
   if (await vis('#qbar .qSl')) errs.push('v0.46 ในฟาร์มต้องไม่มีแถบเป้');
-  /* 📦 คลัง → แท็บ 🎒 เป้ */
-  await ev(() => __kf.bagPop()); await W(300); await ev(() => document.querySelector('#modal [data-bt="pack"]').click()); await W(300); await p.screenshot({ path: OUT + '/qu2-pack.png' });
-  if (!/เป้/.test(await modal()) || !/เทเข้าคลังทั้งหมด/.test(await modal()) || !/กลับ/.test(await modal())) errs.push('คลัง → แท็บเป้ ต้องเปิดเป้ + ปุ่มเท + กลับคลัง');
-  await ev(() => document.querySelector('#modal [data-bback]').click()); await W(300); if (!/ยุ้ง|คลัง/.test(await modal()) || /เทเข้าคลังทั้งหมด/.test(await modal())) errs.push('ปุ่มกลับต้องกลับหน้าคลัง');
+  /* 📦 คลังคู่กับเป้ · ⇩ เท = ของที่คลังมีอยู่แล้วเข้าคลัง · ของใหม่ค้างในเป้ */
+  await ev(() => { __kf.S.inv.stone = 5; __kf.S.inv.coal = 0; __kf.bagPop() }); await W(400); await p.screenshot({ path: OUT + '/qu2-pack.png' });
+  if (!(await ev(() => !!document.querySelector('#modal .bmini') && document.querySelectorAll('#modal .bmini [data-bm]').length === __kf.S.bag.n))) errs.push('หน้าคลังต้องมีเป้คู่กัน');
+  await ev(() => document.querySelector('#modal [data-bstack]').click()); await W(300); await p.screenshot({ path: OUT + '/qu2b-stack.png' });
+  if (!(await ev(() => __kf.S.inv.stone === 17 && __kf.bagLogic.count(__kf.S, 'stone') === 0 && __kf.bagLogic.count(__kf.S, 'coal') === 2 && __kf.bagLogic.count(__kf.S, 'kibble') === 0))) errs.push('⇩ เท: หิน + ขนมเม็ด (มีในคลัง) เข้าคลัง · ถ่าน (ไม่มีในคลัง) ค้างในเป้');
+  await ev(() => __kf.bagLogic.fromStore(__kf.S, 'kibble', 5)); await ev(() => __kf.bagLogic.addAll(__kf.S, { stone: 12 }));
+  await ev(() => document.querySelector('#modal [data-bm="0"]').click()); await W(300); if (!/เททั้งหมด/.test(await modal()) || !(await ev(() => !!document.querySelector('#modal [data-bstack]')))) errs.push('หน้าเป้ต้องมีปุ่มเทด้วย');
+  await ev(() => document.querySelector('#modal [data-bback]').click()); await W(300); if (!(await ev(() => !!document.querySelector('#modal .bmini')))) errs.push('ปุ่มกลับต้องกลับหน้าคลัง');
   await ev(() => document.getElementById('modal').classList.remove('on'));
+  i = await ev(() => __kf.S.bag.sl.findIndex(q => q && q.k === 'kibble'));
   /* นอกฟาร์ม (เหมือง) = แถบเป้ · แตะอาหาร = กิน */
   await ev(() => { __kf.S.lv = 6; __kf.mineEnter() }); await W(400); await ev(() => document.querySelector('#modal [data-ef="1"]').click()); await W(1500);
   if (!(await vis('#qbar .qSl'))) errs.push('นอกฟาร์มต้องเห็นแถบเป้');
   await W(400); const e0 = await ev(() => __kf.energy.val(__kf.S)); await ev(i => document.querySelector(`#qbar [data-qb="${i}"]`).click(), i); await W(300);
   const e1 = await ev(() => __kf.energy.val(__kf.S)), n1 = await ev(i => __kf.S.bag.sl[i] && __kf.S.bag.sl[i].n, i); console.log('en', e0, '→', e1, 'left', n1);
   if (!(e1 > e0) || n1 !== 4) errs.push('แตะอาหารบนแถบ = กิน ⚡ ขึ้น · หัก 1'); await p.screenshot({ path: OUT + '/qu2.png' });
-  await ev(() => document.querySelector('#qbar [data-qb="0"]').click()); await W(300); if (!/เป้/.test(await modal())) errs.push('แตะหิน = เปิดเป้'); await p.screenshot({ path: OUT + '/qu3.png' });
+  await ev(() => { const j = __kf.S.bag.sl.findIndex(q => q && q.k === 'stone'); document.querySelector(`#qbar [data-qb="${j}"]`).click() }); await W(300); if (!/เป้/.test(await modal())) errs.push('แตะหิน = เปิดเป้'); await p.screenshot({ path: OUT + '/qu3.png' });
   console.log(errs.length ? '❌ ' + errs.join('\n') : '✅ ผ่าน'); await b.close(); process.exit(errs.length ? 1 : 0);
 })();

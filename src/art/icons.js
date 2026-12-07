@@ -128,3 +128,16 @@ export { ICONS_K3 } from './k3.js';
 export { ICONS_K4 } from './k4.js';
 export const ICON_ALIAS = { '🏠': '🏡', '📦': 'b:sellbox', '🛋': 'f:sofa', '🌸': 'b:flowers', '🌳': 'b:sapling', '🪑': 'f:chair', '🔨': 'b:shed', '🏭': 'b:shed', '🏮': 'b:lamp', '🗿': 'b:statue', '🟫': 'b:plot', '🌺': 'b:arch', '🟠': 'f:rug', '🍵': 'f:table', '🪴': 'f:plant', '💡': 'f:lamp', '📚': 'f:shelf', '🛏': 'f:bed', '🍳': 'f:kitchen', '♨': 'f:stove', '🏚': 'b:granary', '🎹': 'f:piano', '🎡': 'b:windmill', '⛲': 'b:well', '⛺': 'b:gazebo', '🌉': 'b:bridge', '🪷': 'b:lotus', '⛵': 'b:boat', '🎠': 'b:swing', '🌼': 'b:greenhouse', '🕰': 'b:clock', '🏛': 'b:fountain', '🗽': 'b:goldStatue', '🏚️': 'b:treehouse', '🕯': 'b:mushLamp', '🛷': 'b:logBench', '🗼': 'b:totem', '🎄': 'b:glowTree' };
 
+/* 🗄️ ไอคอนคลัง (ผู้ออกแบบ 8 ธ.ค. · v0.46) · ตัวเลือก ก ข ค · ดู tools/art/store-icon.html */
+const WD = 0xc8894a, WD2 = 0x8a5a2a, WD3 = 0xd89a58, SACK = 0xeadab0;
+const crate = (s, x, y, z, c = WD) => [P('box', [s, s * .86, s], [x, y, z], c), P('box', [s * 1.04, s * .12, s * 1.04], [x, y + s * .38, z], WD2), P('box', [s * 1.04, s * .12, s * 1.04], [x, y - s * .38, z], WD2),
+  P('box', [s * .12, s * 1.1, s * .04], [x, y, z + s * .51], WD2, { r: [0, 0, .72] })];
+export const ICON_STORE = [
+  ['storeA', '🗄️', 'ก · ลังซ้อน + กระสอบ', () => [...crate(.62, .06, .27, 0), ...crate(.4, .16, .78, -.04, WD3), P('sphere', [.3, .4, .3], [-.42, .22, .22], SACK), P('cyl', [.07, .08, .07], [-.42, .45, .22], WD2), P('sphere', [.12, .08, .12], [-.42, .52, .22], SACK)]],
+  ['storeB', '🗄️', 'ข · โกดังประตูเปิด', () => [P('box', [.9, .58, .6], [0, .29, 0], WD), P('box', [.56, .07, .72], [-.24, .72, 0], 0x6a8ab0, { r: [0, 0, .55] }), P('box', [.56, .07, .72], [.24, .72, 0], 0x6a8ab0, { r: [0, 0, -.55] }),
+    P('tri', [.84, .3, .58], [0, .72, 0], WD3), P('box', [.46, .44, .02], [0, .22, .31], 0x4a3020), P('box', [.06, .48, .04], [-.26, .24, .32], WD2), P('box', [.06, .48, .04], [.26, .24, .32], WD2),
+    ...crate(.2, -.08, .1, .3, WD3), P('sphere', [.12, .16, .1], [.1, .09, .3], SACK), ...crate(.24, .42, .12, .46)]],
+  ['storeC', '🗄️', 'ค · ชั้นวางของ', () => [...[-.44, .44].map(x => P('box', [.06, .96, .38], [x, .48, 0], WD2)), ...[.04, .36, .68].map(y => P('box', [.94, .05, .38], [0, y, 0], WD)),
+    ...crate(.24, -.22, .19, .02, WD3), P('sphere', [.2, .24, .2], [.18, .18, .04], SACK), P('cyl', [.13, .22, .13], [-.22, .5, .04], 0x8ac8e8), P('cyl', [.14, .04, .14], [-.22, .62, .04], 0xc0503a),
+    ...crate(.22, .2, .49, .02), P('cyl', [.2, .1, .16], [0, .76, .04], 0xb8804a), ...[[-.08, .84, 0xe07a30], [.06, .86, 0x9ad070], [0, .9, 0xd03a2a]].map(([x, y, c]) => P('sphere', [.09, .09, .09], [x, y, .06], c))]],
+];
