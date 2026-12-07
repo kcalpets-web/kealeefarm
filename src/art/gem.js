@@ -46,3 +46,7 @@ export const decoDragon = () => [P('hex', [.5, .12, .5], [0, .06, 0], STONE2), .
   P('box', [.9, .08, .2], [0, 1.08, 0], 0xb03a2a), P('tri', [1, .18, .24], [0, 1.2, 0], 0xf0b020), P('cyl', [.16, .26, .16], [0, .25, 0], STONE), P('cyl', [.22, .05, .22], [0, .4, 0], 0xf0b020),
   ...cluster('dragon', .6).map(q => ({ ...q, p: [q.p[0], q.p[1] + .42, q.p[2]] }))];
 export const DECO_GEM = { gq: decoQuartz, ga: decoAmethyst, gr: decoRuby, gd: decoDragon };
+/* ไอคอน: พลอยเจียระไน 4 · เครื่องประดับ 3 ช่อง (อีโมจิ = แบบทับทิม) · 'j:ช่อง_พลอย' = ภาพตามพลอยจริง (ใช้ในหน้าใส่ของ/โต๊ะช่าง) */
+const GN = { quartz: '💮', amethyst: '🟪', ruby: '🟥', dragon: '⚜️' }, JN = { ring: '💍', neck: '📿', brace: '🔗' };
+export const ICONS_GEM = [...Object.entries(GN).map(([g, e]) => ['cg_' + g, e, '', () => cut(g)]), ...Object.entries(JN).map(([j, e]) => ['j_' + j, e, '', () => JEWEL[j]('ruby')]),
+  ...Object.keys(JN).flatMap(j => Object.keys(GN).map(g => ['j:' + j + '_' + g, 'j:' + j + '_' + g, '', () => JEWEL[j](g)])), ...Object.keys(GN).map(g => ['c:' + g, 'c:' + g, '', () => cut(g)])];

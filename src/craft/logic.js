@@ -13,7 +13,7 @@ export const recipeLock = (s, r) => { if (RECIPES[r].cat === 'mat' && s.lv < MAT
 const wb = (s, id) => { const o = s.objs.find(q => q.id === id && isStation(q)); if (o) o.q = o.q || []; return o };
 export function enqueue(s, id, r, now = Date.now()) {
   const o = wb(s, id), R = RECIPES[r]; if (!o || !R || STATION[R.cat] !== o.k || recipeLock(s, r) || o.q.length >= WB_Q || !R.in || !Object.entries(R.in).every(([k, v]) => (R.exact ? s.inv[k] || 0 : have(s, k)) >= v)) return null;
-  const paid = {}; for (const [k, v] of Object.entries(R.in)) Object.assign(paid, R.exact ? (s.inv[k] -= v, { [k]: v }) : takeQ(s, k, v)); const start = Math.max(now, o.q.length ? o.q[o.q.length - 1].end : now), job = { r, end: start + R.sec * 1000, paid }; o.q.push(job); s.stat = s.stat || {}; s.stat.proc = (s.stat.proc || 0) + 1; if (R.cat === 'bar') s.stat.smelt = (s.stat.smelt || 0) + 1; return job;
+  const paid = {}; for (const [k, v] of Object.entries(R.in)) Object.assign(paid, R.exact ? (s.inv[k] -= v, { [k]: v }) : takeQ(s, k, v)); const start = Math.max(now, o.q.length ? o.q[o.q.length - 1].end : now), job = { r, end: start + R.sec * 1000, paid }; o.q.push(job); s.stat = s.stat || {}; s.stat.proc = (s.stat.proc || 0) + 1; if (R.cat === 'gem') s.stat.gemcut = (s.stat.gemcut || 0) + 1; if (R.cat === 'bar') s.stat.smelt = (s.stat.smelt || 0) + 1; return job;
 }
 export const ready = (o, now = Date.now()) => (o.q || []).filter(j => j.end <= now).length;
 export function collect(s, id, now = Date.now()) {

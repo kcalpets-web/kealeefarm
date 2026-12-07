@@ -40,6 +40,8 @@ import * as MN from './mine/logic.js';
 import { createMineView } from './mine/view.js';
 import { MINE, ORES, BANDS, bandOf } from './data/mine.js';
 import { ICONS_SMELT } from './art/smelt.js';
+import { ICONS_GEM } from './art/gem.js';
+import * as GM from './gem/logic.js';
 import { ICONS_ORE } from './art/mine.js';
 import * as SM from './smelt/logic.js';
 import * as BG from './bag/logic.js';
@@ -681,6 +683,7 @@ function onUse(o) {
   if (o.k === 'house') return enterHome();
   if (o.k === 'pen') return penPop(o.id);
   if (o.k === 'shed' || o.k === 'furnace') return wbPop(o.id);
+  if (o.k === 'gembench') return gemPop(o.id);
   if (o.k === 'granary') return granaryPop(undefined, false, o.id);
   if (BUILD[o.k].soon) return toast(`${BUILD[o.k].ic} ${BUILD[o.k].soon}`);
 }
@@ -960,7 +963,7 @@ function makeIcons() {
     /* ชุด 1 เงิน/วัตถุดิบ · ชุด 2 ผัก · ชุด 4 เมนู/ปุ่ม = แทนอีโมจิ · ชุด 3 สิ่งก่อสร้าง/ของแต่งบ้าน = โมเดลจริง ใช้บนการ์ด (bic/fic) */
     const set3 = [...Object.keys(BUILD).filter(k => k !== 'house' && BUILD_PARTS[k] || k === 'woodtree').map(k => ['b:' + k, 'b:' + k, '', k === 'woodtree' ? WOODTREE_PARTS[2] : BUILD_PARTS[k], 0, {}, .86]),
       ...Object.keys(FURN).filter(k => FURN_PARTS[k]).map(k => ['f:' + k, 'f:' + k, '', FURN_PARTS[k], 0, {}, .86])];
-    for (const [k, e0, , fn, flat, opt, fit] of [...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS_ORE, ...ICONS_SMELT, ...ICONS2, ...ICONS4, ...ICONS5, ...set3]) { const e = e0.replace(/\uFE0F/g, '');
+    for (const [k, e0, , fn, flat, opt, fit] of [...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS_ORE, ...ICONS_SMELT, ...ICONS_GEM, ...ICONS2, ...ICONS4, ...ICONS5, ...set3]) { const e = e0.replace(/\uFE0F/g, '');
       const m = new THREE.Group(); m.add(model(THREE, fn(), { shadow: 0, ...opt })); if (flat) { m.quaternion.copy(cam.quaternion); m.rotateY(.3) }
       m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar((fit || (flat ? 1.18 : 1)) / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0));
       sc.add(m); r.render(sc, cam); ICO[e] = r.domElement.toDataURL(); sc.remove(m) }
@@ -968,7 +971,7 @@ function makeIcons() {
   } catch (e) { }
   resize(); /* คืนความหนาเส้นขอบของฉากหลัก */
 }
-const ICO_EM = [...[...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS_ORE, ...ICONS_SMELT.filter(i => !i[1].startsWith('p:')), ...ICONS2, ...ICONS4, ...ICONS5].map(i => i[1]), ...Object.keys(ICON_ALIAS)].map(e => e.replace(/\uFE0F/g, '')), ICO_SRC = ICO_EM.join('|');
+const ICO_EM = [...[...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS_ORE, ...ICONS_SMELT.filter(i => !i[1].startsWith('p:')), ...ICONS_GEM.filter(i => !/^[jc]:/.test(i[1])), ...ICONS2, ...ICONS4, ...ICONS5].map(i => i[1]), ...Object.keys(ICON_ALIAS)].map(e => e.replace(/\uFE0F/g, '')), ICO_SRC = ICO_EM.join('|');
 const ICO_RE = new RegExp(`(?:${ICO_SRC})\uFE0F?`, 'u'), ICO_RE_G = new RegExp(`((?:${ICO_SRC})\uFE0F?)`, 'u');
 const bic = k => ICO['b:' + k] ? `<img class="ico icb" src="${ICO['b:' + k]}" alt="">` : BUILD[k].ic, fic = k => ICO['f:' + k] ? `<img class="ico icb" src="${ICO['f:' + k]}" alt="">` : FURN[k].ic;
 function icoText(n) {
@@ -1061,12 +1064,13 @@ function petInfo(id) {
   PL.ensure(S); const p = S.pets.find(q => q.id === id); if (!p) return petsPop(); const sh = sp => S.shard[sp] || 0;
   const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), u = BL.petUnit(p, 0), full = PL.isFull(p), top = isMaxUp(p), canUp = !top && sh(p.sp) >= UP_SHARD, nextB = (p.st || 0) >= STARS;
   pop(`<div class="pinfo" style="border-color:${B.col}">${pic(p.sp, 96)}<h2 style="margin:4px 0 2px">${petName(p)} ${rtag(p.sp)}</h2><div><b>Lv ${p.lv}/${cap}</b> ${starTxt(p)} ${powTag(BL.power(u))}${p.lv < cap ? `<em class="pup">+${BL.petPower({ ...p, lv: p.lv + 1 }) - BL.power(u)}</em>` : ''}</div>
-    <div class="s">ขอบ${B.name} · ธาตุ${ELEM[SPECIES[p.sp].el]} · 🧩 ${sh(p.sp)}${full ? ' · <b style="color:#d0702a">Lv สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง</b>' : ''}</div><div class="bar" style="width:100%;margin-top:6px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div>${statRows(u, p.lv < cap ? BL.petUnit({ ...p, lv: p.lv + 1 }, 0) : null)}</div>${skillRows(u)}
+    <div class="s">ขอบ${B.name} · ธาตุ${ELEM[SPECIES[p.sp].el]} · 🧩 ${sh(p.sp)}${full ? ' · <b style="color:#d0702a">Lv สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง</b>' : ''}</div><div class="bar" style="width:100%;margin-top:6px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div>${statRows(u, p.lv < cap ? BL.petUnit({ ...p, lv: p.lv + 1 }, 0) : null)}${jewelRow(p)}</div>${skillRows(u)}
     <div class="pbtns"><div class="btn ${on ? '' : PL.away(S, p.id) ? 'off' : 'blue'}" data-tm="${p.id}">${on ? '✓ อยู่ในทีม' : PL.away(S, p.id) ? '🧭 ออกสำรวจ' : '＋ เข้าทีม'}</div><div class="btn ${full || PL.away(S, p.id) ? 'off' : ''}" data-fd="${p.id}">🍪 ป้อน</div>
       <div class="btn ${canUp ? 'gold' : 'off'}" data-up="${p.id}">${top ? 'สูงสุด' : (nextB ? '⬆ ขอบ' : '★ อัป') + ' 🧩' + UP_SHARD}${top ? '' : `<small style="display:block;font-size:10px">พลัง +${nextB ? 20 : 10}%</small>`}</div></div>
     ${top ? '' : `<div class="btn sec" data-bsh style="margin-top:6px">🧩 มีเศษ ${sh(p.sp)}/${UP_SHARD} · 💎 ซื้อเศษ (ชิ้นละ ${PL.shardGem(p.sp)}💎)</div>`}
     <div class="s" style="text-align:center;margin-top:8px">ขึ้นได้ถึง Lv 30 ทุกขอบ · ขอบ+ดาว = ขั้นพลัง (❤️ ⚔️): ขึ้นดาว +10% · ครบ 3 ดาวแล้วเลื่อนขอบ +20% (เทา → เขียว → ฟ้า → ม่วง → ทอง) · ตัวเลขสีเขียว = เพิ่มเมื่อขึ้นเลเวลถัดไป</div><div class="btn big sec" data-back style="margin-top:10px">กลับ</div>`, e => {
     if (e.target.closest('[data-back]')) return petsPop();
+    const js = e.target.closest('[data-js]'); if (js) return jewelPick(id, js.dataset.js);
     const tm = e.target.closest('[data-tm]'); if (tm) { const id = +tm.dataset.tm, on = S.team.includes(id); if (!PL.setTeam(S, id, !on)) toast(on ? 'ทีมต้องมีอย่างน้อย 1 ตัว' : PL.away(S, id) ? '🧭 น้องออกสำรวจอยู่ · เรียกกลับที่ 🗺️ แผนที่โลก' : `ทีมเต็มแล้ว (${TEAM} ตัว)`); after(); view.sync(); return petInfo(id) }
     const fd = e.target.closest('[data-fd]'); if (fd) { const p = S.pets.find(q => q.id === +fd.dataset.fd); if (PL.away(S, p.id)) return toast('🧭 น้องออกสำรวจอยู่'); if (PL.isFull(p)) return toast('Lv 30 สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง'); return feedPop(p.id) }
     if (e.target.closest('[data-bsh]')) return shardPop(p.sp, () => petInfo(id));
@@ -1136,6 +1140,54 @@ function wbPop(id) {
   });
   clearTimeout(wbPop.t); wbPop.t = setTimeout(() => { if (modal.classList.contains('on') && modal.querySelector('.wqs') && (fur ? fuTab : wbTab) === 'mat') wbPop(id) }, 1000); /* นับเวลาถอยหลัง */
 }
+// ---------- 💎 โต๊ะช่างอัญมณี (เหมืองขั้น 4 · ผู้ออกแบบ 7 ธ.ค.): เจียระไน (พลอยดิบ 2 → 1) · เครื่องประดับ (เจียระไน 1 + แท่ง 2) · เลือกเกรด = ใช้ของเกรดนั้นตรงๆ ----------
+let gmTab = 'cut', gmQ = 0, gmSl = 'ring';
+const gradeTag = q => q ? `<span style="color:${QUAL[q].col}">${QUAL[q].ic}${QUAL[q].name}</span>` : 'ปกติ';
+const jIc = (k, sz = 40) => { const it = ITEMS[k] || {}, u = ICO[(it.jewel ? 'j:' + it.slot + '_' : 'c:') + it.gem]; return u ? `<img src="${u}" alt="" style="width:${sz}px;height:${sz}px;vertical-align:middle">` : it.ic || '' };
+function gemPop(id) {
+  const o = S.objs.find(q => q.id === id); if (!o) return close(); o.q = o.q || []; const now = Date.now(), rd = CR.ready(o, now);
+  const qs = Array.from({ length: CR.WB_Q }, (_, i) => o.q[i]).map(j => { if (!j) return `<div class="wq empty">ว่าง</div>`;
+    const R = CR.RECIPES[j.r], k = Object.keys(R.out)[0], left = (j.end - now) / 1000, run = j.end - R.sec * 1000 <= now;
+    return `<div class="wq ${left <= 0 ? 'done' : run ? 'run' : ''}"><b>${jIc(k, 30)}</b><small>${left <= 0 ? '✓ เสร็จ' : run ? mmss(left) : 'รอคิว'}</small>${run && left > 0 ? `<i class="tbar"><i style="width:${Math.min(100, (1 - left / R.sec) * 100)}%"></i></i>` : ''}</div>` }).join('');
+  const seg = `<div class="seg gseg"><div class="${gmTab === 'cut' ? 'on' : ''}" data-gt="cut">💮 เจียระไน</div><div class="${gmTab === 'jewel' ? 'on' : ''}" data-gt="jewel">💍 เครื่องประดับ</div></div>`;
+  const grades = `<div class="gqs">${QUAL.map((Q, q) => `<div class="btn ${q === gmQ ? 'gold' : 'sec'}" data-gq="${q}">${q ? Q.ic : '⚪'}<small>${q ? Q.name.replace('ดาว', '') : 'ปกติ'}</small></div>`).join('')}</div>`;
+  const slots = gmTab === 'jewel' ? `<div class="gqs">${Object.entries(GM.SLOTS).map(([sl, L]) => `<div class="btn ${sl === gmSl ? 'blue' : 'sec'}" data-gs="${sl}">${L.ic}<small>${L.name} · น้อง Lv ${L.lv}+</small></div>`).join('')}</div>` : '';
+  const need = (k, v) => `<span class="${(S.inv[k] || 0) >= v ? '' : 'bad'}">${ITEMS[k] && (ITEMS[k].cut || ITEMS[k].ore) ? jIcR(k) : icOf(k)}${S.inv[k] || 0}/${v}</span>`;
+  const rows = GM.GEMS.map(g => { const r = gmTab === 'cut' ? GM.cutKey(g, gmQ) : GM.jKey(gmSl, g, gmQ), R = CR.RECIPES[r], ok = Object.entries(R.in).every(([k, v]) => (S.inv[k] || 0) >= v);
+    return `<div class="wrow"><b class="wic">${jIc(r, 40)}</b><div style="flex:1;text-align:left"><b>${nmOf(r)}</b> <small>${gradeTag(gmQ)}</small><div class="s">${Object.entries(R.in).map(([k, v]) => need(k, v)).join(' + ')} · ⏱ ${R.sec / 60} นาที</div>${gmTab === 'jewel' ? `<div class="s" style="color:#3a8a3a">${GM.bonusTxt(GM.jewelBonus(r))}</div>` : ''}</div><div class="btn ${ok && o.q.length < CR.WB_Q ? '' : 'off'}" data-gr="${r}">ทำ</div></div>` }).join('');
+  const lock = !GM.isOpen(S), body = lock ? `<div class="s" style="padding:30px 10px;text-align:center">🔒 ปลดล็อกที่ Lv ${GM.GEM.lv}</div>` : `<div class="wqs">${qs}</div>
+    <div style="display:flex;gap:6px;margin-top:6px"><div class="btn ${rd ? 'gold' : 'off'}" data-wget style="flex:1">${rd ? `เก็บของที่เสร็จ (${rd})` : 'ยังไม่มีของเสร็จ'}</div>${o.q.length > rd ? '<div class="btn sec" data-wcancel style="flex:none">ยกเลิกชิ้นท้าย</div>' : ''}</div>
+    ${slots}${grades}<div class="wrows">${rows}</div><div class="s" style="margin-top:6px;text-align:center">${gmTab === 'cut' ? 'พลอยดิบจากเหมือง ⛏️ · เกรดของพลอยติดไปถึงเครื่องประดับ' : 'ใส่ให้น้องที่ 🐾 สัตว์เลี้ยง → แตะช่องเครื่องประดับ · เกรดสูง = โบนัสมากขึ้น'}</div>`;
+  pop(`<h2>💎 โต๊ะช่างอัญมณี</h2>${seg}<div class="gbody">${body}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+    const t = e.target.closest('[data-gt]'); if (t) { gmTab = t.dataset.gt; return gemPop(id) }
+    const gq = e.target.closest('[data-gq]'); if (gq) { gmQ = +gq.dataset.gq; return gemPop(id) }
+    const gs = e.target.closest('[data-gs]'); if (gs) { gmSl = gs.dataset.gs; return gemPop(id) }
+    if (e.target.closest('[data-wget]')) { const g = CR.collect(S, id); if (g && g.full) { delete g.full; fullToast('shed') } if (!g || !Object.keys(g).length) return; toast(Object.entries(g).map(([k, v]) => `+${v} ${nmOf(k)}`).join(' ')); after(); hud(); return gemPop(id) }
+    if (e.target.closest('[data-wcancel]')) { if (CR.cancelLast(S, id)) { toast('ยกเลิกแล้ว คืนของ'); after() } return gemPop(id) }
+    const w = e.target.closest('[data-gr]'); if (!w) return; const r = w.dataset.gr, R = CR.RECIPES[r];
+    if (o.q.length >= CR.WB_Q) return toast(`คิวเต็ม (${CR.WB_Q} ชิ้น)`); if (!CR.enqueue(S, id, r)) return toast('ของไม่พอ (ต้องเกรดเดียวกัน): ' + Object.entries(R.in).map(([k, v]) => `${nmOf(k)} ${v}`).join(' + '));
+    after(); hud(); gemPop(id);
+  });
+  clearTimeout(gemPop.t); gemPop.t = setTimeout(() => { if (modal.classList.contains('on') && modal.querySelector('.gqs') && o.q.length) gemPop(id) }, 1000);
+}
+const jIcR = k => { const it = ITEMS[k] || {}; return it.cut ? jIc(k, 18) : icOf(k) };
+// 💍 ช่องเครื่องประดับของน้อง (หน้าข้อมูลน้อง)
+function jewelRow(p) {
+  if (!GM.isOpen(S) && !Object.values(p.eq || {}).some(Boolean)) return '';
+  return `<div class="jrow">${Object.entries(GM.SLOTS).map(([sl, L]) => { const k = (p.eq || {})[sl], open = GM.slotOpen(p, sl);
+    return `<div class="jslot ${open ? '' : 'lock'}" data-js="${sl}">${k ? jIc(k, 40) : `<b>${open ? L.ic : '🔒'}</b>`}<small>${k ? (ITEMS[k].q ? QUAL[ITEMS[k].q].ic : '') + GM.bonusTxt(GM.jewelBonus(k)) : open ? L.name : 'Lv ' + L.lv}</small></div>` }).join('')}</div>`;
+}
+function jewelPick(id, sl) {
+  const p = S.pets.find(q => q.id === id); if (!p) return petsPop(); const L = GM.SLOTS[sl]; if (!GM.slotOpen(p, sl)) return toast(`🔒 ${L.name}เปิดเมื่อน้อง Lv ${L.lv}`);
+  const cur = (p.eq || {})[sl], list = GM.jewelsFor(S, sl);
+  pop(`<h2>${L.ic} ${L.name} · ${petName(p)}</h2>${cur ? `<div class="wrow"><b class="wic">${jIc(cur, 40)}</b><div style="flex:1;text-align:left"><b>${nmOf(cur)}</b> <small>${gradeTag(ITEMS[cur].q)}</small><div class="s" style="color:#3a8a3a">${GM.bonusTxt(GM.jewelBonus(cur))}</div></div><div class="btn sec" data-jun>ถอด</div></div>` : ''}
+    <div class="wrows">${list.map(k => `<div class="wrow"><b class="wic">${jIc(k, 40)}</b><div style="flex:1;text-align:left"><b>${nmOf(k)}</b> <small>${gradeTag(ITEMS[k].q)}</small> ×${S.inv[k]}<div class="s" style="color:#3a8a3a">${GM.bonusTxt(GM.jewelBonus(k))}</div></div><div class="btn" data-jeq="${k}">ใส่</div></div>`).join('') || `<div class="s" style="padding:20px;text-align:center">ยังไม่มี${L.name}ในคลัง · ทำที่ 💎 โต๊ะช่างอัญมณี</div>`}</div>
+    <div class="btn big sec" data-back style="margin-top:10px">กลับ</div>`, e => {
+    if (e.target.closest('[data-back]')) return petInfo(id);
+    if (e.target.closest('[data-jun]')) { GM.unequip(S, id, sl); after(); toast(`ถอด${L.name}แล้ว · คืนคลัง`); return petInfo(id) }
+    const q = e.target.closest('[data-jeq]'); if (q && GM.equip(S, id, sl, q.dataset.jeq)) { after(); toast(`${L.ic} ใส่${nmOf(q.dataset.jeq)}แล้ว`); return petInfo(id) }
+  });
+}
 // 🍽️ แตะน้องในฟาร์ม (ผู้ออกแบบ 6 ธ.ค.): ไอคอนอาหารกลมๆ 4 อย่างเหนือหัว (อาหารปรุงแล้วก่อน · EXP มากก่อน) · แตะ = ป้อน 1 ชิ้น · แตะที่อื่น = ปิด
 let pmEl = null, pmId = null, pmRaf = 0;
 // 👆 แตะของในฟาร์ม = ไอคอนกลมเด้งเหนือของ · แตะไอคอน = เปิด (ผู้ออกแบบ 6 ธ.ค.: ไม่ต้องเดินไป · ชาวสวนเป็นคนงาน)
@@ -1148,6 +1200,7 @@ const OBJ_BTN = {
   granary: o => [{ ic: '🏚️', t: 'เปิดยุ้ง', go: () => granaryPop(undefined, false, o.id) }],
   shed: o => [{ ic: '🏭', t: 'โรงงาน', go: () => wbPop(o.id) }],
   furnace: o => [{ ic: '🔥', t: 'เตาหลอม', go: () => wbPop(o.id) }],
+  gembench: o => [{ ic: '💎', t: 'โต๊ะช่าง', go: () => gemPop(o.id) }],
   bench: o => [{ ic: '🪑', t: 'นั่งพัก', go: () => restAt(o) }], logBench: o => [{ ic: '🪑', t: 'นั่งพัก', go: () => restAt(o) }],
 };
 /* ⚡ พลังงาน (ผู้ออกแบบ 8 ธ.ค.): 🎣 ตกปลา / ⛏️ เหมือง ใช้ · ฟื้นเองตามเวลา · 🪑 นั่ง ×2–3 / 🛏️ นอน ×6 (เฉพาะตอนเปิดเกม) · 🍲 กินอาหาร = ฟื้นทันที */
@@ -1724,7 +1777,7 @@ function mineBattleEnd(r, c) {
   if (r !== 'win' && IL.teamDown(S, S.team)) { mode = 'mine'; mineLeave(); save(S); return pop(`<h2>😵 ทีมหมดแรง</h2><div class="s" style="text-align:center;margin:8px 0 12px">กลับมาพักที่ฟาร์ม · ของในเป้ยังอยู่ · เข้าเหมืองใหม่เริ่มที่ชั้น 1 หรือชั้นลิฟต์</div><div class="btn big" data-x>ตกลง</div>`) }
   mode = 'mine'; mv.setActive(true); mv.pause(3); $('mineHud').classList.add('on'); resize(); mineHud(); save(S); if (r === 'flee') toast('🏃 หนีกลับมาแล้ว'); else if (r !== 'win') toast('😵 แพ้ · ลองหลบไปขุดทางอื่น');
 }
-window.__kf = { bagLogic: BG, bagFull, qbar, smeltLogic: SM, mineEnter, mineLeave, elevPop, mineLogic: MN, get mv() { return mv }, energy: E, enPop, beachFish, bookPop, beachEnter, beachLeave, beachTarget, bfixPop, baitPop, rodPop, beachCatch, beachLogic: BEL, get bch() { return bch }, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { gemLogic: GM, gemPop, jewelPick, petInfo, bagLogic: BG, bagFull, qbar, smeltLogic: SM, mineEnter, mineLeave, elevPop, mineLogic: MN, get mv() { return mv }, energy: E, enPop, beachFish, bookPop, beachEnter, beachLeave, beachTarget, bfixPop, baitPop, rodPop, beachCatch, beachLogic: BEL, get bch() { return bch }, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

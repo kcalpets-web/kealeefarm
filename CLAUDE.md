@@ -62,6 +62,8 @@ src/mine/logic.js     ตรรกะเหมือง (ไม่มีภา�
 src/mine/view.js      ฉาก 3D เหมือง: แตะหิน → เดินข้างๆ → แถบขุด → hooks.onDig · แตะบันได → onLadder · แตะลิฟต์ → onElev · มอนสเตอร์เดินช่องว่าง → onMob · main.js mineEnter/mineLeave/mineHud (#mineHud)/elevPop/mineMob/mineBattleEnd (mode 'mine' · ศัตรู caveBat/mole/cgolem ใน FOES + MOBS) · tools/test/mine.mjs/.cjs
 src/data/smelt.js     🔥 เตาหลอม (ขั้น 3 เหมือง): SMELT.lv · BARS แท่งแร่ 5 ชนิด (ลงทะเบียน ITEMS/MAT_VAL → 🏭 · RECIPES cat 'bar' · STATION.bar = 'furnace') · PICKS อีเต้อ 6 ขั้น (sec hardEn oreEn dbl gem · ค่าอัป แท่ง + 🪙) · SPIRIT 💠 → เศษ · BUILD.furnace ใน farm.js · ภาพ src/art/smelt.js (furnace · bar · pickaxe · ICONS_SMELT · tools/art/smelt.html)
 src/smelt/logic.js    ตรรกะ (ไม่มีภาพ): หลอม = คิวใน src/craft/logic.js (isStation รวม furnace) · pickLv/nextPick/pickCost/canPickUp/pickUp (s.mine.pick · ผลใน mine/logic secOf enOf dig) · spiritOf/canSpirit/spiritTrade (เฉพาะน้องที่มี) · UI: main.js wbPop (o.k furnace → แท็บ 🔥 หลอมแร่ / ⛏️ อีเต้อ pickBody) · shardPop spRow · อีเต้อในมือ mine/view holdPick · tools/test/smelt.mjs/.cjs
+src/data/gem.js       💎 เหมืองขั้น 4: GEM.lv 7 · GEMS · CUT พลอยเจียระไน (cutKey cg_<พลอย>_qN · ITEMS cut:1) · SLOTS ring/neck/brace (lv น้อง 1/10/20 · bar · mul) · BONUS ต่อพลอย · gradeMul · jKey j_<ช่อง>_<พลอย>_qN (ITEMS jewel:1) · RECIPES cat gem/jewel (exact:1 = ใช้ของตรงเกรด) → STATION 'gembench' · BUILD gembench + ของแต่ง gemLamp gemFount rubyCat dragonGate · jewelBonus/petBonus (ใช้ใน battle/logic petUnit) · ภาพ src/art/gem.js (ICONS_GEM · 'j:ช่อง_พลอย' 'c:พลอย' ภาพตามพลอย) · tools/art/gem.html
+src/gem/logic.js      ตรรกะ (ไม่มีภาพ): isOpen · slotOpen · jewelsFor · equip/unequip (p.eq · ใส่ทับ = ชิ้นเดิมคืนคลัง) · bonusTxt · worn · UI main.js gemPop (แท็บเจียระไน/เครื่องประดับ · เลือกเกรด/ช่อง) · petInfo jewelRow → jewelPick · tools/test/gem.mjs/.cjs
 src/data/bag.js       🎒 เป้: BAG (start 20 · max 999 ต่อช่อง · quick 10 · up 30/40 ช่องด้วย 🪙)
 src/bag/core.js       แกนเป้ (ไม่พึ่ง farm/logic · s.bag {n sl hide}): ensure/count/used/total/room/fitsAny/add/addAll/take/drop (🗑️)/swap (ชนิดเดียวกัน = รวมกอง) · v0.46: เป้อันเดียว = แถบด่วน ใช้นอกฟาร์มเท่านั้น · ในฟาร์มเข้าคลังอย่างเดียว (stash ไม่เข้าเป้ · harvest ยุ้งเต็ม = {full} · F.fullFor → clearDebris/chop {full}) · F.noBag เหลือไว้เข้ากันได้
 src/bag/logic.js      เป้ ↔ คลัง: toStore/dump/fromStore (🍲 อาหาร ↔ s.food) · usable/use (แตะแถบด่วน = กิน ⚡ · E.gain) · nextUp/upgrade · loot (ของเกาะ: 🪙💎 เข้ากระเป๋า · ของเข้าเป้ · เต็ม = คลัง · main.js islLoot) · UI main.js qbar() (#qbar แถบด่วน · QB_MODES = เหมือง หาด เกาะ · ในฟาร์มเปิดที่ 📦 คลัง (bagMini เป้คู่กัน) · เท 2 ทาง: fill คลัง→เป้ / stack เป้→คลัง) · bagFull(sel) (เป้เต็ม · สลับ · เข้าคลัง · ขยาย · 🧰 ของผจญภัยไม่กินช่อง · บนเกาะปุ่มป้อน) · sellItemPop [data-tobag] · bagBody อาหาร [data-fbag] → foodBagPop · qbUse · tools/test/bag.mjs/.cjs
@@ -88,7 +90,7 @@ tools/art/            ห้องทำภาพตัวอย่าง (old/ 
 
 ## ทดสอบก่อน commit
 ```bash
-node tools/test/farm.mjs && node tools/test/pets.mjs && node tools/test/home.mjs && node tools/test/stages.mjs && node tools/test/pen.mjs && node tools/test/craft.mjs && node tools/test/island.mjs && node tools/test/expe.mjs && node tools/test/order.mjs && node tools/test/beach.mjs && node tools/test/energy.mjs && node tools/test/mine.mjs && node tools/test/smelt.mjs && node tools/test/bag.mjs
+node tools/test/farm.mjs && node tools/test/pets.mjs && node tools/test/home.mjs && node tools/test/stages.mjs && node tools/test/pen.mjs && node tools/test/craft.mjs && node tools/test/island.mjs && node tools/test/expe.mjs && node tools/test/order.mjs && node tools/test/beach.mjs && node tools/test/energy.mjs && node tools/test/mine.mjs && node tools/test/smelt.mjs && node tools/test/bag.mjs && node tools/test/gem.mjs
 NODE_PATH=$(npm root -g) node tools/test/smoke.cjs /tmp/kf     # ต้องจบด้วย ✅ ผ่าน
 NODE_PATH=$(npm root -g) node tools/test/cloud.cjs /tmp/kfc    # เข้าสู่ระบบ/คลาวด์
 NODE_PATH=$(npm root -g) node tools/test/update.cjs /tmp/kfu   # ป๊อปอัปอัปเดต
@@ -104,6 +106,7 @@ NODE_PATH=$(npm root -g) node tools/test/energy.cjs /tmp/kfen     # ⚡ พล�
 NODE_PATH=$(npm root -g) node tools/test/mine.cjs /tmp/kfmi      # ⛏️ เหมือง
 NODE_PATH=$(npm root -g) node tools/test/smelt.cjs /tmp/kfsm     # 🔥 เตาหลอม · อีเต้อ · 💠
 NODE_PATH=$(npm root -g) node tools/test/bag.cjs /tmp/kfbag      # 🎒 เป้ · แถบด่วนกินอาหาร
+NODE_PATH=$(npm root -g) node tools/test/gem.cjs /tmp/kfgem      # 💎 โต๊ะช่างอัญมณี · เครื่องประดับน้อง
 NODE_PATH=$(npm root -g) node tools/test/worker.cjs /tmp/kfwk   # คนงาน + แตะของ = ไอคอน
 NODE_PATH=$(npm root -g) node tools/test/layout.cjs /tmp/kflay  # ทุกจอ (ดูภาพ)
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล
