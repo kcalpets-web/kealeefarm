@@ -62,7 +62,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     if (!(await ev(c0 => __kf.S.inv.carrot === 13 && __kf.S.inv.wheat === 5 && __kf.S.inv.coin === c0 + 84, c0))) errs.push('กล่องขายของ: เลือกขายแครอท 7 ชิ้น = +84🪙 ข้าวสาลีไม่หาย');
     if (!/กล่องขายของ/.test(await modal()) || !/แครอท ×13/.test(await modal())) errs.push('ขายแล้วต้องกลับหน้ากล่องขายของ'); await ev(() => document.getElementById('modal').classList.remove('on')) }
   // คลังต้องเห็นอาหารน้อง (ผู้ออกแบบ 6 ธ.ค.)
-  await ev(() => __kf.bagPop()); await p.waitForTimeout(300); await shot('n4e-bag'); { const t = await modal(); if (!/อาหารน้อง/.test(t) || !/ขนมเม็ด/.test(t) || !/ผลไม้รวม/.test(t)) errs.push('คลังต้องแสดงอาหารน้อง') } await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(200);
+  await ev(() => __kf.bagPop()); await p.waitForTimeout(300); await shot('n4e-bag'); { const t = await modal(); if (!/อาหารน้อง/.test(t) || !(await ev(() => !!document.querySelector('#modal [data-fbag="kibble"]') && !!document.querySelector('#modal [data-fbag="fruit"]')))) errs.push('คลังต้องแสดงอาหารน้อง') } await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(200);
   // 🛖 ยุ้ง (ผู้ออกแบบ 6 ธ.ค.): แท็บทำอาหาร (แถบเลื่อน 0 ➡️ สูงสุด · − +) + แท็บคลัง
   await ev(() => { const S = __kf.S, L = __kf.logic, f = __kf.view.farmerTile(); S.inv.wheat = 8; S.inv.carrot = 8; let at = null; for (let d = 2; d < 9 && !at; d++) for (let x = -d; x <= d && !at; x++) for (const z of [-d, d]) if (!at && L.canPlace(S, 'granary', f[0] + x, f[1] + z, 0)) at = [f[0] + x, f[1] + z];
     L.place(S, 'granary', at[0], at[1], 0); __kf.view.sync() }); await p.waitForTimeout(300);
@@ -71,12 +71,11 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     await p.fill(row + ' [data-cs]', '5'); await p.click(row + ' [data-cm="1"]'); await p.click(row + ' [data-cm="-1"]'); await p.click(row + ' [data-cm="-1"]'); await p.waitForTimeout(100); await shot('n5-granary');
     if ((await p.textContent(row + ' [data-cn]')) !== '4' || (await p.textContent(row + ' [data-cout]')) !== '×12') errs.push('เลื่อน 5 แล้ว + − − ต้องเป็น 4 ชุด (×12)');
     await p.click(row + ' [data-cgo]'); await p.waitForTimeout(200); if (!(await ev(k0 => __kf.S.food.kibble === k0 + 12 && __kf.S.inv.wheat === 4, k0))) errs.push('กด ทำ แล้วต้องได้ขนมเม็ด 12 ทันที') }
-  await ev(() => { const S = __kf.S, L = __kf.logic; S.inv.carrot = (S.inv.carrot || 0) + L.space(S, 'granary') - 8; S.inv.wood = 100; S.inv.plank = 12; S.inv.brick = 8 }); /* ยุ้ง (ผัก) ใกล้เต็ม: เหลือ 8 ช่อง */
+  await ev(() => { const S = __kf.S; S.inv.carrot = (S.inv.carrot || 0) + 50; S.inv.wood = 100; S.inv.plank = 12; S.inv.brick = 8 }); /* v0.49 ยุ้ง 120 ช่อง × 999 */
   await ev(() => __kf.granaryPop('bag', false, __kf.S.objs.find(o => o.k === 'granary').id)); await p.waitForTimeout(200); await shot('n5b-granary-bag');
-  { const t = await modal(); if (!/ยุ้ง 392\/400/.test(t) || !/ใกล้เต็ม/.test(t) || !/ขยายหลังนี้ 200 → 350/.test(t) || /ไม้แผ่น/.test(t) || !/อาหารน้อง/.test(t)) errs.push('แท็บผักในยุ้ง: แถบ 392/400 · ปุ่มขยาย · มีอาหาร · ไม่มีวัตถุดิบ') }
+  { const t = await modal(); if (!/\d+\/120 ช่อง/.test(t) || /ขยายหลังนี้/.test(t) || /ไม้แผ่น/.test(t) || !/อาหารน้อง/.test(t)) errs.push('แท็บยุ้ง: แถบ x/120 ช่อง · ไม่มีปุ่มขยาย · มีอาหารน้อง ไม่มีไม้แผ่น: ' + t.slice(0, 160)) }
   /* ขายผักในยุ้ง: แตะแครอท → เลื่อนจำนวน → ขาย */ { const w0 = await ev(() => __kf.S.inv.carrot), c0 = await ev(() => __kf.S.inv.coin); await p.click('#modal [data-sell="carrot"]'); await p.waitForTimeout(200); await p.fill('#modal [data-cs]', '10'); await p.click('#modal [data-cm="1"]'); await shot('n5c-sell');
     await p.click('#modal [data-sgo]'); await p.waitForTimeout(200); if (!(await ev(([w0, c0]) => __kf.S.inv.carrot === w0 - 11 && __kf.S.inv.coin === c0 + 132, [w0, c0]))) errs.push('ขายแครอท 11 ชิ้นต้องได้ 132🪙'); if (!/ยุ้ง/.test(await modal())) errs.push('ขายแล้วต้องกลับหน้ายุ้ง') }
-  await ev(() => { __kf.S.inv.wood = 99; __kf.S.inv.plank = 6 }); await p.click('#modal [data-sup]'); await p.waitForTimeout(200); if (!/\/550/.test(await modal())) errs.push('ขยายยุ้งแล้วต้องจุ 550 (200+350)');
   /* ฟาร์มจริง: ยุ้งเต็ม → แตะเก็บผักไม่ได้ */ await ev(() => { const S = __kf.S, L = __kf.logic; S.inv.carrot += L.space(S, 'granary'); document.getElementById('modal').classList.remove('on') });
   await ev(() => __kf.granaryPop('cook', true)); await p.waitForTimeout(200); if (!/ครัว/.test(await modal()) || (await ev(() => !!document.querySelector('#modal [data-gt]')))) errs.push('ครัวในบ้าน = หน้าทำอาหารอย่างเดียว');
   await b.close(); if (errs.length) { console.log('❌'); errs.forEach(e => console.log(' -', e)); process.exit(1) } console.log('✅ ผ่าน');
