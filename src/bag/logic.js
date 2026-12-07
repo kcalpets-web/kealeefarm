@@ -13,6 +13,11 @@ export function dump(s) { const b = ensure(s); let moved = 0; for (let i = 0; i 
 /* ⇩ เทของที่คลังมีอยู่แล้ว (ชนิด+เกรดเดียวกัน) เข้าคลังทันที (ผู้ออกแบบ 8 ธ.ค. · v0.46) · ของใหม่ที่คลังยังไม่มีค้างในเป้ · คืน { moved, left, kinds } */
 export const inStore = (s, k) => isFood(k) ? ((s.food || {})[k] || 0) > 0 : (s.inv[k] || 0) > 0;
 export function stack(s) { const b = ensure(s); let moved = 0; const kinds = new Set(); for (let i = 0; i < b.n; i++) { const q = b.sl[i]; if (q && inStore(s, q.k)) { const k = q.k, m = toStore(s, i); if (m) { moved += m; kinds.add(k) } } } return { moved, left: total(s), kinds: kinds.size } }
+/* ⇧ เติมเป้จากคลัง (ผู้ออกแบบ 8 ธ.ค.): ของในคลังที่ชนิด+เกรดเดียวกับกองในเป้ → เติมเข้ากองนั้น (ไม่เปิดช่องใหม่) · คืน { moved, kinds } */
+export function fill(s) { const b = ensure(s); let moved = 0; const kinds = new Set();
+  for (const k of new Set(b.sl.filter(Boolean).map(q => q.k))) { const src = isFood(k) ? (s.food = s.food || {}) : s.inv, cap = b.sl.reduce((a, q) => a + (q && q.k === k ? BAG.max - q.n : 0), 0), n = Math.min(src[k] || 0, cap); if (n <= 0) continue;
+    src[k] -= n; let left = n; for (const q of b.sl) if (q && q.k === k && left > 0) { const d = Math.min(left, BAG.max - q.n); q.n += d; left -= d } moved += n; kinds.add(k) }
+  return { moved, kinds: kinds.size } }
 /* คลัง → เป้ */
 export function fromStore(s, k, n) { const src = isFood(k) ? (s.food = s.food || {}) : s.inv, t = Math.min(n, src[k] || 0, room(s, k)); if (t <= 0) return 0; src[k] -= t; add(s, k, t); return t }
 /* ✋ ใช้ของจากช่อง i (แถบด่วน): อาหาร = กินเติม ⚡ · คืน { k, en } | { why } */

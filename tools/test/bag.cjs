@@ -18,15 +18,19 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => document.querySelector('#modal [data-fb="5"]').click()); await W(300); await ev(() => document.getElementById('modal').classList.remove('on'));
   let i = await ev(() => __kf.S.bag.sl.findIndex(q => q && q.k === 'kibble')); if (i < 0 || i > 9) errs.push('อาหารต้องอยู่ในแถบด่วน ' + i);
   if (await vis('#qbar .qSl')) errs.push('v0.46 ในฟาร์มต้องไม่มีแถบเป้');
-  /* 📦 คลังคู่กับเป้ · ⇩ เท = ของที่คลังมีอยู่แล้วเข้าคลัง · ของใหม่ค้างในเป้ */
+  /* 📦 คลังคู่กับเป้ · เท 2 ทาง (ผู้ออกแบบ 8 ธ.ค.) */
   await ev(() => { __kf.S.inv.stone = 5; __kf.S.inv.coal = 0; __kf.bagPop() }); await W(400); await p.screenshot({ path: OUT + '/qu2-pack.png' });
   if (!(await ev(() => !!document.querySelector('#modal .bmini') && document.querySelectorAll('#modal .bmini [data-bm]').length === __kf.S.bag.n))) errs.push('หน้าคลังต้องมีเป้คู่กัน');
-  await ev(() => document.querySelector('#modal [data-bstack]').click()); await W(300); await p.screenshot({ path: OUT + '/qu2b-stack.png' });
-  if (!(await ev(() => __kf.S.inv.stone === 17 && __kf.bagLogic.count(__kf.S, 'stone') === 0 && __kf.bagLogic.count(__kf.S, 'coal') === 2 && __kf.bagLogic.count(__kf.S, 'kibble') === 0))) errs.push('⇩ เท: หิน + ขนมเม็ด (มีในคลัง) เข้าคลัง · ถ่าน (ไม่มีในคลัง) ค้างในเป้');
-  await ev(() => __kf.bagLogic.fromStore(__kf.S, 'kibble', 5)); await ev(() => __kf.bagLogic.addAll(__kf.S, { stone: 12 }));
-  await ev(() => document.querySelector('#modal [data-bm="0"]').click()); await W(300); if (!/เททั้งหมด/.test(await modal()) || !(await ev(() => !!document.querySelector('#modal [data-bstack]')))) errs.push('หน้าเป้ต้องมีปุ่มเทด้วย');
+  /* หน้าคลัง ⇧ = คลัง → เป้ (เติมกองในเป้) */
+  const fk = await ev(() => __kf.S.food.kibble); await ev(() => document.querySelector('#modal [data-bfill]').click()); await W(300); await p.screenshot({ path: OUT + '/qu2b-fill.png' });
+  if (!(await ev(k => __kf.S.inv.stone === 0 && __kf.bagLogic.count(__kf.S, 'stone') === 17 && __kf.bagLogic.count(__kf.S, 'kibble') === 5 + k && !__kf.S.food.kibble && __kf.bagLogic.count(__kf.S, 'coal') === 2, fk))) errs.push('หน้าคลัง ⇧ เติมเป้: หิน + ขนมเม็ดจากคลังเข้าเป้');
+  /* หน้าเป้ ⇩ = เป้ → คลัง (ของที่คลังมีอยู่แล้ว) */
+  await ev(() => { __kf.S.inv.stone = 1; __kf.S.food.kibble = 1 });
+  await ev(() => document.querySelector('#modal [data-bm="0"]').click()); await W(300); if (!/เททั้งหมด/.test(await modal()) || !(await ev(() => !!document.querySelector('#modal [data-bstack]')))) errs.push('หน้าเป้ต้องมีปุ่ม ⇩ เทเข้าคลัง');
+  await ev(() => document.querySelector('#modal [data-bstack]').click()); await W(300); await p.screenshot({ path: OUT + '/qu2c-stack.png' });
+  if (!(await ev(() => __kf.S.inv.stone === 18 && __kf.bagLogic.count(__kf.S, 'stone') === 0 && __kf.bagLogic.count(__kf.S, 'kibble') === 0 && __kf.bagLogic.count(__kf.S, 'coal') === 2))) errs.push('หน้าเป้ ⇩ เท: หิน + ขนม (มีในคลัง) เข้าคลัง · ถ่าน (ไม่มีในคลัง) ค้าง');
   await ev(() => document.querySelector('#modal [data-bback]').click()); await W(300); if (!(await ev(() => !!document.querySelector('#modal .bmini')))) errs.push('ปุ่มกลับต้องกลับหน้าคลัง');
-  await ev(() => document.getElementById('modal').classList.remove('on'));
+  await ev(() => { document.getElementById('modal').classList.remove('on'); __kf.bagLogic.fromStore(__kf.S, 'kibble', 5); __kf.bagLogic.addAll(__kf.S, { stone: 12 }) });
   i = await ev(() => __kf.S.bag.sl.findIndex(q => q && q.k === 'kibble'));
   /* นอกฟาร์ม (เหมือง) = แถบเป้ · แตะอาหาร = กิน */
   await ev(() => { __kf.S.lv = 6; __kf.mineEnter() }); await W(400); await ev(() => document.querySelector('#modal [data-ef="1"]').click()); await W(1500);
