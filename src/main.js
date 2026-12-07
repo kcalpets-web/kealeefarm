@@ -1460,7 +1460,7 @@ function bagBody(b) { /* b = 'granary' (อาหาร + ผัก) · 'cold' (
 /* 🎒 คลัง 2 แท็บ (ผู้ออกแบบ 6 ธ.ค.): 🗄️ ของ · 🔨 สร้าง = ของตกแต่งจากวัตถุดิบล้วน ไม่ใช้เหรียญ → วางในฟาร์ม */
 /* 🎒 เป้คู่กับคลัง (ผู้ออกแบบ 8 ธ.ค.): แถวเป้ย่อบนหน้าคลัง · เท 2 ทาง: หน้าคลัง ⇧ = คลัง → เป้ (เติมกองที่มีในเป้) · หน้าเป้ ⇩ = เป้ → คลัง (ของที่คลังมีอยู่แล้ว) · แตะช่อง = เปิดเป้ */
 function bagMini() { const b = BG.ensure(S), m = b.sl.some(q => q && q.n < BG.BAG.max && BG.inStore(S, q.k));
-  return `<div class="bmini"><div class="bh"><span>🎒 เป้ ${BG.used(S)}/${b.n}</span><span style="flex:1"></span><div class="btn ${m ? 'gold' : 'off'}" data-bfill>⇧ เติมเป้จากคลัง</div></div><div class="bgrid mini">${b.sl.map((x, i) => `<div class="qs${x ? '' : ' e'}" data-bm="${i}">${slotH(x)}</div>`).join('')}</div></div>` }
+  return `<div class="bmini"><div class="bh"><span>🎒 เป้ ${BG.used(S)}/${b.n}</span><span style="flex:1"></span><div class="btn ${m ? 'gold' : 'off'}" data-bfill>⇧ เติมเป้จากคลัง</div></div><div class="bgrid mini">${b.sl.map((x, i) => x ? `<div class="qs" data-bm="${i}">${slotH(x)}</div>` : '').join('') || '<div class="s" style="grid-column:1/-1">เป้ว่าง · แตะของในคลังเพื่อใส่เป้</div>'}</div></div>` }
 function stackToast(r) { if (!r.moved) return toast('ไม่มีของในเป้ที่คลังมีอยู่แล้ว · แตะช่องเพื่อใส่ของใหม่ทีละชนิด'); toast(`⇩ เข้าคลัง ${fmt(r.moved)} ชิ้น${r.left ? ` · เหลือในเป้ ${fmt(r.left)}` : ''}`) }
 function bagMiniTap(e, back) {
   if (e.target.closest('[data-bfill]')) { const r = BG.fill(S); toast(r.moved ? `⇧ เติมเป้ ${fmt(r.moved)} ชิ้น (${r.kinds} ชนิด)` : 'ไม่มีของในคลังที่ตรงกับกองในเป้ · ใส่ของใหม่ทีละชนิดจากรายการด้านล่าง'); after(); back(); return 1 }

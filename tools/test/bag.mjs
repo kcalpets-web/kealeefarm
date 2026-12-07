@@ -4,7 +4,7 @@ import * as F from '../../src/farm/logic.js';
 import '../../src/data/mine.js';
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('เป้', {}, () => .5);
-ok(B.ensure(s).n === 20 && B.ensure(s).sl.length === 20 && B.used(s) === 0, 'เริ่ม 20 ช่อง ว่าง'); const old = { bag: { n: 10, sl: [] } }; ok(B.ensure(old).n === 20 && old.bag.sl.length === 20, 'เซฟเก่า 10 ช่อง → 20');
+ok(B.ensure(s).n === 120 && B.ensure(s).sl.length === 120 && B.used(s) === 0, 'เริ่ม 120 ช่อง ว่าง'); const old = { bag: { n: 10, sl: [] } }; ok(B.ensure(old).n === 120 && old.bag.sl.length === 120, 'เซฟเก่า 10 ช่อง → 120');
 ok(B.add(s, 'stone', 1200) === 1200 && s.bag.sl[0].n === 999 && s.bag.sl[1].n === 201, 'ช่องละไม่เกิน 999 · เกินไปช่องถัดไป');
 B.add(s, 'stone', 5); ok(s.bag.sl[1].n === 206 && B.used(s) === 2, 'ชนิดเดิมรวมกองก่อน');
 B.add(s, 'copper', 3); B.add(s, 'copper_q1', 2); ok(B.used(s) === 4, 'เกรดต่างกัน = คนละช่อง');
@@ -20,9 +20,8 @@ B.add(s, 'coal', 7); const di = s.bag.sl.findIndex(q => q && q.k === 'coal'); ok
 s.food = { kibble: 6 }; ok(B.fromStore(s, 'kibble', 4) === 4 && s.food.kibble === 2 && B.usable('kibble') && !B.usable('stone'), 'อาหารจากยุ้งใส่เป้ · ใช้ได้');
 const fi = s.bag.sl.findIndex(q => q && q.k === 'kibble'); s.en = { v: 30, t: Date.now() }; const u = B.use(s, fi); ok(u && u.en > 0 && B.count(s, 'kibble') === 3, `แตะใช้ = กิน ⚡ +${u && u.en} หัก 1`);
 s.en = { v: 100, t: Date.now() }; ok(B.use(s, fi).why === 'full' && B.count(s, 'kibble') === 3, '⚡ เต็ม = ไม่กิน'); ok(B.toStore(s, fi) === 3 && s.food.kibble === 5, 'อาหารเข้าคลัง = กลับยุ้ง');
-/* อัปช่องด้วย 🪙 */
-s.inv.coin = 0; ok(!B.upgrade(s), '🪙 ไม่พอ = อัปไม่ได้'); s.inv.coin = 30000; ok(B.upgrade(s) && s.bag.n === 30 && s.bag.sl.length === 30 && !s.inv.coin, 'อัปเป็น 30 ช่อง (🪙30,000)');
-s.bag.n = 40; ok(!B.nextUp(s), '40 ช่อง = สูงสุด');
+/* 120 ช่อง = ไม่มีขยายแล้ว */
+s.inv.coin = 1e6; ok(!B.nextUp(s) && !B.upgrade(s) && s.inv.coin === 1e6, '120 ช่อง ไม่มีขยาย (ไม่หักเหรียญ)');
 /* ⇩ เท (v0.46): ของที่คลังมีอยู่แล้วเข้าคลัง · ของใหม่ค้างในเป้ */
 { const t = F.newFarm('เท', {}); t.inv.stone = 3; t.inv.coal = 0; t.food = { kibble: 1 }; B.addAll(t, { stone: 4, coal: 2, kibble: 2 });
   const r = B.stack(t); ok(r.moved === 6 && t.inv.stone === 7 && t.food.kibble === 3 && B.count(t, 'coal') === 2 && r.kinds === 2, '⇩ เท: หิน + อาหารเข้าคลัง · ถ่านใหม่ค้างในเป้') }

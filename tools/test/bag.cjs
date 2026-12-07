@@ -20,7 +20,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (await vis('#qbar .qSl')) errs.push('v0.46 ในฟาร์มต้องไม่มีแถบเป้');
   /* 📦 คลังคู่กับเป้ · เท 2 ทาง (ผู้ออกแบบ 8 ธ.ค.) */
   await ev(() => { __kf.S.inv.stone = 5; __kf.S.inv.coal = 0; __kf.bagPop() }); await W(400); await p.screenshot({ path: OUT + '/qu2-pack.png' });
-  if (!(await ev(() => !!document.querySelector('#modal .bmini') && document.querySelectorAll('#modal .bmini [data-bm]').length === __kf.S.bag.n))) errs.push('หน้าคลังต้องมีเป้คู่กัน');
+  if (!(await ev(() => !!document.querySelector('#modal .bmini') && document.querySelectorAll('#modal .bmini [data-bm]').length === __kf.bagLogic.used(__kf.S)))) errs.push('หน้าคลังต้องมีเป้คู่กัน');
   /* หน้าคลัง ⇧ = คลัง → เป้ (เติมกองในเป้) */
   const fk = await ev(() => __kf.S.food.kibble); await ev(() => document.querySelector('#modal [data-bfill]').click()); await W(300); await p.screenshot({ path: OUT + '/qu2b-fill.png' });
   if (!(await ev(k => __kf.S.inv.stone === 0 && __kf.bagLogic.count(__kf.S, 'stone') === 17 && __kf.bagLogic.count(__kf.S, 'kibble') === 5 + k && !__kf.S.food.kibble && __kf.bagLogic.count(__kf.S, 'coal') === 2, fk))) errs.push('หน้าคลัง ⇧ เติมเป้: หิน + ขนมเม็ดจากคลังเข้าเป้');
