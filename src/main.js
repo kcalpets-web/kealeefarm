@@ -1630,8 +1630,16 @@ const itOf = k => ITEMS[k] || FOODS[k] || null;
 const slotH = q => { if (!q) return ''; const it = itOf(q.k) || { ic: '❔' }; return `<b>${it.ic}</b>${it.q ? `<i class="qd q${it.q}">${QUAL[it.q].ic}</i>` : ''}${BG.usable(q.k) ? '<i class="qu">⚡</i>' : ''}<small>${q.n > 1 ? fmt(q.n) : ''}</small>` };
 /* ✋ แตะช่องแถบด่วน = ใช้ของ (อาหาร = กินเติม ⚡) · ของอื่น = เปิดเป้ที่ช่องนั้น */
 function qbUse(i) { const q = BG.ensure(S).sl[i]; if (!q) return bagFull(-1);
-  if (mode === 'island' && HEAL_FOOD[q.k]) { const r = IL.healBag(S, S.team, i); if (r && r.why === 'full') return toast('❤️ น้องเลือดเต็มทุกตัวแล้ว'); if (!r || r.why) return; toast(`${FOODS[r.k].ic} ${SPECIES[(S.pets.find(p => p.id === r.id) || {}).sp]?.name || 'น้อง'} ❤️ ${Math.round(r.hp * 100)}%`); save(S); after(); if (isl) islHud(); return } if (!BG.usable(q.k)) return bagFull(i);
+  if (mode === 'island' && HEAL_FOOD[q.k]) return healPick(i); /* เลือกน้องที่จะป้อน (ผู้ออกแบบ 8 ธ.ค.) */
   const r = BG.use(S, i); if (!r) return; if (r.why === 'full') return toast('⚡ เต็มแล้ว'); enT = 0; toast(`😋 ${FOODS[r.k].name} ⚡ +${r.en}`); after(); if (mode === 'mine') mineHud() }
+/* 🍲 แถบด่วนบนเกาะ: แตะอาหาร → เลือกน้องที่จะป้อน (เลือดเต็ม = แตะไม่ได้) · ป้อนแล้วอยู่หน้าเดิม ป้อนต่อได้ */
+function healPick(i) { const q = BG.ensure(S).sl[i], team = teamPets(); if (!q || !HEAL_FOOD[q.k] || !team.length) return close(); const f = FOODS[q.k];
+  pop(`<h2>${f.ic} ป้อน${f.name}ให้ใคร?</h2><div class="s" style="text-align:center;margin-bottom:6px">ฟื้นเลือด +${Math.round(HEAL_FOOD[q.k] * 100)}% ❤️ · ในเป้ ×${q.n}</div>
+    <div class="list">${team.map(p => { const h = IL.hp(S, p.id); return `<div class="row tap ${h >= 1 ? 'off' : ''}" data-hp="${p.id}"><span class="ic">${pic(p.sp, 30)}</span><div style="flex:1"><b>${SPECIES[p.sp].name} Lv ${p.lv}</b>
+      <div class="bbar"><span>HP</span><i class="hp"><i style="width:${h * 100}%;background:${hpCol(h)}"></i></i><span>${Math.round(h * 100)}%</span></div></div>${h >= 1 ? '<span class="s">เต็ม</span>' : h <= 0 ? '<span class="s">หมดแรง</span>' : ''}</div>` }).join('')}</div>
+    <div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, e => { const a = e.target.closest('[data-hp]'); if (!a) return; const id = +a.dataset.hp || a.dataset.hp;
+      if (IL.hp(S, id) >= 1) return toast('❤️ เลือดเต็มแล้ว'); const r = IL.healBag(S, [id], i); if (!r || r.why) return;
+      const p = team.find(x => x.id === id); toast(`${f.ic} ${SPECIES[p.sp].name} ❤️ ${Math.round(r.hp * 100)}%`); save(S); after(); if (isl) islHud(); BG.ensure(S).sl[i] && BG.ensure(S).sl[i].k === r.k ? healPick(i) : close() }) }
 /* 🍲 อาหารในยุ้ง → ใส่เป้ (ไว้กินในเหมือง/นอกฟาร์ม) */
 function foodBagPop(k) { const f = FOODS[k], have = (S.food || {})[k] || 0; if (!have) return;
   pop(`<h2>🎒 ใส่${f.name}ลงเป้</h2><div style="text-align:center;font-size:40px">${f.ic}</div><div class="s" style="text-align:center">มีในยุ้ง ${fmt(have)} · ในเป้ ${fmt(BG.count(S, k))}${E.foodEn(k) ? ` · กินได้ ⚡ +${E.foodEn(k)}` : ''}<br>แตะอาหารบนแถบด่วน = กินทันที</div>

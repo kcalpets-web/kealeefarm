@@ -45,6 +45,10 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   /* 🎒 แถบด่วนบนเกาะ (v0.45): แตะอาหาร = ฟื้นเลือดน้องที่เลือดน้อยสุด */
   { const slot = await ev(() => { const S = __kf.S, b = S.bag, i = b.sl.findIndex(q => !q); b.sl[i] = { k: 'kibble', n: 2 }; __kf.islLogic.setHp(S, S.team[1], .3); __kf.qbar(); return i });
     if (slot < 10) { await ev(i => document.querySelectorAll('#qbar .qs')[i].click(), slot); await p.waitForTimeout(250); await shot('01d-qbar-heal');
+      ok(/ให้ใคร/.test(await modal()) && (await ev(() => document.querySelectorAll('#modal [data-hp]').length)) === (await ev(() => __kf.S.team.length)), 'แตะอาหารต้องเปิดหน้าเลือกน้อง');
+      ok(await ev(() => document.querySelector(`#modal [data-hp="${__kf.S.team[0]}"]`).classList.contains('off')), 'น้องเลือดเต็มต้องแตะไม่ได้');
+      await ev(() => document.querySelector(`#modal [data-hp="${__kf.S.team[1]}"]`).click()); await p.waitForTimeout(250); await shot('01e-heal-picked');
+      ok(/ให้ใคร/.test(await modal()), 'ป้อนแล้ว (ยังมีอาหาร) ต้องอยู่หน้าเดิม'); await ev(() => document.querySelector('#modal [data-x]').click());
       ok(Math.abs((await ev(() => __kf.islLogic.hp(__kf.S, __kf.S.team[1]))) - .55) < .01 && (await ev(i => __kf.S.bag.sl[i].n, slot)) === 1, 'แตะอาหารบนแถบด่วนต้องฟื้นเลือดน้อง') }
     await ev(i => { __kf.S.bag.sl[i] = null; __kf.islLogic.setHp(__kf.S, __kf.S.team[1], 1) }, slot) }
   // ⛺ เดินเข้ารัศมีแคมป์ด่าน 1 = เข้าสู้เอง (ผู้ออกแบบ 7 ธ.ค.)
