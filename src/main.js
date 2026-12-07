@@ -36,6 +36,9 @@ import { BFIX, BAIT, SPOTS, rarCol, FISH, RODS, BOOK_GEM } from './data/beach.js
 import { FURN_PARTS } from './art/home.js';
 import { setLineRes } from './art/kit.js';
 import * as E from './energy/logic.js';
+import * as MN from './mine/logic.js';
+import { createMineView } from './mine/view.js';
+import { MINE, ORES, BANDS, bandOf } from './data/mine.js';
 import { ICONS, ICONS2, ICONS4, ICONS5, ICONS1B, ICONS_K2, ICONS_LATE, ICONS_K3, ICONS_K4, ICON_ALIAS } from './art/icons.js';
 
 // รูปทรงที่ไม่มี index อยู่แล้ว → คืนตัวเดิม (กัน warning เต็ม console)
@@ -48,7 +51,7 @@ const mig = s => { if (!s) return s; PL.migrate(F.migrate(s)); if (F.migKitchen(
 let S = mig(load()), user = null, cloudOk = false, mode = 'title', view = null, low = localStorage.getItem('kealeefarm_low') === '1';
 
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: !low });
-function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); setLineRes(w, h); view && view.resize(w, h); home && home.resize(w, h); bv && bv.resize(w, h); ex && ex.resize(w, h); iv && iv.resize(w, h); bs && bs.resize(w, h); bch && bch.resize(w, h); mini && mini.resize(w, h) }
+function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); setLineRes(w, h); view && view.resize(w, h); home && home.resize(w, h); bv && bv.resize(w, h); ex && ex.resize(w, h); iv && iv.resize(w, h); bs && bs.resize(w, h); bch && bch.resize(w, h); mv && mv.resize(w, h); mini && mini.resize(w, h) }
 
 // ---------- ฉากเล็ก: หน้าเริ่ม / สร้างตัว ----------
 let mini = null, bs = null; /* bs = ⛵ ฉากเรือ */
@@ -545,7 +548,7 @@ function startBattle(enc, ctx, msg) {
   if (!bv) bv = createBattleView({ renderer: R, canvas: cv, overlay: ov, hooks: {} });
   if (run && run.auto && !ctx.island) bauto = true; /* ออโต้ทั้งด่าน = สู้ออโต้ด้วย */
   bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild, gm: e.gm, tier: e.tier || 0 })), { cap: 0 });
-  if (ctx.island) for (const u of BL.side(bat, 'a')) u.hp = Math.round(u.max * IL.hp(S, u.pet)); /* 🏝️ เลือดค้างจากการสู้ก่อนหน้า */
+  if (ctx.island || ctx.mine) for (const u of BL.side(bat, 'a')) u.hp = Math.round(u.max * IL.hp(S, u.pet)); /* 🏝️ เลือดค้างจากการสู้ก่อนหน้า */
   bat.need = 'switch'; bat.queue = []; bat.pick = true; /* เริ่มสู้ = เลือกน้องที่จะออกก่อนเสมอ 1 ใน 3 (ผู้ออกแบบ 5 ธ.ค.) · ออโต้เลือกตัวชนะทางให้ */
   bctx = ctx; ctx.left = BAT_SEC; bbusy = false; bbag = false;
   mode = 'battle'; bv.start(bat, (run && run.kid) || ctx.kid); bv.setActive(true); resize(); $('batHud').classList.add('on');
@@ -631,6 +634,7 @@ function reviveAsk(capped) {
 async function endBattle() {
   const r = bat.over, c = bctx, capped = bat.capped;
   if (c.island) return islBattleEnd(r, c);
+  if (c.mine) return mineBattleEnd(r, c);
   if (run && bat.units.some(u => u.side === 'a' && u.hp <= 0) && EL.ko(run)) toast('💔 มีน้องล้ม · ดาว 🛡️ รอดทุกตัว หลุดแล้ว');
   if (r === 'win') { const lv0 = Object.fromEntries(S.pets.map(p => [p.id, p.lv])), sp = spoils(), was = run.q.map(EL.done); EL.win(run, c.kind === 'lead', sp.coin); if (c.kind === 'lead') ex.leadDown(); else ex.remove(c.id); exQuestToast(was);
     toast(`🏆 ชนะ! +${sp.exp} EXP · +${sp.coin}🪙`); if (sp.ups.length) toast('⬆️ เลเวลอัป! ' + sp.ups.join(' · ')); save(S);
@@ -726,7 +730,7 @@ document.addEventListener('click', e => {
   if (t.dataset.a === 'ach') achPop();
 });
 // ---------- เมนูล่าง ----------
-const NAV = [['farm', '🏡', 'ฟาร์ม'], ['adv', '🗺️', 'ผจญภัย'], ['pets', '🐾', 'สัตว์'], ['build', '🛒', 'ร้าน'], ['bag', '🎒', 'คลัง'], ['ord', '📋', 'ออเดอร์'], ['lay', '✏️', 'จัดฟาร์ม'], ['ach', '🏆', 'รางวัล'], ['set', '⚙️', 'ตั้งค่า'], ['beach', '🏖️', 'ชายหาด']];
+const NAV = [['farm', '🏡', 'ฟาร์ม'], ['adv', '🗺️', 'ผจญภัย'], ['pets', '🐾', 'สัตว์'], ['build', '🛒', 'ร้าน'], ['bag', '🎒', 'คลัง'], ['ord', '📋', 'ออเดอร์'], ['lay', '✏️', 'จัดฟาร์ม'], ['ach', '🏆', 'รางวัล'], ['set', '⚙️', 'ตั้งค่า'], ['beach', '🏖️', 'ชายหาด'], ['mine', '⛏️', 'เหมือง']];
 let tab = 'farm', build = false;
 function nav(t) {
   const n = NAV.find(x => x[0] === t); if (n[3]) { toast(t === 'adv' ? '🗺️ ผจญภัยเปิดในขั้นถัดไป' : '🐾 สัตว์เลี้ยงมาในขั้นถัดไป'); return }
@@ -738,7 +742,8 @@ function nav(t) {
   if (t === 'adv') { if (!S.boat) return boatIntro(); const k = islOf(); if (k) return islEnter(k); openWorld(); return }
   if (t === 'pets') { petsPop(); return }
   if (t === 'beach') { beachEnter(); return }
-  tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>`).join('') + '<div class="navBack" data-back><b>◀</b>กลับ</div><div class="navTog" data-tog><b class="o">✕</b><b class="c">☰</b><i class="nd"></i></div>'; $('nav').classList.toggle('hide', localStorage.getItem('kealeefarm_navmenu') === '0'); navBadge(); document.body.classList.toggle('navBar', build); /* เปิดร้าน = เต็มจอ + ปุ่ม ◀ กลับ ด้านล่าง · กลับฟาร์ม = ปุ่มกลมเล็ก (ผู้ออกแบบ 5 ธ.ค.) */
+  if (t === 'mine') { mineEnter(); return }
+  tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => { lk = lk || (id === 'mine' && !MN.isOpen(S)); return `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>` }).join('') + '<div class="navBack" data-back><b>◀</b>กลับ</div><div class="navTog" data-tog><b class="o">✕</b><b class="c">☰</b><i class="nd"></i></div>'; $('nav').classList.toggle('hide', localStorage.getItem('kealeefarm_navmenu') === '0'); navBadge(); document.body.classList.toggle('navBar', build); /* เปิดร้าน = เต็มจอ + ปุ่ม ◀ กลับ ด้านล่าง · กลับฟาร์ม = ปุ่มกลมเล็ก (ผู้ออกแบบ 5 ธ.ค.) */
   $('buildBar').classList.toggle('on', build); if (!build) document.body.classList.remove('shopFull'); if (build) catalog(); else $('ghostBar').classList.remove('on'); hud();
 }
 /* เมนูปุ่มกลมเล็กล่างขวา กดซ่อนได้ (ผู้ออกแบบ 5 ธ.ค. · แบบเดียวกับแผนที่ผจญภัย) */
@@ -1568,6 +1573,7 @@ function loop(now) {
   else if (mode === 'island' && iv) { if (!modal.classList.contains('on')) iv.update(dt); iv.render(); if ((hudT -= dt) <= 0) { hudT = .5; islHud() } }
   else if (mode === 'explore' && ex) { if (run && !run.over && !modal.classList.contains('on')) { exTick(dt); if ((hudT -= dt) <= 0) { hudT = .25; exHud() } } ex.render() }
   else if (mode === 'home' && home) { IL.healTick(S, dt); home.update(dt); home.render(); restTick(dt, home); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
+  else if (mode === 'mine' && mv) { if (!modal.classList.contains('on')) mv.update(dt); mv.render(); if ((hudT -= dt) <= 0) { hudT = .5; mineHud() } if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
   else if (mode === 'boat' && bs) { bs.update(dt); bs.render() }
   else if (mode === 'beach' && bch) { if (!modal.classList.contains('on')) bch.update(dt); bch.render(); bmTick(dt); if ((hudT -= dt) <= 0) { hudT = .5; beachHud() } if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
   else if (mode === 'game' && view) { IL.healTick(S, dt); view.update(dt); view.render(); gateTick(dt); tmrTick(); wkTick(dt); restTick(dt, view); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
@@ -1578,9 +1584,59 @@ let rzT = [];
 function relayout() { rzT.forEach(clearTimeout); rzT = [0, 120, 350, 800].map(t => setTimeout(() => { if (scrollX || scrollY) scrollTo(0, 0); document.documentElement.scrollTop = document.body.scrollTop = 0; resize() }, t)) }
 addEventListener('resize', relayout); addEventListener('orientationchange', relayout); window.visualViewport && visualViewport.addEventListener('resize', relayout);
 addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0) });
-document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore' || mode === 'island' || mode === 'beach')) { if (isl) IL.savePos(S, isl.kid, iv.pos); save(S); pushNow() } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && S && (mode === 'game' || mode === 'home' || mode === 'explore' || mode === 'island' || mode === 'beach' || mode === 'mine')) { if (isl) IL.savePos(S, isl.kid, iv.pos); save(S); pushNow() } });
 addEventListener('pagehide', () => { if (S && mode === 'game') save(S) });
-window.__kf = { energy: E, enPop, beachFish, bookPop, beachEnter, beachLeave, beachTarget, bfixPop, baitPop, rodPop, beachCatch, beachLogic: BEL, get bch() { return bch }, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+/* ⛏️ เหมืองแร่ (ผู้ออกแบบ 8 ธ.ค.): ขุดหิน (ใช้ ⚡) → แร่ + 🪙/💎/💠 · หาบันไดลงชั้นถัดไป · 🛗 ลิฟต์ทุก 5 ชั้น = จุดเซฟ · สูงสุด 100 ชั้น · เปิด Lv 6 */
+let mv = null;
+const mineCfg = () => ({ look: advL(), pet: (teamPets().find(p => IL.hp(S, p.id) > 0) || teamPets()[0] || {}).sp });
+function mineEnter() {
+  if (mode !== 'game') return; if (!MN.isOpen(S)) return toast(`⛏️ เหมืองเปิดที่ชาวสวน Lv ${MINE.lv}`);
+  gateHide(); if (build) nav('farm'); if (!MN.cur(S)) return elevPop(true);
+  view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
+  if (!mv) mv = createMineView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { toast, canDig: mineCanDig, onDig: mineDig, onLadder: mineDown, onElev: () => elevPop(), onMob: mineMob } });
+  mv.start(mineCfg()); mode = 'mine'; mv.setActive(true); resize(); $('mineHud').classList.add('on'); $('mineHud').innerHTML = ''; mineHud(); save(S);
+  toast(`⛏️ ชั้น ${MN.cur(S).f} · แตะหินเพื่อขุด · หาบันได ⬇️ ใต้หินเพื่อลงชั้นถัดไป`);
+}
+function mineLeave(then) { if (mode !== 'mine') return; mv.setActive(false); $('mineHud').classList.remove('on'); mode = 'game'; $('hud').style.display = ''; $('nav').style.display = ''; view.setActive(true); resize(); view.sync(); save(S); hud(); if (then) then() }
+function mineHud() {
+  if (mode !== 'mine') return; const H = $('mineHud'), c = MN.cur(S); if (!c) return;
+  if (!H.firstChild) H.innerHTML = `<div class="atop"><span class="pill mFl"></span><span class="pill tap" data-mh="en">⚡ <b class="enV"></b></span></div><div class="atop bTop2"><span class="pill mLad"></span><span class="pill mCoin"></span></div>
+    <div class="iBtns"><div class="tap iRb" data-mh="elev"><b>🛗</b><small>ลิฟต์</small></div><div class="tap iRb" data-mh="bag"><b>🎒</b><small>คลัง</small></div><div class="tap iRb home" data-mh="home"><b>🏡</b><small>ฟาร์ม</small></div></div>`;
+  const q = k => H.querySelector(k), L = MN.floor(S); setH(q('.mFl'), `⛏️ ชั้น ${c.f} · ${BANDS[L.band].name}`); setH(q('.mCoin'), `🪙 ${fmt(S.inv.coin || 0)}`);
+  setH(q('.mLad'), MN.ladderOpen(S) ? '⬇️ เจอบันไดแล้ว!' : c.f >= MINE.floors ? '🏆 ชั้นล่างสุด' : '🔍 หาบันได…'); q('.mLad').classList.toggle('full', MN.ladderOpen(S)); q('.enV').textContent = E.val(S);
+}
+$('mineHud').addEventListener('click', e => { const t = e.target.closest('[data-mh]'); if (!t || mode !== 'mine') return; const a = t.dataset.mh;
+  if (a === 'en') enPop(); else if (a === 'bag') bagPop(); else if (a === 'home') mineLeave(); else if (a === 'elev') elevPop() });
+function mineCanDig(i) { const r = MN.canDig(S, i); if (r.ok) return true; if (r.why === 'en') { toast(`⚡ พลังงานไม่พอ (ใช้ ${r.need}) · กินอาหาร หรือกลับไปนั่ง/นอนพัก`); enPop() } return false }
+function mineDig(i) {
+  const r = MN.dig(S, i); if (!r) return null; enT = 0;
+  const parts = [...Object.entries(r.got).map(([k, v]) => `+${v}${ITEMS[k].ic}`), ...Object.entries(r.luck).map(([k, v]) => `+${v}${(ITEMS[k] || {}).ic || (k === 'coin' ? '🪙' : '💎')}`)];
+  if (r.luck.gem) toast(`💎 โชคดี! เจอเพชร +${r.luck.gem}`); else if (r.luck.spirit) toast(`💠 เจอผลึกวิญญาณ!`); else if (r.k === 'ore') toast(`⛏️ ${parts.join(' ')}`);
+  if (r.sold) toast(`🏭 คลังเต็ม · ขายแร่ +${r.sold}🪙`); if (r.lad) toast('⬇️ เจอบันได! แตะบันไดเพื่อลงชั้นถัดไป'); if (r.up) lvUp(r.up);
+  bagBump(); mineHud(); return r;
+}
+function mineDown() { const d = MN.down(S); if (!d) return; save(S); mineHud(); toast(d.unlock ? `🛗 ชั้น ${d.f} · เปิดลิฟต์แล้ว! ครั้งหน้าลงตรงชั้นนี้ได้เลย` : `⬇️ ชั้น ${d.f}${d.f === BANDS[bandOf(d.f)].from ? ' · ' + BANDS[bandOf(d.f)].name + ' แร่ใหม่!' : ''}`) }
+/* 🛗 ลิฟต์: เลือกชั้น (1 + ทุก 5 ชั้นที่เคยถึง) · first = เปิดจากฟาร์ม */
+function elevPop(first) {
+  const st = MN.stops(S), c = MN.cur(S), m = MN.ensure(S);
+  const row = f => { const b = bandOf(f), here = c && c.f === f; return `<div class="row tap ${here ? 'dim' : ''}" data-ef="${f}"><span class="ic">${f === 1 ? '🚪' : '🛗'}</span><div style="flex:1"><b>ชั้น ${f}</b><div class="s">${BANDS[b].name} · ${Object.values(ORES).filter(o => o.band === b).map(o => o.ic).join('')}</div></div><div class="btn ${here ? 'off' : ''}">${here ? 'อยู่นี่' : 'ไป'}</div></div>` };
+  pop(`<h2>🛗 ลิฟต์เหมือง</h2><div class="s" style="text-align:center">ลึกสุด ชั้น ${m.best || 0} · ลิฟต์เปิดทุก 5 ชั้นที่ไปถึง<br>ขุดหินใช้ ⚡1–2 · ลึกยิ่งเจอแร่ดี · มีโอกาสได้ 🪙 💎 💠</div>
+    <div class="list" style="max-height:46vh;overflow:auto;margin-top:8px">${st.slice().reverse().map(row).join('')}</div>
+    <div style="display:flex;gap:8px;margin-top:10px"><div class="btn big sec" data-x style="flex:1">ปิด</div>${mode === 'mine' ? '<div class="btn big blue" data-eh style="flex:1">🏡 กลับฟาร์ม</div>' : ''}</div>`,
+    e => { if (e.target.closest('[data-eh]')) { close(); return mineLeave() } const r = e.target.closest('[data-ef]'); if (!r) return; const f = +r.dataset.ef; if (c && c.f === f && mode === 'mine') return; close();
+      MN.goFloor(S, f); save(S); if (mode === 'mine') { mineHud(); toast(`🛗 ชั้น ${f}`) } else mineEnter() });
+}
+function mineMob(q) { if (IL.teamDown(S, S.team)) { toast('😵 ทีมหมดแรง · กลับไปพักที่ฟาร์มก่อน'); return mineLeave() } mv.setActive(false); $('mineHud').classList.remove('on');
+  startBattle([{ k: q.k, lv: q.lv, tier: q.tier }], { kind: 'mob', mine: 1, kid: 'k4', mob: q.id, mk: q.k, label: `⛏️ ชั้น ${MN.cur(S).f}` }, `👾 เจอ ${FOES[q.k].name}! ชนะภายใน ${BAT_SEC / 60} นาที`) }
+function mineBattleEnd(r, c) {
+  for (const u of bat.units.filter(u => u.side === 'a')) IL.setHp(S, u.pet, u.hp / u.max);
+  let sp = null; if (r === 'win') sp = spoils(); /* ต้องคิดก่อนล้าง bat */
+  save(S); bv.setActive(false); $('batHud').classList.remove('on'); bat = null;
+  if (r === 'win') { const got = { ...MN.mobDrop(S) }; F.stash(S, got); F.give(S, { coin: sp.coin }); MN.kill(S, c.mob); mv.removeMob(c.mob); toast(`🏆 ชนะ! +${sp.exp} EXP · +${sp.coin}🪙 ` + Object.entries(got).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); if (sp.ups.length) toast('⬆️ เลเวลอัป! ' + sp.ups.join(' · ')) }
+  if (r !== 'win' && IL.teamDown(S, S.team)) { mode = 'mine'; mineLeave(); save(S); return pop(`<h2>😵 ทีมหมดแรง</h2><div class="s" style="text-align:center;margin:8px 0 12px">กลับมาพักที่ฟาร์ม · ชั้นในเหมืองยังอยู่ กลับไปขุดต่อได้</div><div class="btn big" data-x>ตกลง</div>`) }
+  mode = 'mine'; mv.setActive(true); mv.pause(3); $('mineHud').classList.add('on'); resize(); mineHud(); save(S); if (r === 'flee') toast('🏃 หนีกลับมาแล้ว'); else if (r !== 'win') toast('😵 แพ้ · ลองหลบไปขุดทางอื่น');
+}
+window.__kf = { mineEnter, mineLeave, elevPop, mineLogic: MN, get mv() { return mv }, energy: E, enPop, beachFish, bookPop, beachEnter, beachLeave, beachTarget, bfixPop, baitPop, rodPop, beachCatch, beachLogic: BEL, get bch() { return bch }, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

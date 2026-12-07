@@ -43,6 +43,10 @@ export const FOES = {
   stag: { name: 'เจ้าป่ากวางเขาเรือง', ic: '🦌', el: 'leaf', st: { hp: 78, atk: 13, def: 13, spd: 8 }, skills: [0, 1, 2, 3], drop: { hardwood: 10, mushroom: 8 }, coin: 300, boss: 1 },
   salamander: { name: 'ซาลาแมนเดอร์ไฟ', ic: '🦎', el: 'fire', st: { hp: 50, atk: 13, def: 10, spd: 10 }, skills: [0, 1], drop: { ember: 2 }, coin: 18 }, /* อาณาจักร 4 ภูเขาไฟมังกร (ผู้ออกแบบ 7 ธ.ค.) */
   golem: { name: 'โกเลมหินลาวา', ic: '🧌', el: 'earth', st: { hp: 60, atk: 12, def: 13, spd: 5 }, skills: [0, 1], drop: { lavastone: 2 }, coin: 18 },
+  /* ⛏️ เหมือง (ผู้ออกแบบ 8 ธ.ค.) · ของตกเป็นแร่ (main.js mineBattleEnd) */
+  caveBat: { name: 'ค้างคาวถ้ำ', ic: '🦇', el: 'wind', st: { hp: 40, atk: 12, def: 8, spd: 13 }, skills: [0, 1], drop: {}, coin: 10 },
+  mole: { name: 'ตุ่นนักขุด', ic: '🐹', el: 'earth', st: { hp: 52, atk: 11, def: 12, spd: 7 }, skills: [0, 1], drop: {}, coin: 12 },
+  cgolem: { name: 'โกเลมคริสตัล', ic: '💎', el: 'earth', st: { hp: 64, atk: 13, def: 14, spd: 5 }, skills: [0, 1], drop: {}, coin: 16 },
   ashbat: { name: 'ค้างคาวเถ้า', ic: '🦇', el: 'wind', st: { hp: 46, atk: 13, def: 9, spd: 12 }, skills: [0, 1], drop: { ember: 1, lavastone: 1 }, coin: 18 },
   flameDragon: { name: 'มังกรไฟเฒ่า', ic: '🐉', el: 'fire', st: { hp: 82, atk: 14, def: 13, spd: 9 }, skills: [0, 1, 2, 3], drop: { lavastone: 12, ember: 10 }, coin: 400, boss: 1 },
   kingTurtle: { name: 'ราชาเต่าบึง', ic: '🐢', el: 'water', st: { hp: 76, atk: 13, def: 13, spd: 7 }, skills: [0, 1, 2, 3], drop: { clay: 10, reed: 8 }, coin: 200, boss: 1 },

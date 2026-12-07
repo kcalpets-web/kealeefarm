@@ -57,6 +57,9 @@ src/beach/logic.js    ตรรกะหาด (ไม่มีภาพ · s.be
 src/beach/view.js     ฉาก 3D หาด (ภาพ src/art/beach.js): แตะพื้น = เดิน (BFS ตาราง .5) · แตะ boat/pier/hut/gate → hooks.onTarget → main.js beachTarget (.omenu BCH_BTN) · ริมน้ำ/ปลายท่า = ปุ่ม 🎣 (spot) → fish(sec) → hooks.onFishDone → beachCatch · fixAnim · cineAt · main.js beachEnter/beachLeave/bfixPop/baitPop/rodPop (mode 'beach' · #beachHud) · เควส go.bt = เป้าบนหาด (bchQ) · tools/test/beach.mjs/.cjs
 src/data/energy.js    ⚡ พลังงาน: EN (max 100 · regenSec 72 · rest ตัวคูณที่พัก chair/bench/logBench ×2 sofa ×3 bed ×6 · seat ความสูงที่นั่ง · cost.fish 2)
 src/energy/logic.js   ตรรกะ ⚡ (ไม่มีภาพ · s.en {v,t}): cur/val/use/has · rest (นั่ง/นอน ทุกเฟรม) · restMul/restPose/restSeat · foodEn/eat · ท่า A.pose 'sit'/'lie' ใน src/art/rig.js (blanketParts) · view.sit(o)/stand()/rest ในฟาร์ม (bench → OBJ_BTN 🪑) + ในบ้าน (แตะเก้าอี้/โซฟา/เตียง) · main.js enPop/restTick/enTick (.enV) · tools/test/energy.mjs/.cjs
+src/data/mine.js      ⛏️ เหมืองแร่: MINE (lv 6 · 100 ชั้น · ลิฟต์ทุก 5 · fill · entry/elevAt) · ROCK stone/hard/ore (sec en give xp) · hardP/oreP ตามชั้น · DROP 🪙💎💠 · MOB (ชั้น 3+ · pool ตามช่วง) · ORE_VAL + ลงทะเบียนแร่ใน ITEMS/MAT_VAL (→ 🏭) · ภาพ/BANDS/ORES ใน src/art/mine.js (tools/art/mine.html)
+src/mine/logic.js     ตรรกะเหมือง (ไม่มีภาพ · s.mine {deep best cur{f seed dug dead}}): layout(f,seed) cells/lad/mobs/elev · enter/goFloor/stops (ลิฟต์) · rock/walk/secOf/canDig/dig (⚡ + ของ + ดรอป) · ladderOpen/down · mobs/kill/mobDrop · leave
+src/mine/view.js      ฉาก 3D เหมือง: แตะหิน → เดินข้างๆ → แถบขุด → hooks.onDig · แตะบันได → onLadder · แตะลิฟต์ → onElev · มอนสเตอร์เดินช่องว่าง → onMob · main.js mineEnter/mineLeave/mineHud (#mineHud)/elevPop/mineMob/mineBattleEnd (mode 'mine' · ศัตรู caveBat/mole/cgolem ใน FOES + MOBS) · tools/test/mine.mjs/.cjs
 src/intro/boat.js     ⛵ คัตซีนผจญภัยครั้งแรก (ฉากแยก: หาด ท่าน้ำ เรือ · เดินขึ้นเรือ → เปลี่ยนชุดในห้องเรือ → ชุดนักผจญภัย → เรือออก) · main.js boatIntro (ปุ่มผจญภัยตอน !S.boat · ข้ามได้) · ชุด advLook/hatExplorer/advGear ใน src/art/models.js (farmerParts รับ look.gear) · main.js advL() ใช้บนเกาะ/ในด่าน
 📜 เควส: QUESTS ใน src/data/farm.js ตาม id (s.qd ทำแล้ว · s.qa ถึงคิว · auto = ถึงคิวแล้วเคยทำ → ข้าม · skip · wk = ปลดล็อกชาวสวนทำงานเอง s.wk) · เควสอัปเดตระบบใหม่ = ต่อท้ายรายการ (ห้ามเปลี่ยน id) · go = ลูกศรชี้เป้า (deb/obj/nav/card) → main.js qTarget/qArrowTick (.qArrow) · questMig ย้ายเซฟเก่า (s.q เลข → QUEST_OLD)
 src/main.js           (คนงาน: wkTick/wkJobs/wkDo · wkOn = S.wk && !S.noAuto · wkIntro · แตะของ: onObjTap/OBJ_BTN · ป้ายเวลาโรงงาน: tmrTick)
@@ -80,7 +83,7 @@ tools/art/            ห้องทำภาพตัวอย่าง (old/ 
 
 ## ทดสอบก่อน commit
 ```bash
-node tools/test/farm.mjs && node tools/test/pets.mjs && node tools/test/home.mjs && node tools/test/stages.mjs && node tools/test/pen.mjs && node tools/test/craft.mjs && node tools/test/island.mjs && node tools/test/expe.mjs && node tools/test/order.mjs && node tools/test/beach.mjs && node tools/test/energy.mjs
+node tools/test/farm.mjs && node tools/test/pets.mjs && node tools/test/home.mjs && node tools/test/stages.mjs && node tools/test/pen.mjs && node tools/test/craft.mjs && node tools/test/island.mjs && node tools/test/expe.mjs && node tools/test/order.mjs && node tools/test/beach.mjs && node tools/test/energy.mjs && node tools/test/mine.mjs
 NODE_PATH=$(npm root -g) node tools/test/smoke.cjs /tmp/kf     # ต้องจบด้วย ✅ ผ่าน
 NODE_PATH=$(npm root -g) node tools/test/cloud.cjs /tmp/kfc    # เข้าสู่ระบบ/คลาวด์
 NODE_PATH=$(npm root -g) node tools/test/update.cjs /tmp/kfu   # ป๊อปอัปอัปเดต
@@ -93,6 +96,7 @@ NODE_PATH=$(npm root -g) node tools/test/expe.cjs /tmp/kfx      # สำรว�
 NODE_PATH=$(npm root -g) node tools/test/order.cjs /tmp/kfo      # ออเดอร์รายวัน
 NODE_PATH=$(npm root -g) node tools/test/beach.cjs /tmp/kfbe     # 🏖️ ชายหาด + ตกปลา
 NODE_PATH=$(npm root -g) node tools/test/energy.cjs /tmp/kfen     # ⚡ พลังงาน · นั่ง/นอน
+NODE_PATH=$(npm root -g) node tools/test/mine.cjs /tmp/kfmi      # ⛏️ เหมือง
 NODE_PATH=$(npm root -g) node tools/test/worker.cjs /tmp/kfwk   # คนงาน + แตะของ = ไอคอน
 NODE_PATH=$(npm root -g) node tools/test/layout.cjs /tmp/kflay  # ทุกจอ (ดูภาพ)
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล

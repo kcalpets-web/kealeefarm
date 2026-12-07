@@ -94,7 +94,7 @@ body:not(.navBar) #nav:not(.hide){display:grid;grid-template-columns:repeat(3,50
 .ihp{display:inline-block;flex:1;min-width:40px;height:7px;background:#e0d0b0;border-radius:5px;overflow:hidden;vertical-align:middle}.ihp i{display:block;height:100%}
 .iBtns{position:absolute;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}.iBtns.hide [data-ih]:not(.iTog){display:none}.iRb.hurt::after{content:"";position:absolute;left:0;top:0;width:13px;height:13px;border-radius:50%;background:#e8503a;border:2px solid #fff;animation:bump 1.2s infinite}.iBtns:not(.hide) .iTog.hurt::after{display:none}.iTog .c,.iBtns.hide .iTog .o{display:none}.iBtns.hide .iTog .c{display:block}.iTog .iCnt{display:none}.iBtns.hide .iTog .iCnt:not(:empty){display:flex}.iRb{position:relative;width:54px;height:54px;border-radius:50%;background:#fffbf0;box-shadow:0 3px 0 rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}.iRb b{font-size:22px}.iRb small{font-size:9px;font-weight:800;margin-top:2px}.iRb.home{background:#ffd24a}.iCnt{position:absolute;right:-2px;top:-3px;font-style:normal;font-size:10px;font-weight:900;background:#e8503a;color:#fff;border-radius:9px;min-width:17px;height:17px;display:flex;align-items:center;justify-content:center}.iCnt:empty{display:none}
 .islOv{position:absolute;inset:0;pointer-events:none}
-#beachHud{position:absolute;inset:0;display:none;pointer-events:none}#beachHud.on{display:block}#beachHud .tap{pointer-events:auto;cursor:pointer}#beachHud .bTop2{top:calc(44px + env(safe-area-inset-top))}
+#beachHud,#mineHud{position:absolute;inset:0;display:none;pointer-events:none}#beachHud.on,#mineHud.on{display:block}#beachHud .tap,#mineHud .tap{pointer-events:auto;cursor:pointer}#beachHud .bTop2,#mineHud .bTop2{top:calc(44px + env(safe-area-inset-top))}.mBar i{background:#e8a030}#mineHud .mLad.full{background:#fff0a0}
 .bFish{width:64px;height:64px;animation:iGo 1s ease-in-out infinite}.bFish b{font-size:26px}.bBar{position:absolute;transform:translate(-50%,-100%);width:70px;height:10px;border-radius:6px;background:rgba(255,253,245,.9);border:2px solid #5a3a10;overflow:hidden;display:none}.bBar i{display:block;height:100%;width:0;background:#4ab0d8}.bBar.bite i{background:#f2a92a}
 .bCatch{position:relative;width:96px;height:96px;margin:6px auto;border-radius:50%;border:5px solid var(--rc);background:#fffdf5;display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px var(--rc);animation:pmIn .3s ease-out both}.bCatch span{font-size:54px}.bCatch .qb{position:absolute;right:-4px;top:-4px;font-style:normal;font-size:24px}span.bad{color:#d04a3a}
 
@@ -218,6 +218,7 @@ body:not(.navBar) #nav:not(.hide){display:grid;grid-template-columns:repeat(3,50
     <div id="exHud"></div>
     <div id="islHud"></div>
     <div id="beachHud"></div>
+    <div id="mineHud"></div>
     <div id="batHud"></div>
     <div id="stgUi"></div>
     <div id="layUi"></div>
