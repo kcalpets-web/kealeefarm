@@ -59,7 +59,8 @@ export const storeCap = o => STORES[o.k].caps[0];
 // ยุ้งเต็ม: ของจากด่าน/เคลียร์ของ/ตัดต้นไม้ที่เกิน → ขายเป็นเหรียญอัตโนมัติ (ผักใช้ราคาขาย · วัตถุดิบใช้ราคานี้)
 export const MAT_VAL = { wood: 3, stone: 3, fiber: 1, plank: 12, brick: 12, rope: 8, clay: 4, reed: 4, hardwood: 8, mushroom: 6, lavastone: 10, ember: 8 };
 export const BUILD = {
-  plot: { name: 'แปลงผัก', ic: '🟫', w: 1, d: 1, walk: 1, cost: { coin: 10 }, lv: 1, cat: 'farm' },
+  plot: { name: 'แปลงผัก (เก่า)', ic: '🟫', w: 1, d: 1, walk: 1, cost: { coin: 10 }, lv: 1, cat: 'farm', hide: 1 }, /* v0.49 เลิกขาย → แปลง 3×3 (เซฟเก่าคืนเงิน) */
+  field: { name: 'แปลงผัก 3×3', ic: '🟫', w: 3, d: 3, walk: 1, cost: { coin: 72 }, lv: 1, cat: 'farm', n: 9 }, /* 🌱 ผู้ออกแบบ 7 ธ.ค.: ปลูกทีเดียว 9 ต้น · โตพร้อมกัน · เก็บทีเดียว (สุ่มเกรดทีละต้น) */
   path: { name: 'ทางเดินหิน', ic: '🪨', w: 1, d: 1, walk: 1, cost: { stone: 1 }, lv: 1, cat: 'deco' },
   flowers: { name: 'แปลงดอกไม้', ic: '🌸', w: 1, d: 1, cost: { coin: 30, fiber: 2 }, lv: 1, cat: 'deco' },
   fence: { name: 'รั้วไม้', ic: '🪵', w: 1, d: 1, cost: { wood: 2 }, lv: 1, cat: 'deco' },
@@ -145,13 +146,13 @@ export const xpNeed = lv => Math.round(20 * 1.6 ** (lv - 1));
 const n = (s, k) => (s.stat || {})[k] || 0;
 export const QUESTS = [
   { id: 'weed', t: 'เคลียร์หญ้ารก 3 ก้อน', tip: 'แตะหญ้ารกที่ลูกศรชี้', ok: s => n(s, 'clear') >= 3, give: { coin: 20 }, go: { deb: ['weed'] } },
-  { id: 'plant', t: 'ปลูกแครอทในแปลงผัก', tip: 'แตะแปลงผักว่าง แล้วเลือกเมล็ด', ok: s => n(s, 'plant') >= 1, give: { coin: 10 }, go: { obj: 'plot', empty: 1 } },
-  { id: 'harvest', t: 'เก็บแครอท', tip: 'รอผักโต แล้วแตะแปลงเพื่อเก็บ', ok: s => n(s, 'harvest') >= 1, give: { coin: 20 }, go: { obj: 'plot', crop: 1 } },
+  { id: 'plant', t: 'ปลูกแครอทในแปลงผัก', tip: 'แตะแปลงผักว่าง แล้วเลือกเมล็ด', ok: s => n(s, 'plant') >= 1, give: { coin: 10 }, go: { obj: 'field', empty: 1 } },
+  { id: 'harvest', t: 'เก็บแครอท', tip: 'รอผักโต แล้วแตะแปลงเพื่อเก็บ', ok: s => n(s, 'harvest') >= 1, give: { coin: 20 }, go: { obj: 'field', crop: 1 } },
   { id: 'sell', t: 'ขายผักที่กล่องขายของ', tip: 'แตะกล่องขายของ', ok: s => n(s, 'sold') >= 1, give: { coin: 30 }, go: { obj: 'sellbox' } },
   { id: 'rock', t: 'ทุบหินหรือตอไม้ 5 ชิ้น', tip: 'แตะก้อนหินหรือตอไม้', ok: s => n(s, 'clearHard') >= 5, give: { coin: 50 }, go: { deb: ['rock', 'stump', 'bigRock'] } },
   { id: 'helper', t: '🧑‍🌾 ปลดล็อก: ชาวสวนทำงานเอง', tip: 'แตะรับรางวัล', ok: () => true, give: { coin: 30 }, wk: 1, auto: 1, skip: s => !!s.wk },
   { id: 'boat', t: '⛵ ผจญภัยครั้งแรก', tip: 'แตะ 🗺️ ผจญภัย', ok: s => !!s.boat, give: { gem: 20 }, go: { nav: 'adv' }, auto: 1 },
-  { id: 'plot', t: 'สร้างแปลงผักเพิ่ม 1 แปลง', tip: 'แตะ 🛒 ร้าน → แปลงผัก', ok: s => n(s, 'built_plot') >= 1, give: { wood: 5 }, go: { nav: 'build', card: 'plot' } },
+  { id: 'plot', t: 'สร้างแปลงผัก 3×3 เพิ่ม 1 แปลง', tip: 'แตะ 🛒 ร้าน → แปลงผัก 3×3', ok: s => n(s, 'built_field') >= 1 || n(s, 'built_plot') >= 1, give: { wood: 5 }, go: { nav: 'build', card: 'field' } },
   { id: 'path', t: 'ทำทางเดินหิน 4 ช่อง', tip: 'แตะ 🛒 ร้าน → ทางเดินหิน', ok: s => n(s, 'built_path') >= 4, give: { coin: 40 }, go: { nav: 'build', card: 'path' } },
   { id: 'feed', t: '🐾 ป้อนอาหารน้อง 1 ครั้ง', tip: 'แตะคอกหรือน้อง แล้วเลือกอาหาร', ok: s => n(s, 'feed') >= 1, give: { coin: 40 }, go: { obj: 'pen' }, auto: 1 },
   { id: 'cook', t: '🍲 ทำอาหารที่ยุ้ง', tip: 'แตะ 🏚️ ยุ้ง → ทำอาหาร', ok: s => n(s, 'cook') >= 1, give: { coin: 40 }, go: { obj: 'granary' }, auto: 1 },

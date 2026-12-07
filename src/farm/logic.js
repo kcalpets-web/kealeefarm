@@ -36,7 +36,7 @@ export function newFarm(name, look, rnd = Math.random) {
     objs: [], debris: [],
   };
   add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0);
-  for (const [x, z] of [[-3, 0], [-2, 0], [-3, 1], [-2, 1]]) add(s, 'plot', x, z, 0);
+  add(s, 'field', -5, 0, 0); s.fldv = 1; /* 🌱 แปลงผัก 3×3 ฟรี 1 แปลง */
   add(s, 'pen', 2, 0, 0); /* 🐾 คอกแรกฟรี (ผู้ออกแบบ 6 ธ.ค.) */ addFree(s, 'granary', 3, -5); addFree(s, 'shed', -5, -5); addFree(s, 'cold', 4, 4); s.granv = s.shedv = s.coldv = 1; /* 🏚️ ยุ้ง + 🏭 โรงงานและคลัง ฟรี */
   spawnDebris(s, 0, 0, 22, rnd, true);
   return s;
@@ -215,22 +215,33 @@ export function clearDebris(s, id, rnd = Math.random) {
 // ---------- ปลูก / เก็บ / ขาย ----------
 export const stage = (o, now = Date.now()) => o.crop ? Math.min(1, (now - o.at) / (CROPS[o.crop].sec * 1000)) : 0;
 export const left = (o, now = Date.now()) => Math.max(0, CROPS[o.crop].sec - (now - o.at) / 1000);
+export const isField = o => !!o && (o.k === 'plot' || o.k === 'field');
+export const plotN = o => BUILD[o.k].n || 1; /* ต้นต่อแปลง: 3×3 = 9 */
+export const seedCost = (o, crop) => CROPS[crop].seed * plotN(o);
 export function plant(s, id, crop, now = Date.now()) {
   const o = s.objs.find(q => q.id === id), c = CROPS[crop];
-  if (!o || o.k !== 'plot' || o.crop || !c || lockOf(s, c) || !pay(s, { coin: c.seed })) return false;
-  o.crop = crop; o.at = now; stat(s, 'plant'); return true;
+  if (!isField(o) || o.crop || !c || lockOf(s, c) || !pay(s, { coin: seedCost(o, crop) })) return false;
+  o.crop = crop; o.at = now; o.n = plotN(o); stat(s, 'plant'); return true;
 }
+/* เก็บทั้งแปลง: สุ่มเกรดทีละต้น · ยุ้งรับไม่หมด = เก็บเท่าที่ใส่ได้ ที่เหลือค้างในแปลง (o.n) · คืน { crop, n, got {key:n}, q (เกรดดีสุด), left, full?, up } */
 export function harvest(s, id, now = Date.now(), rnd = Math.random) {
-  const o = s.objs.find(q => q.id === id); if (!o || !o.crop || stage(o, now) < 1) return null; const c = o.crop, q = rollQ(rnd), key = qKey(c, q), inStore = roomFor(s, key) >= 1;
-  if (!inStore && !(bagOn && BC.add(s, key, 1))) return { full: 'granary' }; /* ยุ้งเต็ม → 🎒 เป้ · เป้เต็มด้วย = ผักค้างในแปลง */ delete o.crop; delete o.at; if (inStore) give(s, { [key]: 1 }); stat(s, 'harvest'); if (q) stat(s, 'q' + q);
-  return { crop: c, q, key, bag: !inStore, up: gainXp(s, CROPS[c].xp) };
+  const o = s.objs.find(q => q.id === id); if (!o || !o.crop || stage(o, now) < 1) return null; const c = o.crop, got = {}; let n = 0, best = 0, full = false;
+  for (let i = o.n || 1; i > 0; i--) { const q = rollQ(rnd), key = qKey(c, q); if (roomFor(s, key) < 1) { full = true; break } give(s, { [key]: 1 }); got[key] = (got[key] || 0) + 1; n++; if (q > best) best = q; if (q) stat(s, 'q' + q) }
+  if (!n) return { full: 'granary' };
+  o.n = (o.n || 1) - n; if (o.n <= 0) { delete o.crop; delete o.at; delete o.n } stat(s, 'harvest', n);
+  return { crop: c, n, got, q: best, key: qKey(c, best), left: o.n || 0, full: full ? 'granary' : null, up: gainXp(s, CROPS[c].xp * n) };
 }
+/* v0.49 เซฟเก่า: แปลง 1×1 → คืนเงิน (ผักที่ปลูกอยู่เข้ายุ้ง) + แปลง 3×3 ฟรี 1 แปลง */
+export function migField(s) { if (s.fldv) return 0; s.fldv = 1; let n = 0; const items = {};
+  for (const o of s.objs.filter(q => q.k === 'plot')) { if (o.crop) items[o.crop] = (items[o.crop] || 0) + 1; s.objs.splice(s.objs.indexOf(o), 1); give(s, BUILD.plot.cost); n++ }
+  if (s.store && s.store.plot) { give(s, { coin: BUILD.plot.cost.coin * s.store.plot }); n += s.store.plot; delete s.store.plot }
+  stash(s, items); if (!addFree(s, 'field', -5, 0)) { s.store = s.store || {}; s.store.field = (s.store.field || 0) + 1 } return n || 1 }
 export function sellAll(s) {
   let coin = 0, n = 0;
   for (const k of Object.keys(s.inv)) { const q = s.inv[k] || 0; if (q && isCrop(k)) { coin += q * valOf(k); n += q; s.inv[k] = 0 } }
   if (n) { give(s, { coin }); stat(s, 'sold', n) } return { coin, n };
 }
-export const readyCount = (s, now = Date.now()) => s.objs.filter(o => o.crop && stage(o, now) >= 1).length;
+export const readyCount = (s, now = Date.now()) => s.objs.filter(o => o.crop && stage(o, now) >= 1).reduce((a, o) => a + (o.n || 1), 0);
 
 // ---------- ต้นไม้ตัดได้: โต → ตัด → งอกใหม่ ----------
 export const treeStage = (o, now = Date.now()) => Math.min(1, (now - (o.at || 0)) / (BUILD[o.k].grow * 1000));

@@ -119,7 +119,8 @@ export const FIELD_PARTS = () => [
   ...[-FE, FE].flatMap(v => [P('cyl', [.12, 2.9, .12], [v, .1, 0], WOOD, { r: [Math.PI / 2, 0, 0] }), P('cyl', [.12, 2.9, .12], [0, .1, v], WOOD, { r: [0, 0, Math.PI / 2] })]),
   ...[[-FE, -FE], [FE, -FE], [-FE, FE], [FE, FE]].map(([x, z]) => P('cyl', [.17, .34, .17], [x, .17, z], WOOD2)),
 ];
-export const fieldCrop = (c, st) => FC.flatMap(x => FC.flatMap(z => shift(st === 0 ? CROP_PARTS.sprout() : st === 1 ? CROP_PARTS.grow(c) : CROP_PARTS[c](), x, z)));
+BUILD_PARTS.field = FIELD_PARTS;
+export const fieldCrop = (c, st, n = 9) => FC.flatMap(x => FC.map(z => [x, z])).slice(9 - n).flatMap(([x, z]) => (shift(st === 0 ? CROP_PARTS.sprout() : st === 1 ? CROP_PARTS.grow(c) : CROP_PARTS[c](), x, z)));
 // ของปลดล็อก Lv 12–20 (ผู้ออกแบบ 4 ธ.ค. · ดูภาพ tools/art/late.html): ผัก 3 · ของแต่ง 5
 export const LATE_CROP_PARTS = {
   corn: () => rows((x, z) => [P('cyl', [.04, .5, .04], [x, .35, z], 0x6aa840), P('drop', [.1, .5, .06], [x + .07, .4, z], 0x5a9a3a, { r: [0, 0, -.6] }), P('drop', [.1, .45, .06], [x - .07, .36, z], 0x6ab84a, { r: [0, 0, .6] }),

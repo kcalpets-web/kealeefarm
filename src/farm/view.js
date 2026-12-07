@@ -1,6 +1,6 @@
 // KEALEE FARM · ฉากฟาร์ม 3D: พื้น · รั้ว · ของ · ชาวสวน · กล้อง · ลากนิ้วเดิน · แตะของ · โหมดสร้าง
 import * as THREE from '../../lib/three.module.min.js';
-import { make, model, eggParts, penParts, WOODTREE_PARTS, BUILD_PARTS, DEBRIS_PARTS, CROP_PARTS, SCENERY } from '../art/models.js';
+import { make, model, eggParts, penParts, WOODTREE_PARTS, BUILD_PARTS, DEBRIS_PARTS, CROP_PARTS, SCENERY, fieldCrop } from '../art/models.js';
 import { BUILD, DEBRIS } from '../data/farm.js';
 import { EGGS, SPECIES } from '../data/pets.js';
 import { PETS } from '../art/creatures.js';
@@ -83,8 +83,9 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   function nodeFor(o, now) {
     if (o.deb) return make(THREE, 'deb_' + o.k, DEBRIS_PARTS[o.k], { shadow: .32 });
     if (BUILD[o.k].grow) { const st = treeKey(o, now); return make(THREE, 'wt' + st, WOODTREE_PARTS[st], { shadow: st ? .35 : 0 }) }
-    const g = o.k === 'pen' ? make(THREE, 'b_pen' + (o.lv || 0) + (o.open ? 'o' : 'c'), () => penParts(o.lv || 0, !!o.open), { shadow: .66 }) : make(THREE, 'b_' + o.k, BUILD_PARTS[o.k], { shadow: o.k === 'plot' || o.k === 'path' ? 0 : .3 + BUILD[o.k].w * .12 });
+    const g = o.k === 'pen' ? make(THREE, 'b_pen' + (o.lv || 0) + (o.open ? 'o' : 'c'), () => penParts(o.lv || 0, !!o.open), { shadow: .66 }) : make(THREE, 'b_' + o.k, BUILD_PARTS[o.k], { shadow: F.isField(o) || o.k === 'path' ? 0 : .3 + BUILD[o.k].w * .12 });
     if (o.k === 'pen' && Object.values(o.food || {}).some(v => v > 0)) g.add(make(THREE, 'penFood', () => [P('box', [.6, .08, .26], [.7, .21, -.9], 0xd89a50), ...[[.5, 0xe8403a], [.68, 0xf0a030], [.86, 0x8ad04a]].map(([x, c]) => P('sphere', [.12, .1, .12], [x, .27, -.9], c))], { shadow: 0 }));
+    if (o.k === 'field' && o.crop) { const [c, st] = cropKey(o, now).split(':'), n = o.n || 9; g.add(make(THREE, 'fcrop_' + c + st + '_' + n, () => fieldCrop(c, +st, n), { shadow: 0 })) }
     if (o.k === 'plot' && o.crop) { const [c, st] = cropKey(o, now).split(':'); const m = make(THREE, 'crop_' + c + st, () => st === '0' ? CROP_PARTS.sprout() : st === '1' ? CROP_PARTS.grow(c) : CROP_PARTS[c](), { shadow: 0 }); g.add(m) }
     return g;
   }
@@ -92,7 +93,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     const s = S(), now = Date.now(); if (JSON.stringify(s.chunks) !== builtSize) buildWorld();
     const live = new Set();
     for (const o of [...s.objs, ...s.debris]) {
-      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (o.k === 'plot' ? cropKey(o, now) : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : o.k === 'pen' ? 'f' + +Object.values(o.food || {}).some(v => v > 0) + (o.lv || 0) + (o.open ? 'o' : 'c') : '');
+      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (F.isField(o) ? cropKey(o, now) + (o.n || '') : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : o.k === 'pen' ? 'f' + +Object.values(o.food || {}).some(v => v > 0) + (o.lv || 0) + (o.open ? 'o' : 'c') : '');
       let n = nodes.get(o.id); if (n && n.key === key) continue;
       if (n) objs.remove(n.g); const g = nodeFor(o, now), [cx, cz] = center(o); g.position.set(cx, 0, cz); g.rotation.y = -(o.r || 0) * Math.PI / 2;
       objs.add(g); nodes.set(o.id, { g, key, o });
@@ -208,7 +209,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     hideTools(); { const q = petAt(e.clientX, e.clientY); if (q) { q.hop = .5; q.wait = Math.max(q.wait, 1.2); q.tgt = null; q.o.rotation.y = Math.atan2(pos.x - q.p.x, pos.y - q.p.y); hooks.onPet && hooks.onPet(q.id); return } } /* แตะน้อง = ป้อนอาหาร */
     const o = F.at(s, x, z); tapFx(g[2], g[3]);
     if (!o) { walkTile(x, z); hooks.onWalk && hooks.onWalk(); return }
-    if (o.k === 'plot') { hooks.onUse && hooks.onUse(o); return } // แปลงผัก: ใช้ได้จากระยะไกล ไม่ต้องเดินไป
+    if (F.isField(o)) { hooks.onUse && hooks.onUse(o); return } // แปลงผัก: ใช้ได้จากระยะไกล ไม่ต้องเดินไป
     if (!o.deb && BUILD[o.k].walk) { walkTile(x, z); return } // ของที่เดินทับได้ (ทางเดินหิน) = เดินไปช่องที่แตะ เหมือนพื้นปกติ
     if (hooks.onObjTap) { hooks.onObjTap(o); return } /* ผู้ออกแบบ 6 ธ.ค.: แตะของ = เด้งไอคอนเหนือของ (ไม่ต้องเดินไป) · ชาวสวนเป็นคนงาน */
     walkTo(o, () => { face.y = Math.atan2(center(o)[0] - pos.x, center(o)[1] - pos.y); hooks.onUse && hooks.onUse(o) });
@@ -231,7 +232,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   function sparkAnim(T) { for (const g of spk.values()) g.children.forEach((m, i) => { const k = Math.max(0, Math.sin(T * 3.2 + i * 2.1)); m.scale.set(.35 + .65 * k, .7 + 1.2 * k, .35 + .65 * k); m.rotation.y = T * 2 + i }) }
   function updBadges(now) {
     const s = S(), want = new Set(), wantS = new Set();
-    for (const o of s.objs) if (o.k === 'plot' && o.crop && F.stage(o, now) >= 1) { wantS.add(o.id); sparkOn(o); const g = spk.get(o.id); g.visible = !buildOn && !expandOn }
+    for (const o of s.objs) if (F.isField(o) && o.crop && F.stage(o, now) >= 1) { wantS.add(o.id); sparkOn(o); const g = spk.get(o.id); g.visible = !buildOn && !expandOn }
     for (const [id, g] of spk) if (!wantS.has(id)) { scene.remove(g); spk.delete(id) }
     for (const o of s.objs) if ((BUILD[o.k].grow && F.treeStage(o, now) >= 1)) {
       want.add(o.id); let b = badges.get(o.id); if (!b) { b = document.createElement('div'); b.className = 'badge'; overlay.appendChild(b); badges.set(o.id, b) }
