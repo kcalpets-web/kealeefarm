@@ -34,4 +34,8 @@ s.bag.n = 40; ok(!B.nextUp(s), '40 ช่อง = สูงสุด');
   ok(t.inv.coin === c0 + 50 && t.inv.gem >= 2 && B.count(t, 'wood') === 3 && !t.inv.wood && r.bag.wood === 3, 'ของเกาะ: เงินเข้ากระเป๋า · ไม้เข้าเป้');
   const b = B.ensure(t); for (let i = 0; i < b.n; i++) b.sl[i] = { k: 'stone', n: B.BAG.max }; const w0 = t.inv.wood || 0, r2 = B.loot(t, { wood: 4 });
   ok(r2.over.wood === 4 && (t.inv.wood === w0 + 4 || r2.sold), 'เป้เต็ม = ไม้เข้าคลังแทน') }
+/* 🪙 ขายจากเป้ · ❄️ ปลาเข้าห้องเย็น */
+{ const t = F.newFarm('ขาย', {}); B.add(t, 'stone', 10); const i = t.bag.sl.findIndex(q => q && q.k === 'stone'), c0 = t.inv.coin, v = F.valOf('stone');
+  const r = B.sell(t, i, 4); ok(r && r.n === 4 && t.inv.coin === c0 + 4 * v && t.bag.sl[i].n === 6, 'ขายจากเป้ 4 ชิ้น = เหรียญตามราคาคลัง');
+  ok(B.sell(t, i).n === 6 && !t.bag.sl[i], 'ขายทั้งกอง = ช่องว่าง'); t.bag.sl[0] = { k: 'kibble', n: 2 }; ok(!B.sell(t, 0, 1) && !B.sellable('kibble'), 'อาหารน้องขายจากเป้ไม่ได้') }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่านทั้งหมด'); process.exit(fail ? 1 : 0);

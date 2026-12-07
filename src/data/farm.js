@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.47.2';
+export const VER = '0.47.3';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -56,6 +56,7 @@ export const penCap = o => PEN_CAPS[o.lv || 0];
 export const STORES = {
   granary: { caps: [200, 350, 500], up: [{ wood: 40, plank: 6, coin: 500 }, { plank: 15, brick: 10, coin: 1800 }] },
   shed: { caps: [300, 500, 800], up: [{ plank: 10, brick: 6, coin: 600 }, { plank: 20, brick: 15, coin: 2000 }] },
+  cold: { caps: [150, 250, 400], up: [{ wood: 30, stone: 20, coin: 800 }, { plank: 12, brick: 8, coin: 2500 }] }, /* ❄️ ห้องเย็น (ผู้ออกแบบ 7 ธ.ค.): ปลา/เนื้อสัตว์ */
 };
 export const storeCap = o => STORES[o.k].caps[o.lv || 0];
 // ยุ้งเต็ม: ของจากด่าน/เคลียร์ของ/ตัดต้นไม้ที่เกิน → ขายเป็นเหรียญอัตโนมัติ (ผักใช้ราคาขาย · วัตถุดิบใช้ราคานี้)
@@ -116,6 +117,7 @@ export const BUILD = {
   windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 600 }, lv: 7, cat: 'deco' },
   shed: { name: 'โรงงานและคลัง', ic: '🏭', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 1, cat: 'farm' }, /* 🏭 เก็บวัตถุดิบ + แปรรูป (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะช่าง) */
   granary: { name: 'ยุ้ง', ic: '🏚️', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 2, cat: 'farm' }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */
+  cold: { name: 'ห้องเย็น', ic: '❄️', w: 2, d: 2, cost: { wood: 15, stone: 10, coin: 300 }, lv: 1, cat: 'farm' }, /* ❄️ เก็บปลา/เนื้อสัตว์ · หลังแรกฟรี (ผู้ออกแบบ 7 ธ.ค.) */
   furnace: { name: 'เตาหลอม', ic: '🔥', w: 2, d: 2, cost: { stone: 30, brick: 10, coin: 800 }, lv: 6, cat: 'farm' }, /* 🔥 หลอมแร่จากเหมือง + อัปอีเต้อ (src/data/smelt.js · ผู้ออกแบบ 8 ธ.ค.) */
   pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 1, cat: 'farm' }, /* คอกแรกฟรีตอนเริ่มเกม */
   house: { name: 'บ้าน', ic: '🏡', w: 3, d: 3, fixed: 1, cat: 'farm' },

@@ -14,7 +14,7 @@ Object.assign(s.inv, { wood: 200, fiber: 100, plank: 20, rope: 20 }); const w0 =
 ok(B.repair(s, 'pier') && B.canFish(s) && s.inv.wood === w0 - BFIX.pier.cost.wood && !B.repair(s, 'pier'), 'ซ่อมท่าน้ำ → ได้เบ็ด · ซ่อมซ้ำไม่ได้');
 ok(!B.rodUp(s) && !B.buyBait(s, 'worm'), 'ยังไม่ซ่อมกระท่อม = อัปเบ็ด/ซื้อเหยื่อไม่ได้');
 const r = B.catchFish(s, 'shore', rnd); ok(r && FISH[r.k] && !s.inv[r.key] && BG.count(s, r.key) === 1 && r.bag && s.stat.fish === 1 && ITEMS[r.key], 'ตกได้ปลา → เข้า 🎒 เป้ ' + r.f.name);
-ok(F.binOf(r.key) === 'granary' && F.valOf(r.key) >= r.f.sell, 'ปลาเก็บในยุ้ง · ราคาขายตามเกรด');
+ok(F.binOf(r.key) === 'cold' && F.valOf(r.key) >= r.f.sell, 'ปลาเก็บในห้องเย็น · ราคาขายตามเกรด');
 { const t = F.newFarm('ข', {}, rnd); B.ensure(t).fix.push('pier'); const n = {}; for (let i = 0; i < 3000; i++) { const x = B.rollFish(t, 'shore', rnd); const k = FISH[x.k].junk ? 'J' : FISH[x.k].rar; n[k] = (n[k] || 0) + 1 }
   ok(!n.E && !n.L && n.R > 60 && n.B > 2000 && n.J > 200, 'เบ็ดไม้ไผ่: B ส่วนใหญ่ · R นิดหน่อย · ไม่มี E/L ' + JSON.stringify(n));
   B.ensure(t).rod = 4; const m = {}; for (let i = 0; i < 4000; i++) { const x = B.rollFish(t, 'pier', rnd); const k = FISH[x.k].junk ? 'J' : FISH[x.k].rar; m[k] = (m[k] || 0) + 1 }

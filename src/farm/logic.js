@@ -37,7 +37,7 @@ export function newFarm(name, look, rnd = Math.random) {
   };
   add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0);
   for (const [x, z] of [[-3, 0], [-2, 0], [-3, 1], [-2, 1]]) add(s, 'plot', x, z, 0);
-  add(s, 'pen', 2, 0, 0); /* 🐾 คอกแรกฟรี (ผู้ออกแบบ 6 ธ.ค.) */ addFree(s, 'granary', 3, -5); addFree(s, 'shed', -5, -5); s.granv = s.shedv = 1; /* 🏚️ ยุ้ง + 🏭 โรงงานและคลัง ฟรี */
+  add(s, 'pen', 2, 0, 0); /* 🐾 คอกแรกฟรี (ผู้ออกแบบ 6 ธ.ค.) */ addFree(s, 'granary', 3, -5); addFree(s, 'shed', -5, -5); addFree(s, 'cold', 6, -5); s.granv = s.shedv = s.coldv = 1; /* 🏚️ ยุ้ง + 🏭 โรงงานและคลัง ฟรี */
   spawnDebris(s, 0, 0, 22, rnd, true);
   return s;
 }
@@ -153,8 +153,9 @@ export function useLay(s, n, extra = []) { /* extra = ของที่ยก�
 }
 // ---------- 🏚️ ยุ้ง: ความจุ (ผู้ออกแบบ 6 ธ.ค.) ----------
 export const counted = k => k !== 'coin' && k !== 'gem' && !!ITEMS[k];
-export const isCrop = k => !!(CROPS[k] || (ITEMS[k] && (ITEMS[k].base || ITEMS[k].fish))); /* 🐟 ปลาเก็บในยุ้งเหมือนผัก */
-export const binOf = k => isCrop(k) ? 'granary' : 'shed'; /* ผัก → ยุ้ง · อื่นๆ → โรงงานและคลัง */
+export const isCrop = k => !!(CROPS[k] || (ITEMS[k] && (ITEMS[k].base || ITEMS[k].fish))); /* ราคาขายแบบผัก (ปลาด้วย) */
+export const isCold = k => !!(ITEMS[k] && (ITEMS[k].fish || ITEMS[k].meat)); /* ❄️ ปลา/เนื้อสัตว์ → ห้องเย็น (ผู้ออกแบบ 7 ธ.ค.) */
+export const binOf = k => isCold(k) ? 'cold' : isCrop(k) ? 'granary' : 'shed'; /* ผัก → ยุ้ง · ปลา → ห้องเย็น · อื่นๆ → โรงงานและคลัง */
 export const stores = (s, b) => s.objs.filter(o => o.k === b);
 export const granaries = s => stores(s, 'granary');
 export const capacity = (s, b) => stores(s, b).reduce((a, o) => a + storeCap(o), 0);
@@ -167,7 +168,7 @@ export const rollQ = (rnd = Math.random) => { let u = rnd(); for (let q = QUAL.l
 let bagOn = false; export function noBag(fn) { return fn() } /* v0.46: ของในฟาร์มเข้าคลังอย่างเดียว (ไม่ล้นเข้าเป้) */
 // เก็บเข้ายุ้ง/คลัง: ส่วนที่เกินความจุ → 🎒 เป้ (ผู้ออกแบบ 8 ธ.ค.) → เป้เต็มด้วย = ขายเป็นเหรียญ · คืน { sold, over (ที่ขาย), bag (ที่เข้าเป้) }
 export function stash(s, items = {}) {
-  const room = { granary: space(s, 'granary'), shed: space(s, 'shed') }; let sold = 0; const over = {}, bag = {};
+  const room = { granary: space(s, 'granary'), shed: space(s, 'shed'), cold: space(s, 'cold') }; let sold = 0; const over = {}, bag = {};
   for (const [k, v] of Object.entries(items)) { if (!counted(k)) { s.inv[k] = (s.inv[k] || 0) + v; continue } const b = binOf(k);
     const keep = Math.min(v, room[b]); room[b] -= keep; s.inv[k] = (s.inv[k] || 0) + keep; if (v > keep) { const inB = bagOn ? BC.add(s, k, v - keep) : 0; if (inB) bag[k] = inB; const x = v - keep - inB; if (x) { over[k] = x; sold += x * valOf(k) } } }
   if (sold) s.inv.coin = (s.inv.coin || 0) + sold; return { sold, over, bag };
@@ -179,7 +180,7 @@ export function migStores(s) {
   let n = 0; for (const o of s.objs.filter(q => q.k === 'workbench')) { o.k = 'shed'; const at = canPlace(s, 'shed', o.x, o.z, 0, o) ? [o.x, o.z] : nearFree(s, 'shed', o.x, o.z, 0); o.r = 0;
     if (at) { o.x = at[0]; o.z = at[1] } else { s.objs.splice(s.objs.indexOf(o), 1); unpen(s, { ...o, k: 'workbench' }); s.store = s.store || {}; s.store.shed = (s.store.shed || 0) + 1 } n++ }
   if (s.store && s.store.workbench) { s.store.shed = (s.store.shed || 0) + s.store.workbench; delete s.store.workbench; n++ }
-  for (const [b, f, x, z] of [['granary', 'granv', 3, -5], ['shed', 'shedv', -5, -5]]) { if (s[f]) continue; s[f] = 1; if (stores(s, b).length || (s.store || {})[b]) continue; n++; if (!addFree(s, b, x, z)) { s.store = s.store || {}; s.store[b] = (s.store[b] || 0) + 1 } }
+  for (const [b, f, x, z] of [['granary', 'granv', 3, -5], ['shed', 'shedv', -5, -5], ['cold', 'coldv', 6, -5]]) { if (s[f]) continue; s[f] = 1; if (stores(s, b).length || (s.store || {})[b]) continue; n++; if (!addFree(s, b, x, z)) { s.store = s.store || {}; s.store[b] = (s.store[b] || 0) + 1 } }
   return n;
 }
 // 🍀 โชค: สุ่มเหรียญ/เพชรเพิ่ม (ไม่ติดที่เก็บ) · คืน { coin?, gem? } | null

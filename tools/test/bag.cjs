@@ -39,5 +39,17 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const e1 = await ev(() => __kf.energy.val(__kf.S)), n1 = await ev(i => __kf.S.bag.sl[i] && __kf.S.bag.sl[i].n, i); console.log('en', e0, '→', e1, 'left', n1);
   if (!(e1 > e0) || n1 !== 4) errs.push('แตะอาหารบนแถบ = กิน ⚡ ขึ้น · หัก 1'); await p.screenshot({ path: OUT + '/qu2.png' });
   await ev(() => { const j = __kf.S.bag.sl.findIndex(q => q && q.k === 'stone'); document.querySelector(`#qbar [data-qb="${j}"]`).click() }); await W(300); if (!/เป้/.test(await modal())) errs.push('แตะหิน = เปิดเป้'); await p.screenshot({ path: OUT + '/qu3.png' });
+  /* ❄️ ห้องเย็น + 🪙 ขายจากเป้ (ผู้ออกแบบ 7 ธ.ค.) */
+  await ev(() => document.getElementById('modal').classList.remove('on'));
+  const cid = await ev(() => { const S = __kf.S; S.inv.f_minnow_q1 = 4; S.inv.f_crab = 2; const o = S.objs.find(q => q.k === 'cold'); return o && o.id });
+  if (!cid) errs.push('ต้องมีห้องเย็นฟรีในฟาร์ม'); else { await ev(id => __kf.coldPop(id), cid); await W(400); await p.screenshot({ path: OUT + '/cold1.png' });
+    if (!/ห้องเย็น/.test(await modal()) || !(await ev(() => !!document.querySelector('#modal [data-sell="f_crab"]')))) errs.push('ห้องเย็นต้องมีปลาแตะขาย');
+    await ev(() => __kf.granaryPop('bag')); await W(300); if (await ev(() => !!document.querySelector('#modal [data-sell="f_crab"]'))) errs.push('ปลาต้องไม่อยู่ในยุ้ง') }
+  const c0 = await ev(() => { const S = __kf.S; __kf.bagLogic.addAll(S, { f_crab_q2: 7 }); return S.inv.coin }); const si = await ev(() => __kf.S.bag.sl.findIndex(q => q && q.k === 'f_crab_q2'));
+  await ev(i => __kf.bagFull(i), si); await W(300); await p.screenshot({ path: OUT + '/sell1.png' });
+  if (!(await ev(() => !!document.querySelector('#modal [data-bsell]')))) errs.push('เป้ต้องมีปุ่ม 🪙 ขาย');
+  await ev(() => document.querySelector('#modal [data-bsell]').click()); await W(300); await ev(() => document.querySelector('#modal [data-qm="-1"]').click()); await W(150); await p.screenshot({ path: OUT + '/sell2.png' });
+  await ev(() => document.querySelector('#modal [data-qgo]').click()); await W(300);
+  if (!(await ev(c => __kf.bagLogic.count(__kf.S, 'f_crab_q2') === 1 && __kf.S.inv.coin > c, c0))) errs.push('ขายจากเป้ 6 ชิ้นต้องเหลือ 1 + ได้เหรียญ');
   console.log(errs.length ? '❌ ' + errs.join('\n') : '✅ ผ่าน'); await b.close(); process.exit(errs.length ? 1 : 0);
 })();
