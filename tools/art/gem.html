@@ -1,0 +1,36 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>gem</title>
+<style>body{margin:0;background:#2a2420;font-family:'Noto Sans Thai',sans-serif;color:#f4ecd8;padding:14px;width:760px}h3{margin:12px 0 6px;font-size:16px}.r{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}.r div{text-align:center;font-size:13px}img{display:block;border-radius:10px}</style></head><body>
+<!-- 💎 เหมืองขั้น 4: โต๊ะช่างอัญมณี + พลอยเจียระไน + เครื่องประดับ 3 ช่อง + ของแต่ง 4 ชิ้น (ภาพตัวอย่าง · ผู้ออกแบบตรวจก่อนขึ้นเกม) -->
+<h3>💎 โต๊ะช่างอัญมณี (2×2 ในฟาร์ม) · ทำงาน / ว่าง</h3><div class="r" id="k"></div>
+<h3>✨ พลอยเจียระไน 4 ชนิด: ควอตซ์ · อเมทิสต์ · ทับทิม · ผลึกมังกร</h3><div class="r" id="k2"></div>
+<h3>💍 แหวน (เงิน) · 📿 สร้อย (ทอง) · 🔗 กำไล (มิธริล) × พลอย 4 ชนิด (ไอคอน)</h3><div class="r" id="k3"></div>
+<h3>🏛️ ของแต่งฟาร์ม: โคมควอตซ์ · น้ำพุอเมทิสต์ · รูปปั้นแมวทับทิม · ศาลผลึกมังกร</h3><div class="r" id="k4"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { gemBench, cut, JEWEL, DECO_GEM } from '../../src/art/gem.js';
+import { farmerRig, animFarmer } from '../../src/art/rig.js';
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); R.setPixelRatio(1);
+const cam = new THREE.PerspectiveCamera(40, 1, .1, 100);
+function sc(bg = 0xa8d878, ground = 1) { const s = new THREE.Scene(); if (bg != null) s.background = new THREE.Color(bg); s.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const d = new THREE.DirectionalLight(0xfff0d8, 1.8); d.position.set(3, 6, 4); s.add(d);
+  if (ground) { const g = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshLambertMaterial({ color: 0x8ac860 })); g.rotation.x = -Math.PI / 2; s.add(g) } return s }
+const add = (s, parts, x = 0, z = 0, ry = 0, k = 1) => { const m = model(THREE, parts, { shadow: .3 }); m.position.set(x, 0, z); m.rotation.y = ry; m.scale.setScalar(k); s.add(m); return m };
+function shot(s, w, h, pos, look, row, nm, iw) { R.setSize(w, h); setLineRes(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); cam.position.set(...pos); cam.lookAt(...look); R.render(s, cam);
+  document.getElementById(row).insertAdjacentHTML('beforeend', `<div><img src="${R.domElement.toDataURL()}" style="width:${iw || w * .7}px">${nm}</div>`) }
+for (const on of [1, 0]) { const s = sc(); add(s, gemBench(on)); if (on) { const f = farmerRig(THREE, { skin: 0, hair: 0, outfit: 0 }, { scale: .8 }); f.root.position.set(-.4, 0, 1.25); f.yaw = f.yawT = Math.PI; animFarmer(f, 0, .3, { work: true }); s.add(f.root) }
+  shot(s, 420, 420, [3.2, 3.4, 4.2], [0, .8, 0], 'k', on ? 'กำลังเจียร' : 'ว่าง', 340) }
+const G = ['quartz', 'amethyst', 'ruby', 'dragon'];
+{ const s = sc(0x4a4038, 0); G.forEach((g, i) => add(s, cut(g), (i - 1.5) * .9, 0, .3)); shot(s, 700, 230, [0, 1.6, 3.2], [0, .2, 0], 'k2', '', 620) }
+/* ไอคอน (วิธีเดียวกับ main.js makeIcons: กล้องตั้งฉาก · ย่อให้พอดีกรอบ) */
+{ const SZ = 128, cam2 = new THREE.OrthographicCamera(-.62, .62, .62, -.62, .1, 20); cam2.position.set(1.6, 1.9, 3); cam2.lookAt(0, .32, 0); const box = new THREE.Box3(), v = new THREE.Vector3();
+  const ic = fn => { const s = sc(null, 0), m = new THREE.Group(); m.add(model(THREE, fn(), { shadow: 0 })); m.quaternion.copy(cam2.quaternion); m.rotateY(.3); m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar(1.1 / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0)); s.add(m);
+    R.setSize(SZ, SZ); setLineRes(SZ * .55, SZ * .55); R.setClearColor(0, 0); R.render(s, cam2); return R.domElement.toDataURL() };
+  const row = document.getElementById('k3'); row.style.display = 'grid'; row.style.gridTemplateColumns = 'repeat(5,auto)'; row.style.background = '#fffdf5'; row.style.borderRadius = '12px'; row.style.padding = '8px'; row.style.color = '#3a3020';
+  row.insertAdjacentHTML('beforeend', `<div></div>${['ควอตซ์ ❤️', 'อเมทิสต์ 🛡️', 'ทับทิม ⚔️', 'ผลึกมังกร ✨'].map(n => `<div><b>${n}</b></div>`).join('')}`);
+  for (const [j, n] of [['ring', '💍 แหวน<br><small>Lv 1 · เงิน</small>'], ['neck', '📿 สร้อย<br><small>Lv 10 · ทอง</small>'], ['brace', '🔗 กำไล<br><small>Lv 20 · มิธริล</small>']]) {
+    row.insertAdjacentHTML('beforeend', `<div style="align-self:center"><b>${n}</b></div>`); for (const g of G) row.insertAdjacentHTML('beforeend', `<div><img src="${ic(() => JEWEL[j](g))}" style="width:96px"></div>`) }
+  const r2 = document.getElementById('k2'); r2.insertAdjacentHTML('beforeend', `<div style="background:#fffdf5;border-radius:12px;padding:6px;color:#3a3020">${G.map(g => `<img src="${ic(() => cut(g))}" style="width:64px;display:inline-block">`).join('')}<br>ไอคอน</div>`);
+  R.setClearColor(0, 1) }
+{ const s = sc(); Object.values(DECO_GEM).forEach((f, i) => add(s, f(), (i - 1.5) * 1.3, 0, .2)); shot(s, 760, 380, [0, 2.6, 5], [0, .6, 0], 'k4', '1×1 ช่อง', 700) }
+document.title = 'ready';
+</script></body></html>
