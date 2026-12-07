@@ -113,10 +113,12 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     if (k === petKey) return; petKey = k; const old = new Map(petObjs.map(q => [q.id, q])); petObjs.forEach(p => scene.remove(p.o)); petObjs = [];
     list.forEach((p, i) => {
       const o = make(THREE, 'pet' + p.sp, PETS[p.sp][2], { shadow: .24 }); o.scale.setScalar(SZ);
-      let ps = old.get(p.id) && old.get(p.id).p; if (!ps) { for (let t = 0; t < 30 && !ps; t++) { const x = Math.floor(pos.x + (Math.random() - .5) * 10), z = Math.floor(pos.y + (Math.random() - .5) * 10); if (F.walkable(s, x, z)) ps = new THREE.Vector2(x + .5, z + .5) } ps = ps || new THREE.Vector2(pos.x + .8, pos.y + .8) }
+      let ps = old.get(p.id) && old.get(p.id).p; if (!ps) { for (let t = 0; t < 30 && !ps; t++) { const x = Math.floor(pos.x + (Math.random() - .5) * 10), z = Math.floor(pos.y + (Math.random() - .5) * 10); if (petFree(x, z)) ps = new THREE.Vector2(x + .5, z + .5) } ps = ps || new THREE.Vector2(pos.x + .8, pos.y + .8) }
       o.position.set(ps.x, 0, ps.y); scene.add(o); petObjs.push({ o, p: ps, tgt: null, wait: Math.random() * 2, i, id: p.id });
     });
   }
+  /* น้องยืน/เดินไปได้เฉพาะช่องว่าง (ไม่ทับแปลง/สิ่งก่อสร้าง → แตะของได้ไม่โดนน้องบัง) */
+  const petFree = (x, z) => { const s = S(); if (!occCache.m || occCache.t !== syncN) { occCache.m = F.occupancy(s); occCache.t = syncN } return F.walkable(s, x, z, occCache.m) && !occCache.m.get(x + ',' + z) };
   function updPets(dt, T) {
     for (const q of petObjs) {
       if (q.hop > 0) { q.hop -= dt; q.o.position.y = Math.abs(Math.sin(q.hop * 12)) * .25 }
@@ -124,7 +126,8 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
       if (q.wait > 0) { q.wait -= dt; if (!(q.hop > 0)) q.o.position.y = 0; continue }
       if (!q.tgt) { /* เดินเล่นสุ่มรอบตัว · ห่างชาวสวนเกิน 9 ช่อง = เดินกลับมาหา */
         const far = Math.hypot(q.p.x - pos.x, q.p.y - pos.y) > 9, bx = far ? pos.x : q.p.x, bz = far ? pos.y : q.p.y, x = Math.floor(bx + (Math.random() - .5) * 6), z = Math.floor(bz + (Math.random() - .5) * 6);
-        if (F.walkable(S(), x, z)) q.tgt = [x + .5, z + .5]; else q.wait = .4; continue }
+        const ok = petFree(x, z) && [.25, .5, .75].every(t => petFree(Math.floor(q.p.x + (x + .5 - q.p.x) * t), Math.floor(q.p.y + (z + .5 - q.p.y) * t))); /* ทางตรงไม่ผ่านแปลง/ตึก */
+        if (ok) q.tgt = [x + .5, z + .5]; else q.wait = .4; continue }
       const dx = q.tgt[0] - q.p.x, dz = q.tgt[1] - q.p.y, L = Math.hypot(dx, dz), st = dt * 1.4;
       if (L <= st) { q.p.set(...q.tgt); q.tgt = null; q.wait = 1.5 + Math.random() * 3 } else { q.p.x += dx / L * st; q.p.y += dz / L * st; q.o.rotation.y = Math.atan2(dx, dz); q.o.position.y = Math.abs(Math.sin(T * 10 + q.i)) * .06 }
       q.o.position.x = q.p.x; q.o.position.z = q.p.y;
