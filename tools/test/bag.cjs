@@ -32,12 +32,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => document.querySelector('#modal [data-bback]').click()); await W(300); if (!(await ev(() => !!document.querySelector('#modal .bmini')))) errs.push('ปุ่มกลับต้องกลับหน้าคลัง');
   await ev(() => { document.getElementById('modal').classList.remove('on'); __kf.bagLogic.fromStore(__kf.S, 'kibble', 5); __kf.bagLogic.addAll(__kf.S, { stone: 12 }) });
   i = await ev(() => __kf.S.bag.sl.findIndex(q => q && q.k === 'kibble'));
-  /* นอกฟาร์ม (เหมือง) = แถบเป้ · แตะอาหาร = กิน */
-  await ev(() => { __kf.S.lv = 6; __kf.mineEnter() }); await W(400); await ev(() => document.querySelector('#modal [data-ef="1"]').click()); await W(1500);
+  /* นอกฟาร์ม (ชายหาด) = แถบเป้ · v0.49 ไม่มีพลังงาน: แตะอาหาร = เปิดเป้ (ไม่กิน) */
+  await ev(() => __kf.beachEnter()); await W(1500);
   if (!(await vis('#qbar .qSl'))) errs.push('นอกฟาร์มต้องเห็นแถบเป้');
-  await W(400); const e0 = await ev(() => __kf.energy.val(__kf.S)); await ev(i => document.querySelector(`#qbar [data-qb="${i}"]`).click(), i); await W(300);
-  const e1 = await ev(() => __kf.energy.val(__kf.S)), n1 = await ev(i => __kf.S.bag.sl[i] && __kf.S.bag.sl[i].n, i); console.log('en', e0, '→', e1, 'left', n1);
-  if (!(e1 > e0) || n1 !== 4) errs.push('แตะอาหารบนแถบ = กิน ⚡ ขึ้น · หัก 1'); await p.screenshot({ path: OUT + '/qu2.png' });
+  await ev(i => document.querySelector(`#qbar [data-qb="${i}"]`).click(), i); await W(300);
+  const n1 = await ev(i => __kf.S.bag.sl[i] && __kf.S.bag.sl[i].n, i); if (n1 !== 5 || !/เป้/.test(await modal())) errs.push('แตะอาหารบนแถบ = เปิดเป้ ไม่หัก: ' + n1); await p.screenshot({ path: OUT + '/qu2.png' });
+  await ev(() => document.getElementById('modal').classList.remove('on'));
   await ev(() => { const j = __kf.S.bag.sl.findIndex(q => q && q.k === 'stone'); document.querySelector(`#qbar [data-qb="${j}"]`).click() }); await W(300); if (!/เป้/.test(await modal())) errs.push('แตะหิน = เปิดเป้'); await p.screenshot({ path: OUT + '/qu3.png' });
   /* ❄️ ห้องเย็น + 🪙 ขายจากเป้ (ผู้ออกแบบ 7 ธ.ค.) */
   await ev(() => document.getElementById('modal').classList.remove('on'));

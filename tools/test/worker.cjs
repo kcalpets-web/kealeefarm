@@ -14,17 +14,17 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (await p.evaluate(() => __kf.S.wk !== 0 || !!document.querySelector('[data-s="auto"]'))) errs.push('ผู้เล่นใหม่ต้องยังไม่มีชาวสวนทำงานเอง');
   await p.evaluate(() => { __kf.S.qd.push('weed', 'plant', 'harvest', 'sell', 'rock'); __kf.sync() }); await p.waitForTimeout(800); await p.click('#qCard'); await p.waitForTimeout(500);
   if (await p.evaluate(() => __kf.S.wk !== 1 || !document.getElementById('modal').innerText.includes('ทำงานเอง'))) errs.push('เควสปลดล็อกชาวสวนทำงานเองไม่ทำงาน'); await p.click('#modal [data-x]'); await p.waitForTimeout(300);
-  // งานในฟาร์ม: หญ้า 2 กอใกล้ตัว · ผักสุก 2 แปลง · ต้นไม้โตแล้ว 1 ต้น
+  // งานในฟาร์ม: หญ้า 2 กอใกล้ตัว · ผักสุกแปลง 3×3 · ต้นไม้โตแล้ว 1 ต้น
   const ids = await ev(() => { try { const S = __kf.S, L = __kf.logic, f = __kf.view.farmerTile(); S.debris.splice(0); S.inv.coin = 9999; S.inv.wood = 99; S.inv.stone = 99;
     const spot = (k, n) => { const out = []; for (let d = 2; d < 9 && out.length < n; d++) for (let x = -d; x <= d && out.length < n; x++) for (const z of [-d, d]) if (out.length < n && L.canPlace(S, k, f[0] + x, f[1] + z, 0)) out.push([f[0] + x, f[1] + z]); return out };
-    const pl = spot('plot', 2).map(([x, z]) => { const o = L.place(S, 'plot', x, z, 0).o; o.crop = 'carrot'; o.at = 0; return o.id });
+    const pl = S.objs.filter(o => o.k === 'field').slice(0, 1).map(o => { o.crop = 'carrot'; o.at = 0; o.n = 9; return o.id }); /* v0.49 แปลง 3×3 */
     const tr = spot('woodtree', 1).map(([x, z]) => { const o = { id: ++S.seq, k: 'woodtree', x, z, r: 0, at: 0 }; S.objs.push(o); return o.id });
     const db = spot('plot', 2).map(([x, z]) => { const d = { id: ++S.seq, deb: 1, k: 'weed', x, z }; S.debris.push(d); return d.id }); __kf.view.sync(); return { pl, tr, db, c0: S.inv.carrot || 0 } } catch (e) { return e.stack } }); if (typeof ids === 'string') { console.log(ids); process.exit(1) }
   await shot('w1-start');
   let done = false; for (let i = 0; i < 60 && !done; i++) { await p.waitForTimeout(500); done = await ev(ids => { const S = __kf.S; return !S.debris.length && ids.pl.every(id => !S.objs.find(o => o.id === id).crop) && !S.objs.some(o => ids.tr.includes(o.id) && __kf.logic.treeStage(o) >= 1) }, ids); if (i === 6) await shot('w2-working') }
-  if (!done) errs.push('ชาวสวนต้องเก็บผัก 2 แปลง · เคลียร์หญ้า 2 กอ · ตัดต้นไม้เอง: ' + JSON.stringify(await ev(ids => [__kf.S.debris.length, ids.pl.map(id => __kf.S.objs.find(o => o.id === id).crop)], ids)));
-  if ((await ev(() => Object.entries(__kf.S.inv).filter(([k]) => k === 'carrot' || k.startsWith('carrot_q')).reduce((a, [, v]) => a + v, 0))) < ids.c0 + 2) errs.push('เก็บผักแล้วต้องได้แครอท 2');
-  await shot('w3-done');
+  if (!done) errs.push('ชาวสวนต้องเก็บผักแปลง 3×3 · เคลียร์หญ้า 2 กอ · ตัดต้นไม้เอง: ' + JSON.stringify(await ev(ids => [__kf.S.debris.length, ids.pl.map(id => __kf.S.objs.find(o => o.id === id).crop)], ids)));
+  if ((await ev(() => Object.entries(__kf.S.inv).filter(([k]) => k === 'carrot' || k.startsWith('carrot_q')).reduce((a, [, v]) => a + v, 0))) < ids.c0 + 9) errs.push('เก็บผักแล้วต้องได้แครอท 9');
+  await shot('w3-done'); await ev(() => document.getElementById('modal').classList.remove('on')); /* เลเวลอัปจากผัก 9 หัว */
   // ไม่มีงาน = เดินเล่น
   { const a = await ev(() => __kf.view.farmerPos()); await p.waitForTimeout(8000); const b2 = await ev(() => __kf.view.farmerPos()); if (Math.hypot(a[0] - b2[0], a[1] - b2[1]) < .5) errs.push('ว่างแล้วต้องเดินเล่น') }
   // แตะโรงงาน = ไอคอน (ชาวสวนไม่ต้องเดินไป) → แตะไอคอน = เปิด

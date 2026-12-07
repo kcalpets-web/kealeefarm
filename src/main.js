@@ -2,6 +2,7 @@
 import * as THREE from '../lib/three.module.min.js';
 import { VER, CROPS, BUILD, DEBRIS, ITEMS, LOOK, QUAL, xpNeed, fmt } from './data/farm.js';
 import * as F from './farm/logic.js';
+import { restMul } from './energy/logic.js';
 import { load, save, put, wipe, setWho, getWho, onSaved, parse } from './core/save.js';
 import * as Cloud from './core/cloud.js';
 import { createFarmView } from './farm/view.js';
@@ -1564,7 +1565,7 @@ function settingsPop() {
 let home = null, hmode = '';
 function enterHome() {
   gateHide();
-  if (!home) home = createHomeView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onRest, toast, onExit: leaveHome, onEditTap: homeEditTap, onEditPress: homeEditPress, onGhostDrop: () => { if (home.ghost && home.ghost.ok) homeDrop() }, onRoomTap, onFurn: o => { if (E.restMul(o.k) && home.sit(o)) return restHint(o); if (FURN[o.k].cook) granaryPop('cook', true) } } });
+  if (!home) home = createHomeView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onRest, toast, onExit: leaveHome, onEditTap: homeEditTap, onEditPress: homeEditPress, onGhostDrop: () => { if (home.ghost && home.ghost.ok) homeDrop() }, onRoomTap, onFurn: o => { if (restMul(o.k) && home.sit(o)) return restHint(o); if (FURN[o.k].cook) granaryPop('cook', true) } } });
   H.ensure(S); if (build) nav('farm'); view.setActive(false); view.hideTools(); mode = 'home'; hmode = ''; home.setActive(true); home.enter(); resize();
   $('hud').style.display = 'none'; $('nav').style.display = 'none'; $('homeHud').classList.add('on'); homeHud();
 }

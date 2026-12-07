@@ -1,4 +1,4 @@
-// 🔥 เตาหลอม + ⛏️ อีเต้อ + 💠 แลกเศษในเบราว์เซอร์ (ผู้ออกแบบ 8 ธ.ค.): ร้าน · วางเตา · หลอม · เก็บ · อัปอีเต้อ · ถือในเหมือง · แลกเศษ
+// 🔥 เตาหลอม + 💠 แลกเศษในเบราว์เซอร์ (ผู้ออกแบบ 8 ธ.ค.): ร้าน · วางเตา · หลอม · เก็บ · แลกเศษ
 // NODE_PATH=$(npm root -g) node tools/test/smelt.cjs <outdir>
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -23,7 +23,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(id => __kf.onObjTap(__kf.S.objs.find(o => o.id === id)), id); await W(300);
   await ev(() => { const b = document.querySelector('.omenu [data-ob], .omenu .ob, .omenu div'); b && b.click() }); await W(400);
   if (!/เตาหลอม/.test(await modal())) { await ev(id => __kf.wbPop(id), id); await W(300) }
-  if (!/หลอมแร่/.test(await modal()) || !/แท่งทองแดง/.test(await modal())) errs.push('หน้าเตาต้องมีแท็บหลอมแร่ + สูตรแท่งทองแดง'); await shot('s3-furnace');
+  if (!/เตาหลอม/.test(await modal()) || !/แท่งทองแดง/.test(await modal())) errs.push('หน้าเตาต้องมีสูตรแท่งทองแดง'); await shot('s3-furnace');
   /* หลอม 2 แท่ง → เร่งเวลา → เก็บ */
   await ev(() => Object.assign(__kf.S.inv, { copper: 9, coal: 5 })); await ev(id => __kf.wbPop(id), id); await W(200);
   for (let k = 0; k < 2; k++) { await ev(() => document.querySelector('#modal [data-wr="bar_cu"]').click()); await W(200) }
@@ -32,19 +32,8 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!(await vis('.tmr.done'))) { await ev(() => document.getElementById('modal').classList.remove('on')); await W(1200) }
   await ev(id => __kf.wbPop(id), id); await W(200); await ev(() => document.querySelector('#modal [data-wget]').click()); await W(300);
   if ((await ev(() => __kf.S.inv.bar_cu)) !== 2) errs.push('เก็บแล้วต้องได้แท่งทองแดง 2');
-  /* อัปอีเต้อ */
-  await ev(() => { __kf.S.inv.bar_cu = 5; document.querySelector('#modal [data-wt="pick"]').click() }); await W(300); await shot('s5-pick');
-  if (!/อีเต้อหิน/.test(await modal()) || !/อีเต้อทองแดง/.test(await modal())) errs.push('แท็บอีเต้อต้องบอกขั้นปัจจุบัน + ถัดไป');
-  if (!(await ev(() => [...document.querySelectorAll('#modal img')].length >= 6))) errs.push('ต้องเห็นภาพอีเต้อ');
-  await ev(() => document.querySelector('#modal [data-pup]').click()); await W(300);
-  if ((await ev(() => __kf.S.mine.pick)) !== 1 || !/ตอนนี้: อีเต้อทองแดง/.test(await modal())) errs.push('อัปแล้วต้องเป็นอีเต้อทองแดง'); await shot('s6-picked');
-  await ev(() => document.getElementById('modal').classList.remove('on'));
-  /* ในเหมือง: ถืออีเต้อ · ขุดเร็วขึ้น */
-  await ev(() => document.querySelector('#nav [data-tab="mine"]').click()); await W(400); await ev(() => { const b = document.querySelector('#modal [data-ef="1"]'); b && b.click() }); await W(1500);
-  const i0 = await ev(() => { const M = __kf.mineLogic, S = __kf.S, L = M.floor(S); let best = -1, bd = 1e9; for (let i = 0; i < L.cells.length; i++) if (M.rock(S, i) && i !== L.lad) { const [x, z] = M.xy(i), d = Math.abs(x - 4) + Math.abs(z - 10); if (d < bd) { bd = d; best = i } } return best });
-  await ev(i => __kf.mv.tapRock(i), i0); for (let i = 0; i < 40 && !(await ev(() => __kf.mv.digging)); i++) await W(50); await shot('s7-mine-pick');
-  for (let i = 0; i < 30 && await ev(i => !!__kf.mineLogic.rock(__kf.S, i), i0); i++) await W(150); if (await ev(i => !!__kf.mineLogic.rock(__kf.S, i), i0)) errs.push('ต้องขุดได้');
-  await ev(() => { const b = document.querySelector('#mineHud [data-mh="home"]'); b && b.click() }); await W(600);
+  /* v0.49 ไม่มีแท็บอีเต้อ (เหมือง = ส่งน้องทำงาน) */
+  if (await ev(() => !!document.querySelector('#modal [data-wt="pick"]'))) errs.push('ต้องไม่มีแท็บอีเต้อแล้ว');
   /* 💠 แลกเศษ */
   await ev(() => { __kf.S.inv.spirit = 2; document.getElementById('modal').classList.remove('on') });
   const sp = await ev(() => __kf.S.pets[0].sp), sh0 = await ev(sp => __kf.S.shard[sp] || 0, sp);
