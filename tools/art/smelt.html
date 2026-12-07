@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>smelt</title>
+<style>body{margin:0;background:#2a2420;font-family:'Noto Sans Thai',sans-serif;color:#f4ecd8;padding:14px}h3{margin:12px 0 6px;font-size:16px}.r{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}.r div{text-align:center;font-size:13px}img{display:block;border-radius:10px}</style></head><body>
+<!-- 🔥 เตาหลอม + แท่งแร่ + พลั่ว (ภาพตัวอย่าง · ผู้ออกแบบตรวจก่อนขึ้นเกม) -->
+<h3>🔥 เตาหลอม (2×2 ในฟาร์ม) · ไฟติด / ดับ</h3><div class="r" id="k"></div>
+<h3>🧱 แท่งแร่ 5 ชนิด</h3><div class="r" id="k2"></div>
+<h3>⛏️ พลั่ว 6 ขั้น: หิน · ทองแดง · เหล็ก · เงิน · ทอง · มิธริล</h3><div class="r" id="k3"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { furnace, bar, barStack, pickaxe } from '../../src/art/smelt.js';
+import { farmerRig, animFarmer } from '../../src/art/rig.js';
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1);
+const cam = new THREE.PerspectiveCamera(40, 1, .1, 100);
+function sc(bg = 0xa8d878) { const s = new THREE.Scene(); s.background = new THREE.Color(bg); s.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const d = new THREE.DirectionalLight(0xfff0d8, 1.8); d.position.set(3, 6, 4); s.add(d);
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshLambertMaterial({ color: 0x8ac860 })); g.rotation.x = -Math.PI / 2; s.add(g); return s }
+const add = (s, parts, x = 0, z = 0, ry = 0, k = 1) => { const m = model(THREE, parts, { shadow: .3 }); m.position.set(x, 0, z); m.rotation.y = ry; m.scale.setScalar(k); s.add(m); return m };
+function shot(s, w, h, pos, look, row, nm, iw) { R.setSize(w, h); setLineRes(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); cam.position.set(...pos); cam.lookAt(...look); R.render(s, cam);
+  document.getElementById(row).insertAdjacentHTML('beforeend', `<div><img src="${R.domElement.toDataURL()}" style="width:${iw || w * .7}px">${nm}</div>`) }
+for (const lit of [1, 0]) { const s = sc(); add(s, furnace(lit)); if (lit) { const f = farmerRig(THREE, { skin: 0, hair: 0, outfit: 0 }, { scale: .8 }); f.root.position.set(1.2, 0, 1.2); f.yaw = f.yawT = -2.2; animFarmer(f, 0, .3, { work: true }); s.add(f.root); add(s, pickaxe('iron'), .9, .55, .4, .6) }
+  shot(s, 420, 420, [3.4, 3.4, 4.2], [0, .8, 0], 'k', lit ? '🔥 กำลังหลอม' : 'ว่าง') }
+{ const s = sc(0x4a4038); ['copper', 'iron', 'silver', 'gold', 'mithril'].forEach((m, i) => { add(s, bar(m), (i - 2) * .9, .5, .3); add(s, barStack(m), (i - 2) * .9, -.6, -.2) });
+  shot(s, 760, 300, [0, 2.2, 3.4], [0, .1, 0], 'k2', 'ทองแดง · เหล็ก · เงิน · ทอง · มิธริล (แถวหลัง = กองในคลัง)', 640) }
+{ const s = sc(0x4a4038); ['stone', 'copper', 'iron', 'silver', 'gold', 'mithril'].forEach((m, i) => { const o = add(s, pickaxe(m), (i - 2.5) * .9, 0, 0, 1); o.rotation.z = .35; o.position.y = .1 });
+  shot(s, 820, 320, [0, 1.2, 4.2], [0, .6, 0], 'k3', 'ขั้น 0–5 (เริ่มที่พลั่วหิน)', 700) }
+document.title = 'ready';
+</script></body></html>
