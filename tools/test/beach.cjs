@@ -48,11 +48,18 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => __kf.bfixPop('hut')); await W(200); await ev(() => document.querySelector('#modal [data-bfix]').click()); await W(5500);
   if (!(await ev(() => __kf.beachLogic.isFixed(__kf.S, 'hut')))) errs.push('ซ่อมกระท่อมไม่สำเร็จ'); await ev(() => __kf.bch.tp(-2.6, 3.4)); await W(700); await shot('b10-hut');
   await ev(() => __kf.beachTarget('hut')); await W(200); const hm = await ev(() => document.querySelector('.omenu').innerText); if (!/เหยื่อ/.test(hm) || !/อัปเบ็ด/.test(hm)) errs.push('กระท่อมที่ซ่อมแล้วต้องมี เหยื่อ + อัปเบ็ด');
-  await ev(() => document.querySelector('.omenu .gatebtn').click()); await W(200); await ev(() => document.querySelector('#modal [data-bb="1"]').click()); await W(200); await shot('b11-bait');
+  await ev(() => document.querySelector('.omenu .gatebtn').click()); await W(200); await ev(() => document.querySelector('#modal [data-bb="worm:1"]').click()); await W(200); await shot('b11-bait');
   if ((await ev(() => __kf.S.beach.bait.worm)) !== 5) errs.push('ซื้อเหยื่อ 1 แพ็กต้องได้ 5');
   await ev(() => { document.querySelector('#modal [data-x]').click(); __kf.rodPop() }); await W(200); await ev(() => document.querySelector('#modal [data-rup]').click()); await W(200); await shot('b12-rod');
   if ((await ev(() => __kf.S.beach.rod)) !== 1) errs.push('อัปเบ็ดไม่สำเร็จ');
   await ev(() => document.querySelector('#modal [data-x]').click()); await W(200);
+  /* 🦗 เหยื่ออื่น (ล็อกตามเบ็ด) · 📖 สมุดปลา */
+  await ev(() => __kf.baitPop()); await W(200); if (await ev(() => !!document.querySelector('#modal [data-bb="glow:1"]'))) errs.push('เหยื่อเรืองแสงต้องล็อก (เบ็ดขั้น 3)');
+  await ev(() => document.querySelector('#modal [data-bb="cricket:1"]').click()); await W(200); await ev(() => document.querySelector('#modal [data-bsel="cricket"]').click()); await W(200); await shot('b12b-baits');
+  if ((await ev(() => __kf.beachLogic.baitOn(__kf.S))) !== 'cricket') errs.push('เลือกจิ้งหรีดไม่สำเร็จ');
+  await ev(() => document.querySelector('#modal [data-x]').click()); await W(200);
+  await ev(() => document.querySelector('#beachHud [data-bh="book"]').click()); await W(300); await shot('b12c-book');
+  if (!/สมุดปลา/.test(await modal()) || !/จับได้ \d+\//.test(await modal())) errs.push('สมุดปลาต้องนับจำนวนชนิด'); await ev(() => document.querySelector('#modal [data-x]').click()); await W(200);
   /* คลังมีหมวดปลา */
   await ev(() => document.querySelector('#beachHud [data-bh="bag"]').click()); await W(300); if (!/🐟 ปลา/.test(await modal())) errs.push('คลังต้องมีหมวดปลา'); await shot('b13-bag'); await ev(() => document.querySelector('#modal [data-x]').click());
   /* 🍢 ทำอาหารจากปลาที่ยุ้ง (ขั้น 2) */

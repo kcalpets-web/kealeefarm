@@ -6,6 +6,7 @@ import { FOODS } from '../data/pets.js';
 import { RECIPES, MAT_LV } from '../data/craft.js';
 import { valOf, give, gainXp, lockOf } from '../farm/logic.js';
 import { islandOpen } from '../island/logic.js';
+import { FISH } from '../data/beach.js';
 
 export const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() };
 const isls = s => ['k1', 'k2', 'k3', 'k4'].filter(k => k === 'k1' || islandOpen(s, k));
@@ -20,6 +21,9 @@ function line(s, rnd, used) {
   const crops = Object.entries(CROPS).filter(([k, c]) => (c.lv || 1) <= s.lv && !used.has(k)).sort((a, b) => b[1].lv - a[1].lv).slice(0, 6);
   const foods = Object.keys(FOODS).filter(k => !lockOf(s, FOODS[k]) && RECIPES[k] && !used.has(k));
   const mats = [...ORD_RAW, ...isls(s).flatMap(k => ORD_ISL_MAT[k] || []), ...(s.lv >= MAT_LV ? ORD_MADE : [])].filter(k => !used.has(k));
+  /* 🐟 ปลาที่เคยจับได้ (ซ่อมท่าน้ำแล้ว) · ทุกเกรดส่งได้ */
+  const B = s.beach || {}, fishes = (B.fix || []).includes('pier') ? Object.keys(B.book || {}).filter(k => FISH[k] && FISH[k].rar && FISH[k].rar !== 'L' && !used.has(k)) : [];
+  if (fishes.length && rnd() < .2) { const k = pick(rnd, fishes), r0 = FISH[k].rar; return { k, n: r0 === 'B' ? ri(rnd, 2, 4) : r0 === 'R' ? ri(rnd, 1, 2) : 1 } }
   const r = rnd(), kind = r < .5 && crops.length ? 'crop' : r < .75 && foods.length ? 'food' : mats.length ? 'mat' : 'crop';
   if (kind === 'crop' && crops.length) { const [k, c] = pick(rnd, crops), [, a, b] = ORD_CROP_N.find(q => c.sec <= q[0]);
     if (c.sec <= 900 && rnd() < .25) return { k, n: ri(rnd, 2, 4), q: s.lv >= 10 && rnd() < .3 ? 2 : 1 }; /* ⭐ ขอเกรดดาว */
@@ -37,7 +41,7 @@ export function ensure(s, now = Date.now(), rnd = Math.random) {
   const d = dayKey(now); if (!s.ord || s.ord.d !== d) s.ord = { d, list: Array.from({ length: ORD_N }, () => make(s, rnd)), rr: 0, gem: 0 }; return s.ord;
 }
 // มีของพอไหม · เกรดดาว = เกรดนั้นขึ้นไป
-const keysOf = L => L.q ? QUAL.map((_, q) => q).filter(q => q >= L.q).map(q => qKey(L.k, q)) : [L.k];
+const keysOf = L => (ITEMS[L.k] || {}).fish && !L.q ? QUAL.map((_, q) => q ? qKey(L.k, q) : L.k).filter(k => ITEMS[k]) : L.q ? QUAL.map((_, q) => q).filter(q => q >= L.q).map(q => qKey(L.k, q)) : [L.k];
 const bagOf = (s, k) => FOODS[k] ? (s.food || {}) : s.inv;
 export const haveN = (s, L) => keysOf(L).reduce((a, k) => a + (bagOf(s, k)[k] || 0), 0);
 export const canDo = (s, o) => !o.done && o.lines.every(L => haveN(s, L) >= L.n);

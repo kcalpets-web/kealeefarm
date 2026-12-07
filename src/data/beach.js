@@ -29,10 +29,14 @@ export const RODS = [
   { name: 'เบ็ดเกล็ดมังกร', col: BORDER[4].col, sec: 6, w: [44, 32, 16, 2, 6], qb: .24, up: { lavastone: 14, ember: 12, coin: 8000 } },
 ];
 export const RAR_ORDER = ['B', 'R', 'E', 'L'];
-/* 🪱 เหยื่อ (ใช้ครั้งละ 1 ถ้าเปิดใช้) · ขั้น 1: ไส้เดือน = รอสั้นลง + ของแปลกน้อยลง */
+/* 🪱 เหยื่อ (เลือกได้ทีละชนิด · ใช้ครั้งละ 1) · sec = คูณเวลารอ · junk = คูณของแปลก · rare = คูณปลา R · epic = คูณปลา E/L · qb = ดันเกรด · rod = ต้องมีเบ็ดขั้นนี้ขึ้นไป */
 export const BAIT = {
-  worm: { name: 'ไส้เดือน', ic: '🪱', sec: .75, junk: .3, coin: 6, pack: 5 },
+  worm: { name: 'ไส้เดือน', ic: '🪱', sec: .75, junk: .3, coin: 6, pack: 5, tip: 'รอสั้นลง · ของแปลกน้อยลง' },
+  cricket: { name: 'จิ้งหรีด', ic: '🦗', sec: .9, junk: .5, rare: 1.7, coin: 16, pack: 5, rod: 1, tip: 'ปลาหายาก (R) มากขึ้น' },
+  glow: { name: 'เหยื่อเรืองแสง', ic: '✨', sec: .85, junk: .2, rare: 1.3, epic: 2.2, qb: .08, coin: 60, pack: 5, rod: 2, tip: 'ปลา Epic/Legendary มากขึ้น · เกรดดีขึ้น' },
 };
+/* 📖 สมุดปลา: จับได้ครั้งแรก = 💎 ตามระดับ */
+export const BOOK_GEM = { B: 1, R: 3, E: 5, L: 10 };
 /* 📍 จุดตก: ริมน้ำ (ทรายเปียก) · ปลายท่า (โอกาสปลาหายาก ×1.6) */
 export const SPOTS = { shore: { name: 'ริมน้ำ', rare: 1 }, pier: { name: 'ปลายท่า', rare: 1.6 } };
 /* 🔨 จุดซ่อมบนหาด */
