@@ -3,7 +3,6 @@ import { BAG, ensure, count, used, total, room, fitsAny, add, addAll, take, swap
 import { binOf, space, counted, pay, stash, valOf, isCrop } from '../farm/logic.js';
 import { ITEMS } from '../data/farm.js';
 import { FOODS } from '../data/pets.js';
-import * as E from '../energy/logic.js';
 export { BAG, ensure, count, used, total, room, fitsAny, add, addAll, take, swap, drop };
 /* ช่อง i → คลัง (n ชิ้น · ไม่ระบุ = ทั้งกอง) · คืนจำนวนที่ย้ายได้ */
 export const isFood = k => !!FOODS[k];
@@ -29,8 +28,8 @@ export function fill(s) { const b = ensure(s); let moved = 0; const kinds = new 
 /* คลัง → เป้ */
 export function fromStore(s, k, n) { const src = isFood(k) ? (s.food = s.food || {}) : s.inv, t = Math.min(n, src[k] || 0, room(s, k)); if (t <= 0) return 0; src[k] -= t; add(s, k, t); return t }
 /* ✋ ใช้ของจากช่อง i (แถบด่วน): อาหาร = กินเติม ⚡ · คืน { k, en } | { why } */
-export const usable = k => isFood(k) && E.foodEn(k) > 0;
-export function use(s, i) { const q = ensure(s).sl[i]; if (!q) return null; if (!usable(q.k)) return { why: 'no' }; const k = q.k, g = E.gain(s, k); if (!g) return { why: 'full' }; take(s, i, 1); s.stat = s.stat || {}; s.stat.qbUse = (s.stat.qbUse || 0) + 1; return { k, en: g } }
+export const usable = () => false; /* v0.49 ไม่มีพลังงานแล้ว (กินเติม ⚡ ไม่ได้) */
+export const use = () => null;
 export const nextUp = s => BAG.up.find(u => u.n > ensure(s).n) || null;
 export function upgrade(s) { const u = nextUp(s); if (!u || !pay(s, { coin: u.coin })) return null; ensure(s).n = u.n; ensure(s); return u }
 

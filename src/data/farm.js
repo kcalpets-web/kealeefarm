@@ -165,16 +165,16 @@ export const QUESTS = [
   /* 🏖️ ชายหาด (v0.38.0) */
   { id: 'beach', t: '🏖️ ไปเที่ยวชายหาด', tip: 'แตะ 🏖️ ชายหาด ในเมนู', ok: s => n(s, 'beach') >= 1, give: { coin: 30 }, go: { nav: 'beach' }, auto: 1 },
   { id: 'pierfix', t: '🔨 ซ่อมท่าน้ำที่ชายหาด', tip: 'ที่ชายหาด แตะท่าน้ำ → 🔨 ซ่อม', ok: s => ((s.beach || {}).fix || []).includes('pier'), give: { coin: 50 }, go: { nav: 'beach', bt: 'pier' }, auto: 1 },
-  { id: 'fish', t: '🎣 ตกปลา 1 ตัว', tip: 'เดินไปริมน้ำหรือปลายท่า แล้วแตะ 🎣', ok: s => n(s, 'fish') >= 1, give: { coin: 40 }, go: { nav: 'beach', bt: 'shore' }, auto: 1 },
+  { id: 'fish', t: '🎣 ส่งน้องตกปลา', tip: 'ที่ชายหาด แตะท่าน้ำ → 🎣 ส่งน้อง', ok: s => n(s, 'fish') >= 1 || !!((s.jobs || {}).fish || { pets: [] }).pets.length, give: { coin: 40 }, go: { nav: 'beach', bt: 'pier' }, auto: 1 },
   { id: 'hutfix', t: '🛖 ซ่อมกระท่อมชาวประมง', tip: 'ที่ชายหาด แตะกระท่อม → 🔨 ซ่อม', ok: s => ((s.beach || {}).fix || []).includes('hut'), give: { gem: 10 }, go: { nav: 'beach', bt: 'hut' }, auto: 1 },
   { id: 'fishcook', t: '🍣 ทำอาหารจากปลา', tip: 'แตะ 🏚️ ยุ้ง → ทำอาหาร → ปลาย่าง', ok: s => n(s, 'fcook') >= 1, give: { coin: 60 }, go: { obj: 'granary' }, auto: 1 },
-  { id: 'book5', t: '📖 ตกปลาให้ได้ 5 ชนิด', tip: 'ลองเหยื่อต่างๆ และตกที่ปลายท่า', ok: s => Object.keys((s.beach || {}).book || {}).filter(k => !['f_boot', 'f_bottle'].includes(k)).length >= 5, give: { gem: 20 }, go: { nav: 'beach', bt: 'shore' }, auto: 1 },
+  { id: 'book5', t: '📖 ตกปลาให้ได้ 5 ชนิด', tip: 'ส่งน้องธาตุน้ำตกปลา · อัปท่าน้ำ = ปลาดีขึ้น', ok: s => Object.keys((s.beach || {}).book || {}).filter(k => !['f_boot', 'f_bottle'].includes(k)).length >= 5, give: { gem: 20 }, go: { nav: 'beach', bt: 'shore' }, auto: 1 },
   /* ⛏️ เหมืองแร่ (v0.42.0) · เปิดชาวสวน Lv 6 */
-  { id: 'mine', t: '⛏️ ลงเหมืองแร่ ขุดหิน 5 ก้อน', tip: 'ชาวสวน Lv 6 · แตะ ⛏️ เหมือง ในเมนู', ok: s => n(s, 'dig') >= 5, give: { coin: 80 }, go: { nav: 'mine' }, auto: 1 },
-  { id: 'mine5', t: '🛗 ลงเหมืองถึงชั้น 5 (เปิดลิฟต์)', tip: 'หาบันได ⬇️ ใต้หินแล้วลงไปเรื่อยๆ', ok: s => ((s.mine || {}).best || 0) >= 5, give: { gem: 10 }, go: { nav: 'mine' }, auto: 1 },
+  { id: 'mine', t: '⛏️ ส่งน้องขุดแร่', tip: 'ชาวสวน Lv 6 · แตะ ⛏️ เหมือง ในเมนู → ส่งน้อง', ok: s => n(s, 'dig') >= 5 || !!((s.jobs || {}).mine || { pets: [] }).pets.length, give: { coin: 80 }, go: { nav: 'mine' }, auto: 1 },
+  { id: 'mine5', t: '⛏️ เก็บของจากเหมือง 20 ชิ้น', tip: 'แตะ ⛏️ เหมือง → เก็บ', ok: s => ((s.mine || {}).best || 0) >= 5 || n(s, 'job_mine') >= 20, give: { gem: 10 }, go: { nav: 'mine' }, auto: 1 },
   { id: 'furnace', t: '🔥 สร้างเตาหลอม', tip: 'แตะ 🛒 ร้าน → เตาหลอม (Lv 6)', ok: s => n(s, 'built_furnace') >= 1 || s.objs.some(o => o.k === 'furnace'), give: { coin: 200 }, go: { nav: 'build', card: 'furnace' }, auto: 1 },
   { id: 'smelt', t: '🧱 หลอมแท่งทองแดง 1 แท่ง', tip: 'แตะ 🔥 เตาหลอม → แร่ทองแดง 3 + ถ่านหิน 1', ok: s => n(s, 'smelt') >= 1, give: { coin: 150 }, go: { obj: 'furnace' }, auto: 1 },
-  { id: 'pick1', t: '⛏️ อัปอีเต้อทองแดง', tip: 'แตะ 🔥 เตาหลอม → ⛏️ อีเต้อ (แท่งทองแดง 5)', ok: s => ((s.mine || {}).pick || 0) >= 1, give: { gem: 10 }, go: { obj: 'furnace' }, auto: 1 },
+  { id: 'pick1', t: '⛏️ อัปเหมืองเป็นขั้น 3', tip: 'แตะ ⛏️ เหมือง → อัป (ใช้แท่งทองแดง/เหล็ก)', ok: s => ((s.mine || {}).pick || 0) >= 1 || (((s.jobs || {}).mine || {}).lv || 0) >= 2, give: { gem: 10 }, go: { nav: 'mine' }, auto: 1 },
   /* 💎 เหมืองขั้น 4 (ผู้ออกแบบ 7 ธ.ค.) */
   { id: 'gembench', t: '💎 สร้างโต๊ะช่างอัญมณี', tip: 'แตะ 🛒 ร้าน → โต๊ะช่างอัญมณี (Lv 7)', ok: s => n(s, 'built_gembench') >= 1 || s.objs.some(o => o.k === 'gembench'), give: { coin: 300 }, go: { nav: 'build', card: 'gembench' }, auto: 1 },
   { id: 'gemcut', t: '💮 เจียระไนพลอย 1 ชิ้น', tip: 'แตะ 💎 โต๊ะช่างอัญมณี → พลอยดิบ 2 ก้อน (เกรดเดียวกัน)', ok: s => n(s, 'gemcut') >= 1, give: { coin: 200 }, go: { obj: 'gembench' }, auto: 1 },

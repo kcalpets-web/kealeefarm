@@ -61,7 +61,7 @@ export const tickAll = (s, now = Date.now(), rnd = Math.random) => Object.keys(s
 export const nextSec = (s, site) => { const j = has(s, site) && s.jobs[site], r = perHour(s, site) / 3600; return !j || !r || full(s, site) ? null : Math.max(0, (1 - j.acc) / r) };
 
 /* ---------- น้อง ---------- */
-export function can(s, site, id) { const p = s.pets.find(q => q.id === id); if (!p) return 'ไม่พบน้อง'; if (busy(s, id)) return 'น้องทำงานอยู่';
+export function can(s, site, id) { const p = s.pets.find(q => q.id === id); if (!p) return 'ไม่พบน้อง'; if (lockOf(s, site)) return lockOf(s, site); if (busy(s, id)) return 'น้องทำงานอยู่';
   if ((s.team || []).includes(id)) return 'น้องในทีมสู้ส่งไม่ได้'; if (Object.values(s.expe || {}).some(e => e.pets.includes(id))) return 'น้องออกสำรวจอยู่';
   if (pets(s, site).length >= slots(s, site)) return 'ที่ทำงานเต็ม'; return null }
 export function assign(s, site, id, now = Date.now()) { if (can(s, site, id)) return false; tick(s, site, now); const j = job(s, site); if (!j.t) j.t = now; j.pets.push(id); return true }
@@ -82,7 +82,17 @@ export function collect(s, site, now = Date.now(), rnd = Math.random) {
 
 /* ---------- อัปเกรด ---------- */
 export const upCost = (s, site) => { const n = J(site).lvs[lvOf(s, site) + 1]; if (!n) return null; return kindOf(site) === 'fish' ? RODS[lvOf(s, site) + 1].up : n.up };
-export function upgrade(s, site, now = Date.now()) { const c = upCost(s, site); if (!c || !pay(s, c)) return false; tick(s, site, now); job(s, site).lv++; return true }
-export const canUp = (s, site) => { const c = upCost(s, site); return !!c && canPay(s, c) };
+/* ล็อก: ⛏️ เหมือง Lv 6 · 🎣 ท่าน้ำต้องซ่อมท่าน้ำ (ส่งน้อง) / กระท่อม (อัป) · คืนข้อความ หรือ null */
+const fixed = (s, id) => ((s.beach || {}).fix || []).includes(id);
+export const lockOf = (s, site) => kindOf(site) === 'mine' && (s.lv || 1) < 6 ? 'ปลดล็อกที่ชาวสวน Lv 6' : kindOf(site) === 'fish' && !fixed(s, 'pier') ? 'ซ่อมท่าน้ำที่ชายหาดก่อน' : null;
+export const upLock = (s, site) => kindOf(site) === 'fish' && !fixed(s, 'hut') ? 'ซ่อมกระท่อมชาวประมงก่อน' : null;
+export function upgrade(s, site, now = Date.now()) { const c = upCost(s, site); if (!c || upLock(s, site) || !pay(s, c)) return false; tick(s, site, now); job(s, site).lv++; return true }
+export const canUp = (s, site) => { const c = upCost(s, site); return !!c && !upLock(s, site) && canPay(s, c) };
 /* สิ่งก่อสร้างถูกรื้อ/เก็บ: น้องกลับ · ของที่ค้างเข้าคลัง (เต็ม = ขาย) */
 export function close(s, site, stash) { if (!has(s, site)) return; const j = s.jobs[site]; const items = { ...j.got }; delete s.jobs[site]; if (Object.keys(items).length) stash(s, items) }
+
+/* ---------- เซฟเก่า (v0.49): เบ็ด → ระดับท่าน้ำ · เหยื่อคืน 🪙 · ชั้นลึกสุด → ระดับเหมือง · อีเต้อคืนแท่ง + 🪙 ---------- */
+export function migrate(s, BAIT, PICKS, bandOf) { if (s.jobv) return 0; s.jobv = 1; let n = 0; const give = c => { for (const [k, v] of Object.entries(c)) s.inv[k] = (s.inv[k] || 0) + v };
+  if (s.beach) { const b = s.beach; if (b.rod) { job(s, 'fish').lv = Math.min(b.rod, JOB.fish.lvs.length - 1); n++ } let c = 0; for (const [k, v] of Object.entries(b.bait || {})) c += (BAIT[k] ? BAIT[k].coin : 0) * (v || 0); if (c) { give({ coin: c }); n++ } delete b.bait; delete b.rod; delete b.use; delete b.sel }
+  if (s.mine) { const m = s.mine, L = Math.min(JOB.mine.lvs.length - 1, bandOf(m.deep || 0)); if (L) { job(s, 'mine').lv = L; n++ } for (let i = 1; i <= (m.pick || 0); i++) { const P = PICKS[i]; if (P) give({ [P.bar]: P.n, coin: P.coin }); n++ } m.pick = 0; m.cur = null }
+  return n }

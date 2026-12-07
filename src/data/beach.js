@@ -41,8 +41,8 @@ export const BOOK_GEM = { B: 1, R: 3, E: 5, L: 10 };
 export const SPOTS = { shore: { name: 'ริมน้ำ', rare: 1 }, pier: { name: 'ปลายท่า', rare: 1.6 } };
 /* 🔨 จุดซ่อมบนหาด */
 export const BFIX = {
-  pier: { name: 'ท่าน้ำ', ic: '🎣', cost: { wood: 20, fiber: 10, coin: 100 }, gives: 'ได้ 🎣 เบ็ดไม้ไผ่ · ตกปลาได้ทั้งริมน้ำและปลายท่า' },
-  hut: { name: 'กระท่อมชาวประมง', ic: '🛖', cost: { wood: 30, fiber: 20, plank: 4, coin: 400 }, need: 'pier', gives: 'เปิด 🪱 ร้านเหยื่อ + 🎣 อัปเบ็ด' },
+  pier: { name: 'ท่าน้ำ', ic: '🎣', cost: { wood: 20, fiber: 10, coin: 100 }, gives: 'ส่งน้องตกปลาที่ท่าน้ำได้ 🎣' },
+  hut: { name: 'กระท่อมชาวประมง', ic: '🛖', cost: { wood: 30, fiber: 20, plank: 4, coin: 400 }, need: 'pier', gives: 'อัปท่าน้ำได้ (ปลาดีขึ้น · น้องเพิ่ม)' },
 };
 export const rarCol = r => (RAR[r] || {}).col || '#8a7a6a';
 /* ลงทะเบียนปลาเป็นของในคลัง (fish: 1 → เก็บใน 🏚️ ยุ้ง · ขายที่กล่องขายของได้) · เกรด = f_xxx_q1..4 */
