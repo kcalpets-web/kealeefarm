@@ -25,6 +25,9 @@ export function farmerRig(T, look, { shadow = .28, scale = .8 } = {}) {
 }
 
 // ทุกเฟรม · sp = ความเร็วตอนนี้ (0..1 ของความเร็วเต็ม) · work = กำลังทำงาน (ตัด/ขุด) · หันตัวนุ่มไปทาง A.yawT
+// 🛏️ ผ้าห่มคลุมตอนนอน (วางที่ตำแหน่งเตียง): blanketParts()
+export const blanketParts = () => [{ s: 'rbox', z: [.8, .14, 1.05], p: [0, .64, .3], c: 0xe88a8a, r: [0, 0, 0], k: .5 }, { s: 'rbox', z: [.82, .05, .24], p: [0, .7, -.18], c: 0xfff0f0, r: [0, 0, 0], k: .5 }];
+// 🪑 ท่าพัก (ผู้ออกแบบ 8 ธ.ค.): pose 'sit' (นั่ง · seat = ความสูงที่นั่ง) · 'lie' (นอนหงาย · seat = ความสูงที่นอน · หัวไปทาง -z ของเฟอร์นิเจอร์) · ตั้ง A.pose/A.seat แล้วเรียก animFarmer ตามปกติ
 export function animFarmer(A, sp, dt, { work = false } = {}) {
   const now = performance.now(), moving = sp > .04, R = A.rig;
   A.mv += ((moving ? 1 : 0) - A.mv) * Math.min(1, dt * 8); const c = A.mv;
@@ -40,6 +43,13 @@ export function animFarmer(A, sp, dt, { work = false } = {}) {
   A.body.position.y = bob; A.body.rotation.x = .12 * c + A.work * (.1 + Math.sin(now / 55) * .06); A.body.rotation.z = sw * .05 * c + lean;
   const sq = 1 + (step - .6) * .07 * c + br * .02 * idle; A.body.scale.set(A.base / Math.sqrt(sq), A.base * sq, A.base / Math.sqrt(sq));
   R.head.rotation.x = -.08 * c + Math.sin(p * 2) * .03 * c + br * .02 * idle; R.head.rotation.z = -sw * .035 * c;
+  if (A.pose) { const H = HIP * A.base, y = A.seat || 0;
+    if (A.pose === 'sit') { A.body.position.set(0, y - H + .02, .06); A.body.rotation.set(-.06, 0, 0); for (const L of [R.legL, R.legR]) { L.rotation.x = -1.45; L.position.y = HIP }
+      R.armL.rotation.x = R.armR.rotation.x = -.55 + br * .03; R.armL.rotation.z = -.12; R.armR.rotation.z = .12; R.head.rotation.x = .05 + br * .03; R.head.rotation.z = 0 }
+    else { A.body.position.set(0, y + .08, .55 * A.base / .8); A.body.rotation.set(-Math.PI / 2, 0, 0); for (const L of [R.legL, R.legR]) { L.rotation.x = 0; L.position.y = HIP }
+      R.armL.rotation.x = R.armR.rotation.x = .1; R.armL.rotation.z = -.25; R.armR.rotation.z = .25; R.head.rotation.x = -.15; R.head.rotation.z = Math.sin(now / 1600) * .06;
+      const b2 = 1 + Math.sin(now / 900) * .025; A.body.scale.set(A.base * b2, A.base, A.base * b2) } }
+  else { A.body.position.x = A.body.position.z = 0 }
 }
 // ฝุ่นตามทางเดิน (ลายแบบ ข.) · update(dt, x, z, sp 0..1) ทุกเฟรม · ปล่อยก้อนฝุ่นเมื่อเดินเร็วพอ แล้วค่อยๆ จางและพองออก
 export function makeDust(T, scene, n = 14) {
