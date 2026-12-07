@@ -2,10 +2,11 @@
 // พาสัตว์ไป 3 ตัว · ลงสนามทีละตัว · 🎒 เปลี่ยนตัว = เสียเทิร์น · ตัวที่ล้มต้องเลือกตัวต่อไป (ไม่เสียเทิร์น) · ศัตรูหลายตัวออกมาทีละตัว · ไม่มีฟื้นเลือด
 // B = { units, ai, fi (ตัวที่อยู่ในสนาม), queue:['a'|'f'], round, need: null|'switch', over: null|'win'|'lose'|'flee' }
 import { SPECIES, tierMul, starsOf } from '../data/pets.js';
+import { petBonus } from '../data/gem.js';
 import { PET_STATS, RAR_MUL, statAt, SKILLS, SKILL_LV, FOES, GUARD_MUL, FOE_MUL, elemMul, FLEE } from '../data/battle.js';
 
 export function petUnit(p, i) {
-  const sp = SPECIES[p.sp], st = statAt(PET_STATS[p.sp], p.lv, (RAR_MUL[p.rar || sp.rar] || 1) * tierMul(starsOf(p))), sk = SKILLS[sp.el].map((s, j) => ({ ...s, lv: SKILL_LV[j], lock: p.lv < SKILL_LV[j] }));
+  const sp = SPECIES[p.sp], st = statAt(PET_STATS[p.sp], p.lv, (RAR_MUL[p.rar || sp.rar] || 1) * tierMul(starsOf(p))), jb = petBonus(p); for (const k of ['hp', 'atk', 'def', 'spd']) if (jb[k]) st[k] = k === 'hp' ? Math.round(st.hp * (1 + jb.hp)) : st[k] * (1 + jb[k]) /* 💎 เครื่องประดับ */; const sk = SKILLS[sp.el].map((s, j) => ({ ...s, lv: SKILL_LV[j], lock: p.lv < SKILL_LV[j] }));
   return { id: 'a' + i, side: 'a', pet: p.id, sp: p.sp, name: sp.name, ic: sp.ic, el: sp.el, lv: p.lv, hp: st.hp, max: st.hp, cd: sk.map(() => 0), atk: st.atk, def: st.def, spd: st.spd, skills: sk, guard: 0 };
 }
 // ⚡ พลังรวม (ผู้ออกแบบ 6 ธ.ค.): ตัวเลขเดียวไว้เทียบความเก่ง · แสดงผลเท่านั้น ไม่มีผลต่อการต่อสู้
