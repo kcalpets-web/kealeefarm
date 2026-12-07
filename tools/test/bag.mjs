@@ -16,6 +16,10 @@ s.objs.filter(o => o.k === 'shed').forEach(o => o.lv = 0); s.inv.wood = F.capaci
 const d2 = B.dump(s); ok(d2.moved > 0 && d2.left === 0 && B.used(s) === 0, 'เทเข้าคลังทั้งหมด');
 s.inv.carrot = 5; ok(B.fromStore(s, 'carrot', 3) === 3 && s.inv.carrot === 2 && B.count(s, 'carrot') === 3, 'หยิบจากคลังใส่เป้');
 B.add(s, 'coal', 7); const di = s.bag.sl.findIndex(q => q && q.k === 'coal'); ok(B.drop(s, di).n === 7 && !s.bag.sl[di] && !B.count(s, 'coal'), '🗑️ ทิ้งทั้งกอง');
+/* 🍲 อาหาร: ใส่เป้ · แตะใช้ = กิน ⚡ · เข้าคลัง = กลับ s.food */
+s.food = { kibble: 6 }; ok(B.fromStore(s, 'kibble', 4) === 4 && s.food.kibble === 2 && B.usable('kibble') && !B.usable('stone'), 'อาหารจากยุ้งใส่เป้ · ใช้ได้');
+const fi = s.bag.sl.findIndex(q => q && q.k === 'kibble'); s.en = { v: 30, t: Date.now() }; const u = B.use(s, fi); ok(u && u.en > 0 && B.count(s, 'kibble') === 3, `แตะใช้ = กิน ⚡ +${u && u.en} หัก 1`);
+s.en = { v: 100, t: Date.now() }; ok(B.use(s, fi).why === 'full' && B.count(s, 'kibble') === 3, '⚡ เต็ม = ไม่กิน'); ok(B.toStore(s, fi) === 3 && s.food.kibble === 5, 'อาหารเข้าคลัง = กลับยุ้ง');
 /* อัปช่องด้วย 🪙 */
 s.inv.coin = 0; ok(!B.upgrade(s), '🪙 ไม่พอ = อัปไม่ได้'); s.inv.coin = 30000; ok(B.upgrade(s) && s.bag.n === 30 && s.bag.sl.length === 30 && !s.inv.coin, 'อัปเป็น 30 ช่อง (🪙30,000)');
 s.bag.n = 40; ok(!B.nextUp(s), '40 ช่อง = สูงสุด');

@@ -1,0 +1,25 @@
+// 🎒 เป้ในเบราว์เซอร์ (ผู้ออกแบบ 8 ธ.ค.): อาหารจากคลังใส่เป้ · แตะอาหารบนแถบด่วน = กิน ⚡ · แตะของอื่น = เปิดเป้
+// NODE_PATH=$(npm root -g) node tools/test/bag.cjs <outdir>
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '../..'), OUT = process.argv[2] || '/tmp/kfbag', T = { '.html': 'text/html', '.js': 'text/javascript' };
+fs.mkdirSync(OUT, { recursive: true }); const errs = [];
+(async () => {
+  const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await ctx.route('http://kf.local/**', r => { let f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/kealeefarm/, '')); if (f.endsWith('/')) f += 'index.html'; r.fulfill({ body: fs.readFileSync(f), contentType: T[path.extname(f)] || 'application/octet-stream' }) });
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push('pageerror: ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push('console: ' + m.text()));
+  const shot = async n => { await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('📸', n) }, ev = (f, a) => p.evaluate(f, a), modal = () => ev(() => document.getElementById('modal').innerText), W = s => p.waitForTimeout(s);
+  const vis = sel => ev(s => { const e = document.querySelector(s); return !!(e && e.offsetParent && getComputedStyle(e).display !== 'none') }, sel);
+  const clickAt = async fn => { const [x, y] = await ev(fn); await p.mouse.click(x, y) };
+  await p.goto('http://kf.local/kealeefarm/'); await W(1200); await p.click('[data-l="guest"]'); await W(400); await p.fill('#nm', 'น้อง'); await p.click('#goB'); await W(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await W(2600); await p.click('#hOk'); await ev(() => { if (__kf.S) __kf.S.noAuto = 1 }); await W(500);
+  await ev(() => { const S = __kf.S; S.food.kibble = 12; S.food.cake = 3; S.en = { v: 40, t: Date.now() }; __kf.bagLogic.addAll(S, { stone: 12, coal: 2 }); __kf.bagPop() }); await W(500);
+  const has = await ev(() => !!document.querySelector('#modal [data-fbag="kibble"]')); if (!has) errs.push('ยุ้งต้องแตะอาหารใส่เป้ได้');
+  await ev(() => document.querySelector('#modal [data-fbag="kibble"]').click()); await W(300); await p.screenshot({ path: OUT + '/qu1.png' });
+  await ev(() => document.querySelector('#modal [data-fb="5"]').click()); await W(300); await ev(() => document.getElementById('modal').classList.remove('on'));
+  const i = await ev(() => __kf.S.bag.sl.findIndex(q => q && q.k === 'kibble')); if (i < 0 || i > 9) errs.push('อาหารต้องอยู่ในแถบด่วน ' + i);
+  await W(400); const e0 = await ev(() => __kf.energy.val(__kf.S)); await ev(i => document.querySelector(`#qbar [data-qb="${i}"]`).click(), i); await W(300);
+  const e1 = await ev(() => __kf.energy.val(__kf.S)), n1 = await ev(i => __kf.S.bag.sl[i] && __kf.S.bag.sl[i].n, i); console.log('en', e0, '→', e1, 'left', n1);
+  if (!(e1 > e0) || n1 !== 4) errs.push('แตะอาหารบนแถบ = กิน ⚡ ขึ้น · หัก 1'); await p.screenshot({ path: OUT + '/qu2.png' });
+  await ev(() => document.querySelector('#qbar [data-qb="0"]').click()); await W(300); if (!/เป้/.test(await modal())) errs.push('แตะหิน = เปิดเป้'); await p.screenshot({ path: OUT + '/qu3.png' });
+  console.log(errs.length ? '❌ ' + errs.join('\n') : '✅ ผ่าน'); await b.close(); process.exit(errs.length ? 1 : 0);
+})();

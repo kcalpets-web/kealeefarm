@@ -64,7 +64,7 @@ src/data/smelt.js     🔥 เตาหลอม (ขั้น 3 เหมือ
 src/smelt/logic.js    ตรรกะ (ไม่มีภาพ): หลอม = คิวใน src/craft/logic.js (isStation รวม furnace) · pickLv/nextPick/pickCost/canPickUp/pickUp (s.mine.pick · ผลใน mine/logic secOf enOf dig) · spiritOf/canSpirit/spiritTrade (เฉพาะน้องที่มี) · UI: main.js wbPop (o.k furnace → แท็บ 🔥 หลอมแร่ / ⛏️ อีเต้อ pickBody) · shardPop spRow · อีเต้อในมือ mine/view holdPick · tools/test/smelt.mjs/.cjs
 src/data/bag.js       🎒 เป้: BAG (start 20 · max 999 ต่อช่อง · quick 10 · up 30/40 ช่องด้วย 🪙)
 src/bag/core.js       แกนเป้ (ไม่พึ่ง farm/logic · s.bag {n sl hide}): ensure/count/used/total/room/fitsAny/add/addAll/take/drop (🗑️)/swap (ชนิดเดียวกัน = รวมกอง) · F.noBag(fn) = คนงานทำ ไม่ล้นเข้าเป้ (main.js wkRun) · farm/logic stash: คลังเต็ม → เป้ → เป้เต็ม = ขาย · harvest ยุ้งเต็ม → เป้ (r.bag)
-src/bag/logic.js      เป้ ↔ คลัง: toStore/dump/fromStore · nextUp/upgrade · UI main.js qbar() (#qbar แถบด่วน · QB_MODES · ซ่อนในฟาร์ม hide) · bagFull(sel) (เป้เต็ม · สลับ · เข้าคลัง · ขยาย) · sellItemPop [data-tobag] · tools/test/bag.mjs
+src/bag/logic.js      เป้ ↔ คลัง: toStore/dump/fromStore (🍲 อาหาร ↔ s.food) · usable/use (แตะแถบด่วน = กิน ⚡ · E.gain) · nextUp/upgrade · UI main.js qbar() (#qbar แถบด่วน · QB_MODES · ซ่อนในฟาร์ม hide) · bagFull(sel) (เป้เต็ม · สลับ · เข้าคลัง · ขยาย) · sellItemPop [data-tobag] · bagBody อาหาร [data-fbag] → foodBagPop · qbUse · tools/test/bag.mjs/.cjs
 src/intro/boat.js     ⛵ คัตซีนผจญภัยครั้งแรก (ฉากแยก: หาด ท่าน้ำ เรือ · เดินขึ้นเรือ → เปลี่ยนชุดในห้องเรือ → ชุดนักผจญภัย → เรือออก) · main.js boatIntro (ปุ่มผจญภัยตอน !S.boat · ข้ามได้) · ชุด advLook/hatExplorer/advGear ใน src/art/models.js (farmerParts รับ look.gear) · main.js advL() ใช้บนเกาะ/ในด่าน
 📜 เควส: QUESTS ใน src/data/farm.js ตาม id (s.qd ทำแล้ว · s.qa ถึงคิว · auto = ถึงคิวแล้วเคยทำ → ข้าม · skip · wk = ปลดล็อกชาวสวนทำงานเอง s.wk) · เควสอัปเดตระบบใหม่ = ต่อท้ายรายการ (ห้ามเปลี่ยน id) · go = ลูกศรชี้เป้า (deb/obj/nav/card) → main.js qTarget/qArrowTick (.qArrow) · questMig ย้ายเซฟเก่า (s.q เลข → QUEST_OLD)
 src/main.js           (คนงาน: wkTick/wkJobs/wkDo · wkOn = S.wk && !S.noAuto · wkIntro · แตะของ: onObjTap/OBJ_BTN · ป้ายเวลาโรงงาน: tmrTick)
@@ -103,6 +103,7 @@ NODE_PATH=$(npm root -g) node tools/test/beach.cjs /tmp/kfbe     # 🏖️ ช�
 NODE_PATH=$(npm root -g) node tools/test/energy.cjs /tmp/kfen     # ⚡ พลังงาน · นั่ง/นอน
 NODE_PATH=$(npm root -g) node tools/test/mine.cjs /tmp/kfmi      # ⛏️ เหมือง
 NODE_PATH=$(npm root -g) node tools/test/smelt.cjs /tmp/kfsm     # 🔥 เตาหลอม · อีเต้อ · 💠
+NODE_PATH=$(npm root -g) node tools/test/bag.cjs /tmp/kfbag      # 🎒 เป้ · แถบด่วนกินอาหาร
 NODE_PATH=$(npm root -g) node tools/test/worker.cjs /tmp/kfwk   # คนงาน + แตะของ = ไอคอน
 NODE_PATH=$(npm root -g) node tools/test/layout.cjs /tmp/kflay  # ทุกจอ (ดูภาพ)
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล
