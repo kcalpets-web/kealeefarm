@@ -42,6 +42,7 @@ import { setLineRes } from './art/kit.js';
 import * as MN from './mine/logic.js';
 import { MINE, ORES, BANDS, bandOf } from './data/mine.js';
 import { ICONS_SMELT } from './art/smelt.js';
+import { ICONS_CARD } from './art/cards.js';
 import { ICONS_GEM } from './art/gem.js';
 import * as GM from './gem/logic.js';
 import * as MS from './mshop/logic.js';
@@ -150,7 +151,7 @@ function drawCreate() {
   $('nm').oninput = e => draft.name = e.target.value;
   $('goB').onclick = () => {
     const n = ($('nm').value || '').trim().slice(0, 12); if (!n) { toast('ตั้งชื่อก่อนนะ'); $('nm').focus(); return }
-    S = F.newFarm(n, draft.look); save(S); starterPick();
+    S = F.newFarm(n, draft.look); CT.migrate(S); save(S); starterPick();
   };
 }
 $('cOpt').addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (!t) return; draft.name = $('nm').value; draft.look[t.dataset.k] = +t.dataset.v; drawCreate() });
@@ -163,7 +164,7 @@ function startGame() {
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
-  if (S.kitv === 1) { toast('🏚️ โต๊ะครัวกลายเป็นยุ้งแล้ว (ทำอาหารได้) · ได้ 🍳 ชุดครัวไปวางในบ้านฟรี'); S.kitv = 2; save(S) } if (S.penMsg || S.cageMsg) { setTimeout(() => toast(`🐾 น้องเดินเล่นอิสระในฟาร์มแล้ว (เอาคอกออก${S.penMsg ? ' · คืนค่าคอก' : ''}) · ได้ 🪤 กรงไม้ ${CT.FREE_CAGES} อัน ไว้จับภูตป่าบนเกาะ`), 7500); delete S.penMsg; delete S.cageMsg; save(S) } if (S.jobMsg) { setTimeout(() => toast('🐾 เหมือง/ตกปลา = ส่งน้องไปทำงานแล้ว · เบ็ด → ระดับท่าน้ำ · ชั้นลึก → ระดับเหมือง · เหยื่อ/อีเต้อคืนของ'), 5000); delete S.jobMsg; save(S) } if (S.fldMsg) { setTimeout(() => toast('🌱 แปลงผักแบบใหม่ 3×3: ปลูกทีเดียว 9 ต้น · แปลงเก่าคืนเงินแล้ว + ได้แปลงใหม่ฟรี 1 แปลง · ที่เก็บเป็นแบบช่อง 120 ช่อง'), 2500); delete S.fldMsg; save(S) } if (S.stMsg) { toast('🏭 ที่เก็บของใหม่: ผักเก็บที่ 🏚️ ยุ้ง · วัตถุดิบเก็บที่ 🏭 โรงงานและคลัง (แปรรูปแทนโต๊ะช่าง) · มีความจุ'); delete S.stMsg; save(S) } { const n = S.objs.filter(CR.isStation).reduce((a, o) => a + CR.ready(o), 0); if (n) toast(`🔨🍳 ทำเสร็จ ${n} ชิ้น แตะโต๊ะเพื่อเก็บ`) }
+  if (S.kitv === 1) { toast('🏚️ โต๊ะครัวกลายเป็นยุ้งแล้ว (ทำอาหารได้) · ได้ 🍳 ชุดครัวไปวางในบ้านฟรี'); S.kitv = 2; save(S) } if (S.penMsg || S.cageMsg) { setTimeout(() => toast(`🐾 น้องเดินเล่นอิสระในฟาร์มแล้ว (เอาคอกออก${S.penMsg ? ' · คืนค่าคอก' : ''}) · ได้ 🃏 การ์ดธรรมดา ${CT.FREE_CARDS} ใบ ไว้จับภูตป่าบนเกาะ → 📖 สมุดการ์ด`), 7500); delete S.penMsg; delete S.cageMsg; save(S) } if (S.jobMsg) { setTimeout(() => toast('🐾 เหมือง/ตกปลา = ส่งน้องไปทำงานแล้ว · เบ็ด → ระดับท่าน้ำ · ชั้นลึก → ระดับเหมือง · เหยื่อ/อีเต้อคืนของ'), 5000); delete S.jobMsg; save(S) } if (S.fldMsg) { setTimeout(() => toast('🌱 แปลงผักแบบใหม่ 3×3: ปลูกทีเดียว 9 ต้น · แปลงเก่าคืนเงินแล้ว + ได้แปลงใหม่ฟรี 1 แปลง · ที่เก็บเป็นแบบช่อง 120 ช่อง'), 2500); delete S.fldMsg; save(S) } if (S.stMsg) { toast('🏭 ที่เก็บของใหม่: ผักเก็บที่ 🏚️ ยุ้ง · วัตถุดิบเก็บที่ 🏭 โรงงานและคลัง (แปรรูปแทนโต๊ะช่าง) · มีความจุ'); delete S.stMsg; save(S) } { const n = S.objs.filter(CR.isStation).reduce((a, o) => a + CR.ready(o), 0); if (n) toast(`🔨🍳 ทำเสร็จ ${n} ชิ้น แตะโต๊ะเพื่อเก็บ`) }
   seenInit();   PL.ensure(S); if (!S.pets.length) { save(S); return starterPick() } // เซฟเก่าที่ยังไม่มีสัตว์ → เลือกตัวแรก
   view.setActive(true); migrateAdv();
 }
@@ -675,20 +676,43 @@ function reviveAsk(capped) {
     <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">ยอมแพ้</div><div class="btn big" data-rv style="flex:2">💎 ${REVIVE_GEM} สู้ต่อ</div></div>`);
     modal.onclick = e => { const go = !!e.target.closest('[data-rv]'); if (go || e.target.closest('[data-x]')) { close(); res(go) } } });
 }
-// ---------- 🪤 จับภูตป่า (ผู้ออกแบบ 7 ธ.ค. · NEXT ข้อ 9): ชนะแล้วเด้งถาม · เลือกกรง · ลุ้น · ได้น้อง (ไม่เข้าทีมเอง) / ซ้ำ = เศษ ----------
+// ---------- 🃏 จับภูตป่าด้วยการ์ด (ผู้ออกแบบ 7 ธ.ค. · NEXT ข้อ 9 · เปลี่ยนจากกรง): ชนะแล้วเด้งถาม · เลือกการ์ด · ลุ้น · ได้น้อง + การ์ดเข้าสมุด (ไม่เข้าทีมเอง) / ซ้ำ = เศษ ----------
 const RAR_TH = { B: 'ทั่วไป', R: 'หายาก', E: 'มหากาพย์', L: 'ตำนาน' };
+/* การ์ดน้อง (สมุดการ์ด · ผลจับ): ขอบสีตามระดับ · พื้นตามธาตุ · มี = รูปจริง · ยังไม่มี = เงาดำ */
+const EL_BG = { fire: '#ffd8c0', water: '#cfe6ff', leaf: '#d6f2c0', earth: '#ecdcc0', wind: '#e4f4f0', light: '#fff4c0', dark: '#e0d4f0' };
+function petCard(sp, { own = true, big = false, p = null } = {}) { const Q = SPECIES[sp], R = RAR[Q.rar], E = EL_INFO[Q.el] || ['', ''];
+  return `<div class="pcard${big ? ' big' : ''}${own ? '' : ' off'}" data-ac2="${sp}" style="--rc:${R.col};--eb:${EL_BG[Q.el] || '#f4eee0'}"><i class="pcn">#${String(sp + 1).padStart(2, '0')}</i>${own ? rtag(sp) : ''}
+    <b class="pcp">${pic(sp, big ? 96 : 52)}</b><div class="pcm">${own ? Q.name : '???'}</div><small>${own ? `${E[0]} ${ELEM[Q.el] || ''}${p ? ' ' + starTxt(p) : ''}` : '&nbsp;'}</small></div>` }
+/* ป๊อปที่ต้องแจ้งตอนปิด (กดพื้นหลัง/ปิด = ไปต่อ · ไม่ค้าง) */
+const popR = (html, onClick, res) => { pop(html, onClick); modal.onclick = e => { if (e.target === modal || e.target.closest('[data-x]')) { close(); res() } else onClick(e) } };
 function catchFlow() { const list = bat ? CT.targets(bat.units) : []; if (!list.length) return Promise.resolve(); return list.reduce((p, sp) => p.then(() => catchAsk(sp)), Promise.resolve()) }
 function catchAsk(sp) { return new Promise(res => { const Q = SPECIES[sp], own = PL.has(S, sp);
-  const draw = msg => { const cs = Object.keys(CT.CAGES);
-    pop(`<h2>🪤 จับ${Q.name}?</h2><div style="text-align:center;margin:4px 0">${pic(sp, 72)}<div class="s">${rtag(sp)} ${RAR_TH[Q.rar] || ''} · ${ELEM[Q.el] || ''}${own ? ' · มีแล้ว (จับได้ = 🧩 เศษ)' : ''}</div></div>
-      ${msg || ''}<div class="list">${cs.map(k => { const C = CT.CAGES[k], n = S.inv[k] || 0; return `<div class="row tap ${n ? '' : 'off'}" data-cg="${k}"><span class="ic">${C.ic}</span><div style="flex:1;text-align:left"><b>${C.name} ×${n}</b><div class="s">โอกาสจับ ${Math.round(CT.odds(S, sp, k) * 100)}%${CT.first(S) ? ' (ครั้งแรกสำเร็จแน่!)' : ''}</div></div><div class="btn ${n ? 'gold' : 'off'}">จับ</div></div>` }).join('')}</div>
-      <div class="s" style="text-align:center;margin-top:4px">พลาด = กรงหาย · ทำกรงเพิ่มที่ 🏭 โรงงานและคลัง</div><div class="btn big sec" data-cx style="margin-top:8px">ปล่อยไป</div>`,
-    e => { if (e.target.closest('[data-cx]')) { close(); return res() } const c = e.target.closest('[data-cg]'); if (!c) return; const k = c.dataset.cg; if (!(S.inv[k] > 0)) return toast(`ไม่มี${CT.CAGES[k].name} · ทำที่ 🏭`);
+  const draw = msg => { const cs = Object.keys(CT.CARDS);
+    popR(`<h2>🃏 จับ${Q.name}?</h2><div style="text-align:center;margin:4px 0">${pic(sp, 72)}<div class="s">${rtag(sp)} ${RAR_TH[Q.rar] || ''} · ${ELEM[Q.el] || ''}${own ? ' · มีแล้ว (จับได้ = 🧩 เศษ)' : ' · 📖 การ์ดใหม่!'}</div></div>
+      ${msg || ''}<div class="list">${cs.map(k => { const C = CT.CARDS[k], n = S.inv[k] || 0; return `<div class="row tap ${n ? '' : 'off'}" data-cg="${k}"><span class="ic">${C.ic}</span><div style="flex:1;text-align:left"><b>${C.name} ×${n}</b><div class="s">โอกาสจับ ${Math.round(CT.odds(S, sp, k) * 100)}%${CT.first(S) ? ' (ครั้งแรกสำเร็จแน่!)' : ''}</div></div><div class="btn ${n ? '' : 'off'}">จับ</div></div>` }).join('')}</div>
+      <div class="s" style="text-align:center;margin-top:4px">พลาด = การ์ดหาย · ทำการ์ดเพิ่มที่ 🏭 โรงงานและคลัง</div><div class="btn big sec" data-cx style="margin-top:8px">ปล่อยไป</div>`,
+    e => { if (e.target.closest('[data-cx]')) { close(); return res() } const c = e.target.closest('[data-cg]'); if (!c) return; const k = c.dataset.cg; if (!(S.inv[k] > 0)) return toast(`ไม่มี${CT.CARDS[k].name} · ทำที่ 🏭`);
       const r = CT.tryCatch(S, sp, k); if (!r) return; save(S); hud();
-      if (!r.ok) { sfx('lose'); return (S.inv[k] || Object.keys(CT.CAGES).some(q => S.inv[q] > 0)) ? draw(`<div class="row" style="background:#ffe8e8"><span class="ic">💨</span><b>หลุดไปจากกรง! ลองอีกครั้ง?</b></div>`) : (close(), toast(`💨 ${Q.name}หนีไปแล้ว · กรงหมด`), res()) }
-      sfx('win'); close(); toast(r.pet ? `🎉 จับ${Q.name}ได้! ส่งไปทำงานได้ที่ 🐾 สัตว์` : `🧩 มี${Q.name}แล้ว → เศษ +${r.shard}`); after(); res() }) };
-  if (!Object.keys(CT.CAGES).some(k => S.inv[k] > 0)) { toast(`🪤 เจอ${Q.name}! แต่ไม่มีกรง · ทำที่ 🏭`); return res() }
+      if (!r.ok) { sfx('lose'); return (S.inv[k] || Object.keys(CT.CARDS).some(q => S.inv[q] > 0)) ? draw(`<div class="row" style="background:#ffe8e8"><span class="ic">💨</span><b>หลุดจากการ์ด! ลองอีกครั้ง?</b></div>`) : (close(), toast(`💨 ${Q.name}หนีไปแล้ว · การ์ดหมด`), res()) }
+      sfx('win'); after(); if (!r.pet) { close(); toast(`🧩 มี${Q.name}แล้ว → เศษ +${r.shard}`); return res() }
+      popR(`<h2>🎉 จับ${Q.name}ได้!</h2><div class="cflip">${petCard(sp, { big: 1, p: r.pet })}</div><div class="s" style="text-align:center;margin:8px 0">📖 การ์ดเข้าสมุดแล้ว (${CT.count(S)}/${SPECIES.length}) · ส่งไปทำงานได้ที่ 🐾 สัตว์</div>
+        <div style="display:flex;gap:8px"><div class="btn big sec" data-alb style="flex:1">📖 สมุดการ์ด</div><div class="btn big" data-x style="flex:1">ตกลง</div></div>`, e2 => { if (e2.target.closest('[data-alb]')) { close(); res(); albumPop() } }, res) }, res) };
+  if (!Object.keys(CT.CARDS).some(k => S.inv[k] > 0)) { toast(`🃏 เจอ${Q.name}! แต่ไม่มีการ์ด · ทำที่ 🏭`); return res() }
   draw() }) }
+/* 📖 สมุดการ์ด 60 ช่อง: 12 ใบต่อหน้า · มี = การ์ดจริง (แตะ = ดูน้อง) · ยังไม่มี = เงาดำ + ที่พบ · ครบตามขั้น = รับ 💎 */
+let albPage = 0;
+const wildAt = sp => { const k = KINGDOMS.find(K => IL.wildPool(K.id).includes(sp)); return k ? `${k.ic} ภูตป่า${k.name}` : '🥚 ไข่' };
+function albumPop(pg = albPage) { const n = CT.count(S), PG = 12, pages = Math.ceil(SPECIES.length / PG); albPage = Math.max(0, Math.min(pages - 1, pg)); const g = CT.nextGoal(S);
+  const cards = SPECIES.slice(albPage * PG, albPage * PG + PG).map((Q, i) => { const sp = albPage * PG + i, own = CT.has(S, sp), p = S.pets.filter(q => q.sp === sp).sort((a, b) => b.lv - a.lv)[0];
+    return own ? petCard(sp, { p }) : `<div class="pcard off" style="--rc:#b8ae9c;--eb:#ece4d4"><i class="pcn">#${String(sp + 1).padStart(2, '0')}</i><b class="pcp">${pic(sp, 52)}</b><div class="pcm">???</div><small>${wildAt(sp)}</small></div>` }).join('');
+  pop(`<h2>📖 สมุดการ์ด <span class="s">${n}/${SPECIES.length}</span></h2>
+    <div class="albg">${g ? `<div style="flex:1"><div class="s">สะสมครบ ${g[0]} ใบ → 💎${g[1]}</div><i class="tbar"><i style="width:${Math.min(100, n / g[0] * 100)}%"></i></i></div><div class="btn ${CT.canClaim(S) ? '' : 'off'}" data-acl>รับ 💎${g[1]}</div>` : '<b>🏆 สะสมครบทุกใบแล้ว!</b>'}</div>
+    <div class="agrid">${cards}</div><div class="pnav"><div class="btn ${albPage ? '' : 'off'}" data-apg="${albPage - 1}">◀</div><b>${albPage + 1} / ${pages}</b><div class="btn ${albPage < pages - 1 ? '' : 'off'}" data-apg="${albPage + 1}">▶</div></div>
+    <div style="display:flex;gap:8px;margin-top:8px"><div class="btn big sec" data-apet style="flex:1">◀ 🐾 สัตว์</div><div class="btn big sec" data-x style="flex:1">ปิด</div></div>`, e => {
+    const pgb = e.target.closest('[data-apg]'); if (pgb && !pgb.classList.contains('off')) return albumPop(+pgb.dataset.apg);
+    if (e.target.closest('[data-acl]')) { const gem = CT.claim(S); if (!gem) return toast(`ยังสะสมไม่ครบ ${g[0]} ใบ`); sfx('win'); toast(`📖 ได้ 💎${gem}!`); after(); return albumPop() }
+    if (e.target.closest('[data-apet]')) return petsPop();
+    const c = e.target.closest('.pcard:not(.off)[data-ac2]'); if (c) { const p = S.pets.filter(q => q.sp === +c.dataset.ac2).sort((a, b) => b.lv - a.lv)[0]; if (p) petInfo(p.id) } }) }
 async function endBattle() {
   const r = bat.over, c = bctx, capped = bat.capped; sfx(r === 'win' ? 'win' : 'lose');
   if (c.island) { if (r === 'win') await catchFlow(); return islBattleEnd(r, c) }
@@ -1018,7 +1042,7 @@ function makeIcons() {
     /* ชุด 1 เงิน/วัตถุดิบ · ชุด 2 ผัก · ชุด 4 เมนู/ปุ่ม = แทนอีโมจิ · ชุด 3 สิ่งก่อสร้าง/ของแต่งบ้าน = โมเดลจริง ใช้บนการ์ด (bic/fic) */
     const set3 = [...Object.keys(BUILD).filter(k => k !== 'house' && BUILD_PARTS[k] || k === 'woodtree').map(k => ['b:' + k, 'b:' + k, '', k === 'woodtree' ? WOODTREE_PARTS[2] : BUILD_PARTS[k], 0, {}, .86]),
       ...Object.keys(FURN).filter(k => FURN_PARTS[k]).map(k => ['f:' + k, 'f:' + k, '', FURN_PARTS[k], 0, {}, .86])];
-    for (const [k, e0, , fn, flat, opt, fit] of [...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS_ORE, ...ICONS_SMELT, ...ICONS_GEM, ...ICONS2, ...ICONS4, ...ICONS5, ...set3]) { const e = e0.replace(/\uFE0F/g, '');
+    for (const [k, e0, , fn, flat, opt, fit] of [...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS_ORE, ...ICONS_SMELT, ...ICONS_CARD, ...ICONS_GEM, ...ICONS2, ...ICONS4, ...ICONS5, ...set3]) { const e = e0.replace(/\uFE0F/g, '');
       const m = new THREE.Group(); m.add(model(THREE, fn(), { shadow: 0, ...opt })); if (flat) { m.quaternion.copy(cam.quaternion); m.rotateY(.3) }
       m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar((fit || (flat ? 1.18 : 1)) / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0));
       sc.add(m); r.render(sc, cam); ICO[e] = r.domElement.toDataURL(); sc.remove(m) }
@@ -1026,7 +1050,7 @@ function makeIcons() {
   } catch (e) { }
   resize(); /* คืนความหนาเส้นขอบของฉากหลัก */
 }
-const ICO_EM = [...[...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS_ORE, ...ICONS_SMELT.filter(i => !i[1].startsWith('p:')), ...ICONS_GEM.filter(i => !/^[jc]:/.test(i[1])), ...ICONS2, ...ICONS4, ...ICONS5].map(i => i[1]), ...Object.keys(ICON_ALIAS)].map(e => e.replace(/\uFE0F/g, '')), ICO_SRC = ICO_EM.join('|');
+const ICO_EM = [...[...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS_ORE, ...ICONS_SMELT.filter(i => !i[1].startsWith('p:')), ...ICONS_CARD, ...ICONS_GEM.filter(i => !/^[jc]:/.test(i[1])), ...ICONS2, ...ICONS4, ...ICONS5].map(i => i[1]), ...Object.keys(ICON_ALIAS)].map(e => e.replace(/\uFE0F/g, '')), ICO_SRC = ICO_EM.join('|');
 const ICO_RE = new RegExp(`(?:${ICO_SRC})\uFE0F?`, 'u'), ICO_RE_G = new RegExp(`((?:${ICO_SRC})\uFE0F?)`, 'u');
 const bic = k => ICO['b:' + k] ? `<img class="ico icb" src="${ICO['b:' + k]}" alt="">` : BUILD[k].ic, fic = k => ICO['f:' + k] ? `<img class="ico icb" src="${ICO['f:' + k]}" alt="">` : FURN[k].ic;
 function icoText(n) {
@@ -1107,8 +1131,9 @@ function petsPop(pg = petPage) { /* ผู้ออกแบบ 4 ธ.ค.: จ�
   const pages = Math.max(1, Math.ceil(list.length / PET_PG)); petPage = Math.max(0, Math.min(pages - 1, pg));
   const cards = list.slice(petPage * PET_PG, petPage * PET_PG + PET_PG).map(p => { const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), canUp = !isMaxUp(p) && sh(p.sp) >= UP_SHARD;
     return `<div class="it pit${on ? ' on' : ''}" data-pi="${p.id}" style="border-color:${B.col}">${on ? '<em class="tm">✓ ทีม</em>' : ''}${canUp ? '<em class="new">อัปได้</em>' : ''}<b>${pic(p.sp, 40)}${rtag(p.sp)}</b><div>${petName(p)}</div><small>Lv ${p.lv}/${cap}</small><small>${starTxt(p)} <span class="ppw">⚡${pw.get(p.id)}</span></small><i class="tbar"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></i></div>` }).join('');
-  pop(`<h2>🐾 สัตว์เลี้ยง <span class="s">ทีม ${S.team.length}/${TEAM} ${powTag(teamPow())} · มี ${all.length}/${SPECIES.length}</span></h2>${filt}${list.length ? `<div class="pgrid">${cards}</div><div class="pnav"><div class="btn ${petPage ? '' : 'off'}" data-pg="${petPage - 1}">◀</div><b>${petPage + 1} / ${pages}</b><div class="btn ${petPage < pages - 1 ? '' : 'off'}" data-pg="${petPage + 1}">▶</div></div>` : `<div class="s pempty">${all.length ? 'ไม่มีน้องที่ตรงตัวกรอง' : 'ยังไม่มีสัตว์'}</div>`}
+  pop(`<h2>🐾 สัตว์เลี้ยง <span class="s">ทีม ${S.team.length}/${TEAM} ${powTag(teamPow())}</span></h2><div class="btn sec albb" data-alb>📖 สมุดการ์ด ${CT.count(S)}/${SPECIES.length}${CT.canClaim(S) ? ' <em class="new">💎</em>' : ''}</div>${filt}${list.length ? `<div class="pgrid">${cards}</div><div class="pnav"><div class="btn ${petPage ? '' : 'off'}" data-pg="${petPage - 1}">◀</div><b>${petPage + 1} / ${pages}</b><div class="btn ${petPage < pages - 1 ? '' : 'off'}" data-pg="${petPage + 1}">▶</div></div>` : `<div class="s pempty">${all.length ? 'ไม่มีน้องที่ตรงตัวกรอง' : 'ยังไม่มีสัตว์'}</div>`}
     <div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+    if (e.target.closest('[data-alb]')) return albumPop();
     const d = e.target.closest('[data-dd]'); if (d) { petDD = petDD === d.dataset.dd ? '' : d.dataset.dd; return petsPop() }
     const f = e.target.closest('[data-pf]'); if (f) { const [k, v] = f.dataset.pf.split(':'); petF[k] = k === 'up' || k === 'pw' ? +v : v; petDD = ''; return petsPop(0) }
     if (petDD) { petDD = ''; return petsPop() } /* แตะที่อื่น = ปิดลิ้นชัก */
@@ -1751,7 +1776,7 @@ function bagFull(sel = -1) {
     if (e.target.closest('[data-bup]')) { if (!BG.upgrade(S)) return toast(`🪙 ไม่พอ (ใช้ ${fmt(nx.coin)})`); toast(`🎒 เป้ ${BG.ensure(S).n} ช่องแล้ว!`); after(); return bagFull(-1) }
   });
 }
-window.__kf = { AU, coldPop, bagSellPop, gemLogic: GM, gemPop, jewelPick, petInfo, bagLogic: BG, bagFull, qbar, smeltLogic: SM, mineLogic: MN, jobPop, jobLogic: JB, staffAll: () => { const sp = SPECIES.findIndex(q => q.el === 'wind'); S.objs.filter(o => JB.isSt(o.k + ':' + o.id)).forEach(o => { const k = o.k + ':' + o.id; if ((S.jobs || {})[k] && S.jobs[k].pets.length) return; const id = Math.max(0, ...S.pets.map(p => p.id)) + 1; S.pets.push({ id, sp, lv: 1, exp: 0, b: 0, st: 0 }); JB.assign(S, k, id) }) }, catchAsk, catchLogic: CT, bookPop, beachEnter, beachLeave, beachTarget, bfixPop, beachLogic: BEL, get bch() { return bch }, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, bagPop, sellPop, granaryPop, cookN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { AU, coldPop, bagSellPop, gemLogic: GM, gemPop, jewelPick, petInfo, bagLogic: BG, bagFull, qbar, smeltLogic: SM, mineLogic: MN, jobPop, jobLogic: JB, staffAll: () => { const sp = SPECIES.findIndex(q => q.el === 'wind'); S.objs.filter(o => JB.isSt(o.k + ':' + o.id)).forEach(o => { const k = o.k + ':' + o.id; if ((S.jobs || {})[k] && S.jobs[k].pets.length) return; const id = Math.max(0, ...S.pets.map(p => p.id)) + 1; S.pets.push({ id, sp, lv: 1, exp: 0, b: 0, st: 0 }); JB.assign(S, k, id) }) }, catchAsk, albumPop, catchLogic: CT, bookPop, beachEnter, beachLeave, beachTarget, bfixPop, beachLogic: BEL, get bch() { return bch }, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, bagPop, sellPop, granaryPop, cookN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

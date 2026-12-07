@@ -41,7 +41,7 @@ src/pets/logic.js     ตรรกะสัตว์ (ไม่มีภาพ):
 src/art/kit.js        ชุดรูปทรง + ชิ้นส่วนสำเร็จรูป + model() รวมเป็นก้อนเดียว · ลายแบบ ข.: สี toon + เส้นขอบเข้ม (setLineRes)
 src/art/models.js     โมเดลทุกชิ้นในเกม (ชาวสวน บ้าน ผัก ...) + แคช · src/art/k3.js = อาณาจักร 3 + ของ Lv 21–30 · src/art/k4.js = อาณาจักร 4 ภูเขาไฟ (มอนสเตอร์ วัตถุดิบ อุปสรรค K4_OBS) · src/art/k4town.js = นครเตาหลอม + ฉากเกาะ k4Scene
 src/art/rig.js        ชาวสวนแบบมีข้อต่อ (หัว แขน ขา) + ท่าเดินแบบ KEALEE (เร่ง/ผ่อน · ขาแกว่ง แขนสวน · เอน · เด้ง · หายใจ · ท่าทำงาน) · ใช้ในฟาร์ม ในบ้าน แผนที่ · ดูท่า tools/art/walk.html
-src/catch/logic.js    🪤 จับภูตป่า (ไม่มีภาพ): ชนะแล้ว main.js catchFlow/catchAsk · targets (เฉพาะภูต SPECIES ไม่ใช่ตัวคุม) · odds (CATCH_P ×กรง mul · first = 100%) · tryCatch (พลาด = กรงหาย · จับได้ = gain ไม่เข้าทีม · s.stat.caught) · migrate ฟรี 3 กรง (s.cagev) · ตัวเลข src/data/catch.js (CAGES → ITEMS/RECIPES โรงงาน) · ภูตป่าบนเกาะ island/logic wildPool/mobSpots · ไม่มีคอกแล้ว (v0.50 · F.migPen คืนค่า · น้องไม่จำกัด · farm/view syncPets เดินอิสระ ≤ 8)
+src/catch/logic.js    🃏 จับภูตป่าด้วยการ์ด (ไม่มีภาพ · การ์ด 3 ขั้น card1-3 ทำที่ 🏭 · ภาพ src/art/cards.js ICONS_CARD · tools/art/cards.html · 📖 สมุดการ์ด dex/count/has/nextGoal/canClaim/claim ALBUM_GOAL → 💎 · main.js albumPop/petCard): ชนะแล้ว main.js catchFlow/catchAsk · targets (เฉพาะภูต SPECIES ไม่ใช่ตัวคุม) · odds (CATCH_P ×กรง mul · first = 100%) · tryCatch (พลาด = การ์ดหาย · จับได้ = gain ไม่เข้าทีม · s.stat.caught) · migrate ฟรี 3 การ์ด (s.cagev · กรงร่างแรก → การ์ด · เกมใหม่เรียกด้วย) · ตัวเลข src/data/catch.js (CAGES → ITEMS/RECIPES โรงงาน) · ภูตป่าบนเกาะ island/logic wildPool/mobSpots · ไม่มีคอกแล้ว (v0.50 · F.migPen คืนค่า · น้องไม่จำกัด · farm/view syncPets เดินอิสระ ≤ 8)
 src/data/craft.js     🔨 สูตร (RECIPES · WB_Q · STATION: อาหาร = cook → 🏚️ ยุ้ง granary ในฟาร์ม หรือ 🍳 ครัวในบ้าน (FURN cook:1)  (v0.50 ยุ้ง = คิวมีเวลา ต้องมีน้อง · ครัวในบ้านทำทันที CR.cook/maxCook) · วัตถุดิบ = 🏭 โรงงานและคลัง shed ต่อคิว · MAT_LV 4) · src/craft/logic.js ตรรกะ: enqueue · ready · collect · cancelLast · recipesOf
 src/art/kitchen.js    โมเดลยุ้ง (GRANARY_PARTS) + โรงงานและคลัง (SHED_PARTS) + ชุดครัวในบ้าน (KITCHEN_PARTS.home) + คอก 3 ขั้น/ประตู (penParts) · ดูภาพ tools/art/granary.html · kitchen.html
 src/data/islands.js   🏝️ เกาะผจญภัย (docs/PLAN-island.md): ของผจญภัย ITEMS · แผนที่เกาะทำมือ (ทาง จุดด่าน อุปสรรค need/el/open ทางลัด · หีบ · rew ของรางวัลต่อด่าน · mobs จุดเกิดมอนสเตอร์) · เศษแผนที่ FRAG_AT · เลือดฟื้นในฟาร์ม HEAL_SEC
@@ -109,6 +109,7 @@ NODE_PATH=$(npm root -g) node tools/test/smelt.cjs /tmp/kfsm     # 🔥 เต�
 NODE_PATH=$(npm root -g) node tools/test/bag.cjs /tmp/kfbag      # 🎒 เป้ · แถบด่วนกินอาหาร
 NODE_PATH=$(npm root -g) node tools/test/gem.cjs /tmp/kfgem      # 💎 โต๊ะช่างอัญมณี · เครื่องประดับน้อง
 NODE_PATH=$(npm root -g) node tools/test/mshop.cjs /tmp/kfms     # 🪵 ร้านวัตถุดิบ
+NODE_PATH=$(npm root -g) node tools/test/catch.cjs /tmp/kfcat    # 🃏 จับภูต + 📖 สมุดการ์ด
 NODE_PATH=$(npm root -g) node tools/test/audio.cjs /tmp/kfau      # 🎵 เพลง/เสียง
 NODE_PATH=$(npm root -g) node tools/test/worker.cjs /tmp/kfwk   # คนงาน + แตะของ = ไอคอน
 NODE_PATH=$(npm root -g) node tools/test/layout.cjs /tmp/kflay  # ทุกจอ (ดูภาพ)

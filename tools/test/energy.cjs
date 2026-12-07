@@ -18,7 +18,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     for (let d = 2; d < 9 && !at; d++) for (let x = -d; x <= d && !at; x++) for (const z of [-d, d]) if (!at && L.canPlace(S, 'bench', f[0] + x, f[1] + z, 0)) at = [f[0] + x, f[1] + z];
     const o = L.place(S, 'bench', at[0], at[1], 0).o; __kf.view.sync(); return o.id });
   await W(500);
-  await tapAt(id => { const o = __kf.S.objs.find(q => q.id === id), [cx, cz] = __kf.view.nodePos(o), [x, y] = __kf.view.toScreen(cx, .3, cz), r = document.getElementById('ov').getBoundingClientRect(); return [x + r.left, y + r.top] }, bench); await W(400);
+  for (let k = 0; k < 5 && !(await ev(() => !!document.querySelector('.omenu .gatebtn'))); k++) { await ev(() => document.getElementById('modal').classList.remove('on')); await tapAt(id => { const o = __kf.S.objs.find(q => q.id === id), [cx, cz] = __kf.view.nodePos(o), [x, y] = __kf.view.toScreen(cx, .3, cz), r = document.getElementById('ov').getBoundingClientRect(); return [x + r.left, y + r.top] }, bench); await W(400); } /* น้องเดินอิสระอาจบังม้านั่ง → แตะซ้ำ */
   const om = await ev(() => [...document.querySelectorAll('.omenu .gatebtn')].map(e => e.innerText).join('|')); if (!/นั่ง/.test(om)) errs.push('แตะม้านั่งต้องมีไอคอนนั่งเล่น: ' + om);
   await ev(() => document.querySelector('.omenu .gatebtn').click());
   for (let i = 0; i < 40 && !(await ev(() => __kf.view.rest)); i++) await W(250);

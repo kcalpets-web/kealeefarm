@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>cards</title>
+<style>body{margin:0;background:#2a2420;font-family:'Noto Sans Thai',sans-serif;color:#f4ecd8;padding:14px}h3{margin:12px 0 6px;font-size:16px}.r{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}.r div{text-align:center;font-size:13px}</style></head><body>
+<!-- 🃏 การ์ดจับน้อง 3 ขั้น (ภาพตัวอย่าง · ผู้ออกแบบตรวจก่อนขึ้นเกม) -->
+<h3>🃏 การ์ดเปล่า 3 ขั้น (ไอคอน) · ธรรมดา · เงิน · ทอง</h3><div class="r" id="k"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { blankCard } from '../../src/art/cards.js';
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1);
+for (const t of [1, 2, 3]) { const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); s.add(d);
+  s.add(model(THREE, blankCard(t), { shadow: 0 })); const cam = new THREE.OrthographicCamera(-.62, .62, .62, -.62, .1, 20); cam.position.set(1.2, 1.4, 3); cam.lookAt(0, .45, 0);
+  R.setSize(220, 220); setLineRes(220 * .55, 220 * .55); R.render(s, cam); document.getElementById('k').insertAdjacentHTML('beforeend', `<div><img src="${R.domElement.toDataURL()}" width="160">${['', 'ธรรมดา', 'เงิน', 'ทอง'][t]}</div>`) }
+document.title = 'ready';
+</script></body></html>

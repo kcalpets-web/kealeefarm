@@ -1,4 +1,4 @@
-// ทดสอบ 🪤 จับภูตป่า + เอาคอกออก (v0.50): node tools/test/catch.mjs
+// ทดสอบ 🃏 จับภูตป่า + เอาคอกออก (v0.50): node tools/test/catch.mjs
 import * as F from '../../src/farm/logic.js';
 import * as CT from '../../src/catch/logic.js';
 import * as CR from '../../src/craft/logic.js';
@@ -10,18 +10,23 @@ let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } e
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const s = F.newFarm('จับ', {}, rnd); s.pets = []; s.team = []; PL.starter(s, 0);
 ok(!s.objs.some(o => o.k === 'pen') && BUILD.pen.hide && PL.room(s) === Infinity, 'ไม่มีคอก · น้องไม่จำกัด');
-ok(CT.migrate(s) === 3 && s.inv.cage1 === 3 && !CT.migrate(s), 'กรงไม้ฟรี 3 อัน (ครั้งเดียว)');
-ok(ITEMS.cage1 && F.binOf('cage1') === 'shed' && CR.RECIPES.cage1.cat === 'mat' && !CR.recipeLock(s, 'cage1') && CR.recipeLock(s, 'cage2').lv === 6, 'กรง = ของใน 🏭 · กรงไม้ทำได้ Lv 1 · กรงเหล็ก Lv 6');
+ok(CT.migrate(s) === 3 && s.inv.card1 === 3 && !CT.migrate(s), 'การ์ดธรรมดาฟรี 3 อัน (ครั้งเดียว)');
+ok(ITEMS.card1 && F.binOf('card1') === 'shed' && CR.RECIPES.card1.cat === 'mat' && !CR.recipeLock(s, 'card1') && CR.recipeLock(s, 'card2').lv === 6, 'การ์ด = ของใน 🏭 · การ์ดธรรมดาทำได้ Lv 1 · การ์ดเงิน Lv 6');
 const B = SPECIES.findIndex(q => q.rar === 'B' && q.el === 'water'), L = SPECIES.findIndex(q => q.rar === 'L');
-ok(CT.odds(s, L, 'cage1') === 1, 'จับครั้งแรก = สำเร็จแน่');
+ok(CT.odds(s, L, 'card1') === 1, 'จับครั้งแรก = สำเร็จแน่');
 const u = [{ side: 'f', wild: B }, { side: 'f', wild: L, guardian: true }, { side: 'f', k: 'shroom' }, { side: 'a', wild: 3 }];
 ok(JSON.stringify(CT.targets(u)) === JSON.stringify([B]), 'จับได้เฉพาะภูตป่าที่ไม่ใช่ตัวคุม/บอส · มอนสเตอร์อื่นไม่ได้');
-const r = CT.tryCatch(s, B, 'cage1', () => .99); ok(r.ok && r.pet && s.inv.cage1 === 2 && !s.team.includes(r.pet.id) && s.team.length === 1, 'ครั้งแรกสำเร็จ · กรงหาย 1 · น้องใหม่ไม่เข้าทีมเอง');
-ok(Math.abs(CT.odds(s, L, 'cage1') - .05) < 1e-9 && Math.abs(CT.odds(s, L, 'cage3') - .11) < 1e-9 && CT.odds(s, B, 'cage3') === .95, 'โอกาส: ตำนาน 5% · กรงทอง ×2.2 · สูงสุด 95%');
-const m = CT.tryCatch(s, L, 'cage1', () => .5); ok(m && !m.ok && s.inv.cage1 === 1 && !PL.has(s, L), 'พลาด = กรงหาย ไม่ได้น้อง');
-const d = CT.tryCatch(s, B, 'cage1', () => 0); ok(d.ok && !d.pet && d.shard > 0 && s.inv.cage1 === 0, 'จับตัวซ้ำ = เศษ');
-ok(CT.tryCatch(s, B, 'cage1') === null, 'ไม่มีกรง = จับไม่ได้');
+const r = CT.tryCatch(s, B, 'card1', () => .99); ok(r.ok && r.pet && s.inv.card1 === 2 && !s.team.includes(r.pet.id) && s.team.length === 1, 'ครั้งแรกสำเร็จ · การ์ดหาย 1 · น้องใหม่ไม่เข้าทีมเอง');
+ok(Math.abs(CT.odds(s, L, 'card1') - .05) < 1e-9 && Math.abs(CT.odds(s, L, 'card3') - .11) < 1e-9 && CT.odds(s, B, 'card3') === .95, 'โอกาส: ตำนาน 5% · การ์ดทอง ×2.2 · สูงสุด 95%');
+const m = CT.tryCatch(s, L, 'card1', () => .5); ok(m && !m.ok && s.inv.card1 === 1 && !PL.has(s, L), 'พลาด = การ์ดหาย ไม่ได้น้อง');
+const d = CT.tryCatch(s, B, 'card1', () => 0); ok(d.ok && !d.pet && d.shard > 0 && s.inv.card1 === 0, 'จับตัวซ้ำ = เศษ');
+ok(CT.tryCatch(s, B, 'card1') === null, 'ไม่มีการ์ด = จับไม่ได้');
 ok(['k1', 'k2', 'k3', 'k4'].every(k => IL.mobSpots(k).filter(q => q.wild != null).length >= 3 && IL.mobSpots(k).every(q => q.wild == null || ['B', 'R'].includes(SPECIES[q.wild].rar))), 'ภูตป่าเดินบนเกาะ เกาะละ 3+ ตัว (ทั่วไป/หายาก)');
+ok(CT.count(s) === 2 && CT.has(s, B) && !CT.has(s, L), '📖 สมุดการ์ด: นับชนิดที่มี');
+{ const a = F.newFarm('สมุด', {}, rnd); a.pets = []; for (let sp = 0; sp < 10; sp++) PL.gain(a, sp); const g0 = a.inv.gem || 0;
+  ok(CT.canClaim(a) && CT.claim(a) === 10 && a.inv.gem === g0 + 10 && !CT.canClaim(a) && CT.nextGoal(a)[0] === 20, '📖 ครบ 10 ใบ = 💎10 (รับครั้งเดียว) · ขั้นต่อไป 20');
+  a.pets.splice(0, 1); ok(CT.count(a) === 10, '📖 การ์ดไม่หายแม้น้องหาย');
+  a.inv.cage2 = 2; delete a.cagev; CT.migrate(a); ok(a.inv.card2 === 2 && !a.inv.cage2 && a.inv.card1 === 3, 'ร่างแรก: กรง → การ์ด · ฟรี 3 ใบ'); }
 /* เซฟเก่า: คอกหายพร้อมคืนของ */
 { const o = F.newFarm('เก่า', {}, rnd); delete o.penx; o.objs.push({ id: 900, k: 'pen', x: 8, z: 8, r: 0, lv: 1, food: { kibble: 4 } }, { id: 901, k: 'pen', x: -8, z: 8, r: 0 }); o.food = {}; const w0 = o.inv.wood || 0, c0 = o.inv.coin;
   ok(F.migPen(o) === 2 && !o.objs.some(q => q.k === 'pen') && o.food.kibble === 4 && o.inv.wood === w0 + 25 + 60 && o.inv.coin === c0 + 100 + 800 && !F.migPen(o), 'เซฟเก่า: คอกหาย · อาหารคืน · คืนค่าคอกที่ 2 + ค่าขยาย'); }
