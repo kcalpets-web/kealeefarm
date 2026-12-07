@@ -4,7 +4,7 @@ import * as F from '../../src/farm/logic.js';
 import '../../src/data/mine.js';
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('เป้', {}, () => .5);
-ok(B.ensure(s).n === 10 && B.ensure(s).sl.length === 10 && B.used(s) === 0, 'เริ่ม 10 ช่อง ว่าง');
+ok(B.ensure(s).n === 20 && B.ensure(s).sl.length === 20 && B.used(s) === 0, 'เริ่ม 20 ช่อง ว่าง'); const old = { bag: { n: 10, sl: [] } }; ok(B.ensure(old).n === 20 && old.bag.sl.length === 20, 'เซฟเก่า 10 ช่อง → 20');
 ok(B.add(s, 'stone', 1200) === 1200 && s.bag.sl[0].n === 999 && s.bag.sl[1].n === 201, 'ช่องละไม่เกิน 999 · เกินไปช่องถัดไป');
 B.add(s, 'stone', 5); ok(s.bag.sl[1].n === 206 && B.used(s) === 2, 'ชนิดเดิมรวมกองก่อน');
 B.add(s, 'copper', 3); B.add(s, 'copper_q1', 2); ok(B.used(s) === 4, 'เกรดต่างกัน = คนละช่อง');
@@ -15,7 +15,8 @@ const st0 = s.inv.stone || 0, room = F.space(s, 'shed'); const m = B.toStore(s, 
 s.objs.filter(o => o.k === 'shed').forEach(o => o.lv = 0); s.inv.wood = F.capacity(s, 'shed'); const left0 = B.total(s); const d = B.dump(s); ok(d.moved === 0 && d.left === left0, 'คลังเต็ม = ย้ายไม่ได้ ของยังอยู่ในเป้'); s.inv.wood = 0; s.inv.stone = 0; s.bag.sl.forEach(q => q && q.k === 'stone' && (q.n = 10));
 const d2 = B.dump(s); ok(d2.moved > 0 && d2.left === 0 && B.used(s) === 0, 'เทเข้าคลังทั้งหมด');
 s.inv.carrot = 5; ok(B.fromStore(s, 'carrot', 3) === 3 && s.inv.carrot === 2 && B.count(s, 'carrot') === 3, 'หยิบจากคลังใส่เป้');
+B.add(s, 'coal', 7); const di = s.bag.sl.findIndex(q => q && q.k === 'coal'); ok(B.drop(s, di).n === 7 && !s.bag.sl[di] && !B.count(s, 'coal'), '🗑️ ทิ้งทั้งกอง');
 /* อัปช่องด้วย 🪙 */
-s.inv.coin = 0; ok(!B.upgrade(s), '🪙 ไม่พอ = อัปไม่ได้'); s.inv.coin = 8000; ok(B.upgrade(s) && s.bag.n === 20 && s.bag.sl.length === 20 && !s.inv.coin, 'อัปเป็น 20 ช่อง (🪙8,000)');
+s.inv.coin = 0; ok(!B.upgrade(s), '🪙 ไม่พอ = อัปไม่ได้'); s.inv.coin = 30000; ok(B.upgrade(s) && s.bag.n === 30 && s.bag.sl.length === 30 && !s.inv.coin, 'อัปเป็น 30 ช่อง (🪙30,000)');
 s.bag.n = 40; ok(!B.nextUp(s), '40 ช่อง = สูงสุด');
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่านทั้งหมด'); process.exit(fail ? 1 : 0);

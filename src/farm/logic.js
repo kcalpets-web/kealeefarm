@@ -160,11 +160,13 @@ export const space = (s, b) => Math.max(0, capacity(s, b) - storedIn(s, b));
 export const valOf = k => CROPS[k] ? CROPS[k].sell : ITEMS[k] && (ITEMS[k].base || ITEMS[k].fish) ? ITEMS[k].sell : MAT_VAL[k] || 1;
 /* ⭐ สุ่มคุณภาพตอนเก็บ: คืนขั้น 0–4 */
 export const rollQ = (rnd = Math.random) => { let u = rnd(); for (let q = QUAL.length - 1; q > 0; q--) { if (u < QUAL[q].p) return q; u -= QUAL[q].p } return 0 };
+/* 🧑‍🌾 คนงานทำ = ไม่ล้นเข้าเป้ (ผู้ออกแบบ 8 ธ.ค.) · noBag(fn) */
+let bagOn = true; export function noBag(fn) { bagOn = false; try { return fn() } finally { bagOn = true } }
 // เก็บเข้ายุ้ง/คลัง: ส่วนที่เกินความจุ → 🎒 เป้ (ผู้ออกแบบ 8 ธ.ค.) → เป้เต็มด้วย = ขายเป็นเหรียญ · คืน { sold, over (ที่ขาย), bag (ที่เข้าเป้) }
 export function stash(s, items = {}) {
   const room = { granary: space(s, 'granary'), shed: space(s, 'shed') }; let sold = 0; const over = {}, bag = {};
   for (const [k, v] of Object.entries(items)) { if (!counted(k)) { s.inv[k] = (s.inv[k] || 0) + v; continue } const b = binOf(k);
-    const keep = Math.min(v, room[b]); room[b] -= keep; s.inv[k] = (s.inv[k] || 0) + keep; if (v > keep) { const inB = BC.add(s, k, v - keep); if (inB) bag[k] = inB; const x = v - keep - inB; if (x) { over[k] = x; sold += x * valOf(k) } } }
+    const keep = Math.min(v, room[b]); room[b] -= keep; s.inv[k] = (s.inv[k] || 0) + keep; if (v > keep) { const inB = bagOn ? BC.add(s, k, v - keep) : 0; if (inB) bag[k] = inB; const x = v - keep - inB; if (x) { over[k] = x; sold += x * valOf(k) } } }
   if (sold) s.inv.coin = (s.inv.coin || 0) + sold; return { sold, over, bag };
 }
 export const storeUpCost = o => (STORES[o.k] && STORES[o.k].up[o.lv || 0]) || null;
@@ -198,7 +200,7 @@ export function plant(s, id, crop, now = Date.now()) {
 }
 export function harvest(s, id, now = Date.now(), rnd = Math.random) {
   const o = s.objs.find(q => q.id === id); if (!o || !o.crop || stage(o, now) < 1) return null; const c = o.crop, q = rollQ(rnd), key = qKey(c, q), inStore = space(s, 'granary') >= 1;
-  if (!inStore && !BC.add(s, key, 1)) return { full: 'granary' }; /* ยุ้งเต็ม → 🎒 เป้ · เป้เต็มด้วย = ผักค้างในแปลง */ delete o.crop; delete o.at; if (inStore) give(s, { [key]: 1 }); stat(s, 'harvest'); if (q) stat(s, 'q' + q);
+  if (!inStore && !(bagOn && BC.add(s, key, 1))) return { full: 'granary' }; /* ยุ้งเต็ม → 🎒 เป้ · เป้เต็มด้วย = ผักค้างในแปลง */ delete o.crop; delete o.at; if (inStore) give(s, { [key]: 1 }); stat(s, 'harvest'); if (q) stat(s, 'q' + q);
   return { crop: c, q, key, bag: !inStore, up: gainXp(s, CROPS[c].xp) };
 }
 export function sellAll(s) {

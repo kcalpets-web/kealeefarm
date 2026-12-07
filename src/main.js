@@ -665,7 +665,7 @@ function lvUp(n) {
   });
 }
 function onUse(o) {
-  if (o.deb) { const D = DEBRIS[o.k]; view.work(o, D.sec, () => { const r = F.clearDebris(S, o.id); if (r) { view.pop(o, lootTxt(r)); luckFx(r); bagBump(); view.sync(); lvUp(r.up); after() } }); return }
+  if (o.deb) { const D = DEBRIS[o.k]; view.work(o, D.sec, () => { const r = wkRun(o, () => F.clearDebris(S, o.id)); if (r) { view.pop(o, lootTxt(r)); luckFx(r); bagBump(); view.sync(); lvUp(r.up); after() } }); return }
   if (o.k === 'plot') {
     if (!o.crop) return seedTools(o);
     if (F.stage(o) >= 1) return sickleTool(o);
@@ -673,7 +673,7 @@ function onUse(o) {
   }
   if (BUILD[o.k].grow) { // ต้นไม้ตัดได้
     if (F.treeStage(o) < 1) { const l = Math.ceil(F.treeLeft(o)); return toast(`🌱 อีก ${l >= 60 ? Math.ceil(l / 60) + ' นาที' : l + ' วิ'} ถึงจะตัดได้`) }
-    view.work(o, BUILD[o.k].chop, () => { const r = F.chop(S, o.id); if (r) { view.pop(o, lootTxt(r)); luckFx(r); bagBump(); view.sync(); lvUp(r.up); after() } }); return;
+    view.work(o, BUILD[o.k].chop, () => { const r = wkRun(o, () => F.chop(S, o.id)); if (r) { view.pop(o, lootTxt(r)); luckFx(r); bagBump(); view.sync(); lvUp(r.up); after() } }); return;
   }
   if (o.k === 'sellbox') return sellPop();
   if (o.k === 'house') return enterHome();
@@ -1170,7 +1170,7 @@ const gateHide = () => { if (gateEl) { gateEl.remove(); gateEl = null; gateId = 
 // 🍀 ของที่ได้จากเคลียร์/ตัด + โชค (🪙/💎 เพิ่ม · ผู้ออกแบบ 6 ธ.ค.)
 const lootTxt = r => (r.sold ? `🏭เต็ม +${r.sold}🪙` : Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')) + (r.luck ? ' ✨' + Object.entries(r.luck).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ') : '');
 const luckFx = r => { if (r.luck && r.luck.gem) toast(`💎 โชคดี! เจอเพชร +${r.luck.gem}`); if (r.luck) hud && hud() };
-function onObjTap(o) {
+function onObjTap(o) { wk.by = null;
   if (o.deb || (BUILD[o.k] && BUILD[o.k].grow)) { gateHide(); if (!o.deb && F.treeStage(o) < 1) return onUse(o); return wkOrder(o) }
   const f = OBJ_BTN[o.k]; if (!f) { gateHide(); return onUse(o) }
   if (gateId === o.id) return gateHide(); gateHide(); gateId = o.id; gateT = 6;
@@ -1190,16 +1190,17 @@ function gateTick(dt) {
 const wk = { want: null, pause: 0, wander: 2, fullT: 0, skip: {} };
 const wkOn = () => S && S.wk && !S.noAuto; /* ปลดล็อกด้วยเควส 🧑‍🌾 (ผู้ออกแบบ 7 ธ.ค.) */
 function wkOrder(o) { wk.want = o.id; wk.pause = 0; if (view.idle()) wkTick(0) }
+/* คนงานทำ = ไม่ล้นเข้าเป้ (คลังเต็ม → ขายแบบเดิม · ผักค้าง) */
+const wkRun = (o, f) => wk.by === o.id ? (wk.by = null, F.noBag(f)) : f();
 function wkDo(o) {
-  view.faceTo(o);
-  if (o.k === 'plot') return view.work(o, .6, () => { if (!o.crop || F.stage(o) < 1) return; const r = F.harvest(S, o.id); if (!r) return; if (r.full) { wk.fullT = Date.now() + 30e3; return fullToast('granary') } view.pop(o, `+1 ${CROPS[r.crop].ic}${QUAL[r.q].ic}${r.bag ? ' → 🎒' : ''}`); qToast(r); bagBump(); view.sync(); lvUp(r.up); after() });
+  view.faceTo(o); wk.by = o.id;
+  if (o.k === 'plot') return view.work(o, .6, () => { if (!o.crop || F.stage(o) < 1) return; const r = F.noBag(() => F.harvest(S, o.id)); wk.by = null; if (!r) return; if (r.full) { wk.fullT = Date.now() + 30e3; return fullToast('granary') } view.pop(o, `+1 ${CROPS[r.crop].ic}${QUAL[r.q].ic}${r.bag ? ' → 🎒' : ''}`); qToast(r); bagBump(); view.sync(); lvUp(r.up); after() });
   onUse(o);
 }
 function wkJobs() {
   const now = Date.now(), all = [];
   if (now > wk.fullT) for (const o of S.objs) if (o.k === 'plot' && o.crop && F.stage(o) >= 1) all.push(o);
-  for (const d of S.debris) all.push(d);
-  for (const o of S.objs) if (BUILD[o.k] && BUILD[o.k].grow && F.treeStage(o) >= 1) all.push(o);
+  if (F.space(S, 'shed') > 0) { for (const d of S.debris) all.push(d); for (const o of S.objs) if (BUILD[o.k] && BUILD[o.k].grow && F.treeStage(o) >= 1) all.push(o) } /* 🏭 เต็ม = คนงานหยุดเก็บ */
   return all.filter(o => !(wk.skip[o.id] > now));
 }
 function wkIntro() { pop(`<h2>🧑‍🌾 ชาวสวนทำงานเองแล้ว!</h2><div class="s" style="text-align:left;line-height:1.6">ต่อไปนี้ถ้าไม่ได้สั่ง ชาวสวนจะ<br>• เก็บผักที่สุก<br>• เคลียร์หญ้า หิน ตอไม้<br>• ตัดต้นไม้<br>แตะของเองได้ตลอด (ชาวสวนจะพักงานแป๊บหนึ่ง)<br>ปิด/เปิดได้ที่ ⚙️ ตั้งค่า</div><div class="btn big" data-x style="margin-top:12px">เยี่ยม!</div>`) }
@@ -1633,16 +1634,17 @@ function qbar() {
   const h = `<div class="qTop"><div class="qBt" data-qb="all"><small>เป้ ${BG.used(S)}/${b.n} ▴</small></div>${mode === 'game' ? '<div class="qBt sm" data-qb="hide">▾</div>' : ''}</div><div class="qSl">${b.sl.slice(0, BG.BAG.quick).map((q, i) => `<div class="qs${q ? '' : ' e'}" data-qb="${i}">${slotH(q)}</div>`).join('')}</div>`;
   if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h }
 }
-let bagSel = -1;
+let bagSel = -1, bagDrop = -1; /* 🗑️ แตะ 2 ครั้ง = ทิ้งทั้งกอง (ผู้ออกแบบ 8 ธ.ค.) */
 function bagFull(sel = -1) {
-  const b = BG.ensure(S), farm = mode === 'game', nx = BG.nextUp(S); bagSel = sel;
+  const b = BG.ensure(S), farm = mode === 'game', nx = BG.nextUp(S); if (sel !== bagSel) bagDrop = -1; bagSel = sel;
   const q = b.sl[bagSel], it = q && ITEMS[q.k];
   const grid = `<div class="bgrid">${b.sl.map((x, i) => `<div class="qs${x ? '' : ' e'}${i === bagSel ? ' sel' : ''}${i < BG.BAG.quick ? ' qk' : ''}" data-bs="${i}">${slotH(x)}</div>`).join('')}</div>`;
-  const info = q ? `<div class="wrow" style="margin-top:8px"><b class="wic">${it ? it.ic : '❔'}</b><div style="flex:1;text-align:left"><b>${it ? it.name : q.k}${qTag(q.k)}</b><div class="s">${fmt(q.n)} ชิ้น · แตะช่องอื่นเพื่อสลับ/รวมกอง</div></div>${farm ? `<div class="btn gold" data-bin>เข้าคลัง</div>` : ''}</div>` : `<div class="s" style="text-align:center;margin-top:8px">แตะช่องเพื่อเลือก · 10 ช่องแรก (ขอบเขียว) = แถบด่วน</div>`;
+  const info = q ? `<div class="wrow" style="margin-top:8px"><b class="wic">${it ? it.ic : '❔'}</b><div style="flex:1;text-align:left"><b>${it ? it.name : q.k}${qTag(q.k)}</b><div class="s">${fmt(q.n)} ชิ้น · แตะช่องอื่นเพื่อสลับ/รวมกอง</div></div><div class="btn ${bagDrop === bagSel ? 'red' : 'sec'}" data-bdrop style="flex:none">${bagDrop === bagSel ? 'ทิ้งเลย?' : '🗑️'}</div>${farm ? `<div class="btn gold" data-bin style="flex:none">เข้าคลัง</div>` : ''}</div>` : `<div class="s" style="text-align:center;margin-top:8px">แตะช่องเพื่อเลือก · 10 ช่องแรก (ขอบเขียว) = แถบด่วน</div>`;
   const acts = farm ? `<div class="btn ${BG.used(S) ? 'gold' : 'off'}" data-bdump style="margin-top:8px">📦 เทเข้าคลังทั้งหมด</div>` : `<div class="s" style="text-align:center;margin-top:8px">กลับฟาร์มเพื่อย้ายของเข้า 🏚️ ยุ้ง / 🏭 คลัง</div>`;
   const up = nx ? `<div class="wrow" style="margin-top:8px"><b class="wic">🎒</b><div style="flex:1;text-align:left"><b>ขยายเป้เป็น ${nx.n} ช่อง</b><div class="s">🪙${fmt(nx.coin)}</div></div><div class="btn ${(S.inv.coin || 0) >= nx.coin ? 'gold' : 'off'}" data-bup>ขยาย</div></div>` : '';
   pop(`<h2>🎒 เป้ <small class="s">${BG.used(S)}/${b.n} ช่อง</small></h2>${grid}${info}${acts}${up}<div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
     const c = e.target.closest('[data-bs]'); if (c) { const i = +c.dataset.bs; if (bagSel >= 0 && bagSel !== i && b.sl[bagSel]) { BG.swap(S, bagSel, i); after(); return bagFull(-1) } return bagFull(b.sl[i] && bagSel !== i ? i : -1) }
+    if (e.target.closest('[data-bdrop]')) { if (bagDrop !== bagSel) { bagDrop = bagSel; return bagFull(bagSel) } const d = BG.drop(S, bagSel); bagDrop = -1; if (d) toast(`🗑️ ทิ้ง${it ? it.name : ''} ${fmt(d.n)} ชิ้น`); after(); return bagFull(-1) }
     if (e.target.closest('[data-bin]')) { const n = BG.toStore(S, bagSel); if (!n) { fullToast(F.binOf(q.k)); return } toast(`📦 เข้าคลัง +${fmt(n)}${it ? it.ic : ''}`); after(); return bagFull(b.sl[bagSel] ? bagSel : -1) }
     if (e.target.closest('[data-bdump]')) { const r = BG.dump(S); if (!r.moved) return toast('คลังเต็ม · ขยายหรือขายของในคลังก่อน'); toast(`📦 เข้าคลัง ${fmt(r.moved)} ชิ้น${r.left ? ` · เหลือในเป้ ${fmt(r.left)} (คลังเต็ม)` : ''}`); after(); return bagFull(-1) }
     if (e.target.closest('[data-bup]')) { if (!BG.upgrade(S)) return toast(`🪙 ไม่พอ (ใช้ ${fmt(nx.coin)})`); toast(`🎒 เป้ ${BG.ensure(S).n} ช่องแล้ว!`); after(); return bagFull(-1) }
