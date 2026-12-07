@@ -4,6 +4,7 @@
 import { MINE, ROCK, DEEP_SEC, hardP, oreP, oresOf, DROP, MOB, ROOM, bandOf } from '../data/mine.js';
 import { stash, gainXp, give } from '../farm/logic.js';
 import * as E from '../energy/logic.js';
+import { PICKS } from '../data/smelt.js';
 
 const W = ROOM.w, D = ROOM.d;
 export const idx = (x, z) => z * W + x, xy = i => [i % W, Math.floor(i / W)];
@@ -38,15 +39,18 @@ export const floor = s => { const c = cur(s); return c && layout(c.f, c.seed) };
 export function rock(s, i) { const c = cur(s), L = floor(s); return L && L.cells[i] && !c.dug.includes(i) ? L.cells[i] : null }
 export const walk = (s, x, z) => x >= 0 && z >= 0 && x < W && z < D && !rock(s, idx(x, z));
 export const ladderOpen = s => { const c = cur(s), L = floor(s); return !!(L && L.lad >= 0 && c.dug.includes(L.lad)) };
-export const secOf = (s, i) => { const q = rock(s, i), L = floor(s); return q ? ROCK[q.k].sec * (q.k === 'ore' ? 1 + L.band * .2 : 1) * (1 + DEEP_SEC * L.f) : 0 };
-export const enOf = (s, i) => { const q = rock(s, i); return q ? ROCK[q.k].en : 0 };
+/* ⛏️ อีเต้อ (src/data/smelt.js): s.mine.pick 0–5 → เร็วขึ้น · ⚡ น้อยลง · แร่คู่ · 💎 */
+export const pickLv = s => Math.max(0, Math.min(PICKS.length - 1, ensure(s).pick || 0)), pick = s => PICKS[pickLv(s)];
+const enK = (s, k) => k === 'hard' ? pick(s).hardEn : k === 'ore' ? pick(s).oreEn : ROCK[k].en;
+export const secOf = (s, i) => { const q = rock(s, i), L = floor(s); return q ? ROCK[q.k].sec * (q.k === 'ore' ? 1 + L.band * .2 : 1) * (1 + DEEP_SEC * L.f) * pick(s).sec : 0 };
+export const enOf = (s, i) => { const q = rock(s, i); return q ? enK(s, q.k) : 0 };
 /* ขุดได้ไหม: มีหิน · ⚡ พอ */
-export function canDig(s, i) { const q = rock(s, i); if (!q) return { ok: false, why: 'ไม่มีหิน' }; if (!E.has(s, ROCK[q.k].en)) return { ok: false, why: 'en', need: ROCK[q.k].en }; return { ok: true } }
+export function canDig(s, i) { const q = rock(s, i); if (!q) return { ok: false, why: 'ไม่มีหิน' }; const en = enK(s, q.k); if (!E.has(s, en)) return { ok: false, why: 'en', need: en }; return { ok: true } }
 /* ⛏️ ขุดเสร็จ: หัก ⚡ · ของเข้าคลัง (เกิน = ขาย) · ดรอป 🪙 💎 💠 · เจอบันได */
 export function dig(s, i, rnd = Math.random) {
-  if (!canDig(s, i).ok) return null; const q = rock(s, i), c = cur(s), L = floor(s), R = ROCK[q.k]; E.use(s, R.en); c.dug.push(i);
-  const got = { ...R.give }; if (q.k === 'ore') got[q.ore] = (got[q.ore] || 0) + (rnd() < .25 + L.band * .03 ? 2 : 1);
-  const luck = {}; if (rnd() < DROP.coin.p) luck.coin = DROP.coin.n(L.f); if (rnd() < DROP.gem.p(L.f)) luck.gem = DROP.gem.n(); if (rnd() < DROP.spirit.p(L.f)) luck.spirit = DROP.spirit.n();
+  if (!canDig(s, i).ok) return null; const q = rock(s, i), c = cur(s), L = floor(s), R = ROCK[q.k], P = pick(s); E.use(s, enK(s, q.k)); c.dug.push(i);
+  const got = { ...R.give }; if (q.k === 'ore') got[q.ore] = (got[q.ore] || 0) + (rnd() < .25 + L.band * .03 + P.dbl ? 2 : 1);
+  const luck = {}; if (rnd() < DROP.coin.p) luck.coin = DROP.coin.n(L.f); if (rnd() < DROP.gem.p(L.f) * P.gem) luck.gem = DROP.gem.n(); if (rnd() < DROP.spirit.p(L.f)) luck.spirit = DROP.spirit.n();
   const st = stash(s, { ...got, ...(luck.spirit ? { spirit: luck.spirit } : {}) }); if (luck.coin || luck.gem) give(s, { coin: luck.coin || 0, gem: luck.gem || 0 });
   stat(s, 'dig'); if (q.k === 'ore') stat(s, 'ore'); if (luck.gem) stat(s, 'mgem');
   return { k: q.k, got, luck, sold: st.sold, lad: i === L.lad, up: gainXp(s, R.xp) };

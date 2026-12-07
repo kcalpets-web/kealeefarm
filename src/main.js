@@ -39,6 +39,8 @@ import * as E from './energy/logic.js';
 import * as MN from './mine/logic.js';
 import { createMineView } from './mine/view.js';
 import { MINE, ORES, BANDS, bandOf } from './data/mine.js';
+import { ICONS_SMELT } from './art/smelt.js';
+import * as SM from './smelt/logic.js';
 import { ICONS, ICONS2, ICONS4, ICONS5, ICONS1B, ICONS_K2, ICONS_LATE, ICONS_K3, ICONS_K4, ICON_ALIAS } from './art/icons.js';
 
 // รูปทรงที่ไม่มี index อยู่แล้ว → คืนตัวเดิม (กัน warning เต็ม console)
@@ -674,7 +676,7 @@ function onUse(o) {
   if (o.k === 'sellbox') return sellPop();
   if (o.k === 'house') return enterHome();
   if (o.k === 'pen') return penPop(o.id);
-  if (o.k === 'shed') return wbPop(o.id);
+  if (o.k === 'shed' || o.k === 'furnace') return wbPop(o.id);
   if (o.k === 'granary') return granaryPop(undefined, false, o.id);
   if (BUILD[o.k].soon) return toast(`${BUILD[o.k].ic} ${BUILD[o.k].soon}`);
 }
@@ -954,7 +956,7 @@ function makeIcons() {
     /* ชุด 1 เงิน/วัตถุดิบ · ชุด 2 ผัก · ชุด 4 เมนู/ปุ่ม = แทนอีโมจิ · ชุด 3 สิ่งก่อสร้าง/ของแต่งบ้าน = โมเดลจริง ใช้บนการ์ด (bic/fic) */
     const set3 = [...Object.keys(BUILD).filter(k => k !== 'house' && BUILD_PARTS[k] || k === 'woodtree').map(k => ['b:' + k, 'b:' + k, '', k === 'woodtree' ? WOODTREE_PARTS[2] : BUILD_PARTS[k], 0, {}, .86]),
       ...Object.keys(FURN).filter(k => FURN_PARTS[k]).map(k => ['f:' + k, 'f:' + k, '', FURN_PARTS[k], 0, {}, .86])];
-    for (const [k, e0, , fn, flat, opt, fit] of [...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS2, ...ICONS4, ...ICONS5, ...set3]) { const e = e0.replace(/\uFE0F/g, '');
+    for (const [k, e0, , fn, flat, opt, fit] of [...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS_SMELT, ...ICONS2, ...ICONS4, ...ICONS5, ...set3]) { const e = e0.replace(/\uFE0F/g, '');
       const m = new THREE.Group(); m.add(model(THREE, fn(), { shadow: 0, ...opt })); if (flat) { m.quaternion.copy(cam.quaternion); m.rotateY(.3) }
       m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar((fit || (flat ? 1.18 : 1)) / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0));
       sc.add(m); r.render(sc, cam); ICO[e] = r.domElement.toDataURL(); sc.remove(m) }
@@ -962,7 +964,7 @@ function makeIcons() {
   } catch (e) { }
   resize(); /* คืนความหนาเส้นขอบของฉากหลัก */
 }
-const ICO_EM = [...[...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS2, ...ICONS4, ...ICONS5].map(i => i[1]), ...Object.keys(ICON_ALIAS)].map(e => e.replace(/\uFE0F/g, '')), ICO_SRC = ICO_EM.join('|');
+const ICO_EM = [...[...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS_SMELT.filter(i => !i[1].startsWith('p:')), ...ICONS2, ...ICONS4, ...ICONS5].map(i => i[1]), ...Object.keys(ICON_ALIAS)].map(e => e.replace(/\uFE0F/g, '')), ICO_SRC = ICO_EM.join('|');
 const ICO_RE = new RegExp(`(?:${ICO_SRC})\uFE0F?`, 'u'), ICO_RE_G = new RegExp(`((?:${ICO_SRC})\uFE0F?)`, 'u');
 const bic = k => ICO['b:' + k] ? `<img class="ico icb" src="${ICO['b:' + k]}" alt="">` : BUILD[k].ic, fic = k => ICO['f:' + k] ? `<img class="ico icb" src="${ICO['f:' + k]}" alt="">` : FURN[k].ic;
 function icoText(n) {
@@ -1095,30 +1097,40 @@ function penPick(id) {
   });
 }
 // ---------- 🏭 โรงงานและคลัง (ผู้ออกแบบ 6 ธ.ค. · เดิมโต๊ะช่าง): แปรรูปต่อคิว 5 ชิ้น + วัตถุดิบในคลัง (src/craft/logic.js) ----------
-let wbTab = 'mat'; /* 🏭 mat = แปรรูป · bag = วัตถุดิบในคลัง */
+let wbTab = 'mat', fuTab = 'mat'; /* 🏭 mat = แปรรูป · bag = วัตถุดิบในคลัง · 🔥 เตาหลอม: mat = หลอมแร่ · pick = ⛏️ อีเต้อ */
+const pickIc = (m, sz = 40) => ICO['p:' + m] ? `<img src="${ICO['p:' + m]}" alt="" style="width:${sz}px;height:${sz}px;vertical-align:middle">` : '⛏️';
+/* ⛏️ อัปอีเต้อ (ผู้ออกแบบ 8 ธ.ค.): ขั้นปัจจุบัน → ขั้นถัดไป (แท่งแร่ + 🪙) · รายการ 6 ขั้น */
+function pickBody() {
+  const lv = SM.pickLv(S), P = SM.PICKS[lv], nx = SM.nextPick(S), fx = i => [i ? `ขุดเร็วขึ้น ${Math.round((1 - SM.PICKS[i].sec) * 100)}%` : '', ...SM.PICK_FX.slice(1, i + 1)].filter(Boolean).join(' · ') || 'อีเต้อเริ่มต้น';
+  const cur = `<div class="wrow" style="margin-top:8px"><b class="wic">${pickIc(P.m, 46)}</b><div style="flex:1;text-align:left"><b>ตอนนี้: ${P.name}</b> <small class="s">ขั้น ${lv}/${SM.PICKS.length - 1}</small><div class="s">${fx(lv)}</div></div></div>`;
+  const next = nx ? (() => { const c = SM.pickCost(nx), ok = F.canPay(S, c); return `<div class="s" style="margin:10px 2px 2px">อัปเป็นขั้นถัดไป</div><div class="wrow"><b class="wic">${pickIc(nx.m, 46)}</b><div style="flex:1;text-align:left"><b>${nx.name}</b><div class="s">${fx(lv + 1)}</div><div class="s"><span class="${(S.inv[nx.bar] || 0) >= nx.n ? '' : 'bad'}">${icOf(nx.bar)}${S.inv[nx.bar] || 0}/${nx.n}</span> · <span class="${(S.inv.coin || 0) >= nx.coin ? '' : 'bad'}">🪙${fmt(nx.coin)}</span></div></div><div class="btn ${ok ? 'gold' : 'off'}" data-pup>อัป</div></div>` })() : '<div class="s" style="text-align:center;margin:12px">✨ อีเต้อขั้นสูงสุดแล้ว</div>';
+  const all = `<div class="wqs" style="margin-top:10px;grid-template-columns:repeat(6,1fr)">${SM.PICKS.map((p, i) => `<div class="wq ${i === lv ? 'run' : i < lv ? 'done' : ''}"><b>${pickIc(p.m, 30)}</b><small>${i === lv ? 'ใช้อยู่' : i < lv ? '✓' : 'ขั้น ' + i}</small></div>`).join('')}</div>`;
+  return cur + next + all + '<div class="s" style="margin-top:8px;text-align:center">แท่งแร่หลอมจากแร่ในเหมือง ⛏️ · อีเต้อใช้ตอนขุดในเหมือง</div>';
+}
 const icOf = k => (ITEMS[k] || FOODS[k] || {}).ic || '', nmOf = k => (ITEMS[k] || FOODS[k] || {}).name || k;
 function wbPop(id) {
   const o = S.objs.find(q => q.id === id); if (!o) return close(); o.q = o.q || []; const now = Date.now(), rd = CR.ready(o, now);
   const q = Array.from({ length: CR.WB_Q }, (_, i) => o.q[i]).map((j, i) => { if (!j) return `<div class="wq empty">ว่าง</div>`;
     const R = CR.RECIPES[j.r], k = Object.keys(R.out)[0], left = (j.end - now) / 1000, start = j.end - R.sec * 1000, run = start <= now;
     return `<div class="wq ${left <= 0 ? 'done' : run ? 'run' : ''}"><b>${icOf(k)}</b><small>${left <= 0 ? '✓ เสร็จ' : run ? mmss(left) : 'รอคิว'}</small>${run && left > 0 ? `<i class="tbar"><i style="width:${Math.min(100, (1 - left / R.sec) * 100)}%"></i></i>` : ''}</div>` }).join('');
-  const kit = o.k === 'kitchen', rows = CR.recipesOf(o.k).filter(r => !CR.recipeLock(S, r)) /* ผู้ออกแบบ 6 ธ.ค.: เมนูที่ยังไม่ปลดล็อกไม่ต้องแสดง */.map(r => [r, CR.RECIPES[r]]).map(([r, R]) => { const lock = CR.recipeLock(S, r), [ok, okIn] = [F.canPay(S, R.in), Object.entries(R.in).map(([k, v]) => `<span class="${(S.inv[k] || 0) >= v ? '' : 'bad'}">${icOf(k)}${v}</span>`).join(' ')], [k, n] = Object.entries(R.out)[0];
+  const fur = o.k === 'furnace', tab = fur ? fuTab : wbTab, kit = o.k === 'kitchen', rows = CR.recipesOf(o.k).filter(r => !CR.recipeLock(S, r)) /* ผู้ออกแบบ 6 ธ.ค.: เมนูที่ยังไม่ปลดล็อกไม่ต้องแสดง */.map(r => [r, CR.RECIPES[r]]).map(([r, R]) => { const lock = CR.recipeLock(S, r), [ok, okIn] = [F.canPay(S, R.in), Object.entries(R.in).map(([k, v]) => `<span class="${(S.inv[k] || 0) >= v ? '' : 'bad'}">${icOf(k)}${v}</span>`).join(' ')], [k, n] = Object.entries(R.out)[0];
     return `<div class="wrow ${lock ? 'lock' : ''}"><b class="wic">${lock ? '🔒' : icOf(k)}</b><div style="flex:1;text-align:left"><b>${nmOf(k)} ×${n}</b><div class="s">${lock ? (lock.crop ? `ปลูก${CROPS[lock.crop].name}ได้ก่อน` : `ปลดล็อกที่ Lv ${lock.lv}`) : `${okIn} · ⏱ ${R.sec / 60} นาที`}</div></div><div class="btn ${!lock && ok && o.q.length < CR.WB_Q ? '' : 'off'}" data-wr="${r}">ทำ</div></div>` }).join('');
-  const seg = `<div class="seg gseg"><div class="${wbTab === 'mat' ? 'on' : ''}" data-wt="mat">🔨 แปรรูป</div><div class="${wbTab === 'bag' ? 'on' : ''}" data-wt="bag">🪵 วัตถุดิบในคลัง</div></div>`, lockMat = S.lv < CR.MAT_LV;
-  const body = wbTab === 'bag' ? gBar('shed') + upRowOf(o) + bagBody('shed') : lockMat ? `<div class="s" style="padding:30px 10px;text-align:center">🔒 แปรรูปปลดล็อกที่ Lv ${CR.MAT_LV}<br>ไม้แผ่น อิฐ เชือก ใช้สร้างของใหม่ในร้าน</div>` : `<div class="s" style="margin:6px 2px 0">คิว ${o.q.length}/${CR.WB_Q} · ทำทีละชิ้น ปิดเกมก็ทำต่อ</div><div class="wqs">${q}</div>
+  const seg = fur ? `<div class="seg gseg"><div class="${tab === 'mat' ? 'on' : ''}" data-wt="mat">🔥 หลอมแร่</div><div class="${tab === 'pick' ? 'on' : ''}" data-wt="pick">⛏️ อีเต้อ</div></div>` : `<div class="seg gseg"><div class="${wbTab === 'mat' ? 'on' : ''}" data-wt="mat">🔨 แปรรูป</div><div class="${wbTab === 'bag' ? 'on' : ''}" data-wt="bag">🪵 วัตถุดิบในคลัง</div></div>`, lockMat = S.lv < (fur ? SM.SMELT.lv : CR.MAT_LV);
+  const body = fur && tab === 'pick' ? pickBody() : tab === 'bag' ? gBar('shed') + upRowOf(o) + bagBody('shed') : lockMat ? `<div class="s" style="padding:30px 10px;text-align:center">🔒 ${fur ? 'หลอมแร่' : 'แปรรูป'}ปลดล็อกที่ Lv ${fur ? SM.SMELT.lv : CR.MAT_LV}<br>${fur ? 'แร่จากเหมือง → แท่งแร่ ใช้อัปอีเต้อ' : 'ไม้แผ่น อิฐ เชือก ใช้สร้างของใหม่ในร้าน'}</div>` : `<div class="s" style="margin:6px 2px 0">คิว ${o.q.length}/${CR.WB_Q} · ทำทีละชิ้น ปิดเกมก็ทำต่อ</div><div class="wqs">${q}</div>
     <div style="display:flex;gap:6px;margin-top:6px"><div class="btn ${rd ? 'gold' : 'off'}" data-wget style="flex:1">${rd ? `เก็บของที่เสร็จ (${rd})` : 'ยังไม่มีของเสร็จ'}</div>${o.q.length > rd ? '<div class="btn sec" data-wcancel style="flex:none">ยกเลิกชิ้นท้าย</div>' : ''}</div>
     <div class="wrows">${rows}</div>`;
-  pop(`<h2>🏭 โรงงานและคลัง</h2>${seg}<div class="gbody">${body}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+  pop(`<h2>${fur ? '🔥 เตาหลอม' : '🏭 โรงงานและคลัง'}</h2>${seg}<div class="gbody">${body}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
     const su = e.target.closest('[data-sup]'); if (su) return storeUp(+su.dataset.sup, () => wbPop(id));
     const sc = e.target.closest('[data-sell]'); if (sc) return sellItemPop(sc.dataset.sell, () => wbPop(id));
-    const t = e.target.closest('[data-wt]'); if (t) { wbTab = t.dataset.wt; return wbPop(id) }
+    const t = e.target.closest('[data-wt]'); if (t) { if (fur) fuTab = t.dataset.wt; else wbTab = t.dataset.wt; return wbPop(id) }
+    if (e.target.closest('[data-pup]')) { const nx = SM.nextPick(S); if (!nx) return; if (!SM.canPickUp(S)) return toast('ของไม่พอ: ' + cost(SM.pickCost(nx))); SM.pickUp(S); toast(`⛏️ ได้${nx.name}!`); after(); hud(); return wbPop(id) }
     if (e.target.closest('[data-wget]')) { const g = CR.collect(S, id); if (g && g.full) { delete g.full; fullToast('shed') } if (!g || !Object.keys(g).length) return; toast(Object.entries(g).map(([k, v]) => `+${v}${icOf(k)}`).join(' ')); after(); hud(); return wbPop(id) }
     if (e.target.closest('[data-wcancel]')) { if (CR.cancelLast(S, id)) { toast('ยกเลิกแล้ว คืนวัตถุดิบ'); after() } return wbPop(id) }
     const w = e.target.closest('[data-wr]'); if (!w) return; const r = w.dataset.wr, R = CR.RECIPES[r], l = CR.recipeLock(S, r);
     if (l) return toast(l.crop ? `🔒 ต้องปลูก${CROPS[l.crop].name}ได้ก่อน` : `🔒 ปลดล็อกที่ Lv ${l.lv}`); if (o.q.length >= CR.WB_Q) return toast(`คิวเต็ม (${CR.WB_Q} ชิ้น)`); if (!F.canPay(S, R.in)) return toast('ของไม่พอ: ' + cost(R.in));
     CR.enqueue(S, id, r); after(); hud(); wbPop(id);
   });
-  clearTimeout(wbPop.t); wbPop.t = setTimeout(() => { if (modal.classList.contains('on') && modal.querySelector('.wqs') && wbTab === 'mat') wbPop(id) }, 1000); /* นับเวลาถอยหลัง */
+  clearTimeout(wbPop.t); wbPop.t = setTimeout(() => { if (modal.classList.contains('on') && modal.querySelector('.wqs') && (fur ? fuTab : wbTab) === 'mat') wbPop(id) }, 1000); /* นับเวลาถอยหลัง */
 }
 // 🍽️ แตะน้องในฟาร์ม (ผู้ออกแบบ 6 ธ.ค.): ไอคอนอาหารกลมๆ 4 อย่างเหนือหัว (อาหารปรุงแล้วก่อน · EXP มากก่อน) · แตะ = ป้อน 1 ชิ้น · แตะที่อื่น = ปิด
 let pmEl = null, pmId = null, pmRaf = 0;
@@ -1131,6 +1143,7 @@ const OBJ_BTN = {
   sellbox: () => [{ ic: '📦', t: 'ขายของ', go: () => sellPop() }],
   granary: o => [{ ic: '🏚️', t: 'เปิดยุ้ง', go: () => granaryPop(undefined, false, o.id) }],
   shed: o => [{ ic: '🏭', t: 'โรงงาน', go: () => wbPop(o.id) }],
+  furnace: o => [{ ic: '🔥', t: 'เตาหลอม', go: () => wbPop(o.id) }],
   bench: o => [{ ic: '🪑', t: 'นั่งพัก', go: () => restAt(o) }], logBench: o => [{ ic: '🪑', t: 'นั่งพัก', go: () => restAt(o) }],
 };
 /* ⚡ พลังงาน (ผู้ออกแบบ 8 ธ.ค.): 🎣 ตกปลา / ⛏️ เหมือง ใช้ · ฟื้นเองตามเวลา · 🪑 นั่ง ×2–3 / 🛏️ นอน ×6 (เฉพาะตอนเปิดเกม) · 🍲 กินอาหาร = ฟื้นทันที */
@@ -1371,6 +1384,9 @@ function bagPop(t = 'have') {
     const c = e.target.closest('[data-sell]'); if (c) sellItemPop(c.dataset.sell, bagPop) }) }
 // ขายของในยุ้ง (ผู้ออกแบบ 6 ธ.ค.): เลื่อนเลือกจำนวน 0 ➡️ ที่มี · ผัก = ราคาขาย · วัตถุดิบ = MAT_VAL
 // 💎 ซื้อเศษด้วยเพชร (ผู้ออกแบบ 6 ธ.ค.): B 1 · R 5 · E 10 · L 15 ต่อชิ้น · น้องที่ยังไม่มี = เศษครบแลกได้ · มีแล้ว = ใช้อัปดาว
+/* 💠 ผลึกวิญญาณจากเหมือง → เศษน้องที่มีแล้ว (ผู้ออกแบบ 8 ธ.ค. · B 1→5 · R 1→2 · E 1→1 · L 2→1) · โชว์เมื่อมี 💠 หรือเคยได้ */
+const spRow = sp => { const r = SM.spiritOf(sp), have = S.inv.spirit || 0; if (!r || !(have || (S.mine && S.mine.best))) return ''; const own = PL.has(S, sp), ok = SM.canSpirit(S, sp);
+  return `<div class="wrow" style="margin-top:8px"><b class="wic">💠</b><div style="flex:1;text-align:left"><b>แลกผลึกวิญญาณ</b> <small class="s">มี 💠${have}</small><div class="s">${own ? `💠${r.cost} → เศษ ×${r.n}` : 'แลกได้เฉพาะน้องที่มีแล้ว'}</div></div><div class="btn ${ok ? 'gold' : 'off'}" data-spx>แลก</div></div>` };
 function shardPop(sp, back) {
   PL.ensure(S); const q = SPECIES[sp], own = PL.has(S, sp), need = own ? UP_SHARD : PL.tradeCost(sp), per = PL.shardGem(sp), have = S.shard[sp] || 0, max = PL.maxShardBuy(S, sp);
   let n = Math.min(max, Math.max(0, need - have));
@@ -1379,9 +1395,11 @@ function shardPop(sp, back) {
     <div class="crow" style="margin-top:10px"><div class="ctop"><b class="wic">💎</b><div style="flex:1;text-align:left"><b>ซื้อเศษ</b> <small class="s">ชิ้นละ ${per}💎 · ระดับ ${RAR[q.rar].tag}</small></div><div class="btn off" data-bgo>ซื้อ <b data-bout>0💎</b></div></div>
     <div class="cbar"><div class="btn sec cm" data-cm="-1">−</div><small>0</small><input type="range" min="0" max="${max}" value="0" step="1" data-cs ${max ? '' : 'disabled'}><small>${fmt(max)}</small><div class="btn sec cm" data-cm="1">＋</div><b class="cn" data-cn>0</b></div></div>
     ${max ? '' : '<div class="s" style="text-align:center;margin-top:4px">💎 ไม่พอ · ได้จาก 🏆 ความสำเร็จ</div>'}
+    ${spRow(sp)}
     <div class="btn big sec" data-back style="margin-top:10px">กลับ</div>`, e => {
     if (e.target.closest('[data-back]')) return back();
     const m = e.target.closest('[data-cm]'); if (m) return set(n + +m.dataset.cm);
+    if (e.target.closest('[data-spx]')) { const got = SM.spiritTrade(S, sp); if (!got) return toast(own ? '💠 ไม่พอ' : 'แลกได้เฉพาะน้องที่มีแล้ว'); after(); toast(`🧩 ได้เศษ${q.name} +${got} (−${SM.spiritOf(sp).cost}💠)`); return shardPop(sp, back) }
     if (e.target.closest('[data-bgo]')) { if (!n) return toast('เลื่อนเลือกจำนวนก่อน'); const got = PL.buyShard(S, sp, n); if (!got) return toast('💎 ไม่พอ'); after(); toast(`🧩 ได้เศษ${q.name} +${got} (−${fmt(got * per)}💎)`); return shardPop(sp, back) }
   });
   const set = v => { n = Math.max(0, Math.min(max, v | 0)); modal.querySelector('[data-cs]').value = n; modal.querySelector('[data-cn]').textContent = n; modal.querySelector('[data-bout]').textContent = fmt(n * per) + '💎'; modal.querySelector('[data-bgo]').className = 'btn ' + (n ? 'gold' : 'off') };
@@ -1636,7 +1654,7 @@ function mineBattleEnd(r, c) {
   if (r !== 'win' && IL.teamDown(S, S.team)) { mode = 'mine'; mineLeave(); save(S); return pop(`<h2>😵 ทีมหมดแรง</h2><div class="s" style="text-align:center;margin:8px 0 12px">กลับมาพักที่ฟาร์ม · ชั้นในเหมืองยังอยู่ กลับไปขุดต่อได้</div><div class="btn big" data-x>ตกลง</div>`) }
   mode = 'mine'; mv.setActive(true); mv.pause(3); $('mineHud').classList.add('on'); resize(); mineHud(); save(S); if (r === 'flee') toast('🏃 หนีกลับมาแล้ว'); else if (r !== 'win') toast('😵 แพ้ · ลองหลบไปขุดทางอื่น');
 }
-window.__kf = { mineEnter, mineLeave, elevPop, mineLogic: MN, get mv() { return mv }, energy: E, enPop, beachFish, bookPop, beachEnter, beachLeave, beachTarget, bfixPop, baitPop, rodPop, beachCatch, beachLogic: BEL, get bch() { return bch }, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { smeltLogic: SM, mineEnter, mineLeave, elevPop, mineLogic: MN, get mv() { return mv }, energy: E, enPop, beachFish, bookPop, beachEnter, beachLeave, beachTarget, bfixPop, baitPop, rodPop, beachCatch, beachLogic: BEL, get bch() { return bch }, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, penPop, bagPop, sellPop, granaryPop, cookN, penLogic: PN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

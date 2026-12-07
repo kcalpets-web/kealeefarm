@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.42.0';
+export const VER = '0.43.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -116,6 +116,7 @@ export const BUILD = {
   windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 600 }, lv: 7, cat: 'deco' },
   shed: { name: 'โรงงานและคลัง', ic: '🏭', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 1, cat: 'farm' }, /* 🏭 เก็บวัตถุดิบ + แปรรูป (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะช่าง) */
   granary: { name: 'ยุ้ง', ic: '🏚️', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 2, cat: 'farm' }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */
+  furnace: { name: 'เตาหลอม', ic: '🔥', w: 2, d: 2, cost: { stone: 30, brick: 10, coin: 800 }, lv: 6, cat: 'farm' }, /* 🔥 หลอมแร่จากเหมือง + อัปอีเต้อ (src/data/smelt.js · ผู้ออกแบบ 8 ธ.ค.) */
   pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 1, cat: 'farm' }, /* คอกแรกฟรีตอนเริ่มเกม */
   house: { name: 'บ้าน', ic: '🏡', w: 3, d: 3, fixed: 1, cat: 'farm' },
   sellbox: { name: 'กล่องขายของ', ic: '📦', w: 1, d: 1, fixed: 1, cat: 'farm' },
@@ -170,6 +171,9 @@ export const QUESTS = [
   /* ⛏️ เหมืองแร่ (v0.42.0) · เปิดชาวสวน Lv 6 */
   { id: 'mine', t: '⛏️ ลงเหมืองแร่ ขุดหิน 5 ก้อน', tip: 'ชาวสวน Lv 6 · แตะ ⛏️ เหมือง ในเมนู', ok: s => n(s, 'dig') >= 5, give: { coin: 80 }, go: { nav: 'mine' }, auto: 1 },
   { id: 'mine5', t: '🛗 ลงเหมืองถึงชั้น 5 (เปิดลิฟต์)', tip: 'หาบันได ⬇️ ใต้หินแล้วลงไปเรื่อยๆ', ok: s => ((s.mine || {}).best || 0) >= 5, give: { gem: 10 }, go: { nav: 'mine' }, auto: 1 },
+  { id: 'furnace', t: '🔥 สร้างเตาหลอม', tip: 'แตะ 🛒 ร้าน → เตาหลอม (Lv 6)', ok: s => n(s, 'built_furnace') >= 1 || s.objs.some(o => o.k === 'furnace'), give: { coin: 200 }, go: { nav: 'build', card: 'furnace' }, auto: 1 },
+  { id: 'smelt', t: '🧱 หลอมแท่งทองแดง 1 แท่ง', tip: 'แตะ 🔥 เตาหลอม → แร่ทองแดง 3 + ถ่านหิน 1', ok: s => n(s, 'smelt') >= 1, give: { coin: 150 }, go: { obj: 'furnace' }, auto: 1 },
+  { id: 'pick1', t: '⛏️ อัปอีเต้อทองแดง', tip: 'แตะ 🔥 เตาหลอม → ⛏️ อีเต้อ (แท่งทองแดง 5)', ok: s => ((s.mine || {}).pick || 0) >= 1, give: { gem: 10 }, go: { obj: 'furnace' }, auto: 1 },
 ];
 export const QUEST_OLD = ['weed', 'plant', 'harvest', 'sell', 'plot', 'rock', 'path', 'lv3', 'expand']; /* ลำดับเดิม (s.q เป็นเลข) → ย้ายเซฟ */
 export const LOOK = {

@@ -29,3 +29,6 @@ export const furnace = (lit = 1) => [
   /* ที่สูบลม */ P('tri', [.3, .12, .4], [.35, .3, -.55], WOOD2, { r: [0, .4, 0] }), P('box', [.06, .04, .3], [.45, .38, -.35], WOOD, { r: [0, .4, 0] }),
   /* ชั้นแท่งแร่ */ P('box', [.5, .06, .3], [.6, .3, -.15], WOOD), ...[['copper', .48], ['iron', .62], ['gold', .76]].flatMap(([m, x]) => bar(m).map(q => ({ ...q, z: q.z.map(v => v * .4), p: [x, .34 + q.p[1] * .4, -.15], r: [0, Math.PI / 2, 0] }))),
 ];
+/* ไอคอน: แท่งแร่ (อีโมจิใน ITEMS · src/data/smelt.js) + อีเต้อแต่ละขั้น (ICO['p:' + m]) · main.js วาดตอนเปิดเกม */
+export const ICONS_SMELT = [['bar_cu', '🟧', 'แท่งทองแดง', () => barStack('copper')], ['bar_fe', '🔩', 'แท่งเหล็ก', () => barStack('iron')], ['bar_ag', '🔘', 'แท่งเงิน', () => barStack('silver')], ['bar_au', '🏅', 'แท่งทอง', () => barStack('gold')], ['bar_mi', '🧊', 'แท่งมิธริล', () => barStack('mithril')],
+  ...Object.keys(METAL).map(m => ['p:' + m, 'p:' + m, '', () => pickaxe(m), 0, {}, .9])];

@@ -10,6 +10,7 @@ import { createFx } from '../art/fx.js';
 import { BANDS, ROOM, room, stone, hardRock, oreRock, rubble, ladderHole, elevator, torch, beam, cart, floorSign, MINE_MOBS } from '../art/mine.js';
 import { MINE, oresOf } from '../data/mine.js';
 import * as M from './logic.js';
+import { pickaxe } from '../art/smelt.js';
 
 const SZ = .8, SPEED = 2.6, W = ROOM.w, D = ROOM.d, OX = (W - 1) / 2, OZ = (D - 1) / 2;
 const wx = x => x - OX, wz = z => z - OZ, gx = x => Math.round(x + OX), gz = z => Math.round(z + OZ);
@@ -38,7 +39,7 @@ export function createMineView({ renderer, canvas, overlay, getState, hooks }) {
     for (const m of mobs) world.remove(m.o); mobs = [];
     for (const q of M.mobs(s)) { const [x, z] = M.xy(q.at), o = make(THREE, 'mmob' + q.k, MOB_ART[q.k], { shadow: .25 }); o.scale.setScalar(SZ * 1.15); world.add(o); mobs.push({ q, o, x: wx(x), z: wz(z), tx: wx(x), tz: wz(z), w: 1 + Math.random() * 2 }) }
   }
-  function start(cfg) { if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, cfg.look || {}, { scale: SZ }); scene.add(farmer.root); farmer.yaw = farmer.yawT = Math.PI;
+  function start(cfg) { if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, cfg.look || {}, { scale: SZ }); scene.add(farmer.root); pickM = null; holdPick(); farmer.yaw = farmer.yawT = Math.PI;
     if (pet) scene.remove(pet.o); pet = null; if (cfg.pet != null && PETS[cfg.pet]) { const o = model(THREE, PETS[cfg.pet][2](), { shadow: .2 }); o.scale.setScalar(SZ * .9); scene.add(o); pet = { o, p: new THREE.Vector2() } }
     arrive() }
   /* เข้าชั้นใหม่: ยืนทางเข้า */
@@ -73,7 +74,12 @@ export function createMineView({ renderer, canvas, overlay, getState, hooks }) {
   addEventListener('pointerup', ptUp); addEventListener('pointercancel', ptUp);
   canvas.addEventListener('wheel', e => { if (active) zoom = Math.max(.7, Math.min(1.5, zoom * (e.deltaY > 0 ? 1.1 : .9))) }, { passive: true });
   /* ---------- ทุกเฟรม ---------- */
-  function update(dt) { if (!farmer) return; T += dt; grace = Math.max(0, grace - dt); let sp = 0; const s = S();
+  /* ⛏️ อีเต้อในมือขวา (ตามขั้น s.mine.pick · src/data/smelt.js) · ด้ามชี้ไปข้างหน้า หัวตั้ง */
+  let pickM = null, pickO = null;
+  function holdPick() { const m = M.pick(S()).m; if (!farmer || m === pickM) return; if (pickO) pickO.parent && pickO.parent.remove(pickO); pickM = m;
+    const o = make(THREE, 'pick:' + m, () => pickaxe(m), { shadow: 0 }), g = new THREE.Group(); g.add(o); o.position.y = -.2; o.scale.setScalar(.62);
+    g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0))); g.position.set(0, -.27, .02); farmer.rig.armR.add(g); pickO = g }
+  function update(dt) { if (!farmer) return; holdPick(); T += dt; grace = Math.max(0, grace - dt); let sp = 0; const s = S();
     if (M.cur(s) && (M.cur(s).f + ':' + M.cur(s).seed) !== key) arrive();
     if (path && path.length) { const [tx, tz] = path[0], dx = tx - pos.x, dz = tz - pos.y, d = Math.hypot(dx, dz), st = SPEED * dt;
       if (d <= st) { pos.set(tx, tz); path.shift(); if (!path.length) { path = null; const f = then; then = null; f && f() } } else { pos.x += dx / d * st; pos.y += dz / d * st; farmer.yawT = Math.atan2(dx, dz) } sp = 1 }
@@ -94,6 +100,6 @@ export function createMineView({ renderer, canvas, overlay, getState, hooks }) {
     setActive: b => { active = b; ui.style.display = b ? '' : 'none'; if (!b) { stopDig(); path = then = null } }, rebuild: arrive,
     removeMob: id => { const j = mobs.findIndex(m => m.q.id === id); if (j >= 0) { world.remove(mobs[j].o); mobs.splice(j, 1) } }, pause: (sec = 3) => { grace = sec },
     scr, cellScreen: i => { const [x, z] = M.xy(i); return scr(wx(x), .3, wz(z)) }, elevScreen: () => scr(wx(MINE.elevAt[0]), .4, wz(MINE.elevAt[1])), farmerScreen: (h = 1.6) => scr(pos.x, h, pos.y),
-    tp: (x, z) => { pos.set(wx(x), wz(z)); path = then = null; stopDig() }, tapRock, get here() { return here() }, get digging() { return !!dig }, get busy() { return !!path }, get mobs() { return mobs.map(m => ({ id: m.q.id, x: m.x, z: m.z })) },
+    tp: (x, z) => { pos.set(wx(x), wz(z)); path = then = null; stopDig() }, tapRock, get here() { return here() }, get digging() { return !!dig }, get farmer() { return farmer }, get cam() { return cam }, get busy() { return !!path }, get mobs() { return mobs.map(m => ({ id: m.q.id, x: m.x, z: m.z })) },
   };
 }

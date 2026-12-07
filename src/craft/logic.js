@@ -1,19 +1,19 @@
 // ตรรกะแปรรูปที่ 🏭 โรงงานและคลัง (เดิมโต๊ะช่าง · ไม่มีภาพ) · คิวอยู่บนของในฟาร์ม: o.q = [{ r, end }] เรียงตามเวลาเสร็จ
 import { RECIPES, WB_Q, STATION, MAT_LV } from '../data/craft.js';
 import { CROPS, ITEMS, QUAL, qKey } from '../data/farm.js';
-import '../data/beach.js'; /* 🐟 ลงทะเบียนปลาใน ITEMS (สูตรอาหารปลา) */
+import '../data/beach.js'; import { SMELT } from '../data/smelt.js'; /* 🔥 ลงทะเบียนแท่งแร่ (cat bar → เตาหลอม) */ /* 🐟 ลงทะเบียนปลาใน ITEMS (สูตรอาหารปลา) */
 import { FOODS } from '../data/pets.js';
 import { lockOf, canPay, pay, space } from '../farm/logic.js';
 export { RECIPES, WB_Q, STATION, MAT_LV };
-export const isStation = o => !!o && o.k === 'shed';
+export const isStation = o => !!o && (o.k === 'shed' || o.k === 'furnace');
 export const recipesOf = k => Object.keys(RECIPES).filter(r => STATION[RECIPES[r].cat] === k);
 export const isFood = k => !!FOODS[k];
 // สูตรล็อกถ้าอาหารที่ได้หรือผักที่ใช้ยังไม่ปลดล็อก
-export const recipeLock = (s, r) => { if (RECIPES[r].cat === 'mat' && s.lv < MAT_LV) return { lv: MAT_LV }; for (const k of Object.keys(RECIPES[r].out)) if (FOODS[k]) { const l = lockOf(s, FOODS[k]); if (l) return l } for (const k of Object.keys(RECIPES[r].in)) if (CROPS[k]) { const l = lockOf(s, CROPS[k]); if (l) return { ...l, crop: k } } return null };
+export const recipeLock = (s, r) => { if (RECIPES[r].cat === 'mat' && s.lv < MAT_LV) return { lv: MAT_LV }; if (RECIPES[r].cat === 'bar' && s.lv < SMELT.lv) return { lv: SMELT.lv }; for (const k of Object.keys(RECIPES[r].out)) if (FOODS[k]) { const l = lockOf(s, FOODS[k]); if (l) return l } for (const k of Object.keys(RECIPES[r].in)) if (CROPS[k]) { const l = lockOf(s, CROPS[k]); if (l) return { ...l, crop: k } } return null };
 const wb = (s, id) => { const o = s.objs.find(q => q.id === id && isStation(q)); if (o) o.q = o.q || []; return o };
 export function enqueue(s, id, r, now = Date.now()) {
   const o = wb(s, id), R = RECIPES[r]; if (!o || !R || STATION[R.cat] !== o.k || recipeLock(s, r) || o.q.length >= WB_Q || !canPay(s, R.in)) return null;
-  pay(s, R.in); const start = Math.max(now, o.q.length ? o.q[o.q.length - 1].end : now), job = { r, end: start + R.sec * 1000 }; o.q.push(job); s.stat = s.stat || {}; s.stat.proc = (s.stat.proc || 0) + 1; return job;
+  pay(s, R.in); const start = Math.max(now, o.q.length ? o.q[o.q.length - 1].end : now), job = { r, end: start + R.sec * 1000 }; o.q.push(job); s.stat = s.stat || {}; s.stat.proc = (s.stat.proc || 0) + 1; if (R.cat === 'bar') s.stat.smelt = (s.stat.smelt || 0) + 1; return job;
 }
 export const ready = (o, now = Date.now()) => (o.q || []).filter(j => j.end <= now).length;
 export function collect(s, id, now = Date.now()) {
