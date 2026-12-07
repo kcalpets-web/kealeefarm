@@ -111,13 +111,13 @@ export const CROP_PARTS = {
   pumpkin: () => [P('sphere', [.56, .4, .52], [0, .3, 0], 0xf08a2a, { k: .85 }), P('cyl', [.06, .12, .06], [0, .55, 0], 0x6a8a3a), P('sphere', [.2, .04, .14], [.12, .52, .06], 0x5aa84a)],
 };
 Object.assign(CROP_PARTS, NEW_CROP_PARTS);
-/* 🟫 แปลงผักชุด 4×4 = 16 แปลง (ผู้ออกแบบ 7 ธ.ค.) · ดินแปลงย่อย 16 แปลง + ขอบไม้ซุง + เสามุม · ผักวาง 16 ชุดรวมเป็นก้อนเดียว */
-const FC = [-1.5, -.5, .5, 1.5], shift = (ps, dx, dz) => ps.map(q => ({ ...q, p: [q.p[0] + dx, q.p[1], q.p[2] + dz] }));
+/* 🟫 แปลงผักชุด 3×3 = 9 แปลง (ผู้ออกแบบ 7 ธ.ค.) · ดินแปลงย่อย 9 แปลง + ขอบไม้ซุง + เสามุม · ผักวาง 9 ชุดรวมเป็นก้อนเดียว */
+const FC = [-1, 0, 1], FE = 1.48, shift = (ps, dx, dz) => ps.map(q => ({ ...q, p: [q.p[0] + dx, q.p[1], q.p[2] + dz] }));
 export const FIELD_PARTS = () => [
-  P('rbox', [3.96, .08, 3.96], [0, .03, 0], shade(SOIL, .08), { k: .3 }),
+  P('rbox', [2.96, .08, 2.96], [0, .03, 0], shade(SOIL, .08), { k: .3 }),
   ...FC.flatMap(x => FC.flatMap(z => shift(BUILD_PARTS.plot(), x, z).map(q => ({ ...q, z: [q.z[0] * .96, q.z[1], q.z[2] * .96] })))),
-  ...[-1.98, 1.98].flatMap(v => [P('cyl', [.12, 3.9, .12], [v, .1, 0], WOOD, { r: [Math.PI / 2, 0, 0] }), P('cyl', [.12, 3.9, .12], [0, .1, v], WOOD, { r: [0, 0, Math.PI / 2] })]),
-  ...[[-1.98, -1.98], [1.98, -1.98], [-1.98, 1.98], [1.98, 1.98]].map(([x, z]) => P('cyl', [.17, .34, .17], [x, .17, z], WOOD2)),
+  ...[-FE, FE].flatMap(v => [P('cyl', [.12, 2.9, .12], [v, .1, 0], WOOD, { r: [Math.PI / 2, 0, 0] }), P('cyl', [.12, 2.9, .12], [0, .1, v], WOOD, { r: [0, 0, Math.PI / 2] })]),
+  ...[[-FE, -FE], [FE, -FE], [-FE, FE], [FE, FE]].map(([x, z]) => P('cyl', [.17, .34, .17], [x, .17, z], WOOD2)),
 ];
 export const fieldCrop = (c, st) => FC.flatMap(x => FC.flatMap(z => shift(st === 0 ? CROP_PARTS.sprout() : st === 1 ? CROP_PARTS.grow(c) : CROP_PARTS[c](), x, z)));
 // ของปลดล็อก Lv 12–20 (ผู้ออกแบบ 4 ธ.ค. · ดูภาพ tools/art/late.html): ผัก 3 · ของแต่ง 5
