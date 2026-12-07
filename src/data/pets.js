@@ -51,6 +51,15 @@ export const FOODS = {
   soup: { name: 'ซุปมะเขือเทศ', ic: '🥣', coin: 882, exp: 700, lv: 16 },
   stew: { name: 'สตูว์เห็ด', ic: '🍲', coin: 1300, exp: 1150, lv: 22 }, /* Lv 21–30 (ผู้ออกแบบ 5 ธ.ค.) */
   pie: { name: 'พายบลูเบอร์รี', ic: '🥧', coin: 1562, exp: 1800, lv: 26 },
+  /* 🐟 อาหารจากปลา (ผู้ออกแบบ 7 ธ.ค. · ชายหาดขั้น 2): ทำที่ยุ้ง/ครัว · ซื้อไม่ได้ (noBuy) · ปลดล็อกเมื่อซ่อมท่าน้ำ · ฟื้นเลือดบนเกาะเยอะ (HEAL_FOOD) */
+  grill: { name: 'ปลาย่าง', ic: '🍢', coin: 30, exp: 40, lv: 1, fix: 'beach:pier', noBuy: 1 },
+  tempura: { name: 'กุ้งทอด', ic: '🍤', coin: 60, exp: 90, lv: 2, fix: 'beach:pier', noBuy: 1 },
+  crabdump: { name: 'เกี๊ยวปู', ic: '🥟', coin: 120, exp: 160, lv: 3, fix: 'beach:pier', noBuy: 1 },
+  sushi: { name: 'ซูชิปลาการ์ตูน', ic: '🍣', coin: 300, exp: 420, lv: 6, fix: 'beach:pier', noBuy: 1 },
+  tomyum: { name: 'ต้มยำหมึก', ic: '🍜', coin: 700, exp: 900, lv: 10, fix: 'beach:pier', noBuy: 1 },
+  curry: { name: 'แกงปลาปักเป้า', ic: '🍛', coin: 900, exp: 1150, lv: 12, fix: 'beach:pier', noBuy: 1 },
+  bento: { name: 'ข้าวกล่องทะเล', ic: '🍱', coin: 1800, exp: 2400, lv: 16, fix: 'beach:pier', noBuy: 1 },
+  sharkstew: { name: 'ฉลามตุ๋นแตงโม', ic: '🫕', coin: 2400, exp: 3000, lv: 20, fix: 'beach:pier', noBuy: 1 },
 };
 export const TEAM = 3, PET_MAX_LV = 30;
 // EXP ต่อเลเวล: ถึง Lv 20 โต 35%/เลเวล · หลังจากนั้นโต 15%/เลเวล (เกมยาว แต่ไม่พุ่งเกินไป)

@@ -32,4 +32,10 @@ ok(C.cancelLast(s, w.id, t0 + 420e3) && s.inv.fiber === 10 - 3 && w.q.length ===
   const p = F.decoCoin('windmill'); t.inv.coin = p; ok(F.place(t, 'windmill', ...at) && t.inv.coin === 0 && t.inv.plank === 8, `🛒 ร้าน = เหรียญล้วน ${p}🪙 ไม่ใช้วัตถุดิบ`);
   const o2 = t.objs.find(q => q.k === 'windmill'); ok(F.remove(t, o2.id) && t.inv.coin === p && t.inv.plank === 8, 'รื้อของจากร้าน = คืนเหรียญ ไม่ได้วัตถุดิบฟรี') }
 { const t = { lv: 15 }; ok(!C.recipeLock(t, 'salad') && C.recipeLock(t, 'soup').lv === 16 && C.recipeLock({ lv: 11 }, 'salad').lv === 12, 'สลัด Lv 12 · ซุป Lv 16 (ล็อกตามอาหาร)') }
+// 🐟 อาหารจากปลา: ล็อกจนซ่อมท่าน้ำ · ปลาทุกเกรดใช้ได้ (หักเกรดต่ำก่อน) · นับ fcook
+{ const t = F.newFarm('ปลา', {}, Math.random); t.lv = 3; t.inv.f_minnow = 1; t.inv.f_minnow_q2 = 2; t.inv.f_minnow_q1 = 1; t.food = {};
+  ok(C.recipeLock(t, 'grill') && C.recipeLock(t, 'grill').fix === 'beach:pier' && C.maxCook(t, 'grill') === 0, 'ยังไม่ซ่อมท่าน้ำ = ทำอาหารปลาไม่ได้');
+  t.beach = { fix: ['pier'] }; ok(!C.recipeLock(t, 'grill') && C.have(t, 'f_minnow') === 4 && C.maxCook(t, 'grill') === 2, 'ซ่อมแล้ว · ปลารวมทุกเกรด 4 ตัว = 2 ชุด');
+  const g = C.cook(t, 'grill', 1); ok(g.grill === 2 && t.inv.f_minnow === 0 && t.inv.f_minnow_q1 === 0 && t.inv.f_minnow_q2 === 2 && t.stat.fcook === 1, 'หักเกรดต่ำก่อน · นับทำอาหารปลา');
+  ok(C.recipeLock(t, 'sushi').lv === 6, 'ซูชิ Lv 6') }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

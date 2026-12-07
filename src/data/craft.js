@@ -16,4 +16,13 @@ export const RECIPES = {
   soup: { cat: 'food', in: { tomato: 1, corn: 1 }, out: { soup: 2 }, sec: 900 },
   stew: { cat: 'food', in: { mushroom: 2, eggplant: 1 }, out: { stew: 2 }, sec: 1200 },
   pie: { cat: 'food', in: { blueberry: 1, wheat: 2 }, out: { pie: 2 }, sec: 1500 },
+  /* 🐟 อาหารจากปลา (ปลาทุกเกรดใช้ได้ · หักเกรดต่ำก่อน) */
+  grill: { cat: 'food', in: { f_minnow: 2 }, out: { grill: 2 }, sec: 60 },
+  tempura: { cat: 'food', in: { f_shrimp: 2, wheat: 1 }, out: { tempura: 2 }, sec: 60 },
+  crabdump: { cat: 'food', in: { f_crab: 2, cabbage: 1 }, out: { crabdump: 2 }, sec: 60 },
+  sushi: { cat: 'food', in: { f_clown: 1, wheat: 2 }, out: { sushi: 3 }, sec: 60 },
+  tomyum: { cat: 'food', in: { f_squid: 1, tomato: 1 }, out: { tomyum: 2 }, sec: 60 },
+  curry: { cat: 'food', in: { f_puffer: 1, corn: 1 }, out: { curry: 2 }, sec: 60 },
+  bento: { cat: 'food', in: { f_octo: 1, f_shrimp: 2 }, out: { bento: 3 }, sec: 60 },
+  sharkstew: { cat: 'food', in: { f_shark: 1, melon: 1 }, out: { sharkstew: 3 }, sec: 60 },
 };

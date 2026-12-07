@@ -4,7 +4,7 @@ import { ORD_MIN, ORD_N, ORD_MUL, ORD_QMUL, ORD_GEM, ORD_REROLL, ORD_WHO, ORD_CR
 import { CROPS, ITEMS, QUAL, qKey } from '../data/farm.js';
 import { FOODS } from '../data/pets.js';
 import { RECIPES, MAT_LV } from '../data/craft.js';
-import { valOf, give, gainXp } from '../farm/logic.js';
+import { valOf, give, gainXp, lockOf } from '../farm/logic.js';
 import { islandOpen } from '../island/logic.js';
 
 export const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() };
@@ -18,7 +18,7 @@ export const reward = (o, lv = 1) => { const coin = Math.max(ORD_MIN(lv), o.line
 
 function line(s, rnd, used) {
   const crops = Object.entries(CROPS).filter(([k, c]) => (c.lv || 1) <= s.lv && !used.has(k)).sort((a, b) => b[1].lv - a[1].lv).slice(0, 6);
-  const foods = Object.keys(FOODS).filter(k => (FOODS[k].lv || 1) <= s.lv && RECIPES[k] && !used.has(k));
+  const foods = Object.keys(FOODS).filter(k => !lockOf(s, FOODS[k]) && RECIPES[k] && !used.has(k));
   const mats = [...ORD_RAW, ...isls(s).flatMap(k => ORD_ISL_MAT[k] || []), ...(s.lv >= MAT_LV ? ORD_MADE : [])].filter(k => !used.has(k));
   const r = rnd(), kind = r < .5 && crops.length ? 'crop' : r < .75 && foods.length ? 'food' : mats.length ? 'mat' : 'crop';
   if (kind === 'crop' && crops.length) { const [k, c] = pick(rnd, crops), [, a, b] = ORD_CROP_N.find(q => c.sec <= q[0]);

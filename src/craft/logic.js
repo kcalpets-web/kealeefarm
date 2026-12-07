@@ -1,6 +1,7 @@
 // ตรรกะแปรรูปที่ 🏭 โรงงานและคลัง (เดิมโต๊ะช่าง · ไม่มีภาพ) · คิวอยู่บนของในฟาร์ม: o.q = [{ r, end }] เรียงตามเวลาเสร็จ
 import { RECIPES, WB_Q, STATION, MAT_LV } from '../data/craft.js';
-import { CROPS } from '../data/farm.js';
+import { CROPS, ITEMS, QUAL, qKey } from '../data/farm.js';
+import '../data/beach.js'; /* 🐟 ลงทะเบียนปลาใน ITEMS (สูตรอาหารปลา) */
 import { FOODS } from '../data/pets.js';
 import { lockOf, canPay, pay, space } from '../farm/logic.js';
 export { RECIPES, WB_Q, STATION, MAT_LV };
@@ -20,12 +21,16 @@ export function collect(s, id, now = Date.now()) {
   while (o.q.length && o.q[0].end <= now) { const need = Object.entries(RECIPES[o.q[0].r].out).reduce((a, [k, v]) => a + (isFood(k) ? 0 : v), 0); if (need > space(s, 'shed')) { got.full = 1; break } /* 🏚️ ยุ้งเต็ม = รอในโต๊ะ */ const j = o.q.shift(); for (const [k, v] of Object.entries(RECIPES[j.r].out)) { if (isFood(k)) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v; got[k] = (got[k] || 0) + v } s.stat = s.stat || {}; s.stat.craft = (s.stat.craft || 0) + 1 }
   return got;
 }
+// 🐟 ปลาในสูตร = ทุกเกรดรวมกัน (หักเกรดต่ำก่อน) · ของอื่น = ตรงชื่อ
+const fishKeys = k => [k, ...QUAL.map((_, q) => q && qKey(k, q)).filter(q => q && ITEMS[q])];
+export const have = (s, k) => (ITEMS[k] || {}).fish ? fishKeys(k).reduce((a, q) => a + (s.inv[q] || 0), 0) : s.inv[k] || 0;
+function take(s, k, n) { if (!(ITEMS[k] || {}).fish) { s.inv[k] -= n; return } for (const q of fishKeys(k)) { const t = Math.min(n, s.inv[q] || 0); if (t) { s.inv[q] -= t; n -= t } if (!n) break } }
 // 🍳 ทำอาหารทันที (ผู้ออกแบบ 6 ธ.ค.): n ชุด · สูงสุด = วัตถุดิบพอ (ไม่เกิน 999)
-export const maxCook = (s, r) => { const R = RECIPES[r]; if (!R || R.cat !== 'food' || recipeLock(s, r)) return 0; return Math.min(999, ...Object.entries(R.in).map(([k, v]) => Math.floor((s.inv[k] || 0) / v))) };
+export const maxCook = (s, r) => { const R = RECIPES[r]; if (!R || R.cat !== 'food' || recipeLock(s, r)) return 0; return Math.min(999, ...Object.entries(R.in).map(([k, v]) => Math.floor(have(s, k) / v))) };
 export function cook(s, r, n) {
   const R = RECIPES[r]; n = Math.floor(n); if (!R || !(n >= 1) || n > maxCook(s, r)) return null; const got = {}; s.food = s.food || {};
-  for (const [k, v] of Object.entries(R.in)) s.inv[k] -= v * n; for (const [k, v] of Object.entries(R.out)) { s.food[k] = (s.food[k] || 0) + v * n; got[k] = v * n }
-  s.stat = s.stat || {}; s.stat.craft = (s.stat.craft || 0) + n; s.stat.cook = (s.stat.cook || 0) + n; return got;
+  for (const [k, v] of Object.entries(R.in)) take(s, k, v * n); for (const [k, v] of Object.entries(R.out)) { s.food[k] = (s.food[k] || 0) + v * n; got[k] = v * n }
+  s.stat = s.stat || {}; s.stat.craft = (s.stat.craft || 0) + n; s.stat.cook = (s.stat.cook || 0) + n; if (Object.keys(R.in).some(k => (ITEMS[k] || {}).fish)) s.stat.fcook = (s.stat.fcook || 0) + n; return got;
 }
 // ยกเลิกชิ้นที่ยังไม่เริ่ม (ตัวท้ายคิว) → คืนของ
 export function cancelLast(s, id, now = Date.now()) {

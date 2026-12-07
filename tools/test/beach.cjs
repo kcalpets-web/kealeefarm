@@ -55,6 +55,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => document.querySelector('#modal [data-x]').click()); await W(200);
   /* คลังมีหมวดปลา */
   await ev(() => document.querySelector('#beachHud [data-bh="bag"]').click()); await W(300); if (!/🐟 ปลา/.test(await modal())) errs.push('คลังต้องมีหมวดปลา'); await shot('b13-bag'); await ev(() => document.querySelector('#modal [data-x]').click());
+  /* 🍢 ทำอาหารจากปลาที่ยุ้ง (ขั้น 2) */
+  await ev(() => { __kf.S.inv.f_minnow_q1 = 3; __kf.granaryPop('cook') }); await W(300);
+  if (!/ปลาย่าง/.test(await modal())) errs.push('ยุ้งต้องมีเมนูปลาย่าง');
+  await ev(() => { const row = document.querySelector('#modal [data-cr="grill"]'); row.querySelector('[data-cm="1"]').click(); row.querySelector('[data-cgo]').click() }); await W(300); await shot('b13b-cook');
+  if ((await ev(() => __kf.S.food.grill)) !== 2 || (await ev(() => __kf.S.stat.fcook)) !== 1) errs.push('ทำปลาย่างไม่สำเร็จ');
+  await ev(() => document.querySelector('#modal [data-x]').click()); await W(200);
   /* กลับฟาร์ม */
   await ev(() => document.querySelector('#beachHud [data-bh="home"]').click()); await W(500);
   if ((await ev(() => __kf.S && document.getElementById('nav').style.display)) !== '' || await vis('#beachHud')) errs.push('กลับฟาร์มแล้วต้องเห็นเมนูฟาร์ม'); await shot('b14-back');

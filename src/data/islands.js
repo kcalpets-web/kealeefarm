@@ -21,7 +21,7 @@ export const CELL = 1, WALK_R = 1.15, OBS_R = 1.5, FOG_R = 4;
 export const HEAL_SEC = 20 * 60; // อยู่ในฟาร์ม: เลือดน้องฟื้นจาก 0 → เต็มใน 20 นาที (ผู้ออกแบบ 6 ธ.ค.: แพ้ = กลับฟาร์มไปพัก)
 export const MOB_SEE = 3.5, MOB_SPD = 2.2, MOB_HOME = 2.2; // 👾 มอนสเตอร์เดินในทาง: ระยะเห็นแล้ววิ่งเข้าหา · ความเร็ว (ช้ากว่าคน 3.6 = หนีทัน) · เดินเล่นรอบจุดเกิด
 // 🍲 อาหารฟื้นเลือดน้อง (สัดส่วนของเลือดเต็ม · ป้อนได้ทั้งบนเกาะและในฟาร์ม · ฟื้นน้องที่หมดแรงได้ด้วย) · ใช้อาหารที่ทำในครัว/ซื้อ (s.food)
-export const HEAL_FOOD = { kibble: .25, fruit: .4, cake: .7, salad: .5, soup: .8, stew: 1, pie: 1 };
+export const HEAL_FOOD = { kibble: .25, fruit: .4, cake: .7, salad: .5, soup: .8, stew: 1, pie: 1 , grill: .35, tempura: .5, crabdump: .55, sushi: .8, tomyum: .9, curry: 1, bento: 1, sharkstew: 1 };
 export const CHEST_GIVE = { gem: 5, coin: 80 };
 
 const S1 = [-9.5, 14.5], N1 = { 1: [-9.5, 3], 2: [-5, -12.5], 3: [4, -12.5], 4: [11, -2], 5: [-2.5, 3], 6: [-2.5, 14], 7: [-.5, -5.5], 8: [5.5, 3], 9: [5.5, 12], 10: [11.5, 12] };

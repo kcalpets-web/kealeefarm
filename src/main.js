@@ -697,7 +697,7 @@ function seedTools(o) {
 }
 function onToolEnd() { lvUp(toolUp); toolUp = 0; after() }
 const lockTxt = l => l.fix ? '🔨 ซ่อม' : 'Lv ' + l.lv; // ข้อความบนปุ่ม/การ์ด
-const lockMsg = l => { if (!l.fix) return `ปลดล็อกที่ชาวสวน Lv ${l.lv}`; const [k, id] = l.fix.split(':'), V = ISLANDS[k] && ISLANDS[k].village, q = V && V.spots.find(x => x.id === id); return q ? `ปลดล็อกเมื่อซ่อม ${q.ic} ${q.t} ที่${V.name}` : 'ปลดล็อกจากการซ่อมหมู่บ้าน' };
+const lockMsg = l => { if (!l.fix) return `ปลดล็อกที่ชาวสวน Lv ${l.lv}`; const [k, id] = l.fix.split(':'); if (k === 'beach') return `ปลดล็อกเมื่อซ่อม${BFIX[id].name}ที่ชายหาด`; const V = ISLANDS[k] && ISLANDS[k].village, q = V && V.spots.find(x => x.id === id); return q ? `ปลดล็อกเมื่อซ่อม ${q.ic} ${q.t} ที่${V.name}` : 'ปลดล็อกจากการซ่อมหมู่บ้าน' };
 function bagBump() { const b = document.querySelector('#nav [data-tab="bag"]'); if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump') } }
 
 // ---------- HUD ----------
@@ -749,7 +749,7 @@ function shopItems() {
   return [...Object.entries(BUILD).filter(([, b]) => !b.fixed).map(([k, b]) => ({ key: 'b:' + k, cat: b.cat, it: b, ic: bic(k), nm: b.name })),
     ...Object.entries(CROPS).map(([k, c]) => ({ key: 'c:' + k, cat: 'farm', it: c, ic: c.ic, nm: 'เมล็ด' + c.name })),
     ...Object.entries(EGGS).map(([k, e]) => ({ key: 'e:' + k, cat: 'egg', it: e, ic: e.ic, nm: e.name })),
-    ...Object.entries(FOODS).map(([k, f]) => ({ key: 'f:' + k, cat: 'food', it: f, ic: f.ic, nm: f.name }))];
+    ...Object.entries(FOODS).filter(([, f]) => !f.noBuy).map(([k, f]) => ({ key: 'f:' + k, cat: 'food', it: f, ic: f.ic, nm: f.name }))];
 }
 const unlocked = () => shopItems().filter(q => !F.lockOf(S, q.it));
 function seenInit() { if (!S.seen) S.seen = unlocked().map(q => q.key) } // ครั้งแรก: ของที่มีอยู่แล้วไม่นับเป็นของใหม่
@@ -1311,7 +1311,7 @@ let gId = null;
 function granaryPop(tab = gTab, inHome = false, id = gId) {
   if (!inHome) { gTab = tab; gId = id } const cookT = inHome || tab === 'cook';
   const list = CR.recipesOf('cook').filter(r => !CR.recipeLock(S, r)), rows = list.map(r => { const R = CR.RECIPES[r], [k, n] = Object.entries(R.out)[0], f = FOODS[k], mx = CR.maxCook(S, r), c = cookN[r] = Math.min(cookN[r] || 0, mx);
-    const ins = Object.entries(R.in).map(([q, v]) => `<span class="${(S.inv[q] || 0) >= v ? '' : 'bad'}">${icOf(q)}${v}</span>`).join(' ');
+    const ins = Object.entries(R.in).map(([q, v]) => `<span class="${CR.have(S, q) >= v ? '' : 'bad'}">${icOf(q)}${v}</span>`).join(' ');
     return `<div class="crow ${mx ? '' : 'dim'}" data-cr="${r}"><div class="ctop"><b class="wic">${f.ic}</b><div style="flex:1;text-align:left;min-width:0"><b>${f.name}</b> <small class="s">×${n} ต่อชุด · มี ${S.food[k] || 0}</small><div class="s">ใช้ ${ins} · +${f.exp} EXP</div></div><div class="btn ${c ? 'gold' : 'off'}" data-cgo>ทำ <b data-cout>×${c * n}</b></div></div>
       <div class="cbar"><div class="btn sec cm" data-cm="-1">−</div><small>0</small><input type="range" min="0" max="${mx}" value="${c}" step="1" data-cs ${mx ? '' : 'disabled'}><small>${mx}</small><div class="btn sec cm" data-cm="1">＋</div><b class="cn" data-cn>${c}</b></div></div>` }).join('');
   const go = !inHome && F.granaries(S).find(q => q.id === gId), upRow = upRowOf(go);
@@ -1499,6 +1499,7 @@ function beachCatch(spot) {
   const r = BEL.catchFish(S, spot); if (!r) return; after(); beachHud(); bagBump(); const f = r.f, Q = QUAL[r.q] || {}, rc = f.junk ? '#8a7a6a' : rarCol(f.rar);
   pop(`<h2>${f.junk ? '😅 ได้ของแปลก' : '🎣 ได้ปลา!'}</h2><div class="bCatch" style="--rc:${rc}"><span>${f.ic}</span>${r.q ? `<i class="qb">${Q.ic}</i>` : ''}</div>
     <div style="text-align:center;font-weight:900;font-size:18px">${f.name}${r.q ? ` ${Q.ic} ${Q.name}` : ''}</div><div class="s" style="text-align:center"><b style="color:${rc}">${f.junk ? 'ของแปลก' : RAR[f.rar].name}</b> · ${SPOTS[spot].name} · ขาย ${ITEMS[r.key].sell}🪙 · +${f.xp} EXP${r.bait ? ' · 🪱 -1' : ''}</div>
+    ${(() => { const d = Object.keys(CR.RECIPES).find(q => CR.RECIPES[q].in[r.k]); return d ? `<div class="s" style="text-align:center">🍳 ใช้ทำ ${FOODS[d].ic} ${FOODS[d].name} ได้ที่ 🏚️ ยุ้ง</div>` : '' })()}
     ${r.sold ? `<div class="s" style="text-align:center;color:#c0503a">🏚️ ยุ้งเต็ม · ขายแล้ว +${r.sold}🪙</div>` : ''}
     <div class="row2" style="display:flex;gap:8px;margin-top:12px"><div class="btn big sec" data-x style="flex:1">ปิด</div><div class="btn big" data-again style="flex:1">🎣 ตกต่อ</div></div>`, e => { if (e.target.closest('[data-again]')) { close(); if (bch.spot()) beachFish() } });
   lvUp(r.up);

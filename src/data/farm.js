@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.38.0';
+export const VER = '0.39.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -165,6 +165,7 @@ export const QUESTS = [
   { id: 'pierfix', t: '🔨 ซ่อมท่าน้ำที่ชายหาด', tip: 'ที่ชายหาด แตะท่าน้ำ → 🔨 ซ่อม', ok: s => ((s.beach || {}).fix || []).includes('pier'), give: { coin: 50 }, go: { nav: 'beach', bt: 'pier' }, auto: 1 },
   { id: 'fish', t: '🎣 ตกปลา 1 ตัว', tip: 'เดินไปริมน้ำหรือปลายท่า แล้วแตะ 🎣', ok: s => n(s, 'fish') >= 1, give: { coin: 40 }, go: { nav: 'beach', bt: 'shore' }, auto: 1 },
   { id: 'hutfix', t: '🛖 ซ่อมกระท่อมชาวประมง', tip: 'ที่ชายหาด แตะกระท่อม → 🔨 ซ่อม', ok: s => ((s.beach || {}).fix || []).includes('hut'), give: { gem: 10 }, go: { nav: 'beach', bt: 'hut' }, auto: 1 },
+  { id: 'fishcook', t: '🍣 ทำอาหารจากปลา', tip: 'แตะ 🏚️ ยุ้ง → ทำอาหาร → ปลาย่าง', ok: s => n(s, 'fcook') >= 1, give: { coin: 60 }, go: { obj: 'granary' }, auto: 1 },
 ];
 export const QUEST_OLD = ['weed', 'plant', 'harvest', 'sell', 'plot', 'rock', 'path', 'lv3', 'expand']; /* ลำดับเดิม (s.q เป็นเลข) → ย้ายเซฟ */
 export const LOOK = {
