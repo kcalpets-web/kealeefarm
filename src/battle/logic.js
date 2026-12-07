@@ -1,11 +1,11 @@
 // KEALEE FARM · ตรรกะต่อสู้ turn-based แบบ 1 ต่อ 1 (ไม่มีภาพ · ทดสอบ/จำลองใน node ได้) · ผู้ออกแบบ 5 ธ.ค.
 // พาสัตว์ไป 3 ตัว · ลงสนามทีละตัว · 🎒 เปลี่ยนตัว = เสียเทิร์น · ตัวที่ล้มต้องเลือกตัวต่อไป (ไม่เสียเทิร์น) · ศัตรูหลายตัวออกมาทีละตัว · ไม่มีฟื้นเลือด
 // B = { units, ai, fi (ตัวที่อยู่ในสนาม), queue:['a'|'f'], round, need: null|'switch', over: null|'win'|'lose'|'flee' }
-import { SPECIES, STAR_BONUS, starsOf } from '../data/pets.js';
+import { SPECIES, tierMul, starsOf } from '../data/pets.js';
 import { PET_STATS, RAR_MUL, statAt, SKILLS, SKILL_LV, FOES, GUARD_MUL, FOE_MUL, elemMul, FLEE } from '../data/battle.js';
 
 export function petUnit(p, i) {
-  const sp = SPECIES[p.sp], st = statAt(PET_STATS[p.sp], p.lv, (RAR_MUL[p.rar || sp.rar] || 1) * (1 + STAR_BONUS * starsOf(p))), sk = SKILLS[sp.el].map((s, j) => ({ ...s, lv: SKILL_LV[j], lock: p.lv < SKILL_LV[j] }));
+  const sp = SPECIES[p.sp], st = statAt(PET_STATS[p.sp], p.lv, (RAR_MUL[p.rar || sp.rar] || 1) * tierMul(starsOf(p))), sk = SKILLS[sp.el].map((s, j) => ({ ...s, lv: SKILL_LV[j], lock: p.lv < SKILL_LV[j] }));
   return { id: 'a' + i, side: 'a', pet: p.id, sp: p.sp, name: sp.name, ic: sp.ic, el: sp.el, lv: p.lv, hp: st.hp, max: st.hp, cd: sk.map(() => 0), atk: st.atk, def: st.def, spd: st.spd, skills: sk, guard: 0 };
 }
 // ⚡ พลังรวม (ผู้ออกแบบ 6 ธ.ค.): ตัวเลขเดียวไว้เทียบความเก่ง · แสดงผลเท่านั้น ไม่มีผลต่อการต่อสู้
@@ -13,7 +13,7 @@ export const power = u => Math.round(u.max / 2 + u.atk * 3 + u.def * 3 + u.spd *
 export const petPower = p => power(petUnit(p, 0));
 export function foeUnit(k, lv, i, { guardian = false, wild = null, gm = guardian ? GUARD_MUL : null, tier = 0 } = {}) {
   const F = wild != null ? { name: SPECIES[wild].name, ic: SPECIES[wild].ic, el: SPECIES[wild].el, st: { ...PET_STATS[wild], hp: PET_STATS[wild].hp * .9 }, skills: [0, 1] } : FOES[k];
-  const tm = 1 + STAR_BONUS * tier, st = statAt(F.st, lv, (gm ? gm.pow : 1) * tm), hp = Math.round(st.hp * FOE_MUL.hp * (gm ? gm.hp / gm.pow : 1)); /* tier = ขั้นพลังของเกาะ (เหมือนดาวน้อง) */ st.atk *= FOE_MUL.atk; /* gm = ตัวคูณความแรง (ตัวคุม/ด่าน) */
+  const tm = tierMul(tier), st = statAt(F.st, lv, (gm ? gm.pow : 1) * tm), hp = Math.round(st.hp * FOE_MUL.hp * (gm ? gm.hp / gm.pow : 1)); /* tier = ขั้นพลังของเกาะ (เหมือนดาวน้อง) */ st.atk *= FOE_MUL.atk; /* gm = ตัวคูณความแรง (ตัวคุม/ด่าน) */
   return { id: 'f' + i, side: 'f', k, wild, name: F.name, ic: F.ic, el: F.el, lv, tier, hp, max: hp, cd: F.skills.map(() => 0), atk: st.atk, def: st.def, spd: st.spd, skills: F.skills.map(j => { const k = SKILLS[F.el][j]; return { ...k, cd: k.cd ? k.cd + 1 : 0, lock: false } }) /* ศัตรูคูลดาวน์นานกว่า 1 */, guard: 0, big: guardian || !!F.boss, boss: !!F.boss };
 }
 const side = (B, s) => B.units.filter(u => u.side === s);

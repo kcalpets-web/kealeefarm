@@ -67,6 +67,9 @@ export const petExpNeed = lv => Math.round(lv < 20 ? 20 * 1.35 ** (lv - 1) : 20 
 export const eggName = id => (EGGS[id] || EGGS[OLD_EGG[id]] || EGGS.egg).name;
 export const rarOf = p => SPECIES[p.sp].rar;
 export const capOf = () => PET_MAX_LV; /* ไม่มีเพดานตามขอบแล้ว */
+/* ตัวคูณพลังตามขั้น (ผู้ออกแบบ 8 ธ.ค.): ขึ้นดาว +10% · เลื่อนขอบ +20% (BORDER_BONUS) · เทา★3 ×1.3 → เขียว★0 ×1.5 … ทอง★3 ×3.3 · ศัตรูใช้สูตรเดียวกัน */
+export const BORDER_BONUS = .2;
+export const tierMul = t => { const b = Math.floor(t / (STARS + 1)), st = t % (STARS + 1); return 1 + b * (STARS * STAR_BONUS + BORDER_BONUS) + st * STAR_BONUS };
 export const starsOf = p => (p.b || 0) * (STARS + 1) + (p.st || 0); // ขั้นพลัง: เทา★0=0 ★1=1 ★2=2 ★3=3 เขียว★0=4 … ทอง★3=19 (เลื่อนขอบ = +1 ขั้น)
 export const tierTxt = t => `${BORDER[Math.min(BORDER.length - 1, Math.floor(t / (STARS + 1)))].name}${t % (STARS + 1) ? '★' + t % (STARS + 1) : ''}`; /* ขั้น → ชื่อ (ใช้กับศัตรู) */
 export const isMaxUp = p => (p.b || 0) >= BORDER.length - 1 && (p.st || 0) >= STARS;

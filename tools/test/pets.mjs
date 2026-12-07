@@ -3,7 +3,7 @@
 import * as P from '../../src/pets/logic.js';
 import * as F from '../../src/farm/logic.js';
 import * as AC from '../../src/ach/logic.js';
-import { EGGS, BORDER, SPECIES, petExpNeed, capOf, starsOf } from '../../src/data/pets.js';
+import { EGGS, BORDER, SPECIES, petExpNeed, capOf, starsOf, tierMul } from '../../src/data/pets.js';
 import { petUnit } from '../../src/battle/logic.js';
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('ทดสอบ', {}, Math.random);
@@ -37,7 +37,8 @@ ok(starsOf(p1) === 4, 'เขียว★0 = ขั้น 4 (เทา★3 = 3 �
 { const q = { id: 99, sp: 0, lv: 5, exp: 0, b: 0, st: 0 }, u0 = petUnit(q, 0); q.st = 2; const u2 = petUnit(q, 0); ok(Math.abs(u2.atk / u0.atk - 1.2) < 1e-9 && u2.max > u0.max, 'ขั้นละพลัง +10% ในการต่อสู้') }
 { const q = { id: 98, sp: 5, lv: 5, exp: 0, b: 0, st: 0 }, r = { ...q, sp: 0 }; ok(petUnit(q, 0).hp > 0 && petUnit(r, 0).hp > 0, 'ค่าพลังคิดระดับจากชนิด (ไม่ใช้ p.rar)') }
 s.shard[0] = 40 * 20; let n = 0; while (P.upgrade(s, p1.id)) n++; ok(p1.b === 4 && p1.st === 3 && n === 15 && s.shard[0] === 40 * 5, `อัปจนทอง ★3 = สูงสุด (ทั้งหมด 19 ครั้ง · รอบนี้ ${n})`);
-ok(starsOf(p1) === 19 && p1.lv === 30, 'ทอง★3 = ขั้น 19 (+190%)');
+ok(starsOf(p1) === 19 && p1.lv === 30, 'ทอง★3 = ขั้น 19');
+ok(Math.abs(tierMul(3) - 1.3) < 1e-9 && Math.abs(tierMul(4) - 1.5) < 1e-9 && Math.abs(tierMul(19) - 3.3) < 1e-9, 'ขึ้นดาว +10% · เลื่อนขอบ +20% (เทา★3 ×1.3 → เขียว★0 ×1.5 · ทอง★3 ×3.3)');
 // ทีม
 P.setTeam(s, p1.id, false); ok(!s.team.includes(p1.id), 'เอาออกจากทีมได้'); ok(P.setTeam(s, p1.id, true), 'ใส่กลับเข้าทีมได้');
 // เซฟเก่า → ระบบใหม่
