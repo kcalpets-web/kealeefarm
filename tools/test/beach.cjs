@@ -66,7 +66,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => document.querySelector('#beachHud [data-bh="book"]').click()); await W(300); await shot('b12c-book');
   if (!/สมุดปลา/.test(await modal()) || !/จับได้ \d+\//.test(await modal())) errs.push('สมุดปลาต้องนับจำนวนชนิด'); await ev(() => document.querySelector('#modal [data-x]').click()); await W(200);
   /* คลังมีหมวดปลา */
-  await ev(() => __kf.bagLogic.dump(__kf.S)); /* v0.45 ปลาอยู่ในเป้ → เทเข้ายุ้งก่อน */ await ev(() => __kf.bagPop() /* v0.46 ปุ่ม 🎒 บนหาด = เป้ · หมวดปลาอยู่ใน 📦 คลัง */); await W(300); if (!/🐟 ปลา/.test(await modal())) errs.push('คลังต้องมีหมวดปลา'); await shot('b13-bag'); await ev(() => document.querySelector('#modal [data-x]').click());
+  await ev(() => __kf.bagLogic.dump(__kf.S)); /* v0.45 ปลาอยู่ในเป้ → เทเข้าห้องเย็นก่อน */ await ev(() => __kf.bagPop() /* v0.46 ปุ่ม 🎒 บนหาด = เป้ · หมวดปลาอยู่ใน 📦 คลัง */); await W(300); if (!/ปลา/เนื้อสัตว์/.test(await modal())) errs.push('คลังต้องมีหมวดปลา'); await shot('b13-bag'); await ev(() => document.querySelector('#modal [data-x]').click());
   /* 🍢 ทำอาหารจากปลาที่ยุ้ง (ขั้น 2) */
   await ev(() => { __kf.S.inv.f_minnow_q1 = 3; __kf.granaryPop('cook') }); await W(300);
   if (!/ปลาย่าง/.test(await modal())) errs.push('ยุ้งต้องมีเมนูปลาย่าง');
