@@ -52,6 +52,9 @@ tools/test/island.cjs เกาะในเบราว์เซอร์ (เ�
 src/expe/logic.js     🧭 ส่งน้องสำรวจ (ไม่มีภาพ): isOpen (ชนะบอสเกาะ) · send/recall (ตามเวลาจริง ≤ 8 ชม. · < 15 นาที = ไม่ได้) · preview · bonus · ⚡ sweep/sweepGive (แคมป์ 3 ดาว · SL.shardLeft แคมป์ละ 3/สัปดาห์) · ตัวเลข EXPE ใน src/data/islands.js · s.expe · PL.away · UI: main.js expePop/sweepPop (ปุ่มใต้เกาะในแผนที่โลก wActs) · tools/test/expe.mjs/.cjs
 src/order/logic.js    📋 ออเดอร์รายวัน (ไม่มีภาพ): ensure (วันละ 3 ใบ · dayKey) · make/line (สุ่มจากของที่ปลดแล้ว) · canDo/haveN (เกรดดาว = เกรดนั้นขึ้นไป) · deliver (หักเกรดต่ำก่อน · ครบ 3 = 💎) · reroll · ตัวเลข src/data/orders.js · s.ord · UI main.js orderPop (NAV 'ord') · tools/test/order.mjs/.cjs
 src/ach/logic.js      🏆 ความสำเร็จ (ACH · ready · claim → 💎)
+src/data/beach.js     🏖️ ชายหาด: FISH (10 ชนิด + ของแปลก · ลงทะเบียน ITEMS fish:1 → ยุ้ง) · RODS 5 ขั้น (สีขอบ BORDER · sec รอ · w น้ำหนัก B/R/E/L/ของแปลก · qb เกรด · up ค่าอัป) · BAIT 🪱 · SPOTS ริมน้ำ/ปลายท่า · BFIX ซ่อม pier/hut
+src/beach/logic.js    ตรรกะหาด (ไม่มีภาพ · s.beach {fix rod bait use seen book}): canFix/repair · canFish (ซ่อมท่าน้ำ) · rodUp/buyBait (ซ่อมกระท่อม) · castSec · odds/rollFish/catchFish
+src/beach/view.js     ฉาก 3D หาด (ภาพ src/art/beach.js): แตะพื้น = เดิน (BFS ตาราง .5) · แตะ boat/pier/hut/gate → hooks.onTarget → main.js beachTarget (.omenu BCH_BTN) · ริมน้ำ/ปลายท่า = ปุ่ม 🎣 (spot) → fish(sec) → hooks.onFishDone → beachCatch · fixAnim · cineAt · main.js beachEnter/beachLeave/bfixPop/baitPop/rodPop (mode 'beach' · #beachHud) · เควส go.bt = เป้าบนหาด (bchQ) · tools/test/beach.mjs/.cjs
 src/intro/boat.js     ⛵ คัตซีนผจญภัยครั้งแรก (ฉากแยก: หาด ท่าน้ำ เรือ · เดินขึ้นเรือ → เปลี่ยนชุดในห้องเรือ → ชุดนักผจญภัย → เรือออก) · main.js boatIntro (ปุ่มผจญภัยตอน !S.boat · ข้ามได้) · ชุด advLook/hatExplorer/advGear ใน src/art/models.js (farmerParts รับ look.gear) · main.js advL() ใช้บนเกาะ/ในด่าน
 📜 เควส: QUESTS ใน src/data/farm.js ตาม id (s.qd ทำแล้ว · s.qa ถึงคิว · auto = ถึงคิวแล้วเคยทำ → ข้าม · skip · wk = ปลดล็อกชาวสวนทำงานเอง s.wk) · เควสอัปเดตระบบใหม่ = ต่อท้ายรายการ (ห้ามเปลี่ยน id) · go = ลูกศรชี้เป้า (deb/obj/nav/card) → main.js qTarget/qArrowTick (.qArrow) · questMig ย้ายเซฟเก่า (s.q เลข → QUEST_OLD)
 src/main.js           (คนงาน: wkTick/wkJobs/wkDo · wkOn = S.wk && !S.noAuto · wkIntro · แตะของ: onObjTap/OBJ_BTN · ป้ายเวลาโรงงาน: tmrTick)
@@ -75,7 +78,7 @@ tools/art/            ห้องทำภาพตัวอย่าง (old/ 
 
 ## ทดสอบก่อน commit
 ```bash
-node tools/test/farm.mjs && node tools/test/pets.mjs && node tools/test/home.mjs && node tools/test/stages.mjs && node tools/test/pen.mjs && node tools/test/craft.mjs && node tools/test/island.mjs && node tools/test/expe.mjs && node tools/test/order.mjs
+node tools/test/farm.mjs && node tools/test/pets.mjs && node tools/test/home.mjs && node tools/test/stages.mjs && node tools/test/pen.mjs && node tools/test/craft.mjs && node tools/test/island.mjs && node tools/test/expe.mjs && node tools/test/order.mjs && node tools/test/beach.mjs
 NODE_PATH=$(npm root -g) node tools/test/smoke.cjs /tmp/kf     # ต้องจบด้วย ✅ ผ่าน
 NODE_PATH=$(npm root -g) node tools/test/cloud.cjs /tmp/kfc    # เข้าสู่ระบบ/คลาวด์
 NODE_PATH=$(npm root -g) node tools/test/update.cjs /tmp/kfu   # ป๊อปอัปอัปเดต
@@ -86,6 +89,7 @@ NODE_PATH=$(npm root -g) node tools/test/pen.cjs /tmp/kfpen    # คอกสั
 NODE_PATH=$(npm root -g) node tools/test/craft.cjs /tmp/kfcr    # โต๊ะช่าง
 NODE_PATH=$(npm root -g) node tools/test/expe.cjs /tmp/kfx      # สำรวจ + กวาด
 NODE_PATH=$(npm root -g) node tools/test/order.cjs /tmp/kfo      # ออเดอร์รายวัน
+NODE_PATH=$(npm root -g) node tools/test/beach.cjs /tmp/kfbe     # 🏖️ ชายหาด + ตกปลา
 NODE_PATH=$(npm root -g) node tools/test/worker.cjs /tmp/kfwk   # คนงาน + แตะของ = ไอคอน
 NODE_PATH=$(npm root -g) node tools/test/layout.cjs /tmp/kflay  # ทุกจอ (ดูภาพ)
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล

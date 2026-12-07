@@ -149,14 +149,14 @@ export function useLay(s, n, extra = []) { /* extra = ของที่ยก�
 }
 // ---------- 🏚️ ยุ้ง: ความจุ (ผู้ออกแบบ 6 ธ.ค.) ----------
 export const counted = k => k !== 'coin' && k !== 'gem' && !!ITEMS[k];
-export const isCrop = k => !!(CROPS[k] || (ITEMS[k] && ITEMS[k].base));
+export const isCrop = k => !!(CROPS[k] || (ITEMS[k] && (ITEMS[k].base || ITEMS[k].fish))); /* 🐟 ปลาเก็บในยุ้งเหมือนผัก */
 export const binOf = k => isCrop(k) ? 'granary' : 'shed'; /* ผัก → ยุ้ง · อื่นๆ → โรงงานและคลัง */
 export const stores = (s, b) => s.objs.filter(o => o.k === b);
 export const granaries = s => stores(s, 'granary');
 export const capacity = (s, b) => stores(s, b).reduce((a, o) => a + storeCap(o), 0);
 export const storedIn = (s, b) => Object.entries(s.inv).reduce((a, [k, v]) => a + (counted(k) && binOf(k) === b ? v || 0 : 0), 0);
 export const space = (s, b) => Math.max(0, capacity(s, b) - storedIn(s, b));
-export const valOf = k => CROPS[k] ? CROPS[k].sell : ITEMS[k] && ITEMS[k].base ? ITEMS[k].sell : MAT_VAL[k] || 1;
+export const valOf = k => CROPS[k] ? CROPS[k].sell : ITEMS[k] && (ITEMS[k].base || ITEMS[k].fish) ? ITEMS[k].sell : MAT_VAL[k] || 1;
 /* ⭐ สุ่มคุณภาพตอนเก็บ: คืนขั้น 0–4 */
 export const rollQ = (rnd = Math.random) => { let u = rnd(); for (let q = QUAL.length - 1; q > 0; q--) { if (u < QUAL[q].p) return q; u -= QUAL[q].p } return 0 };
 // เก็บเข้ายุ้ง/คลัง: ส่วนที่เกินความจุ → ขายเป็นเหรียญให้เลย · คืน { sold, over }
