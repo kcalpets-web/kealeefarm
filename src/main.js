@@ -42,6 +42,7 @@ import { MINE, ORES, BANDS, bandOf } from './data/mine.js';
 import { ICONS_SMELT } from './art/smelt.js';
 import { ICONS_GEM } from './art/gem.js';
 import * as GM from './gem/logic.js';
+import * as MS from './mshop/logic.js';
 import { ICONS_ORE } from './art/mine.js';
 import * as SM from './smelt/logic.js';
 import * as BG from './bag/logic.js';
@@ -687,7 +688,7 @@ function onUse(o) {
   if (o.k === 'granary') return granaryPop(undefined, false, o.id);
   if (BUILD[o.k].soon) return toast(`${BUILD[o.k].ic} ${BUILD[o.k].soon}`);
 }
-function after() { save(S); hud(); qbar() }
+function after() { MS.mark(S); save(S); hud(); qbar() }
 // เคียว: แตะแปลงที่พร้อมเก็บ → ลากเคียวผ่านแปลงอื่นๆ ได้ในครั้งเดียว
 const SICKLE = '<svg viewBox="0 0 40 40" width="34" height="34"><path d="M8 33 L21 20" stroke="#8a5a34" stroke-width="5" stroke-linecap="round"/><path d="M19 22 C13 10 22 3 34 6 C26 7 21 12 23 20 Z" fill="#cfd6de" stroke="#7a8290" stroke-width="1.5"/></svg>';
 let toolUp = 0, tipShown = {};
@@ -780,7 +781,7 @@ function catalog() {
   /* ของที่ไม่ต้องวางในฟาร์ม (ไข่ · อาหาร · แลกน้อง) = หน้าร้านเต็มจอ ไม่ต้องเห็นฟาร์ม (ผู้ออกแบบ 4 ธ.ค.) */
   /* ทุกหมวดเต็มจอแบบแลกน้อง ไม่เด้งขึ้นลง (ผู้ออกแบบ 4 ธ.ค.) · เลือกของฟาร์ม/ตกแต่ง → ร้านหลบ เห็นฟาร์มเพื่อวาง (ghostBar) */
   $('buildBar').classList.add('full'); document.body.classList.toggle('shopFull', build && !view.ghost)
-  const seg = `<div class="seg">${[['farm', '🌱 ฟาร์ม'], ['egg', '🥚 ไข่'], ['trade', '🧩 แลกน้อง'], ['shard', '💎 ซื้อเศษ'], ['food', '🍪 อาหาร'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}${c !== bcat && newList(c).length ? '<i class="dot"></i>' : ''}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
+  const seg = `<div class="seg">${[['farm', '🌱 ฟาร์ม'], ['egg', '🥚 ไข่'], ['trade', '🧩 แลกน้อง'], ['shard', '💎 ซื้อเศษ'], ['food', '🍪 อาหาร'], ['mat', '🪵 วัตถุดิบ'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}${c !== bcat && newList(c).length ? '<i class="dot"></i>' : ''}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
   const NEW = '<em class="new">ใหม่!</em>', fresh = new Set(newList(bcat).map(q => q.key)); setTimeout(() => { markSeen(bcat); navBadge() }, 0); // เห็นแล้วรอบนี้ → รอบหน้าไม่ขึ้น
   if (bcat === 'shard') { /* 💎 ซื้อเศษ แยกจากแลกน้อง (ผู้ออกแบบ 6 ธ.ค.): น้องที่มีแล้ว (อัปดาว/ขอบ) ก่อน · ตามด้วยที่ยังไม่มี (สะสมไว้แลก) */
     $('buildBar').innerHTML = seg + `<div class="cat">${shardCards()}</div><div class="s" style="text-align:center;margin-top:4px">ราคาต่อเศษ 1 ชิ้น: B 1💎 · R 5💎 · E 10💎 · L 15💎 · มี 💎 ${fmt(S.inv.gem || 0)}</div>`; return }
@@ -794,6 +795,9 @@ function catalog() {
         <div class="ebtn"><div class="btn ${have || g >= e.gem ? '' : 'off'}" data-e1="${k}">${have ? `🥚 เปิดฟรี (มี ${have})` : `1 ครั้ง 💎${e.gem}`}</div><div class="btn ${g >= e.ten ? 'gold' : 'off'}" data-e10="${k}">10 ครั้ง 💎${e.ten}</div></div></div></div>` }).join('');
     $('buildBar').innerHTML = seg + `<div class="eggs">${rows}</div><div class="s" style="text-align:center;margin-top:4px">🪙 ไข่เริ่มต้น · 💎 ไข่หายาก (เพชรได้จาก 🏆 ความสำเร็จ) · ได้ตัวที่มีแล้ว = 🧩 เศษ 40</div>`; return;
   }
+  if (bcat === 'mat') { /* 🪵 ร้านวัตถุดิบ (ผู้ออกแบบ 7 ธ.ค.): ราคา = ราคาขาย × 3 · ของที่เคยได้แล้ว · เข้า 🏭 คลัง */ MS.mark(S); const sp = F.space(S, 'shed');
+    $('buildBar').innerHTML = seg + `<div class="cat">${MS.list(S).map(k => { const pr = MS.price(k); return `<div class="it mit ${S.inv.coin >= pr && sp ? '' : 'poor'}"><b>${ITEMS[k].ic}</b><div>${ITEMS[k].name}</div><small>🪙${pr} · มี ${fmt(S.inv[k] || 0)}</small><div class="mbs">${MS.MSHOP.packs.map(n => `<span class="btn ${S.inv.coin >= pr * n && sp >= n ? '' : 'off'}" data-mb="${k}:${n}">×${n}</span>`).join('')}</div></div>` }).join('')}</div>
+      <div class="s" style="text-align:center;margin-top:4px">วัตถุดิบขาด ซื้อได้ที่นี่ (แพงกว่าราคาขาย 3 เท่า) · ของเข้า 🏭 คลัง · ที่ว่าง ${fmt(sp)} · ได้วัตถุดิบใหม่ครั้งแรก = ขายในร้านด้วย</div>`; return }
   if (bcat === 'food') {
     const items = (bcat === 'egg' ? Object.entries(EGGS).map(([k, e]) => ({ k, e, ic: e.ic, nm: e.name, sub: oddsTxt(e), have: (S.eggs || {})[k] || 0 }))
       : Object.entries(FOODS).map(([k, e]) => ({ k, e, ic: e.ic, nm: e.name, sub: `+${e.exp} EXP`, have: (S.food || {})[k] || 0 }))).filter(q => !F.lockOf(S, q.e)); // แสดงเฉพาะของที่ปลดล็อกแล้ว (ผู้ออกแบบ 4 ธ.ค.)
@@ -809,6 +813,7 @@ function catalog() {
 }
 $('buildBar').addEventListener('click', e => {
   const c = e.target.closest('[data-cat]'); if (c) { if (c.dataset.cat === 'exp') return openExpand(); $('toast').innerHTML = ''; /* เปลี่ยนแท็บ = ล้างข้อความเด้งของแท็บเดิม (ผู้ออกแบบ 6 ธ.ค.) */ bcat = c.dataset.cat; view.setGhost(null); catalog(); return }
+  const mb = e.target.closest('[data-mb]'); if (mb) { const [k, n] = mb.dataset.mb.split(':'), r = MS.buy(S, k, +n); if (!r.ok) return r.why === 'full' ? fullToast('shed') : toast(r.why === 'coin' ? `🪙 ไม่พอ (ต้องใช้ ${fmt(MS.price(k) * n)})` : 'ยังซื้อไม่ได้'); toast(`+${n}${ITEMS[k].ic} ${ITEMS[k].name} (−🪙${fmt(MS.price(k) * n)})`); after(); return catalog() }
   const bs = e.target.closest('[data-bs]'); if (bs) return shardPop(+bs.dataset.bs, () => { close(); catalog() });
   const tr = e.target.closest('[data-tr]'); if (tr) { const sp = +tr.dataset.tr; if ((S.shard[sp] || 0) < PL.tradeCost(sp)) return toast(`🧩 เศษ${SPECIES[sp].name}ไม่พอ (${S.shard[sp] || 0}/${PL.tradeCost(sp)}) · ซื้อเศษได้ที่แท็บ 💎 ซื้อเศษ`); const p = PL.trade(S, sp); if (!p) return toast('🐾 คอกเต็ม · ขยายคอกหรือสร้างคอกเพิ่มก่อน'); after(); view.sync(); return hatchShow({ pet: p }, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() }) }
   const e1 = e.target.closest('[data-e1]'); if (e1) return eggOpen(e1.dataset.e1);
