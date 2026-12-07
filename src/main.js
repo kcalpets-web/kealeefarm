@@ -1630,7 +1630,7 @@ const itOf = k => ITEMS[k] || FOODS[k] || null;
 const slotH = q => { if (!q) return ''; const it = itOf(q.k) || { ic: '❔' }; return `<b>${it.ic}</b>${it.q ? `<i class="qd q${it.q}">${QUAL[it.q].ic}</i>` : ''}${BG.usable(q.k) ? '<i class="qu">⚡</i>' : ''}<small>${q.n > 1 ? fmt(q.n) : ''}</small>` };
 /* ✋ แตะช่องแถบด่วน = ใช้ของ (อาหาร = กินเติม ⚡) · ของอื่น = เปิดเป้ที่ช่องนั้น */
 function qbUse(i) { const q = BG.ensure(S).sl[i]; if (!q) return bagFull(-1);
-  if (mode === 'island' && HEAL_FOOD[q.k]) return healPick(i); /* เลือกน้องที่จะป้อน (ผู้ออกแบบ 8 ธ.ค.) */
+  if (mode === 'island' && HEAL_FOOD[q.k]) return healPick(i); if (!BG.usable(q.k)) return bagFull(i); /* เลือกน้องที่จะป้อน (ผู้ออกแบบ 8 ธ.ค.) */
   const r = BG.use(S, i); if (!r) return; if (r.why === 'full') return toast('⚡ เต็มแล้ว'); enT = 0; toast(`😋 ${FOODS[r.k].name} ⚡ +${r.en}`); after(); if (mode === 'mine') mineHud() }
 /* 🍲 แถบด่วนบนเกาะ: แตะอาหาร → เลือกน้องที่จะป้อน (เลือดเต็ม = แตะไม่ได้) · ป้อนแล้วอยู่หน้าเดิม ป้อนต่อได้ */
 function healPick(i) { const q = BG.ensure(S).sl[i], team = teamPets(); if (!q || !HEAL_FOOD[q.k] || !team.length) return close(); const f = FOODS[q.k];
