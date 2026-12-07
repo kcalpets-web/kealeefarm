@@ -54,7 +54,14 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   /* กลับฟาร์ม */
   await ev(() => { document.getElementById('modal').classList.remove('on'); const b = document.querySelector('#mineHud [data-mh="home"]'); if (b && document.getElementById('mineHud').classList.contains('on')) b.click() }); await W(500);
   if (await vis('#mineHud .mFl') || (await ev(() => document.getElementById('nav').style.display)) !== '') errs.push('กลับฟาร์มแล้วต้องเห็นเมนูฟาร์ม');
-  if (!(await ev(() => !!__kf.mineLogic.cur(__kf.S)))) errs.push('ออกแล้วชั้นต้องยังอยู่ (กลับมาขุดต่อได้)');
-  await ev(() => document.querySelector('#nav [data-tab="mine"]').click()); await W(800); if (!(await ev(() => document.getElementById('mineHud').classList.contains('on')))) errs.push('เข้าใหม่ต้องกลับไปชั้นเดิมเลย'); await shot('m10-back');
+  if (await ev(() => !!__kf.mineLogic.cur(__kf.S))) errs.push('ออกจากเหมืองแล้วชั้นต้องหาย (เริ่มใหม่ที่ลิฟต์)');
+  if (!(await ev(() => __kf.bagLogic.used(__kf.S) > 0)) || !(await vis('#qbar .qSl'))) errs.push('กลับฟาร์มแล้วต้องเห็นของในแถบด่วน 🎒'); await shot('m10-farm-bag');
+  await ev(() => document.querySelector('#qbar [data-qb="all"]').click()); await W(300); await shot('m11-bag');
+  if (!/เทเข้าคลังทั้งหมด/.test(await modal())) errs.push('เป้ในฟาร์มต้องมีปุ่มเทเข้าคลัง');
+  const st0 = await ev(() => __kf.S.inv.stone || 0); await ev(() => document.querySelector('#modal [data-bdump]').click()); await W(300);
+  if (!((await ev(() => __kf.S.inv.stone || 0)) > st0)) errs.push('เทเข้าคลังแล้วหินต้องเข้าคลัง');
+  await ev(() => document.getElementById('modal').classList.remove('on'));
+  await ev(() => document.querySelector('#nav [data-tab="mine"]').click()); await W(500); if (!/ลิฟต์เหมือง/.test(await modal())) errs.push('เข้าใหม่ต้องเลือกชั้นที่ลิฟต์');
+  await ev(() => document.querySelector('#modal [data-ef="5"]').click()); await W(1200); if (!(await ev(() => document.getElementById('mineHud').classList.contains('on') && __kf.mineLogic.cur(__kf.S).f === 5 && __kf.mineLogic.cur(__kf.S).dug.length === 0))) errs.push('ลงลิฟต์ชั้น 5 ได้เลย หินสุ่มใหม่'); await shot('m12-back5');
   console.log(errs.length ? '❌ ' + errs.join('\n') : '✅ ผ่าน'); await b.close(); process.exit(errs.length ? 1 : 0);
 })();

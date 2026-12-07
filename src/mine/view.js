@@ -100,6 +100,6 @@ export function createMineView({ renderer, canvas, overlay, getState, hooks }) {
     setActive: b => { active = b; ui.style.display = b ? '' : 'none'; if (!b) { stopDig(); path = then = null } }, rebuild: arrive,
     removeMob: id => { const j = mobs.findIndex(m => m.q.id === id); if (j >= 0) { world.remove(mobs[j].o); mobs.splice(j, 1) } }, pause: (sec = 3) => { grace = sec },
     scr, cellScreen: i => { const [x, z] = M.xy(i); return scr(wx(x), .3, wz(z)) }, elevScreen: () => scr(wx(MINE.elevAt[0]), .4, wz(MINE.elevAt[1])), farmerScreen: (h = 1.6) => scr(pos.x, h, pos.y),
-    tp: (x, z) => { pos.set(wx(x), wz(z)); path = then = null; stopDig() }, tapRock, get here() { return here() }, get digging() { return !!dig }, get farmer() { return farmer }, get cam() { return cam }, get busy() { return !!path }, get mobs() { return mobs.map(m => ({ id: m.q.id, x: m.x, z: m.z })) },
+    tp: (x, z) => { pos.set(wx(x), wz(z)); path = then = null; stopDig() }, tapRock, get here() { return here() }, get digging() { return !!dig }, get farmer() { return farmer }, popAt: (i, txt) => { const [x, z] = M.xy(i), [px, py] = scr(wx(x), 1.1, wz(z)), d = document.createElement('div'); d.className = 'pop'; d.textContent = txt; d.style.left = px + 'px'; d.style.top = py + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) }, /* ป้ายเด้ง +ของ ทุกก้อน (ผู้ออกแบบ 8 ธ.ค.) */ get cam() { return cam }, get busy() { return !!path }, get mobs() { return mobs.map(m => ({ id: m.q.id, x: m.x, z: m.z })) },
   };
 }

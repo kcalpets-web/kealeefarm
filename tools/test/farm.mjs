@@ -80,8 +80,9 @@ ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.
 console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚️ ยุ้ง (ผัก) + 🏭 โรงงานและคลัง (วัตถุดิบ): ความจุแยกกัน (ผู้ออกแบบ 6 ธ.ค.)
 { const g = F.newFarm('ยุ้ง', {}, () => .5); g.debris.splice(0); g.inv = { coin: 0, gem: 0, wood: 290, carrot: 195 }; const G = F.granaries(g)[0], H = F.stores(g, 'shed')[0];
   ok(G && H && F.capacity(g, 'granary') === 200 && F.capacity(g, 'shed') === 300 && F.space(g, 'shed') === 10 && F.space(g, 'granary') === 5, 'เริ่มเกม: ยุ้งฟรี (ผัก 200) + โรงงานฟรี (วัตถุดิบ 300) · ไม่นับเหรียญ');
-  const st = F.stash(g, { wood: 15, carrot: 2, coin: 5 }); ok(g.inv.wood === 300 && g.inv.carrot === 197 && st.sold === 5 * 3 && g.inv.coin === 20, 'วัตถุดิบเกิน = ขายเป็นเหรียญ (ไม้ชิ้นละ 3) · ผักยังเข้ายุ้งได้');
-  g.inv.carrot = 200; const p = g.objs.find(o => o.k === 'plot'); p.crop = 'carrot'; p.at = 0; ok(F.harvest(g, p.id).full === 'granary' && p.crop === 'carrot', 'ยุ้งเต็ม = ผักค้างในแปลง');
+  const st = F.stash(g, { wood: 15, carrot: 2, coin: 5 }); ok(g.inv.wood === 300 && g.inv.carrot === 197 && st.bag.wood === 5 && g.bag.sl[0].k === 'wood' && !st.sold, 'วัตถุดิบเกินคลัง = เข้า 🎒 เป้ · ผักยังเข้ายุ้งได้');
+  g.bag.sl = g.bag.sl.map(() => ({ k: 'fiber', n: 999 })); const st2 = F.stash(g, { wood: 4 }); ok(st2.sold === 4 * 3 && !st2.bag.wood, 'เป้เต็มด้วย = ขายเป็นเหรียญ (ไม้ชิ้นละ 3)'); g.bag.sl = g.bag.sl.map(() => null);
+  g.inv.carrot = 200; const p = g.objs.find(o => o.k === 'plot'); p.crop = 'carrot'; p.at = 0; const hv = F.harvest(g, p.id); ok(hv.bag && !p.crop && g.bag.sl.some(q => q && q.k === hv.key), 'ยุ้งเต็ม = ผักเข้า 🎒 เป้'); p.crop = 'carrot'; p.at = 0; g.bag.sl = g.bag.sl.map(() => ({ k: 'fiber', n: 999 })); ok(F.harvest(g, p.id).full === 'granary' && p.crop === 'carrot', 'ยุ้ง + เป้เต็ม = ผักค้างในแปลง'); g.bag.sl = g.bag.sl.map(() => null);
   g.inv.wood = 0; g.inv.plank = 30; g.inv.brick = 30; g.inv.coin = 9999; ok(F.storeUpgrade(g, H.id) && F.capacity(g, 'shed') === 500 && F.storeUpgrade(g, H.id) && F.capacity(g, 'shed') === 800 && !F.storeUpCost(H), 'ขยายโรงงาน 300 → 500 → 800');
   g.inv.wood = 99; g.inv.plank = 6; ok(F.storeUpgrade(g, G.id) && F.capacity(g, 'granary') === 350, 'ขยายยุ้ง 200 → 350');
   ok(!F.remove(g, G.id) && !F.store(g, G.id) && !F.remove(g, H.id), 'ยุ้ง/โรงงานหลังสุดท้ายเก็บ/รื้อไม่ได้');

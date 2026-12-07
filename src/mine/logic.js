@@ -1,8 +1,10 @@
 // KEALEE FARM · ⛏️ ตรรกะเหมือง (ไม่มีภาพ · ผู้ออกแบบ 8 ธ.ค.)
 // s.mine = { deep: ชั้นลิฟต์ลึกสุดที่ปลดแล้ว (0/5/10…) · best: ชั้นลึกสุดที่เคยถึง · cur: { f, seed, dug: [ช่อง], dead: [มอนสเตอร์] } (ชั้นที่ค้างอยู่ · ออกแล้วกลับมาต่อได้) }
 // ชั้น = ตาราง ROOM.w × ROOM.d สุ่มจาก seed · layout(f, seed) → { cells, lad, mobs, elev } · ขุด dig() ใช้ ⚡ → ของ + ดรอป · บันได down() · ลิฟต์ goFloor()
-import { MINE, ROCK, DEEP_SEC, hardP, oreP, oresOf, DROP, MOB, ROOM, bandOf } from '../data/mine.js';
-import { stash, gainXp, give } from '../farm/logic.js';
+import { MINE, ROCK, DEEP_SEC, hardP, oreP, oresOf, DROP, MOB, ROOM, bandOf, oreQMul, oreKeys } from '../data/mine.js';
+import { QUAL, qKey } from '../data/farm.js';
+import * as BC from '../bag/core.js';
+import { gainXp, give } from '../farm/logic.js';
 import * as E from '../energy/logic.js';
 import { PICKS } from '../data/smelt.js';
 
@@ -45,23 +47,29 @@ const enK = (s, k) => k === 'hard' ? pick(s).hardEn : k === 'ore' ? pick(s).oreE
 export const secOf = (s, i) => { const q = rock(s, i), L = floor(s); return q ? ROCK[q.k].sec * (q.k === 'ore' ? 1 + L.band * .2 : 1) * (1 + DEEP_SEC * L.f) * pick(s).sec : 0 };
 export const enOf = (s, i) => { const q = rock(s, i); return q ? enK(s, q.k) : 0 };
 /* ขุดได้ไหม: มีหิน · ⚡ พอ */
-export function canDig(s, i) { const q = rock(s, i); if (!q) return { ok: false, why: 'ไม่มีหิน' }; const en = enK(s, q.k); if (!E.has(s, en)) return { ok: false, why: 'en', need: en }; return { ok: true } }
-/* ⛏️ ขุดเสร็จ: หัก ⚡ · ของเข้าคลัง (เกิน = ขาย) · ดรอป 🪙 💎 💠 · เจอบันได */
+/* ขุดได้ไหม: มีหิน · ⚡ พอ · 🎒 เป้มีที่ (ผู้ออกแบบ 8 ธ.ค.: ของในเหมืองเข้าเป้ · กลับฟาร์มย้ายเข้าคลังเอง) */
+export function canDig(s, i) { const q = rock(s, i); if (!q) return { ok: false, why: 'ไม่มีหิน' }; const en = enK(s, q.k); if (!E.has(s, en)) return { ok: false, why: 'en', need: en };
+  if (!BC.fitsAny(s, q.k === 'ore' ? oreKeys(q.ore) : Object.keys(ROCK[q.k].give))) return { ok: false, why: 'bag' }; return { ok: true } }
+/* ⭐ เกรดแร่: QUAL[q].p × mul */
+export const rollOreQ = (rnd, mul) => { let u = rnd(); for (let q = QUAL.length - 1; q > 0; q--) { const p = QUAL[q].p * mul; if (u < p) return q; u -= p } return 0 };
+/* ⛏️ ขุดเสร็จ: หัก ⚡ · ของ (+ ถ่านหิน · แร่มีเกรด) เข้า 🎒 เป้ (ไม่พอที่ = lost) · 🪙 💎 เข้ากระเป๋าเงิน · 💠 เข้าเป้ · เจอบันได */
 export function dig(s, i, rnd = Math.random) {
   if (!canDig(s, i).ok) return null; const q = rock(s, i), c = cur(s), L = floor(s), R = ROCK[q.k], P = pick(s); E.use(s, enK(s, q.k)); c.dug.push(i);
-  const got = { ...R.give }; if (q.k === 'ore') got[q.ore] = (got[q.ore] || 0) + (rnd() < .25 + L.band * .03 + P.dbl ? 2 : 1);
+  const got = { ...R.give }; let g = 0; if (q.k === 'ore') { g = rollOreQ(rnd, oreQMul(L.band, pickLv(s))); got[qKey(q.ore, g)] = rnd() < .25 + L.band * .03 + P.dbl ? 2 : 1 }
+  if (R.coal && rnd() < R.coal) got.coal = (got.coal || 0) + 1;
   const luck = {}; if (rnd() < DROP.coin.p) luck.coin = DROP.coin.n(L.f); if (rnd() < DROP.gem.p(L.f) * P.gem) luck.gem = DROP.gem.n(); if (rnd() < DROP.spirit.p(L.f)) luck.spirit = DROP.spirit.n();
-  const st = stash(s, { ...got, ...(luck.spirit ? { spirit: luck.spirit } : {}) }); if (luck.coin || luck.gem) give(s, { coin: luck.coin || 0, gem: luck.gem || 0 });
-  stat(s, 'dig'); if (q.k === 'ore') stat(s, 'ore'); if (luck.gem) stat(s, 'mgem');
-  return { k: q.k, got, luck, sold: st.sold, lad: i === L.lad, up: gainXp(s, R.xp) };
+  const lost = BC.addAll(s, { ...got, ...(luck.spirit ? { spirit: luck.spirit } : {}) }); if (luck.coin || luck.gem) give(s, { coin: luck.coin || 0, gem: luck.gem || 0 });
+  stat(s, 'dig'); if (q.k === 'ore') stat(s, 'ore'); if (g) stat(s, 'oq' + g); if (luck.gem) stat(s, 'mgem');
+  return { k: q.k, got, q: g, luck, lost, lad: i === L.lad, up: gainXp(s, R.xp) };
 }
 /* 🪜 ลงชั้นถัดไป (ต้องเปิดบันไดแล้ว) · ถึงชั้นลิฟต์ = ปลดจุดเซฟ */
 export function down(s, seed = Date.now() % 1e6) { const c = cur(s); if (!c || !ladderOpen(s) || c.f >= MINE.floors) return null; const f = c.f + 1; ensure(s).cur = { f, seed, dug: [], dead: [] }; const unlock = reach(s, f); return { f, unlock } }
 /* 🛗 ลิฟต์: ไปชั้นที่ปลดแล้ว */
 export const goFloor = (s, f, seed) => stops(s).includes(f) ? enter(s, f, seed) : null;
+/* ออกจากเหมือง = ชั้นที่ค้างหายเสมอ (ผู้ออกแบบ 8 ธ.ค.) · เข้าใหม่ได้ที่ชั้น 1 หรือชั้นลิฟต์ที่ปลดแล้ว (หิน/บันไดสุ่มใหม่) */
 export const leave = s => { ensure(s).cur = null };
 /* 👾 มอนสเตอร์ที่ยังอยู่ · ชนะแล้ว kill */
 export const mobs = s => { const c = cur(s), L = floor(s); return L ? L.mobs.filter(m => !c.dead.includes(m.id)) : [] };
 export function kill(s, id) { const c = cur(s); if (c && !c.dead.includes(id)) c.dead.push(id); stat(s, 'mkill') }
-/* ของจากมอนสเตอร์: แร่ของช่วงนี้ 1 ก้อน */
+/* ของจากมอนสเตอร์: แร่ของช่วงนี้ 1 ก้อน (main.js ใส่เป้) */
 export const mobDrop = s => { const L = floor(s), o = oresOf(L ? L.band : 0); return { [o[0]]: 1 } };

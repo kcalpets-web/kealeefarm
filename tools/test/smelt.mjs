@@ -20,6 +20,9 @@ ok(CR.enqueue(s, 999, 'bar_cu', 0) && CR.enqueue(s, 999, 'bar_cu', 0) && s.inv.c
 ok(!CR.enqueue(s, 999, 'bar_cu', 0), 'แร่ไม่พอ = หลอมไม่ได้');
 ok(CR.ready(o, 59e3) === 0 && CR.ready(o, 120e3) === 2, 'แท่งละ 60 วิ ต่อคิว');
 const g = CR.collect(s, 999, 120e3); ok(g.bar_cu === 2 && s.inv.bar_cu === 2, 'เก็บแท่งทองแดง 2 เข้าคลัง');
+/* แร่มีเกรด: หลอมใช้ทุกเกรด หักเกรดต่ำก่อน · ยกเลิก = คืนเกรดเดิม */
+s.inv.copper = 1; s.inv.copper_q2 = 5; s.inv.coal = 2; CR.enqueue(s, 999, 'bar_cu', 0); ok(s.inv.copper === 0 && s.inv.copper_q2 === 3, 'หลอมใช้แร่ทุกเกรด หักเกรดปกติก่อน');
+CR.enqueue(s, 999, 'bar_cu', 0); ok(CR.cancelLast(s, 999, 0) && s.inv.copper_q2 === 3, 'ยกเลิกชิ้นท้าย = คืนแร่เกรดเดิม'); o.q = []; s.inv.copper_q2 = 0; s.inv.coal = 0;
 /* อีเต้อ */
 ok(SM.pickLv(s) === 0 && SM.nextPick(s).m === 'copper', 'เริ่มอีเต้อหิน · ถัดไปทองแดง');
 ok(!SM.pickUp(s), 'แท่ง/เหรียญไม่พอ = อัปไม่ได้'); s.inv.bar_cu = 5; s.inv.coin = 500;

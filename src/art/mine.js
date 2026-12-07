@@ -16,16 +16,16 @@ export const BANDS = [
 export const bandOf = f => BANDS.reduce((a, b, i) => f >= b.from ? i : a, 0);
 /* แร่: สีผลึก · ic · ช่วงที่เจอ */
 export const ORES = {
-  coal: { name: 'ถ่านหิน', ic: '⚫', c: 0x2a2626, c2: 0x4a4444, band: 0 },
-  copper: { name: 'แร่ทองแดง', ic: '🟠', c: 0xd8743a, c2: 0xf0a060, band: 0 },
-  iron: { name: 'แร่เหล็ก', ic: '⚙️', c: 0x8a8e9a, c2: 0xb8bcc8, band: 1 },
+  coal: { name: 'ถ่านหิน', ic: '🌑', c: 0x2a2626, c2: 0x4a4444, band: 0 },
+  copper: { name: 'แร่ทองแดง', ic: '🟤', c: 0xd8743a, c2: 0xf0a060, band: 0 },
+  iron: { name: 'แร่เหล็ก', ic: '🧲', c: 0x8a8e9a, c2: 0xb8bcc8, band: 1 },
   quartz: { name: 'ควอตซ์', ic: '🤍', c: 0xf0f0f8, c2: 0xc8d8f0, band: 1 },
-  silver: { name: 'แร่เงิน', ic: '🥈', c: 0xd0d8e0, c2: 0xf4f8ff, band: 2 },
-  amethyst: { name: 'อเมทิสต์', ic: '💜', c: 0x9a5ae0, c2: 0xc89af8, band: 2 },
-  gold: { name: 'แร่ทอง', ic: '🥇', c: 0xf0b020, c2: 0xffe070, band: 3 },
-  ruby: { name: 'ทับทิม', ic: '❤️', c: 0xe02a4a, c2: 0xff7a90, band: 3 },
-  mithril: { name: 'มิธริล', ic: '🩵', c: 0x5ad0f0, c2: 0xb0f4ff, band: 4 },
-  dragon: { name: 'ผลึกมังกร', ic: '🔶', c: 0xff6a1a, c2: 0xffc04a, band: 4 },
+  silver: { name: 'แร่เงิน', ic: '🪩', c: 0xd0d8e0, c2: 0xf4f8ff, band: 2 },
+  amethyst: { name: 'อเมทิสต์', ic: '🟣', c: 0x9a5ae0, c2: 0xc89af8, band: 2 },
+  gold: { name: 'แร่ทอง', ic: '📀', c: 0xf0b020, c2: 0xffe070, band: 3 },
+  ruby: { name: 'ทับทิม', ic: '♦️', c: 0xe02a4a, c2: 0xff7a90, band: 3 },
+  mithril: { name: 'มิธริล', ic: '🔹', c: 0x5ad0f0, c2: 0xb0f4ff, band: 4 },
+  dragon: { name: 'ผลึกมังกร', ic: '🐲', c: 0xff6a1a, c2: 0xffc04a, band: 4 },
   spirit: { name: 'ผลึกวิญญาณ', ic: '💠', c: 0x5af0d0, c2: 0xd0fff4, band: -1 }, /* หายาก ทุกชั้น → แลกเศษน้อง */
 };
 /* ⛏️ หิน: ธรรมดา (ขุดเร็ว) · แข็ง (ใหญ่ ขุดนาน) · หินแร่ (มีผลึกโผล่) · ขุดแล้ว = เศษหินบนพื้น */
@@ -80,3 +80,8 @@ export const MINE_MOBS = {
     ...crystal(-.1, .96, -.06, .8, 0x9a5ae0, 0xc89af8, [-.2, 0, .3]), ...crystal(.12, .9, -.1, .65, 0x5ad0f0, 0xb0f4ff, [-.3, 0, -.4]), ...crystal(0, .7, -.22, .7, 0x9a5ae0, 0xc89af8, [-.7, 0, 0]),
     ...pair([O([.1, .16, .1], [.34, .4, .04], 0x7e78a0, { k: .5, r: [0, 0, .2] }), O([.11, .1, .12], [.14, .08, 0], 0x4c4662, { k: .5 })])],
 };
+
+/* ไอคอนแร่ (ผู้ออกแบบ 8 ธ.ค.: แทนอีโมจิที่ชนไอคอนอื่น) · โลหะ/ถ่าน = ก้อนแร่กอง · ผลึก = กลุ่มผลึก · main.js วาดตอนเปิดเกม */
+const nug = R => [[0, .14, 0, .2], [.24, .1, .06, .15], [-.22, .1, .08, .15], [.04, .1, .26, .14], [.1, .3, .02, .13]].map(([x, y, z, s], i) => O([s, s * .8, s], [x, y, z], i % 2 ? R.c2 : R.c, { k: .5, r: [i, i * .7, 0] }));
+const gem = R => [...crystal(0, .3, 0, 1.5, R.c, R.c2), ...crystal(.2, .22, .06, 1.1, R.c, R.c2, [.2, 0, -.5]), ...crystal(-.2, .22, .08, 1.05, R.c, R.c2, [.1, 0, .55])];
+export const ICONS_ORE = Object.entries(ORES).map(([k, R]) => [k, R.ic, R.name, () => ['quartz', 'amethyst', 'ruby', 'dragon', 'spirit'].includes(k) ? gem(R) : nug(R)]);
