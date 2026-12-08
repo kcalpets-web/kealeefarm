@@ -27,9 +27,10 @@ ok(Math.abs(JB.perHour(s, site) - 45) < 1e-9, 'พืช Lv1 = 45 ไม้/ช�
 JB.tick(s, site, T + 3600e3, rnd); ok(s.jobs[site].n === 45 && s.jobs[site].got.wood === 45, 'ผ่านไป 1 ชม. = ไม้ 45');
 JB.tick(s, site, T + 10 * 3600e3, rnd); ok(s.jobs[site].n === 50 && JB.full(s, site) && JB.nextSec(s, site) === null, 'เต็มเพดาน 50 = หยุด');
 const w0 = s.inv.wood, g = JB.collect(s, site, T + 10 * 3600e3, rnd); ok(g.n === 50 && s.inv.wood === w0 + 50 && s.jobs[site].n === 0, 'แตะเก็บ = ไม้เข้าคลัง');
-ok(JB.upgrade(s, site, T + 10 * 3600e3) && JB.slots(s, site) === 2 && JB.cap(s, site) === 150 && JB.assign(s, site, earth.id, T + 10 * 3600e3), 'อัปขั้น 2 = น้อง 2 · เพดาน 150');
+ok(JB.upgrade(s, site, T + 10 * 3600e3) && JB.slots(s, site) === 1 && JB.cap(s, site) === 150 && !JB.assign(s, site, earth.id, T + 10 * 3600e3), 'อัปขั้น 2 = เพดาน 150 · น้องยังได้ 1 ตัว (v0.51 งานละ 1 ตัว)');
 ok(JB.upgrade(s, site) && JB.cap(s, site) === 400 && !JB.upCost(s, site) && !JB.upgrade(s, site), 'ขั้น 3 สูงสุด 400');
-ok(JB.unassign(s, site, earth.id) && !PL.away(s, earth.id), 'เรียกน้องกลับ');
+{ const id0 = s.jobs[site].pets[0]; ok(JB.unassign(s, site, id0) && !PL.away(s, id0), 'เรียกน้องกลับ') }
+{ s.jobs[site].pets.push(earth.id, 99999); ok(JB.trim(s, site) === 1 && s.jobs[site].pets.length === 1, 'เซฟเก่าน้องเกิน 1 = เรียกกลับ (trim)') }
 // คลังเต็ม = ค้างไว้
 s.jobs[site].got = { wood: 10 }; s.jobs[site].n = 10; s.jobs[site].t = Date.now(); s.inv.wood = 999 * 120; for (const k of Object.keys(s.inv)) if (F.counted(k) && F.binOf(k) === 'shed' && k !== 'wood') s.inv[k] = 0;
 { const c = JB.collect(s, site); ok(c.full && c.n === 0 && s.jobs[site].n === 10, 'คลังเต็ม = ไม้รออยู่ในโรงไม้') }

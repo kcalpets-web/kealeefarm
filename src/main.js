@@ -394,9 +394,24 @@ function expePop(kid, pick = []) {
 }
 // ---------- 🐾 งานน้อง (ผู้ออกแบบ 7 ธ.ค.): 🪵 โรงผลิตไม้ · ⛏️ เหมือง · 🎣 ท่าน้ำ · ตรรกะ src/job/logic.js ----------
 const SUIT_TXT = ['ปกติ', 'เหมาะ', 'เหมาะมาก'], SUIT_CL = ['', 'ok', 'best'];
+/* 🐾 v0.51 หน้างานน้อง (โรงไม้ · เหมือง · ท่าน้ำ) แบบเดียวกับโรงครัว (ผู้ออกแบบ 8 ธ.ค.): น้อง 1 ตัว · หัว petHead · ความจุ · เก็บ · ⬆ ขั้น = หน้าอัป (jobPop โหมด up) */
+function jobMain(site) {
+  JB.trim(S, site); const K = JB.kindOf(site), J = JOB[K], again = () => jobMain(site); JB.tick(S, site); const j = JB.job(S, site), c = JB.cap(S, site), p = JB.pets(S, site)[0], sp = JB.speed(S, site), ph = JB.perHour(S, site), nx = JB.nextSec(S, site), gotN = Object.keys(j.got).length;
+  const sub = !p ? 'ยังไม่มีน้องทำงาน' : !sp ? '😫 น้องเหนื่อย · ให้อาหาร' : j.n >= c ? 'เต็มแล้ว · เก็บก่อนทำต่อ' : `${fmt(Math.round(ph))} ชิ้น/ชม. · ชิ้นต่อไป ${Math.ceil(nx)} วิ`;
+  pop(`<h2>${J.ic} ${J.name}</h2><div class="pbody">${petHead(site)}<div class="pfoot">
+    <div class="prun ${j.n >= c ? 'done' : ''}"><b>ความจุ ${fmt(j.n)}/${fmt(c)}</b><small>${sub}</small><i class="tbar"><i style="width:${c ? Math.min(100, j.n / c * 100) : 0}%"></i></i></div>
+    ${K === 'fish' ? `<div class="s" style="text-align:center">📖 สมุดปลา ${BEL.bookN(S)} ชนิด · ชนิดใหม่ได้ 💎</div>` : ''}
+    <div class="btn big ${gotN ? 'gold' : 'off'}" data-jc>${gotN ? 'เก็บ ' + itemsTxt(j.got) : 'ยังไม่มีของ'}</div></div></div>
+    <div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+    if (e.target.closest('[data-pup]')) return jobPop(site, false, again);
+    if (e.target.closest('[data-pswap]')) return jobPop(site, true, again);
+    if (e.target.closest('[data-sfeed]')) { if (!p) { toast(`🐾 ส่งน้องมา${J.verb}ก่อน`); return jobPop(site, true, again) } return workFeedPop(site, again) }
+    if (e.target.closest('[data-jc]')) { if (!gotN) return toast('ยังไม่มีของ'); const g = JB.collect(S, site); if (g.full && !g.n && !g.got.gem) return toast('คลังเต็ม · ขายของในคลังก่อน'); sfx('harvest'); toast(`${J.ic} เก็บ ${itemsTxt(g.got)}${g.full ? ' · คลังเต็ม ของที่เหลือรออยู่' : ''}`); after(); view.sync && view.sync(); return again() } });
+}
 function jobPop(site, pickMode = false, back = null) {
+  if (!pickMode && !back && !JB.isSt(site)) return jobMain(site);
   const J = JOB[JB.kindOf(site)], again = (pm = false) => jobPop(site, pm, back); JB.tick(S, site); const j = JB.job(S, site), c = JB.cap(S, site), ps = JB.pets(S, site), sl = JB.slots(S, site), ph = JB.perHour(S, site), nx = JB.nextSec(S, site), uc = JB.upCost(S, site), nl = J.lvs[j.lv + 1];
-  if (pickMode) { const cand = JB.cands(S, site), stBack = JB.isSt(site) && back, cur = JB.pets(S, site)[0];
+  if (pickMode) { const cand = JB.cands(S, site), stBack = (JB.isSt(site) || JB.slots(S, site) === 1) && back, cur = JB.pets(S, site)[0];
     return pop(`<h2>${J.ic} ${stBack && cur ? 'เปลี่ยนน้อง' : 'เลือกน้อง'}ไป${J.verb}</h2>${stBack && cur ? `<div class="s" style="text-align:center">ตอนนี้: ${pic(cur.sp, 22)} ${petName(cur)} · เลือกตัวใหม่ = สลับตัว</div>` : ''}<div class="s" style="text-align:center">น้องในทีมสู้/ออกสำรวจส่งไม่ได้ · น้องที่ทำงานสู้/สำรวจไม่ได้<br>ธาตุที่เหมาะ: ${Object.entries(J.suit).map(([e, v]) => `${ELEM[e]} ×${v}`).join(' · ')} · เลเวลน้อง +2%/Lv</div>
       <div class="xgrid">${cand.map(p => { const t = JB.suitTag(site, p); return `<div class="xit jsuit${t}" data-jp="${p.id}">${pic(p.sp, 36)}<b>Lv ${p.lv}</b><small>${SUIT_TXT[t]} ×${JB.mulOf(site, p).toFixed(2)}</small></div>` }).join('') || '<div class="s" style="grid-column:1/-1;text-align:center;margin:10px">ไม่มีน้องว่าง (น้องนอกทีม) · ได้น้องเพิ่มจาก 🥚 ไข่</div>'}</div>
       ${stBack && cur ? `<div class="btn big sec" data-jrall style="margin-top:10px">${pic(cur.sp, 22)} เรียก${petName(cur)}กลับ (ไม่มีน้องทำงาน)</div>` : ''}<div class="btn big sec" data-jb style="margin-top:10px">กลับ</div>`, e => {
@@ -411,7 +426,7 @@ function jobPop(site, pickMode = false, back = null) {
     <div class="row" style="margin-top:6px"><span class="ic">📦</span><div style="flex:1;text-align:left"><b>${gotN ? itemsTxt(j.got) : 'ยังไม่มีของ'}</b>${JB.kindOf(site) === 'fish' ? `<div class="s">📖 สมุดปลา ${BEL.bookN(S)} ชนิด · ชนิดใหม่ได้ 💎</div>` : ''}</div><div class="btn ${gotN ? 'gold' : 'off'}" data-jc>เก็บ</div></div>`}
     <div class="s" style="margin:8px 2px 2px">🐾 น้องทำงาน ${ps.length}/${sl}${tiredN ? ` · <b style="color:#d04a3a">😫 เหนื่อย ${tiredN} ตัว หยุดทำงาน</b>` : ''}</div><div class="xgrid">${slotsH}</div>
     ${ps.length ? `<div class="stbtns"><div class="btn ${tiredN ? 'gold' : 'sec'}" data-jfeed>🍲 ให้อาหาร <small>${tiredN ? 'น้องเหนื่อย' : `ทำต่อได้ ~${hlTxt(JB.hoursLeft(S, site))}`}</small></div></div>` : ''}
-    ${nl ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขั้น ${j.lv + 2}: ${nl.crop ? `ปลด ${CROPS[nl.crop].ic} ${CROPS[nl.crop].name}` : st ? `ความจุต่อรอบ ${nl.cap}` : `น้อง ${nl.pets} ตัว · เก็บได้ ${fmt(nl.cap)}`}${JB.kindOf(site) === 'mine' ? ' · แร่ลึกขึ้น' : JB.kindOf(site) === 'fish' ? ' · ปลาดีขึ้น' : ''}</b><div class="s">${cost(uc)}</div></div><div class="btn ${JB.canUp(S, site) ? 'gold' : 'off'}" data-ju>อัป</div></div>` : '<div class="s" style="text-align:center;margin-top:6px">⭐ ขั้นสูงสุดแล้ว</div>'}
+    ${nl ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขั้น ${j.lv + 2}: ${nl.crop ? `ปลด ${CROPS[nl.crop].ic} ${CROPS[nl.crop].name}` : st ? `ความจุต่อรอบ ${nl.cap}` : `ความจุ ${fmt(nl.cap)}`}${JB.kindOf(site) === 'mine' ? ' · แร่ลึกขึ้น' : JB.kindOf(site) === 'fish' ? ' · ปลาดีขึ้น' : ''}</b><div class="s">${cost(uc)}</div></div><div class="btn ${JB.canUp(S, site) ? 'gold' : 'off'}" data-ju>อัป</div></div>` : '<div class="s" style="text-align:center;margin-top:6px">⭐ ขั้นสูงสุดแล้ว</div>'}
     <div class="btn big sec" data-${back ? 'jb' : 'x'} style="margin-top:8px">${back ? 'กลับ' : 'ปิด'}</div>`, e => {
     if (e.target.closest('[data-jb]')) { close(); return back() }
     if (e.target.closest('[data-jadd]')) return again(true);
@@ -1242,6 +1257,12 @@ const prodP = (extra = {}) => ({ mx: r => CR.maxN(S, r), ic: r => icOf(Object.ke
 const itIc = k => { const b = k.replace(/_q\d$/, ''); return CROPS[b] ? CROPS[b].ic + (k !== b ? QUAL[+k.slice(-1)].ic : '') : icOf(k) }, itNm = k => { const b = k.replace(/_q\d$/, ''); return CROPS[b] ? CROPS[b].name : nmOf(k) };
 const outN = r => Object.values(CR.RECIPES[r].out)[0];
 const fieldTxt = (o, now) => { const j = o.q[0], d = CR.doneN(o, now), FC = CR.FIELD_CAP; if (d >= FC) return '🈵 เต็มแล้ว · เก็บเพื่อผลิตต่อ'; if (!j.end) return '⏸ หยุดรอ · ' + (JB.pets(S, JB.siteOfObj(o)).length ? 'น้องเหนื่อย ให้อาหาร' : 'ส่งน้องก่อน'); const per = CR.RECIPES[j.r].sec * 1000 / (j.sp || 1), nx = (j.end - now) % per || per; return `⏱ ต้นต่อไป ${hms(nx / 1000)} · เต็มใน ${hms((j.end - now) / 1000)}` };
+/* 🐾 หัวหน้าที่ผลิต/งานน้อง (แบบเดียวกันทุกที่ · ผู้ออกแบบ 8 ธ.ค.): ⬆ ขั้น ซ้าย · วงน้อง ⟳ กลาง · 🍲 ให้อาหาร ขวา */
+function petHead(site) { const J = JOB[JB.kindOf(site)], p = JB.pets(S, site)[0], sp = JB.speed(S, site), E = p ? JB.enOf(p) : 0;
+  return `<div class="phead"><div class="pcirc ${p ? JB.fresh(p) ? '' : 'tired' : 'empty'}" data-pswap>${p ? pic(p.sp, 64) : '<b>＋</b>'}<i class="pswap">⟳</i></div>
+    <div class="pen ${!p ? '' : E <= 0 ? 'out' : E < 20 ? 'low' : ''}">${p ? E > 0 ? `${Math.ceil(E)}/${JB.PET_EN.max}` : '😫 0/' + JB.PET_EN.max : `ส่งน้องมา${J.verb}`}</div>
+    <div class="s">${p ? `${petName(p)} Lv ${p.lv} · เร็ว ×${sp.toFixed(2)}${E > 0 ? ` · อีก ~${hlTxt(JB.hoursLeft(S, site))}` : ' · เหนื่อย'}` : `ธาตุที่เหมาะ: ${Object.entries(J.suit).map(([e, v]) => `${ELEM[e]} ×${v}`).join(' · ')}`}</div>
+    <div class="btn pfeed ${p && E <= 0 ? 'gold' : p ? 'sec' : 'off'}" data-sfeed>🍲<small>ให้อาหาร</small></div><div class="btn sec pup" data-pup>⬆<small>ขั้น ${JB.lvOf(S, site) + 1}/${J.lvs.length}</small></div></div>` }
 function prodH(o, list, P) {
   const key = o ? o.id : 'home', site = o && JB.siteOfObj(o), now = Date.now(); if (o) o.q = o.q || [];
   list = list.map((r, i) => [r, i, P.mx(r) > 0]).sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(x => x[0]); /* ผู้ออกแบบ 8 ธ.ค.: ทำได้ตอนนี้ก่อน · ของไม่พอไว้ท้าย */
@@ -1249,10 +1270,7 @@ function prodH(o, list, P) {
   const capC = o && !P.field ? CR.capOf(S, o) : 0, pmx = q => o && !P.field ? Math.min(P.mx(q), CR.capN(S, o, q)) : P.mx(q); /* 📦 ความจุต่อรอบ */
   const r = pSel[key], R = r && CR.RECIPES[r], mx = r ? pmx(r) : 0, n = pNum[key] = Math.max(mx ? 1 : 0, Math.min(mx, pNum[key] || 1));
   const p = o && JB.pets(S, site)[0], sp = o ? JB.speed(S, site) : 0, J = o && JOB[o.k], E = p ? JB.enOf(p) : 0;
-  const head = o ? `<div class="phead"><div class="pcirc ${p ? JB.fresh(p) ? '' : 'tired' : 'empty'}" data-pswap>${p ? pic(p.sp, 64) : '<b>＋</b>'}<i class="pswap">⟳</i></div>
-    <div class="pen ${!p ? '' : E <= 0 ? 'out' : E < 20 ? 'low' : ''}">${p ? E > 0 ? `${Math.ceil(E)}/${JB.PET_EN.max}` : '😫 0/' + JB.PET_EN.max : `ส่งน้องมา${J.verb}`}</div>
-    <div class="s">${p ? `${petName(p)} Lv ${p.lv} · เร็ว ×${sp.toFixed(2)}${E > 0 ? ` · อีก ~${hlTxt(JB.hoursLeft(S, site))}` : ' · เหนื่อย'}` : `ธาตุที่เหมาะ: ${Object.entries(J.suit).map(([e, v]) => `${ELEM[e]} ×${v}`).join(' · ')}`}</div>
-    <div class="btn pfeed ${p && E <= 0 ? 'gold' : p ? 'sec' : 'off'}" data-sfeed>🍲<small>ให้อาหาร</small></div><div class="btn sec pup" data-pup>⬆<small>ขั้น ${JB.lvOf(S, site) + 1}/${J.lvs.length}</small></div></div>` : '';
+  const head = o ? petHead(site) : '';
   const dup = q => list.some(x => x !== q && P.nm(x) === P.nm(q)) /* สูตรอื่นที่ได้ของเดียวกัน (เช่น ไม้แผ่นจากไม้เนื้อแข็ง) → บอกวัตถุดิบ */;
   const cards = list.map(q => `<div class="pcd ${q === r ? 'on' : ''} ${P.mx(q) ? '' : 'dim'}" data-pr="${q}"><b>${P.ic(q)}</b><span>${P.nm(q)}</span><small>มี ${fmt(P.own(q))}</small>${dup(q) ? `<i class="pfrom">${Object.keys(CR.RECIPES[q].in).map(P.inIc).join('')}</i>` : ''}</div>`).join('');
   const ins = R ? Object.entries(R.in).map(([k, v]) => `<span class="${P.have(k) >= v * Math.max(1, n) ? '' : 'bad'}">${P.inIc(k)}<i data-pin="${v}">${v * Math.max(1, n)}</i></span>`).join(' ') : '';

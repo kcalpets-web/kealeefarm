@@ -16,6 +16,8 @@ export const has = (s, site) => !!(s.jobs && s.jobs[site]);
 export const lvOf = (s, site) => has(s, site) ? s.jobs[site].lv || 0 : 0;
 export const L = (s, site) => J(site).lvs[lvOf(s, site)];
 export const slots = (s, site) => L(s, site).pets;
+/* v0.51 งานละน้อง 1 ตัว (ผู้ออกแบบ 8 ธ.ค.) · เซฟเก่าที่มีเกิน = เรียกกลับ */
+export function trim(s, site) { if (!has(s, site)) return 0; const j = s.jobs[site], n = slots(s, site); if (j.pets.length <= n) return 0; tick(s, site); const x = j.pets.length - n; j.pets = j.pets.slice(0, n); return x }
 export const cap = (s, site) => L(s, site).cap;
 /* น้องทำงานอยู่ที่ไหน (null = ว่าง) */
 export const siteOf = (s, id) => { for (const [k, j] of Object.entries(s.jobs || {})) if (j.pets.includes(id)) return k; return null };

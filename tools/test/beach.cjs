@@ -34,9 +34,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => document.querySelector('#modal [data-bfix]').click()); await W(1200); await shot('b5-fixing');
   if (!(await ev(() => __kf.beachLogic.isFixed(__kf.S, 'pier')))) errs.push('ซ่อมท่าน้ำไม่สำเร็จ');
   /* v0.49 ซ่อมท่าน้ำเสร็จ = เปิดหน้าส่งน้องตกปลา · ยืนริมน้ำไม่มีปุ่ม 🎣 แล้ว */
-  await shot('b6-job'); if (!/ท่าน้ำ/.test(await modal()) || !(await ev(() => !!document.querySelector('#modal [data-jadd]')))) errs.push('ซ่อมท่าน้ำแล้วต้องเปิดหน้าส่งน้องตกปลา');
+  await shot('b6-job'); if (!/ท่าน้ำ/.test(await modal()) || !(await ev(() => !!document.querySelector('#modal [data-pswap]')))) errs.push('ซ่อมท่าน้ำแล้วต้องเปิดหน้าส่งน้องตกปลา');
   await ev(() => { const S = __kf.S; S.pets.push({ id: 9001, sp: 2, lv: 5, exp: 0, b: 0, st: 0 }) });
-  await ev(() => document.querySelector('#modal [data-jadd]').click()); await W(300); await shot('b7-pick');
+  await ev(() => document.querySelector('#modal [data-pswap]').click()); await W(300); await shot('b7-pick');
   if (!/เหมาะมาก/.test(await modal())) errs.push('รายชื่อน้องต้องบอกความเหมาะ (น้ำ = เหมาะมาก)');
   await ev(() => document.querySelector('#modal [data-jp="9001"]').click()); await W(300);
   if ((await ev(() => ((__kf.S.jobs || {}).fish || { pets: [] }).pets.join())) !== '9001') errs.push('ส่งน้องตกปลาไม่สำเร็จ');
@@ -53,9 +53,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => __kf.bfixPop('hut')); await W(200); await ev(() => document.querySelector('#modal [data-bfix]').click()); await W(1200);
   if (!(await ev(() => __kf.beachLogic.isFixed(__kf.S, 'hut')))) errs.push('ซ่อมกระท่อมไม่สำเร็จ'); await shot('b10-hut');
   await ev(() => document.querySelector('#modal [data-x]') && document.querySelector('#modal [data-x]').click()); await W(200); const hm = await landTap('hut'); if (!/ท่าน้ำ/.test(hm) || !/สมุดปลา/.test(hm) || /เหยื่อ/.test(hm)) errs.push('กระท่อมที่ซ่อมแล้ว = ท่าน้ำ + สมุดปลา (ไม่มีเหยื่อ): ' + hm);
-  await ev(() => document.querySelector('.omenu .gatebtn').click()); await W(200); await ev(() => document.querySelector('#modal [data-ju]').click()); await W(300); await shot('b12-up');
+  await ev(() => document.querySelector('.omenu .gatebtn').click()); await W(200); await ev(() => document.querySelector('#modal [data-pup]').click()); await W(200); await ev(() => document.querySelector('#modal [data-ju]').click()); await W(300); await shot('b12-up');
   if ((await ev(() => __kf.S.jobs.fish.lv)) !== 1) errs.push('อัปท่าน้ำไม่สำเร็จ');
-  await ev(() => document.querySelector('#modal [data-x]').click()); await W(200);
+  await ev(() => document.querySelector('#modal [data-x], #modal [data-jb]').click()); await W(200);
   await ev(() => __kf.bookPop()); await W(300); await shot('b12c-book');
   if (!/สมุดปลา/.test(await modal()) || !/จับได้ \d+\//.test(await modal())) errs.push('สมุดปลาต้องนับจำนวนชนิด'); await ev(() => document.querySelector('#modal [data-x]').click()); await W(200);
   /* คลังมีหมวดปลา */

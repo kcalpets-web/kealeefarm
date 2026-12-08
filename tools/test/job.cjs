@@ -29,7 +29,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!/โรงผลิตไม้/.test(await modal())) { await ev(id => __kf.jobPop('mill:' + id), id); await W(300) }
   if (!/ความจุ \d+\/\d+/.test(await modal())) errs.push('หน้าโรงผลิตไม้ต้องมีความจุ x/…'); await shot('j2-mill');
   /* เพิ่มน้อง → เลือก */
-  await ev(() => document.querySelector('#modal [data-jadd]').click()); await W(300); await shot('j3-pick');
+  await ev(() => document.querySelector('#modal [data-pswap]').click()); await W(300); await shot('j3-pick');
   if (await ev(t => !!document.querySelector(`#modal [data-jp="${t}"]`), await ev(() => __kf.S.team[0]))) errs.push('น้องในทีมต้องไม่อยู่ในรายการ');
   await ev(i => document.querySelector(`#modal [data-jp="${i}"]`).click(), pids[0]); await W(300);
   if (!(await ev(i => __kf.S.jobs['mill:' + i] && __kf.S.jobs['mill:' + i].pets.length === 1, id))) errs.push('ส่งน้องแล้วต้องทำงาน 1 ตัว');
@@ -38,22 +38,23 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const w0 = await ev(() => __kf.S.inv.wood); await ev(() => document.querySelector('#modal [data-jc]').click()); await W(300);
   if (!((await ev(() => __kf.S.inv.wood)) > w0)) errs.push('แตะเก็บต้องได้ไม้');
   /* อัปขั้น 2 */
-  await ev(() => document.querySelector('#modal [data-ju]').click()); await W(300);
-  if ((await ev(id => __kf.jobLogic.slots(__kf.S, 'mill:' + id), id)) !== 2) errs.push('อัปขั้น 2 = น้อง 2 ตัว'); await shot('j5-up');
+  if (!(await ev(() => !!document.querySelector('#modal .phead [data-pup]') && !!document.querySelector('#modal .phead [data-sfeed]')))) errs.push('หน้างานน้องต้องหน้าตาแบบโรงครัว (ขั้น · วงน้อง · ให้อาหาร)');
+  await ev(() => document.querySelector('#modal [data-pup]').click()); await W(300); await ev(() => document.querySelector('#modal [data-ju]').click()); await W(300);
+  if ((await ev(id => [__kf.jobLogic.slots(__kf.S, 'mill:' + id), __kf.jobLogic.lvOf(__kf.S, 'mill:' + id)].join(), id)) !== '1,1') errs.push('อัปขั้น 2 = น้องยัง 1 ตัว (งานละ 1 ตัว)'); await shot('j5-up');
   /* เรียกน้องกลับ */
   await ev(i => document.querySelector(`#modal [data-jr="${i}"]`).click(), pids[0]); await W(300);
   if (await ev(i => __kf.petLogic.away(__kf.S, i), pids[0])) errs.push('เรียกกลับแล้วน้องต้องว่าง'); await close();
   /* ⛏️ เหมือง: Lv ต่ำ = ล็อก · Lv 6 = หน้างาน */
   await ev(() => { __kf.S.lv = 1; __kf.onLand('mine') }); await W(300); if (/เหมือง/.test(await modal()) && await ev(() => document.getElementById('modal').classList.contains('on'))) errs.push('Lv 1 เหมืองต้องล็อก');
-  await ev(() => { __kf.S.lv = 6; __kf.sync(); __kf.onLand('mine'); document.querySelector('.omenu .gatebtn').click() }); await W(400); if (!/เหมือง/.test(await modal()) || !(await ev(() => !!document.querySelector('#modal [data-jadd]')))) errs.push('Lv 6 เปิดหน้าเหมือง');
-  await ev(i => { document.querySelector('#modal [data-jadd]').click(); document.querySelector(`#modal [data-jp="${i}"]`).click() }, pids[1]); await W(300);
+  await ev(() => { __kf.S.lv = 6; __kf.sync(); __kf.onLand('mine'); document.querySelector('.omenu .gatebtn').click() }); await W(400); if (!/เหมือง/.test(await modal()) || !(await ev(() => !!document.querySelector('#modal [data-pswap]')))) errs.push('Lv 6 เปิดหน้าเหมือง');
+  await ev(i => { document.querySelector('#modal [data-pswap]').click(); document.querySelector(`#modal [data-jp="${i}"]`).click() }, pids[1]); await W(300);
   await ev(() => { const j = __kf.S.jobs.mine; j.t -= 3 * 3600e3; __kf.jobPop('mine') }); await W(300); await shot('j6-mine');
   if (!(await ev(() => __kf.S.jobs.mine.n > 0))) errs.push('เหมือง 3 ชม. ต้องมีของ');
   /* 🍲 พลังงานน้อง: เร่งจนหมด → 😫 หยุดทำงาน → ให้อาหาร → ทำต่อ */
   await ev(i => { const p = __kf.S.pets.find(q => q.id === i); p.en = 0; __kf.S.food = { kibble: 200 }; for (const k of Object.keys(__kf.S.inv)) if (/^(carrot|wheat|cabbage|pumpkin|morning|tomato|corn|melon|sunflower|eggplant|blueberry|grape)/.test(k)) delete __kf.S.inv[k]; __kf.jobPop('mine') }, pids[1]); await W(300);
   if (!/เหนื่อย/.test(await modal())) errs.push('น้องพลังงาน 0 ต้องขึ้นเหนื่อย');
   if (await ev(() => __kf.jobLogic.perHour(__kf.S, 'mine')) > 0) errs.push('น้องเหนื่อยต้องหยุดผลิต'); await shot('j7-tired');
-  await ev(() => document.querySelector('#modal [data-jfeed]').click()); await W(300);
+  await ev(() => document.querySelector('#modal [data-sfeed]').click()); await W(300);
   if (!/ให้อาหารน้อง/.test(await modal())) errs.push('ปุ่มให้อาหารต้องเปิดหน้าให้อาหาร');
   await ev(() => document.querySelector('#modal [data-cm="max"]').click()); await W(200); await shot('j8-feed');
   const f0 = await ev(() => Object.values(__kf.S.food).reduce((a, b) => a + b, 0));

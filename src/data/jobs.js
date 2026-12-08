@@ -9,12 +9,12 @@ function ST_LVS() { return [{ pets: 1, sp: 1, cap: 10 }, { pets: 1, sp: 1, cap: 
 function FIELD_LVS() { return Object.entries(CROPS).map(([k, c], i) => i ? { pets: 1, sp: 1, crop: k, up: { coin: c.seed * 10 } } : { pets: 1, sp: 1, crop: k }) }
 export const JOB = {
   mill: { name: 'โรงผลิตไม้', ic: '🪵', verb: 'ตัดไม้', sec: 120, suit: { leaf: 1.5, earth: 1.2 },
-    lvs: [{ pets: 1, cap: 50 }, { pets: 2, cap: 150, up: { wood: 60, stone: 30, coin: 600 } }, { pets: 3, cap: 400, up: { wood: 150, stone: 80, coin: 2500 } }] },
+    lvs: [{ pets: 1, cap: 50 }, { pets: 1, cap: 150, up: { wood: 60, stone: 30, coin: 600 } }, { pets: 1, cap: 400, up: { wood: 150, stone: 80, coin: 2500 } }] },
   mine: { name: 'เหมืองแร่', ic: '⛏️', verb: 'ขุดแร่', sec: 180, suit: { earth: 1.5, fire: 1.2 },
-    lvs: [{ pets: 1, cap: 60 }, { pets: 2, cap: 120, up: { stone: 120, coal: 20, coin: 1000 } }, { pets: 2, cap: 200, up: { bar_cu: 8, bar_fe: 6, coin: 3000 } },
-      { pets: 3, cap: 300, up: { bar_fe: 12, bar_ag: 8, coin: 8000 } }, { pets: 3, cap: 400, up: { bar_ag: 12, bar_au: 8, coin: 20000 } }] },
+    lvs: [{ pets: 1, cap: 60 }, { pets: 1, cap: 120, up: { stone: 120, coal: 20, coin: 1000 } }, { pets: 1, cap: 200, up: { bar_cu: 8, bar_fe: 6, coin: 3000 } },
+      { pets: 1, cap: 300, up: { bar_fe: 12, bar_ag: 8, coin: 8000 } }, { pets: 1, cap: 400, up: { bar_ag: 12, bar_au: 8, coin: 20000 } }] },
   fish: { name: 'ท่าน้ำ', ic: '🎣', verb: 'ตกปลา', sec: 240, suit: { water: 1.5, wind: 1.2 },
-    lvs: [{ pets: 1, cap: 30 }, { pets: 2, cap: 60 }, { pets: 2, cap: 100 }, { pets: 3, cap: 150 }, { pets: 3, cap: 200 }] }, /* ค่าอัป = RODS[lv].up (src/data/beach.js) */
+    lvs: [{ pets: 1, cap: 30 }, { pets: 1, cap: 60 }, { pets: 1, cap: 100 }, { pets: 1, cap: 150 }, { pets: 1, cap: 200 }] }, /* ค่าอัป = RODS[lv].up (src/data/beach.js) */
   /* 🏭 ที่ผลิต (ผู้ออกแบบ 7 ธ.ค. · NEXT ข้อ 8): st = ใช้น้องเร่งคิวผลิต (ไม่มีเพดาน · ไม่มีน้อง = ต่อคิวไม่ได้) · ความเร็ว = รวมความเหมาะทุกตัว */
   shed: { name: 'โรงงานและคลัง', ic: '🏭', verb: 'แปรรูป', st: 1, suit: { earth: 1.5, fire: 1.2 }, lvs: ST_LVS() },
   granary: { name: 'โรงครัว', ic: '🏚️', verb: 'ทำอาหาร', st: 1, suit: { fire: 1.5, leaf: 1.2 }, lvs: ST_LVS() },
