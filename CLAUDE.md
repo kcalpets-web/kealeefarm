@@ -75,7 +75,7 @@ src/data/bag.js       🎒 เป้: BAG (start 120 · max 999 ต่อช่�
 src/bag/core.js       แกนเป้ (ไม่พึ่ง farm/logic · s.bag {n sl hide}): ensure/count/used/total/room/fitsAny/add/addAll/take/drop (🗑️)/swap (ชนิดเดียวกัน = รวมกอง) · v0.46: เป้อันเดียว = แถบด่วน ใช้นอกฟาร์มเท่านั้น · ในฟาร์มเข้าคลังอย่างเดียว (stash ไม่เข้าเป้ · harvest ยุ้งเต็ม = {full} · F.fullFor → clearDebris/chop {full}) · F.noBag เหลือไว้เข้ากันได้
 src/bag/logic.js      เป้ ↔ คลัง: toStore/dump/fromStore (🍲 อาหาร ↔ s.food) · usable/use (แตะแถบด่วน = กิน ⚡ · E.gain) · nextUp/upgrade · sell/sellable (🪙 ขายจากเป้ได้ทุกที่ · main.js bagSellPop) · 🗂️ CATS/catOf/catN หมวดในเป้ (main.js bagCat · .bcats) · loot (ของเกาะ: 🪙💎 เข้ากระเป๋า · ของเข้าเป้ · เต็ม = คลัง · main.js islLoot) · UI main.js qbar() (#qbar แถบด่วน · QB_MODES = เหมือง หาด เกาะ · ในฟาร์มเปิดที่ 📦 คลัง (bagMini เป้คู่กัน) · เท 2 ทาง: fill คลัง→เป้ / stack เป้→คลัง) · bagFull(sel) (เป้เต็ม · สลับ · เข้าคลัง · ขยาย · 🧰 ของผจญภัยไม่กินช่อง · บนเกาะปุ่มป้อน) · sellItemPop [data-tobag] · bagBody อาหาร [data-fbag] → foodBagPop · qbUse · tools/test/bag.mjs/.cjs
 src/intro/boat.js     ⛵ คัตซีนผจญภัยครั้งแรก (ฉากแยก: หาด ท่าน้ำ เรือ · เดินขึ้นเรือ → เปลี่ยนชุดในห้องเรือ → ชุดนักผจญภัย → เรือออก) · main.js boatIntro (ปุ่มผจญภัยตอน !S.boat · ข้ามได้) · ชุด advLook/hatExplorer/advGear ใน src/art/models.js (farmerParts รับ look.gear) · main.js advL() ใช้บนเกาะ/ในด่าน
-📜 เควส: QUESTS ใน src/data/farm.js ตาม id (s.qd ทำแล้ว · s.qa ถึงคิว · auto = ถึงคิวแล้วเคยทำ → ข้าม · skip · wk = ปลดล็อกชาวสวนทำงานเอง s.wk) · เควสอัปเดตระบบใหม่ = ต่อท้ายรายการ (ห้ามเปลี่ยน id) · go = ลูกศรชี้เป้า (deb/obj/nav/card) → main.js qTarget/qArrowTick (.qArrow) · questMig ย้ายเซฟเก่า (s.q เลข → QUEST_OLD)
+📜 เควส: QUESTS ใน src/data/farm.js ตาม id (s.qd ทำแล้ว · s.qa ถึงคิว · auto = ถึงคิวแล้วเคยทำ → ข้าม (เฉพาะเซฟเก่า · ผู้เล่นใหม่ s.qv2 = ขึ้นรับรางวัล) · go.cat/sel ชี้แท็บในร้าน · skip · wk = ปลดล็อกชาวสวนทำงานเอง s.wk) · เควสอัปเดตระบบใหม่ = ต่อท้ายรายการ (ห้ามเปลี่ยน id) · go = ลูกศรชี้เป้า (deb/obj/nav/card) → main.js qTarget/qArrowTick (.qArrow) · questMig ย้ายเซฟเก่า (s.q เลข → QUEST_OLD)
 src/main.js           (คนงาน: wkTick/wkJobs/wkDo · wkOn = S.wk && !S.noAuto · wkIntro · แตะของ: onObjTap/OBJ_BTN · ป้ายเวลาโรงงาน: tmrTick · 📦 ไอคอนกลม .pbub (วงหมุน --p แทนเวลา) ผลิตได้แล้ว → collectAll เก็บทั้งฟาร์ม)
 src/main.js           หน้าจอ · HUD · เมนู · ป๊อปอัป · วนลูป
 tools/test/farm.mjs   ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
@@ -119,5 +119,6 @@ NODE_PATH=$(npm root -g) node tools/test/catch.cjs /tmp/kfcat    # 🃏 จั�
 NODE_PATH=$(npm root -g) node tools/test/audio.cjs /tmp/kfau      # 🎵 เพลง/เสียง
 NODE_PATH=$(npm root -g) node tools/test/worker.cjs /tmp/kfwk   # คนงาน + แตะของ = ไอคอน
 NODE_PATH=$(npm root -g) node tools/test/layout.cjs /tmp/kflay  # ทุกจอ (ดูภาพ)
+NODE_PATH=$(npm root -g) node tools/test/newplayer.cjs /tmp/np   # 🧑‍🌾 ไล่เล่นผู้เล่นใหม่ตามเควสถึง Lv 6 (ข้ามเวลา · ขั้นตอนใน tools/test/np/ · log.txt)
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล
 ```

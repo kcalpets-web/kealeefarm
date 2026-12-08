@@ -178,7 +178,7 @@ function drawCreate() {
   $('nm').oninput = e => draft.name = e.target.value;
   $('goB').onclick = () => {
     const n = ($('nm').value || '').trim().slice(0, 12); if (!n) { toast('ตั้งชื่อก่อนนะ'); $('nm').focus(); return }
-    S = F.newFarm(n, draft.look); CT.migrate(S); save(S); starterPick();
+    S = F.newFarm(n, draft.look); CT.migrate(S); { const h = H.ensure(S); h.store.kitchen = (h.store.kitchen || 0) + 1 } /* v0.60.2 🍳 ชุดครัวฟรี (เควสปลาย่าง · ไม่ต้องซื้อ 450) */ save(S); starterPick();
   };
 }
 $('cOpt').addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (!t) return; draft.name = $('nm').value; draft.look[t.dataset.k] = +t.dataset.v; drawCreate() });
@@ -435,11 +435,11 @@ function jobPop(site, pickMode = false, back = null) {
   const J = JOB[JB.kindOf(site)], again = (pm = false) => jobPop(site, pm, back); JB.tick(S, site); const j = JB.job(S, site), c = JB.cap(S, site), ps = JB.pets(S, site), sl = JB.slots(S, site), ph = JB.perHour(S, site), nx = JB.nextSec(S, site), uc = JB.upCost(S, site), nl = J.lvs[j.lv + 1];
   if (pickMode) { const cand = JB.cands(S, site), stBack = (JB.isSt(site) || JB.slots(S, site) === 1) && back, cur = JB.pets(S, site)[0];
     return pop(`<h2>${J.ic} ${stBack && cur ? 'เปลี่ยนน้อง' : 'เลือกน้อง'}ไป${J.verb}</h2>${stBack && cur ? `<div class="s" style="text-align:center">ตอนนี้: ${pic(cur.sp, 22)} ${petName(cur)} · เลือกตัวใหม่ = สลับตัว</div>` : ''}<div class="s" style="text-align:center">น้องในทีมสู้/ออกสำรวจส่งไม่ได้ · น้องที่ทำงานสู้/สำรวจไม่ได้<br>ธาตุที่เหมาะ: ${Object.entries(J.suit).map(([e, v]) => `${ELEM[e]} ×${v}`).join(' · ')} · เลเวลน้อง +2%/Lv</div>
-      <div class="xgrid">${cand.map(p => { const t = JB.suitTag(site, p); return `<div class="xit jsuit${t}" data-jp="${p.id}">${pic(p.sp, 36)}<b>Lv ${p.lv}</b><small>${SUIT_TXT[t]} ×${JB.mulOf(site, p).toFixed(2)}</small></div>` }).join('') || '<div class="s" style="grid-column:1/-1;text-align:center;margin:10px">ไม่มีน้องว่าง (น้องนอกทีม) · ได้น้องเพิ่มจาก 🥚 ไข่</div>'}</div>
+      <div class="xgrid">${cand.map(p => { const t = JB.suitTag(site, p); return `<div class="xit jsuit${t}" data-jp="${p.id}">${pic(p.sp, 36)}<b>Lv ${p.lv}</b><small>${SUIT_TXT[t]} ×${JB.mulOf(site, p).toFixed(2)}</small></div>` }).join('') + (S.team.length > 1 ? S.team.map(id => S.pets.find(q => q.id === id)).filter(p => p && !JB.busy(S, p.id)).map(p => `<div class="xit jteam" data-jp="${p.id}" data-jt="1">${pic(p.sp, 36)}<b>Lv ${p.lv}</b><small>⚔️ ในทีม · แตะ = ออกจากทีมมาทำงาน</small></div>`).join('') : '') || '<div class="s" style="grid-column:1/-1;text-align:center;margin:10px">ไม่มีน้องว่าง (น้องนอกทีม) · ได้น้องเพิ่มจาก 🥚 ไข่</div>'}</div>
       ${stBack && cur ? `<div class="btn big sec" data-jrall style="margin-top:10px">${pic(cur.sp, 22)} เรียก${petName(cur)}กลับ (ไม่มีน้องทำงาน)</div>` : ''}<div class="btn big sec" data-jb style="margin-top:10px">กลับ</div>`, e => {
       if (e.target.closest('[data-jb]')) { if (stBack) { close(); return back() } return again() }
       if (e.target.closest('[data-jrall]')) { for (const p of JB.pets(S, site)) JB.unassign(S, site, p.id); after(); view.sync && view.sync(); toast('เรียกน้องกลับแล้ว'); close(); return back() }
-      const c2 = e.target.closest('[data-jp]'); if (!c2) return; if (stBack) for (const p of JB.pets(S, site)) JB.unassign(S, site, p.id); /* ที่ผลิตน้อง 1 ตัว: เลือกใหม่ = เปลี่ยนตัว */ const why = JB.can(S, site, +c2.dataset.jp); if (why) return toast(why);
+      const c2 = e.target.closest('[data-jp]'); if (!c2) return; if (c2.dataset.jt && !PL.setTeam(S, +c2.dataset.jp, false)) return toast('ทีมต้องมีน้องอย่างน้อย 1 ตัว'); /* v0.60.2 น้องในทีม (เช่น ฟักจากไข่) ย้ายมาทำงานได้เลย */ if (stBack) for (const p of JB.pets(S, site)) JB.unassign(S, site, p.id); /* ที่ผลิตน้อง 1 ตัว: เลือกใหม่ = เปลี่ยนตัว */ const why = JB.can(S, site, +c2.dataset.jp); if (why) return toast(why);
       JB.assign(S, site, +c2.dataset.jp); after(); view.sync && view.sync(); if (stBack) { close(); toast('🐾 ส่งน้องแล้ว'); return back() } again() }) }
   const slotsH = Array.from({ length: sl }, (_, i) => { const p = ps[i]; return p ? `<div class="xit on ${JB.fresh(p) ? '' : 'tired'}" data-jr="${p.id}">${pic(p.sp, 36)}${enTag(p)}<b>Lv ${p.lv}</b><small>${SUIT_TXT[JB.suitTag(site, p)]} · แตะเพื่อเรียกกลับ</small></div>` : `<div class="xit" data-jadd><b style="font-size:26px">＋</b><small>ส่งน้อง</small></div>` }).join('');
   const L0 = JB.L(S, site), tiredN = JB.tired(S, site).length, r = c ? j.n / c : 0, gotN = Object.keys(j.got).length, st = JB.isSt(site), spd = JB.speed(S, site);
@@ -1494,7 +1494,8 @@ function qTarget() {
   if (q.ok(S)) { const e = build ? null : el('#qCard'); if (e) e.up = 1; return e }
   const g = q.go; if (!g) return null;
   if (g.land) { if (build) return el('[data-back]'); const p = view.landPos(g.land); if (!p) return null; const [x, y, on] = view.toScreen(...p), o = $('ov').getBoundingClientRect(); return { x: x + o.left, y: y + o.top } }
-  if (g.nav) { if (g.nav === 'build' && build) return bcat !== 'farm' && g.card ? el('[data-cat="farm"]') : g.card ? el(`[data-b="${g.card}"]`) : el('[data-cat="exp"]');
+  if (g.nav) { if (g.nav === 'build' && build && g.cat) return bcat !== g.cat ? el(`[data-cat="${g.cat}"]`) : el(g.sel); /* v0.60.2 ชี้แท็บในร้าน (เช่น ไข่) */
+    if (g.nav === 'build' && build) return bcat !== 'farm' && g.card ? el('[data-cat="farm"]') : g.card ? el(`[data-b="${g.card}"]`) : el('[data-cat="exp"]');
     const b = build ? el('[data-back]') : $('nav').classList.contains('hide') ? el('#nav [data-tog]') : el(`#nav [data-tab="${g.nav}"]`); return b }
   if (build) return null;
   const list = g.deb ? S.debris.filter(d => g.deb.includes(d.k)) : S.objs.filter(o => o.k === g.obj && (!g.empty || !o.crop) && (!g.crop || o.crop));
@@ -1598,7 +1599,7 @@ function pop(html, onClick) { curPop = ''; modal.innerHTML = `<div class="card">
 function close() { modal.classList.remove('on'); modal.innerHTML = ''; if (mode === 'island' && iv) iv.grace(1.5) /* ปิดป๊อปอัปบนเกาะ = มอนสเตอร์รอแป๊บ ไม่ชนทันที */ }
 function toast(t) { const d = document.createElement('div'); d.textContent = t; $('toast').appendChild(d); setTimeout(() => d.remove(), 2200); while ($('toast').children.length > 3) $('toast').firstChild.remove() }
 function sellPop() { /* 📦 ผู้ออกแบบ 8 ธ.ค.: ผักขายไม่ได้แล้ว · กล่องขายของ = ขายของอื่นในคลัง (ปลา วัตถุดิบ แร่ ฯลฯ) ทีละอย่าง */
-  const have = Object.keys(S.inv).filter(k => S.inv[k] > 0 && F.canSell(k)).sort((a, b) => S.inv[b] * F.valOf(b) - S.inv[a] * F.valOf(a)).map(k => [k, ITEMS[k]]);
+  const have = Object.keys(S.inv).filter(k => S.inv[k] > 0 && F.canSell(k)).sort((a, b) => (!!ITEMS[a].card - !!ITEMS[b].card) || S.inv[b] * F.valOf(b) - S.inv[a] * F.valOf(a)).map(k => [k, ITEMS[k]]); /* v0.60.2 การ์ดจับภูตไว้ท้าย (ผู้เล่นใหม่เผลอขายการ์ดฟรี) */
   pop(`<h2>📦 กล่องขายของ</h2>${have.length ? `<div class="list" style="max-height:56vh;overflow:auto">${have.map(([k, c]) => `<div class="row tap${c.q ? ' q' + c.q : ''}" data-sell="${k}"><span class="ic">${c.ic}</span><div style="flex:1"><b>${c.name}${qTag(k)} ×${fmt(S.inv[k])}</b><div class="s">ชิ้นละ 🪙${F.valOf(k)}</div></div><b>›</b></div>`).join('')}</div>
     <div class="s" style="text-align:center;margin-top:6px">แตะของเพื่อเลือกจำนวนที่จะขาย · 🥕 ผักขายไม่ได้ (ใช้ป้อนน้อง/ทำอาหาร)</div>` : '<div class="s" style="text-align:center;margin:14px 0">ยังไม่มีของให้ขาย · 🥕 ผักขายไม่ได้ (ใช้ป้อนน้อง/ทำอาหาร)</div>'}<div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, e => {
     const sl = e.target.closest('[data-sell]'); if (sl) return sellItemPop(sl.dataset.sell, sellPop) });

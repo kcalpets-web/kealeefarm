@@ -32,7 +32,7 @@ export function walkable(s, x, z, occ = occupancy(s)) { if (!inside(s, x, z)) re
 // ---------- เริ่มฟาร์มใหม่ ----------
 export function newFarm(name, look, rnd = Math.random) {
   const s = {
-    v: 1, name, look, lv: 1, xp: 0, chunks: [[0, 0]], rg: Date.now(), seq: 0, q: 0, qd: [], wk: 0, stat: {}, bp: [], t: Date.now(), pos: [0.5, 1.5],
+    v: 1, name, look, lv: 1, xp: 0, chunks: [[0, 0]], rg: Date.now(), seq: 0, q: 0, qd: [], wk: 0, stat: {}, qv2: 1, bp: [], t: Date.now(), pos: [0.5, 1.5],
     inv: { coin: 150, gem: 100, wood: 0, stone: 0, fiber: 0, carrot: 0, wheat: 0, cabbage: 0, pumpkin: 0 },
     objs: [], debris: [],
   };
@@ -333,7 +333,7 @@ export function migrate(s) {
 export function questMig(s) { if (s.qd) return; s.qd = QUEST_OLD.slice(0, s.q || 0); s.wk = 1; /* เซฟเก่ามีชาวสวนทำงานเองอยู่แล้ว */ if (s.isl && Object.keys(s.isl).length) s.boat = 1 }
 export function quest(s) { questMig(s);
   for (const q of QUESTS) { if (s.qd.includes(q.id)) continue;
-    if ((q.skip && q.skip(s)) || (q.auto && s.qa !== q.id && q.ok(s) && !q.wk)) { s.qd.push(q.id); continue }
+    if ((q.skip && q.skip(s)) || (q.auto && !s.qv2 && s.qa !== q.id && q.ok(s) && !q.wk)) /* v0.60.2 ผู้เล่นใหม่ (qv2) ไม่ข้ามเงียบ: ทำล่วงหน้า = ขึ้นรับรางวัลเลย */ { s.qd.push(q.id); continue }
     s.qa = q.id; return q }
   return null }
 export function claimQuest(s) { const q = quest(s); if (!q || !q.ok(s)) return null; s.qd.push(q.id); s.q = s.qd.length; if (q.wk) s.wk = 1; give(s, q.give); return q }

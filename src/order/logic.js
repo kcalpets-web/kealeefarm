@@ -38,7 +38,9 @@ export function make(s, rnd = Math.random) {
 }
 // เปิดวันใหม่ = สุ่มใหม่ 3 ใบ
 export function ensure(s, now = Date.now(), rnd = Math.random) {
-  const d = dayKey(now); if (!s.ord || s.ord.d !== d) s.ord = { d, list: Array.from({ length: ORD_N }, () => make(s, rnd)), rr: 0, gem: 0 }; return s.ord;
+  const d = dayKey(now); if (!s.ord || s.ord.d !== d) { s.ord = { d, list: Array.from({ length: ORD_N }, () => make(s, rnd)), rr: 0, gem: 0 };
+    /* v0.60.2 ออเดอร์แรกของผู้เล่นใหม่ = แครอท (ปลูกเป็นอย่างแรก · เควสส่งออเดอร์ไม่ค้าง) */ if (!((s.stat || {}).order) && s.ord.list[0]) s.ord.list[0].lines = [{ k: 'carrot', n: 9 }] }
+  return s.ord;
 }
 // มีของพอไหม · เกรดดาว = เกรดนั้นขึ้นไป
 const keysOf = L => (ITEMS[L.k] || {}).fish && !L.q ? QUAL.map((_, q) => q ? qKey(L.k, q) : L.k).filter(k => ITEMS[k]) : L.q ? QUAL.map((_, q) => q).filter(q => q >= L.q).map(q => qKey(L.k, q)) : [L.k];

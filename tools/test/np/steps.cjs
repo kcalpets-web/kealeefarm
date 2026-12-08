@@ -1,0 +1,14 @@
+module.exports = async H => { const { p, W, ev, modal, shot, tap, st, skip, closeAll, claim, tapObj, tapDeb, arrow, notes } = H;
+  const qa = async id => { const s = await st(); if (s.q !== id) { notes.push(`คาดเควส ${id} แต่เป็น ${s.q}`); throw new Error('เควสค้าง: ' + s.q) } if (!(await arrow()) && !s.ok) notes.push(`เควส ${s.q}: ไม่มีลูกศร`); return s };
+  /* weed */ await qa('weed'); await shot('q-weed'); for (let i = 0; i < 3; i++) await tapDeb(['weed']); await shot('weed-done'); await claim();
+  /* plant */ await qa('plant'); await tapObj('field'); await shot('field-pop'); await ev(() => document.querySelector('#modal [data-pr="g_carrot"]')?.click()); await W(200); await ev(() => document.querySelector('#modal [data-pgo]')?.click()); await W(400); await shot('planted'); await closeAll(); await claim();
+  /* harvest */ await qa('harvest'); const sec = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'field'); return o.q[0] ? (o.q[0].end - Date.now()) : 0 }); notes.push(`แครอทชุดแรกโตใน ${Math.round(sec / 1000)} วิ`);
+  await skip(sec + 1000); await tapObj('field'); await W(300); await shot('field-ready'); await ev(() => document.querySelector('#modal [data-pget]')?.click()); await W(400); await closeAll(); await claim();
+  /* sell */ await qa('sell'); await tapObj('sellbox'); await shot('sellbox'); notes.push('กล่องขายของ: ' + (await ev(() => [...document.querySelectorAll('#modal [data-sell]')].map(e => e.dataset.sell).join(' ')))); const sl = await ev(() => { const e = document.querySelector('#modal [data-sell="fiber"]') || document.querySelector('#modal [data-sell]'); if (e) e.click(); return e && e.dataset.sell }); await W(300); await shot('sell-pick');
+  await ev(() => { const m = document.querySelector('#modal [data-cm="1"]') || document.querySelector('#modal [data-cmax]'); m && m.click() }); await W(200); await ev(() => { const b = [...document.querySelectorAll('#modal .btn')].find(e => /ขาย/.test(e.innerText) && !e.dataset.sell); b && b.click() }); await W(400);
+  if (!(await st()).ok) notes.push('ขายของไม่สำเร็จด้วย UI: ' + sl + ' · ' + (await modal()).slice(0, 120)); await closeAll(); await claim();
+  /* rock */ await qa('rock'); for (let i = 0; i < 12 && !(await st()).ok; i++) { if (!(await tapDeb(['rock', 'stump', 'bigRock']))) { notes.push('หินที่เดินถึง: ' + (await ev(() => __kf.S.debris.filter(d => ['rock', 'stump', 'bigRock'].includes(d.k)).length))); break } } await claim();
+  /* helper */ await qa('helper'); await shot('q-helper'); await claim(); await W(500); await shot('helper-on');
+  console.log(JSON.stringify(await st()));
+  await require(__dirname + '/steps2.cjs')(H);
+};

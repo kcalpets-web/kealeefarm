@@ -16,7 +16,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   // ร้าน → ซื้อของ
   await ev(() => { const S = __kf.S; S.inv.coin = 5000; S.lv = 3 }); await p.click('[data-hv="shop"]'); await p.waitForTimeout(300); await shot('h2-shop');
   for (const k of ['sofa', 'rug', 'plant', 'table', 'chair', 'lamp', 'bed', 'shelf']) { await p.click(`[data-hb="${k}"]`); await p.waitForTimeout(80) }
-  if (!(await ev(() => Object.keys(__kf.S.home.store).length === 8))) errs.push('ซื้อของแต่งไม่ครบ'); await p.click('#modal [data-x]'); await p.waitForTimeout(200);
+  if (!(await ev(() => Object.keys(__kf.S.home.store).filter(k => k !== 'kitchen').length === 8 && __kf.S.home.store.kitchen === 1 /* v0.60.2 ชุดครัวฟรี */))) errs.push('ซื้อของแต่งไม่ครบ'); await p.click('#modal [data-x]'); await p.waitForTimeout(200);
   // จัดบ้าน: วางจากแถบ (แตะแถบ → แตะพื้น → ✔)
   await p.click('[data-hv="edit"]'); await p.waitForTimeout(300);
   const spots = { sofa: [1, 1], rug: [2, 3], plant: [5, 0], table: [3, 1], chair: [4, 1], lamp: [0, 0], bed: [0, 3], shelf: [5, 3] };
