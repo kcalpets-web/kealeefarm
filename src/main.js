@@ -1280,10 +1280,10 @@ function prodBind(o, P, again) {
 }
 function wbPop(id) {
   const o = S.objs.find(q => q.id === id); if (!o) return close(); JB.tick(S, JB.siteOfObj(o)); o.q = o.q || [];
-  const fur = o.k === 'furnace', tab = fur ? fuTab : wbTab, P = prodP(), again = () => wbPop(id);
+  const fur = o.k === 'furnace', P = prodP(), again = () => wbPop(id);
   const list = CR.recipesOf(o.k).filter(r => !CR.recipeLock(S, r)) /* ผู้ออกแบบ 6 ธ.ค.: เมนูที่ยังไม่ปลดล็อกไม่ต้องแสดง */;
-  const seg = fur ? '' : `<div class="seg gseg"><div class="${wbTab === 'mat' ? 'on' : ''}" data-wt="mat">🔨 แปรรูป</div><div class="${wbTab === 'bag' ? 'on' : ''}" data-wt="bag">🪵 วัตถุดิบในคลัง</div></div>`, lockMat = S.lv < (fur ? SM.SMELT.lv : CR.MAT_LV);
-  const body = !fur && tab === 'bag' ? gBar('shed') + upRowOf(o) + bagBody('shed') : lockMat ? `<div class="s" style="padding:30px 10px;text-align:center">🔒 ${fur ? 'หลอมแร่' : 'แปรรูป'}ปลดล็อกที่ Lv ${fur ? SM.SMELT.lv : CR.MAT_LV}<br>${fur ? 'แร่จากเหมือง → แท่งแร่ ใช้อัปเหมือง/ทำเครื่องประดับ' : 'ไม้แผ่น อิฐ เชือก ใช้สร้างของใหม่ในร้าน'}</div>` : prodH(o, list, P);
+  const seg = '' /* ผู้ออกแบบ 8 ธ.ค.: ไม่มีแท็บวัตถุดิบในคลัง (การ์ดบอกจำนวนแล้ว · ดูทั้งหมดที่ 📦 คลัง) */, lockMat = S.lv < (fur ? SM.SMELT.lv : CR.MAT_LV);
+  const body = lockMat ? `<div class="s" style="padding:30px 10px;text-align:center">🔒 ${fur ? 'หลอมแร่' : 'แปรรูป'}ปลดล็อกที่ Lv ${fur ? SM.SMELT.lv : CR.MAT_LV}<br>${fur ? 'แร่จากเหมือง → แท่งแร่ ใช้อัปเหมือง/ทำเครื่องประดับ' : 'ไม้แผ่น อิฐ เชือก ใช้สร้างของใหม่ในร้าน'}</div>` : prodH(o, list, P);
   pop(`<h2>${fur ? '🔥 เตาหลอม' : '🏭 โรงงานและคลัง'}</h2>${seg}<div class="gbody ${body.includes('pcards') ? 'pbody' : ''}">${body}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
     if (prodClick(e, o, P, again)) return;
     const sc = e.target.closest('[data-sell]'); if (sc) return sellItemPop(sc.dataset.sell, again);
