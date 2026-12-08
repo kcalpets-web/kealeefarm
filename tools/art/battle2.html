@@ -33,8 +33,10 @@ canvas{position:absolute;inset:0}
 .skill .cnt{position:absolute;top:-8px;right:-6px;width:32px;height:32px;border-radius:50%;background:radial-gradient(#fff6c0,#f0a020);display:flex;align-items:center;justify-content:center;font-weight:800;box-shadow:0 0 0 3px #3a2a1a}
 .skill .dmg{position:absolute;bottom:-6px;right:-4px;background:#e04030;color:#fff;border-radius:14px;padding:1px 8px;font-weight:800;font-size:16px;box-shadow:0 0 0 3px #fff}
 .skill .nm{position:absolute;bottom:-26px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;background:#fffaf0;border-radius:10px;padding:0 8px}
-.shield{position:absolute;right:16px;bottom:18px;width:70px;height:78px;background:#fffaf0;clip-path:polygon(50% 0,100% 18%,92% 70%,50% 100%,8% 70%,0 18%);display:flex;align-items:center;justify-content:center;font-size:30px;opacity:.75}
-.shield+.sc{position:absolute;right:10px;bottom:14px;background:#3a2a1a;color:#fff;border-radius:12px;padding:1px 8px;font-weight:800;font-size:13px}
+.shw{position:absolute;right:14px;width:74px;height:82px;filter:drop-shadow(0 0 3px #3a2a1a) drop-shadow(0 0 10px rgba(255,200,60,.95))}
+.shw .sb{width:100%;height:100%;background:radial-gradient(#fffaf0 40%,#ffd860);clip-path:polygon(50% 0,100% 18%,92% 70%,50% 100%,8% 70%,0 18%);display:flex;align-items:center;justify-content:center;font-size:32px}
+.shw .sc{position:absolute;right:-6px;top:-6px;width:28px;height:28px;border-radius:50%;background:radial-gradient(#fff6c0,#f0a020);box-shadow:0 0 0 3px #3a2a1a;font-weight:800;display:flex;align-items:center;justify-content:center}
+.shw.off{filter:drop-shadow(0 0 3px #3a2a1a) grayscale(1) brightness(.75)}.shw.off .sc{background:#bbb}
 .pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:26px;color:#fff;-webkit-text-stroke:2px #c02020;text-shadow:0 3px 0 #800}
 .pop.sk{font-size:32px;-webkit-text-stroke:2px #d07000;color:#fff6a0}
 .lbl{position:absolute;font-size:11px;color:#fff;background:rgba(0,0,0,.45);border-radius:8px;padding:1px 6px}
@@ -69,9 +71,9 @@ document.getElementById('ui').innerHTML = `
 <div class="tag f" style="left:${et}px;top:${etY}px">🍄 เห็ดหัวร้อน Lv 3<div class="hp"><i style="width:64%"></i></div></div>
 <div class="tag a" style="left:${pt}px;top:${ptY}px">🌱 แครอทจิ๊บ Lv 5<div class="hp"><i style="width:82%"></i></div></div>
 <div class="pop" style="left:${hx - 30}px;top:${hy - 20}px">-12</div><div class="pop sk" style="left:${hx + 30}px;top:${hy + 26}px">-20!</div>
-<div class="skill off" style="bottom:300px"><img src="${fPet}"><span class="cnt">3</span><span class="dmg">20</span><span class="nm">ยังไม่พร้อม</span></div><div class="skill" style="bottom:170px"><img src="${fPet}"><span class="cnt">3</span><span class="dmg">20</span><span class="nm">🥕 แครอทพุ่ง</span></div><span class="lbl" style="right:110px;bottom:340px">ก่อนครบ</span><span class="lbl" style="right:110px;bottom:210px">ครบ 3 = สว่าง</span>
+<div class="skill off" style="bottom:380px"><img src="${fPet}"><span class="cnt">3</span><span class="dmg">20</span><span class="nm">ยังไม่พร้อม</span></div><div class="skill" style="bottom:250px"><img src="${fPet}"><span class="cnt">3</span><span class="dmg">20</span><span class="nm">🥕 แครอทพุ่ง</span></div><span class="lbl" style="right:110px;bottom:420px">ก่อนครบ</span><span class="lbl" style="right:110px;bottom:290px">ครบ 3 = สว่าง</span>
 <div class="bench"><div class="card"><img src="${fB1}"><div class="hp"><i style="width:100%"></i></div><small>ถ่านแดง</small></div><div class="card"><img src="${fB2}"><div class="hp"><i style="width:100%"></i></div><small>หยดใส</small></div></div>
 <div class="gauge a"><div class="boom">💥</div><div class="bar">${seg(10, 3, 3)}</div></div>
-<div class="shield">🛡️</div><span class="sc">4</span>`;
+<div class="shw off" style="bottom:118px"><div class="sb">🛡️</div><span class="sc">4</span></div><div class="shw" style="bottom:18px"><div class="sb">🛡️</div><span class="sc">4</span></div><span class="lbl" style="right:104px;bottom:150px">ยังไม่ครบ 4</span><span class="lbl" style="right:104px;bottom:52px">ครบ 4 = สว่าง</span>`;
 document.title = 'ready';
 </script></body></html>
