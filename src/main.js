@@ -395,16 +395,18 @@ function jobPop(site, pickMode = false, back = null) {
       <div class="btn big sec" data-jb style="margin-top:10px">กลับ</div>`, e => {
       if (e.target.closest('[data-jb]')) return again(); const c2 = e.target.closest('[data-jp]'); if (!c2) return; const why = JB.can(S, site, +c2.dataset.jp); if (why) return toast(why);
       JB.assign(S, site, +c2.dataset.jp); after(); view.sync && view.sync(); again() }) }
-  const slotsH = Array.from({ length: sl }, (_, i) => { const p = ps[i]; return p ? `<div class="xit on" data-jr="${p.id}">${pic(p.sp, 36)}<b>Lv ${p.lv}</b><small>${SUIT_TXT[JB.suitTag(site, p)]} · แตะเพื่อเรียกกลับ</small></div>` : `<div class="xit" data-jadd><b style="font-size:26px">＋</b><small>ส่งน้อง</small></div>` }).join('');
-  const r = c ? j.n / c : 0, gotN = Object.keys(j.got).length, st = JB.isSt(site), spd = JB.speed(S, site);
+  const slotsH = Array.from({ length: sl }, (_, i) => { const p = ps[i]; return p ? `<div class="xit on ${JB.fresh(p) ? '' : 'tired'}" data-jr="${p.id}">${pic(p.sp, 36)}${enTag(p)}<b>Lv ${p.lv}</b><small>${SUIT_TXT[JB.suitTag(site, p)]} · แตะเพื่อเรียกกลับ</small></div>` : `<div class="xit" data-jadd><b style="font-size:26px">＋</b><small>ส่งน้อง</small></div>` }).join('');
+  const tiredN = JB.tired(S, site).length, r = c ? j.n / c : 0, gotN = Object.keys(j.got).length, st = JB.isSt(site), spd = JB.speed(S, site);
   pop(`<h2>${J.ic} ${J.name} <span class="s">ขั้น ${j.lv + 1}/${J.lvs.length}</span></h2>
     ${st ? `<div class="gcap ${spd ? '' : 'full'}"><b>${spd ? `ความเร็ว ×${spd.toFixed(2)}` : 'ยังไม่มีน้อง'}</b><small>${spd ? `ของเสร็จเร็วขึ้นตามน้องที่ส่ง · ${J.verb}` : `ส่งน้องก่อนถึงจะ${J.verb}ได้ · เรียกกลับหมด = คิวหยุดรอ`}</small></div>` : `<div class="gcap ${r >= 1 ? 'full' : r >= .9 ? 'warn' : ''}"><b>รอเก็บ ${fmt(j.n)}/${fmt(c)}</b><small>${r >= 1 ? 'เต็ม! หยุดผลิต · แตะเก็บ' : ph ? `${fmt(Math.round(ph))} ชิ้น/ชม.${nx != null ? ` · ชิ้นต่อไป ${Math.ceil(nx)} วิ` : ''}` : 'ยังไม่มีน้องทำงาน'}</small><i class="tbar"><i style="width:${Math.min(100, r * 100)}%"></i></i></div>
     <div class="row" style="margin-top:6px"><span class="ic">📦</span><div style="flex:1;text-align:left"><b>${gotN ? itemsTxt(j.got) : 'ยังไม่มีของ'}</b>${JB.kindOf(site) === 'fish' ? `<div class="s">📖 สมุดปลา ${BEL.bookN(S)} ชนิด · ชนิดใหม่ได้ 💎</div>` : ''}</div><div class="btn ${gotN ? 'gold' : 'off'}" data-jc>เก็บ</div></div>`}
-    <div class="s" style="margin:8px 2px 2px">🐾 น้องทำงาน ${ps.length}/${sl}</div><div class="xgrid">${slotsH}</div>
+    <div class="s" style="margin:8px 2px 2px">🐾 น้องทำงาน ${ps.length}/${sl}${tiredN ? ` · <b style="color:#d04a3a">😫 เหนื่อย ${tiredN} ตัว หยุดทำงาน</b>` : ''}</div><div class="xgrid">${slotsH}</div>
+    ${ps.length ? `<div class="stbtns"><div class="btn ${tiredN ? 'gold' : 'sec'}" data-jfeed>🍲 ให้อาหาร <small>${tiredN ? 'น้องเหนื่อย' : `ทำต่อได้ ~${hlTxt(JB.hoursLeft(S, site))}`}</small></div></div>` : ''}
     ${nl ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขั้น ${j.lv + 2}: น้อง ${nl.pets} ตัว${st ? '' : ` · เก็บได้ ${fmt(nl.cap)}`}${JB.kindOf(site) === 'mine' ? ' · แร่ลึกขึ้น' : JB.kindOf(site) === 'fish' ? ' · ปลาดีขึ้น' : ''}</b><div class="s">${cost(uc)}</div></div><div class="btn ${JB.canUp(S, site) ? 'gold' : 'off'}" data-ju>อัป</div></div>` : '<div class="s" style="text-align:center;margin-top:6px">⭐ ขั้นสูงสุดแล้ว</div>'}
     <div class="btn big sec" data-${back ? 'jb' : 'x'} style="margin-top:8px">${back ? 'กลับ' : 'ปิด'}</div>`, e => {
     if (e.target.closest('[data-jb]')) { close(); return back() }
     if (e.target.closest('[data-jadd]')) return again(true);
+    if (e.target.closest('[data-jfeed]')) return workFeedPop(site, () => again());
     const rm = e.target.closest('[data-jr]'); if (rm) { JB.unassign(S, site, +rm.dataset.jr); after(); view.sync && view.sync(); return again() }
     if (e.target.closest('[data-jc]')) { if (!gotN) return toast('ยังไม่มีของ'); const g = JB.collect(S, site); if (g.full && !g.n && !g.got.gem) return toast('คลังเต็ม · ขายของในคลังก่อน'); sfx('harvest'); toast(`${J.ic} เก็บ ${itemsTxt(g.got)}${g.full ? ' · คลังเต็ม ของที่เหลือรออยู่' : ''}`); bagBump(); lvUp(g.up); after(); view.sync && view.sync(); return again() }
     if (e.target.closest('[data-ju]')) { if (!JB.upgrade(S, site)) return toast(uc ? 'ของไม่พอ: ' + cost(uc) : 'ขั้นสูงสุดแล้ว'); toast(`⬆ ${J.name}ขั้น ${j.lv + 1}!`); after(); view.sync && view.sync(); return again() } });
@@ -1169,9 +1171,9 @@ const qtyH = (r, mx) => { const c = qN[r] = Math.max(0, Math.min(mx, qN[r] || 0)
 const qBusy = () => qHold || (document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-qn]'));
 /* ผูกปุ่ม: mxOf(r) = จำนวนสูงสุด · upd(r, n) = อัปเดตปุ่ม ทำ/เวลา ในแถว */
 /* ▶️ ปุ่ม ทำ ปุ่มเดียวเหนือ ปิด (ผู้ออกแบบ 8 ธ.ค.): เลือกจำนวนได้หลายเมนู → กดทำทีเดียว (แต่ละเมนู = 1 ช่องคิว) */
-const goBtn = () => `<div class="btn big off" data-go style="margin-top:8px">ทำ</div>`;
+const goBtn = (t = 'ทำ') => `<div class="btn big off" data-go data-glab="${t}" style="margin-top:8px">${t}</div>`;
 const picked = () => [...modal.querySelectorAll('.qty')].map(el => [el.dataset.qr, qN[el.dataset.qr] || 0]).filter(([, n]) => n > 0);
-function goSync() { const b = modal.querySelector('[data-go]'); if (!b) return; const n = picked().length; b.classList.toggle('off', !n); b.classList.toggle('gold', !!n); b.innerHTML = n ? `ทำ <small>(${n} อย่าง)</small>` : 'ทำ' }
+function goSync() { const b = modal.querySelector('[data-go]'); if (!b) return; const n = picked().length; b.classList.toggle('off', !n); b.classList.toggle('gold', !!n); const t = b.dataset.glab || 'ทำ'; b.innerHTML = n ? `${t} <small>(${n} ${t === 'ทำ' ? 'อย่าง' : 'ตัว'})</small>` : t }
 /* ต่อคิวทุกเมนูที่เลือก · o = ที่ผลิต · คืน true ถ้าต่อได้อย่างน้อย 1 */
 function goQueue(o, back) { const list = picked(); if (!list.length) return toast('เลือกจำนวนก่อน');
   if (!JB.speed(S, JB.siteOfObj(o))) { noPetToast(o); stOpen(o, back); return false }
@@ -1190,9 +1192,29 @@ function bindQty(mxOf, upd) { goSync(); modal.querySelectorAll('.qty').forEach(e
 let wbTab = 'mat', fuTab = 'mat'; /* 🏭 mat = แปรรูป · bag = วัตถุดิบในคลัง · 🔥 เตาหลอม: mat = หลอมแร่ · pick = ⛏️ อีเต้อ */
 const icOf = k => (ITEMS[k] || FOODS[k] || {}).ic || '', nmOf = k => (ITEMS[k] || FOODS[k] || {}).name || k;
 /* 🐾 v0.50 ที่ผลิตต้องใช้น้อง: แถวน้องประจำ (แตะ = หน้าส่งน้อง) + ช่องคิว (หยุดรอ/×ชุด) */
-function staffRow(o, back) { const site = JB.siteOfObj(o), ps = JB.pets(S, site), sp = JB.speed(S, site), J = JOB[o.k];
-  return `<div class="row stf ${sp ? '' : 'need'}" data-stp style="margin:2px 0 6px"><span class="ic">🐾</span><div style="flex:1;text-align:left"><b>${sp ? `น้อง${J.verb} ${ps.length}/${JB.slots(S, site)} ตัว · เร็ว ×${sp.toFixed(2)}` : `ต้องส่งน้องมา${J.verb}ก่อน`}</b>
-    <div class="s">${ps.length ? ps.map(p => pic(p.sp, 22)).join('') : `ธาตุที่เหมาะ: ${Object.entries(J.suit).map(([e, v]) => `${ELEM[e]} ×${v}`).join(' · ')}`}${CR.paused(o) ? ' · ⏸ คิวหยุดรอ' : ''}</div></div><div class="btn ${sp ? 'sec' : 'gold'}">${sp ? 'จัดน้อง' : '＋ ส่งน้อง'}</div></div>` }
+/* 🍲 ป้ายพลังงานน้อง: 🍲85 · 😫 เหนื่อย */
+const hlTxt = h => h < 1 ? Math.max(1, Math.round(h * 60)) + ' นาที' : Math.floor(h) + ' ชม.';
+const enTag = p => { const e = JB.enOf(p); return e > 0 ? `<i class="entag ${e < 20 ? 'low' : ''}">🍲${Math.ceil(e)}</i>` : '<i class="entag out">😫</i>' };
+function staffRow(o, back) { const site = JB.siteOfObj(o), ps = JB.pets(S, site), sp = JB.speed(S, site), J = JOB[o.k], tired = JB.tired(S, site).length, hl = JB.hoursLeft(S, site);
+  return `<div class="row stf ${sp ? '' : 'need'}" style="margin:2px 0 6px;flex-wrap:wrap"><span class="ic">🐾</span><div style="flex:1;text-align:left;min-width:0"><b>${ps.length ? `น้อง${J.verb} ${ps.length}/${JB.slots(S, site)} ตัว · เร็ว ×${sp.toFixed(2)}` : `ต้องส่งน้องมา${J.verb}ก่อน`}</b>
+    <div class="s">${ps.length ? ps.map(p => `<span class="stp">${pic(p.sp, 22)}${enTag(p)}</span>`).join('') : `ธาตุที่เหมาะ: ${Object.entries(J.suit).map(([e, v]) => `${ELEM[e]} ×${v}`).join(' · ')}`}${tired ? ` · <b style="color:#d04a3a">😫 เหนื่อย ${tired} ตัว ให้อาหารก่อน</b>` : ps.length ? ` · ทำต่อได้ ~${hlTxt(hl)}` : ''}${CR.paused(o) ? ' · ⏸ คิวหยุดรอ' : ''}</div></div>
+    <div class="stbtns"><div class="btn ${ps.length ? 'sec' : 'gold'}" data-stp>🐾 ${ps.length ? 'จัดน้อง' : 'ส่งน้อง'}</div><div class="btn ${tired ? 'gold' : ps.length ? 'sec' : 'off'}" data-sfeed>🍲 ให้อาหาร</div></div></div>` }
+/* 🍲 ให้อาหารน้องทำงาน (ผู้ออกแบบ 8 ธ.ค.): เลือกอาหาร · ตั้งจำนวนต่อตัว − n ＋ · ปุ่ม ให้อาหาร ปุ่มเดียว · 1 ชิ้น = 1 · ถังละ 100 */
+let wfK = null;
+function workFeedPop(site, back) { JB.tick(S, site); const ps = JB.pets(S, site), J = JOB[JB.kindOf(site)], again = () => workFeedPop(site, back);
+  S.food = S.food || {}; const ks = Object.keys(FOODS).filter(k => S.food[k] > 0).sort((a, b) => FOODS[a].coin - FOODS[b].coin); if (!ks.includes(wfK)) wfK = ks[0] || null;
+  const have = () => wfK ? S.food[wfK] || 0 : 0, mx = id => { const p = S.pets.find(q => q.id === id); return p ? Math.min(JB.room(p), have()) : 0 };
+  for (const p of ps) if (qN['f' + p.id] == null) qN['f' + p.id] = mx(p.id);
+  const rows = ps.map(p => { const e = JB.enOf(p), r = JB.room(p); return `<div class="crow ${r ? '' : 'dim'}"><div class="ctop"><b class="wic">${pic(p.sp, 34)}</b><div style="flex:1;text-align:left;min-width:0"><b>${petName(p)}</b> <small class="s">Lv ${p.lv}</small>
+      <div class="enbar ${e <= 0 ? 'out' : e < 20 ? 'low' : ''}"><i style="width:${e}%"></i><span>${e > 0 ? `🍲 ${Math.ceil(e)}/${JB.PET_EN.max}` : '😫 เหนื่อย · หยุดทำงาน'}</span></div><div class="s">${e > 0 ? `ทำต่อได้ ~${Math.floor(e * JB.PET_EN.ms / 3600e3)} ชม. ${Math.round(e * JB.PET_EN.ms / 60e3) % 60} นาที` : 'ให้อาหารแล้วทำงานต่อทันที'}</div></div></div>${qtyH('f' + p.id, mx(p.id))}</div>` }).join('');
+  pop(`<h2>🍲 ให้อาหารน้อง${J.verb}</h2><div class="s" style="text-align:center">อาหาร 1 ชิ้น = พลังงาน 1 · ถังละ ${JB.PET_EN.max} · ทำงาน ${JB.PET_EN.ms / 60e3} นาทีกิน 1 · หมด = เหนื่อย หยุดทำงาน</div>
+    <div class="fks">${ks.length ? ks.map(k => `<div class="btn ${k === wfK ? 'gold' : 'sec'}" data-fk="${k}">${FOODS[k].ic}<small>${FOODS[k].name} ${fmt(S.food[k])}</small></div>`).join('') : '<div class="s" style="padding:10px">ไม่มีอาหาร · ทำที่ 🏚️ ยุ้ง หรือ 🍳 ครัวในบ้าน · ซื้อที่ 🛒 ร้าน</div>'}</div>
+    <div class="gbody">${rows || '<div class="s" style="padding:16px;text-align:center">ยังไม่มีน้องทำงานที่นี่</div>'}</div>${ps.length && ks.length ? goBtn('ให้อาหาร') : ''}<div class="btn big sec" data-wfb style="margin-top:8px">${back ? 'กลับ' : 'ปิด'}</div>`, e => {
+    if (e.target.closest('[data-wfb]')) { close(); return back && back() }
+    const fk = e.target.closest('[data-fk]'); if (fk) { wfK = fk.dataset.fk; for (const p of ps) delete qN['f' + p.id]; return again() }
+    if (e.target.closest('[data-go]')) { let n = 0; for (const p of ps) { const want = Math.min(qN['f' + p.id] || 0, have()); if (want <= 0) continue; const g = JB.feed(S, p.id, want); S.food[wfK] -= g; n += g; delete qN['f' + p.id] }
+      if (!n) return toast('เลือกจำนวนก่อน'); if (S.food[wfK] <= 0) delete S.food[wfK]; sfx('harvest'); toast(`🍲 ให้${FOODS[wfK] ? FOODS[wfK].name : 'อาหาร'} ${n} ชิ้น`); after(); return again() } });
+  curPop = 'wf'; bindQty(r => mx(+r.slice(1))) }
 const stOpen = (o, back) => jobPop(JB.siteOfObj(o), false, back);
 function wqH(j, now, ic) { if (!j) return `<div class="wq empty">ว่าง</div>`; const R = CR.RECIPES[j.r], k = Object.keys(R.out)[0], n = j.n || 1;
   if (!j.end) return `<div class="wq"><b>${ic(k)}</b><small>⏸ หยุดรอ</small></div>`;
@@ -1200,7 +1222,7 @@ function wqH(j, now, ic) { if (!j) return `<div class="wq empty">ว่าง</d
   return `<div class="wq ${left <= 0 ? 'done' : run ? 'run' : ''}"><b>${ic(k)}${n > 1 ? `<i class="wqn">×${n * Object.values(R.out)[0]}</i>` : ''}</b><small>${left <= 0 ? '✓ เสร็จ' : run ? mmss(left) : 'รอคิว'}</small>${run && left > 0 ? `<i class="tbar"><i style="width:${Math.min(100, (1 - left / tot) * 100)}%"></i></i>` : ''}</div>` }
 const noPetToast = o => { toast(`🐾 ส่งน้องมา${JOB[o.k].verb}ก่อน`) };
 function wbPop(id) {
-  const o = S.objs.find(q => q.id === id); if (!o) return close(); o.q = o.q || []; const now = Date.now(), rd = CR.ready(o, now);
+  const o = S.objs.find(q => q.id === id); if (!o) return close(); JB.tick(S, JB.siteOfObj(o)); o.q = o.q || []; const now = Date.now(), rd = CR.ready(o, now);
   const q = Array.from({ length: CR.WB_Q }, (_, i) => o.q[i]).map(j => wqH(j, now, icOf)).join('');
   const fur = o.k === 'furnace', tab = fur ? fuTab : wbTab, sp = JB.speed(S, JB.siteOfObj(o)) || 1, qfull = o.q.length >= CR.WB_Q;
   const rows = CR.recipesOf(o.k).filter(r => !CR.recipeLock(S, r)) /* ผู้ออกแบบ 6 ธ.ค.: เมนูที่ยังไม่ปลดล็อกไม่ต้องแสดง */.map(r => { const R = CR.RECIPES[r], [k, n] = Object.entries(R.out)[0], mx = CR.maxN(S, r), c = (qtyH(r, mx), qN[r]);
@@ -1213,6 +1235,7 @@ function wbPop(id) {
   const sc0 = modal.classList.contains('on') && modal.querySelector('.gbody') ? modal.querySelector('.gbody').scrollTop : 0;
   pop(`<h2>${fur ? '🔥 เตาหลอม' : '🏭 โรงงานและคลัง'}</h2>${seg}<div class="gbody">${body}</div>${body.includes('class="qty"') ? goBtn() : ''}<div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
     if (e.target.closest('[data-stp]')) return stOpen(o, () => wbPop(id));
+    if (e.target.closest('[data-sfeed]')) return workFeedPop(JB.siteOfObj(o), () => wbPop(id));
     if (e.target.closest('[data-go]')) { goQueue(o, () => wbPop(id)) && wbPop(id); return }
     const sc = e.target.closest('[data-sell]'); if (sc) return sellItemPop(sc.dataset.sell, () => wbPop(id));
     const t = e.target.closest('[data-wt]'); if (t) { if (fur) fuTab = t.dataset.wt; else wbTab = t.dataset.wt; return wbPop(id) }
@@ -1228,7 +1251,7 @@ let gmTab = 'cut', gmQ = 0, gmSl = 'ring';
 const gradeTag = q => q ? `<span style="color:${QUAL[q].col}">${QUAL[q].ic}${QUAL[q].name}</span>` : 'ปกติ';
 const jIc = (k, sz = 40) => { const it = ITEMS[k] || {}, u = ICO[(it.jewel ? 'j:' + it.slot + '_' : 'c:') + it.gem]; return u ? `<img src="${u}" alt="" style="width:${sz}px;height:${sz}px;vertical-align:middle">` : it.ic || '' };
 function gemPop(id) {
-  const o = S.objs.find(q => q.id === id); if (!o) return close(); o.q = o.q || []; const now = Date.now(), rd = CR.ready(o, now);
+  const o = S.objs.find(q => q.id === id); if (!o) return close(); JB.tick(S, JB.siteOfObj(o)); o.q = o.q || []; const now = Date.now(), rd = CR.ready(o, now);
   const qs = Array.from({ length: CR.WB_Q }, (_, i) => o.q[i]).map(j => wqH(j, now, k => jIc(k, 30))).join('');
   const seg = `<div class="seg gseg"><div class="${gmTab === 'cut' ? 'on' : ''}" data-gt="cut">💮 เจียระไน</div><div class="${gmTab === 'jewel' ? 'on' : ''}" data-gt="jewel">💍 เครื่องประดับ</div></div>`;
   const grades = `<div class="gqs">${QUAL.map((Q, q) => `<div class="btn ${q === gmQ ? 'gold' : 'sec'}" data-gq="${q}">${q ? Q.ic : '⚪'}<small>${q ? Q.name.replace('ดาว', '') : 'ปกติ'}</small></div>`).join('')}</div>`;
@@ -1243,6 +1266,7 @@ function gemPop(id) {
   const sc0 = modal.classList.contains('on') && modal.querySelector('.gbody') ? modal.querySelector('.gbody').scrollTop : 0;
   pop(`<h2>💎 โต๊ะช่างอัญมณี</h2>${seg}<div class="gbody">${body}</div>${lock ? '' : goBtn()}<div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
     if (e.target.closest('[data-stp]')) return stOpen(o, () => gemPop(id));
+    if (e.target.closest('[data-sfeed]')) return workFeedPop(JB.siteOfObj(o), () => gemPop(id));
     if (e.target.closest('[data-go]')) { goQueue(o, () => gemPop(id)) && gemPop(id); return }
     const t = e.target.closest('[data-gt]'); if (t) { gmTab = t.dataset.gt; return gemPop(id) }
     const gq = e.target.closest('[data-gq]'); if (gq) { gmQ = +gq.dataset.gq; return gemPop(id) }
@@ -1481,7 +1505,7 @@ function coldPop(id) { const o = S.objs.find(q => q.id === id), again = () => co
     const sc = e.target.closest('[data-sell]'); if (sc) return sellItemPop(sc.dataset.sell, again); }) }
 function granaryPop(tab = gTab, inHome = false, id = gId) {
   if (!inHome) { gTab = tab; gId = id; if (!F.granaries(S).some(q => q.id === gId)) gId = (F.granaries(S)[0] || {}).id } const cookT = inHome || tab === 'cook'; /* ไม่ระบุยุ้ง = ยุ้งแรก (ไม่หลุดไปทำทันทีแบบครัว) */
-  const gq = !inHome && F.granaries(S).find(q => q.id === gId), mxOf = r => gq ? CR.maxN(S, r) : CR.maxCook(S, r);
+  const gq = !inHome && F.granaries(S).find(q => q.id === gId); if (gq) JB.tick(S, JB.siteOfObj(gq)); const mxOf = r => gq ? CR.maxN(S, r) : CR.maxCook(S, r);
   const gsp = gq ? JB.speed(S, JB.siteOfObj(gq)) || 1 : 0;
   const list = CR.recipesOf('granary').filter(r => !CR.recipeLock(S, r)), rows = list.map(r => { const R = CR.RECIPES[r], [k, n] = Object.entries(R.out)[0], f = FOODS[k], mx = mxOf(r), c = (qtyH(r, mx), qN[r]);
     const ins = Object.entries(R.in).map(([q, v]) => `<span class="${CR.have(S, q) >= v ? '' : 'bad'}">${icOf(q)}${v}</span>`).join(' ');
@@ -1498,6 +1522,7 @@ function granaryPop(tab = gTab, inHome = false, id = gId) {
       const list = picked(); if (!list.length) return toast('เลือกจำนวนก่อน'); const all = {}; for (const [r, n] of list) { const got = CR.cook(S, r, n); if (got) { qN[r] = 0; for (const [k, v] of Object.entries(got)) all[k] = (all[k] || 0) + v } }
       if (!Object.keys(all).length) return toast('วัตถุดิบไม่พอ'); after(); toast('🍳 ได้ ' + Object.entries(all).map(([k, v]) => `${FOODS[k].name} ×${v}`).join(' ')); return granaryPop(gTab, inHome) }
     if (gq && e.target.closest('[data-stp]')) return stOpen(gq, () => granaryPop('cook'));
+    if (gq && e.target.closest('[data-sfeed]')) return workFeedPop(JB.siteOfObj(gq), () => granaryPop('cook'));
     if (gq && e.target.closest('[data-wget]')) { const g = CR.collect(S, gq.id); if (g && g.full) { delete g.full; fullToast('granary') } if (!g || !Object.keys(g).length) return; toast('🍳 ได้ ' + Object.entries(g).map(([k, v]) => `${icOf(k)}×${v}`).join(' ')); after(); hud(); return granaryPop('cook') }
     if (gq && e.target.closest('[data-wcancel]')) { if (CR.cancelLast(S, gq.id)) { toast('ยกเลิกแล้ว คืนวัตถุดิบ'); after() } return granaryPop('cook') }
     const sc = e.target.closest('[data-sell]'); if (sc) return sellItemPop(sc.dataset.sell, () => granaryPop('bag'));

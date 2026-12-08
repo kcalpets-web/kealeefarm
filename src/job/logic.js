@@ -1,7 +1,7 @@
 // KEALEE FARM · 🐾 ตรรกะงานน้อง (ไม่มีภาพ · ตัวเลข src/data/jobs.js)
 // s.jobs[site] = { pets: [id], lv, t (เวลาคิดล่าสุด), acc (เศษชิ้น), n (ชิ้นที่ค้าง ≤ เพดาน), got { key: n } }
 // site: 'mill:<id สิ่งก่อสร้าง>' · 'mine' · 'fish' · tick = คิดย้อนหลังตามเวลาจริง · collect = เข้าคลัง (เต็ม = ค้างไว้)
-import { JOB, PET_LV_BONUS, MINE_JOB } from '../data/jobs.js';
+import { JOB, PET_LV_BONUS, MINE_JOB, PET_EN } from '../data/jobs.js';
 import { SPECIES } from '../data/pets.js';
 import { QUAL, qKey } from '../data/farm.js';
 import { ORES, oresOf, oreQMul } from '../data/mine.js';
@@ -24,13 +24,19 @@ export const busy = (s, id) => !!siteOf(s, id);
 export const suitOf = (site, p) => J(site).suit[SPECIES[p.sp].el] || 1;
 export const suitTag = (site, p) => { const v = suitOf(site, p); return v >= 1.5 ? 2 : v > 1 ? 1 : 0 };
 export const mulOf = (site, p) => suitOf(site, p) * (1 + PET_LV_BONUS * ((p.lv || 1) - 1));
+/* 🍲 พลังงาน: p.en (ไม่มี = เต็ม) · หมด = เหนื่อย (ไม่นับความเร็ว/ไม่ผลิต) */
+export { PET_EN };
+export const enOf = p => p.en == null ? PET_EN.max : p.en;
+export const fresh = p => enOf(p) > 1e-6;
+const drain = (list, ms) => { for (const p of list) { p.en = Math.max(0, enOf(p) - ms / PET_EN.ms); if (p.en < 1e-6) p.en = 0 } };
+const exMs = list => Math.min(...list.map(p => enOf(p) * PET_EN.ms)); /* ms จนตัวแรกหมดแรง */
 export const pets = (s, site) => has(s, site) ? s.jobs[site].pets.map(id => s.pets.find(p => p.id === id)).filter(Boolean) : [];
 /* ชิ้นต่อชั่วโมง (ทุกตัวรวมกัน) */
-export const perHour = (s, site, list = pets(s, site)) => list.reduce((a, p) => a + mulOf(site, p), 0) * 3600 / J(site).sec;
+export const perHour = (s, site, list = pets(s, site)) => list.filter(fresh).reduce((a, p) => a + mulOf(site, p), 0) * 3600 / J(site).sec;
 /* 🏭 ที่ผลิต (JOB[k].st): site = '<ชนิด>:<id>' · ความเร็วคิว = รวมความเหมาะทุกตัว (0 = ไม่มีน้อง = ต่อคิวไม่ได้/หยุดรอ) */
 export const isSt = site => !!(J(site) || {}).st;
 export const siteOfObj = o => o.k + ':' + o.id;
-export const speed = (s, site, list = pets(s, site)) => list.reduce((a, p) => a + mulOf(site, p), 0);
+export const speed = (s, site, list = pets(s, site)) => list.filter(fresh).reduce((a, p) => a + mulOf(site, p), 0);
 const objOf = (s, site) => (s.objs || []).find(o => o.id === +site.split(':')[1]);
 /* น้องเปลี่ยน → เลื่อนเวลาเสร็จของคิวที่ยังไม่เสร็จ (ส่วนที่ทำไปแล้วเก็บไว้) · ความเร็ว 0 = หยุดรอ (j.left = งานที่เหลือ ms ที่ความเร็ว 1) */
 export function retime(o, sp0, sp1, now = Date.now()) { if (!o || !o.q) return; let cur = now;
@@ -59,14 +65,33 @@ function roll(s, site, j, rnd) {
   if (kind === 'mine') { add(rollMine(j.lv, rnd)); if (rnd() < MINE_JOB.gem(j.lv)) add('gem'); if (rnd() < MINE_JOB.spirit(j.lv)) add('spirit'); return }
   const f = rollFish(j.lv, rnd); add(qKey(f.k, f.q)); const g = book(s, f.k, f.q); if (g) add('gem', g);
 }
-/* คิดย้อนหลัง: ทุกตัวช่วยกัน · เต็มเพดาน = หยุด (ไม่สะสมเศษ) · คืนจำนวนชิ้นใหม่ */
+/* คิดย้อนหลัง: ทุกตัวช่วยกัน · เต็มเพดาน = หยุด (ไม่สะสมเศษ · ไม่กินอาหาร) · น้องกินอาหารตามเวลาทำงาน หมด = หยุด · คืนจำนวนชิ้นใหม่ */
 export function tick(s, site, now = Date.now(), rnd = Math.random) {
-  if (!has(s, site) || isSt(site)) return 0; const j = s.jobs[site], c = cap(s, site); if (!j.t) j.t = now; const dt = Math.max(0, now - j.t) / 1000; j.t = now;
-  if (!j.pets.length || j.n >= c) { j.acc = 0; return 0 }
-  j.acc += dt * perHour(s, site) / 3600; let k = Math.min(Math.floor(j.acc), c - j.n); j.acc -= Math.floor(j.acc); const made = k;
-  while (k-- > 0) { roll(s, site, j, rnd); j.n++ } if (j.n >= c) j.acc = 0; return made;
+  if (!has(s, site)) return 0; if (isSt(site)) { advance(s, site, now); return 0 }
+  const j = s.jobs[site], c = cap(s, site); if (!j.t) j.t = now; let t = j.t; j.t = now; let made = 0;
+  while (t < now && j.n < c) { const act = pets(s, site).filter(fresh); if (!act.length) break;
+    const rate = speed(s, site, act) / (J(site).sec * 1000); let end = Math.min(now, t + exMs(act)); const tc = t + (c - j.n - j.acc) / rate; if (tc < end) end = Math.max(t, tc);
+    const dt = end - t; drain(act, dt); j.acc += dt * rate; let k = Math.min(Math.floor(j.acc + 1e-9), c - j.n); j.acc = Math.max(0, j.acc - k); made += k; while (k-- > 0) { roll(s, site, j, rnd); j.n++ }
+    if (end >= now || j.n >= c) break; t = end }
+  if (j.n >= c) j.acc = 0; return made;
 }
-export const tickAll = (s, now = Date.now(), rnd = Math.random) => Object.keys(s.jobs || {}).filter(k => !isSt(k)).reduce((a, k) => a + tick(s, k, now, rnd), 0);
+/* 🏭 ที่ผลิต: เดินเวลาคิว · น้องกินอาหารเฉพาะตอนมีงานในคิว · ตัวไหนหมดแรง = ความเร็วลด/คิวหยุด (เลื่อนเวลาเสร็จ) */
+export function advance(s, site, now = Date.now()) {
+  if (!has(s, site)) return; const j = s.jobs[site], o = objOf(s, site); if (!j.t) j.t = now; let t = j.t; j.t = now; if (!o || !o.q) return;
+  for (let guard = 0; guard < 20 && t < now; guard++) { const act = pets(s, site).filter(fresh), sp = speed(s, site, act); if (!sp) break;
+    const qEnd = Math.max(0, ...o.q.filter(q => q.end && q.end > t).map(q => q.end)); if (!qEnd) break;
+    const tx = t + exMs(act), stop = Math.min(now, tx, qEnd); drain(act, stop - t); t = stop;
+    if (stop === tx && tx < Math.min(now, qEnd)) { retime(o, sp, speed(s, site), t); continue } if (stop >= tx) retime(o, sp, speed(s, site), t); break }
+}
+export const tickAll = (s, now = Date.now(), rnd = Math.random) => Object.keys(s.jobs || {}).reduce((a, k) => a + tick(s, k, now, rnd), 0);
+/* 🍲 ให้อาหาร n ชิ้น (ไม่เกินที่ว่างในถัง) · คืนจำนวนที่ใส่ */
+export const room = p => Math.max(0, Math.floor(PET_EN.max - enOf(p) + 1e-6));
+export function feed(s, id, n, now = Date.now()) { const p = s.pets.find(q => q.id === id); if (!p) return 0; n = Math.min(Math.floor(n), room(p)); if (n <= 0) return 0;
+  const site = siteOf(s, id); if (site) tick(s, site, now); const sp0 = site ? speed(s, site) : 0; p.en = Math.min(PET_EN.max, enOf(p) + n);
+  if (site && isSt(site)) retime(objOf(s, site), sp0, speed(s, site), now); return n }
+export const tired = (s, site) => pets(s, site).filter(p => !fresh(p));
+/* ชั่วโมงที่ทำต่อได้ (ตัวที่หมดเร็วสุด) */
+export const hoursLeft = (s, site) => { const a = pets(s, site).filter(fresh); return a.length ? exMs(a) / 3600e3 : 0 };
 /* วินาทีถึงชิ้นถัดไป (null = ไม่มีน้อง/เต็ม) */
 export const nextSec = (s, site) => { const j = has(s, site) && s.jobs[site], r = perHour(s, site) / 3600; return !j || !r || full(s, site) ? null : Math.max(0, (1 - j.acc) / r) };
 

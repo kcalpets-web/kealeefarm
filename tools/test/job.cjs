@@ -49,5 +49,22 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(i => { document.querySelector('#modal [data-jadd]').click(); document.querySelector(`#modal [data-jp="${i}"]`).click() }, pids[1]); await W(300);
   await ev(() => { const j = __kf.S.jobs.mine; j.t -= 3 * 3600e3; __kf.jobPop('mine') }); await W(300); await shot('j6-mine');
   if (!(await ev(() => __kf.S.jobs.mine.n > 0))) errs.push('เหมือง 3 ชม. ต้องมีของ');
+  /* 🍲 พลังงานน้อง: เร่งจนหมด → 😫 หยุดทำงาน → ให้อาหาร → ทำต่อ */
+  await ev(i => { const p = __kf.S.pets.find(q => q.id === i); p.en = 0; __kf.S.food = { salad: 30, soup: 5 }; __kf.jobPop('mine') }, pids[1]); await W(300);
+  if (!/เหนื่อย/.test(await modal())) errs.push('น้องพลังงาน 0 ต้องขึ้นเหนื่อย');
+  if (await ev(() => __kf.jobLogic.perHour(__kf.S, 'mine')) > 0) errs.push('น้องเหนื่อยต้องหยุดผลิต'); await shot('j7-tired');
+  await ev(() => document.querySelector('#modal [data-jfeed]').click()); await W(300);
+  if (!/ให้อาหารน้อง/.test(await modal())) errs.push('ปุ่มให้อาหารต้องเปิดหน้าให้อาหาร');
+  await ev(() => document.querySelector('#modal [data-cm="max"]').click()); await W(200); await shot('j8-feed');
+  const f0 = await ev(() => Object.values(__kf.S.food).reduce((a, b) => a + b, 0));
+  await ev(() => document.querySelector('#modal [data-go]').click()); await W(300);
+  const en1 = await ev(i => __kf.S.pets.find(q => q.id === i).en, pids[1]), f1 = await ev(() => Object.values(__kf.S.food).reduce((a, b) => a + b, 0));
+  if (!(en1 > 0) || f0 - f1 !== Math.round(en1)) errs.push(`ให้อาหารแล้วพลังงานต้องขึ้นเท่าที่ใช้ (en ${en1} ใช้ ${f0 - f1})`);
+  if (!(await ev(() => __kf.jobLogic.perHour(__kf.S, 'mine')) > 0)) errs.push('ให้อาหารแล้วต้องผลิตต่อ'); await shot('j9-fed');
+  await ev(() => document.querySelector('#modal [data-wfb]').click()); await W(300); if (!/เหมือง/.test(await modal())) errs.push('กลับจากให้อาหาร → หน้าเหมือง');
+  /* 🏭 ที่ผลิต: ปุ่ม จัดน้อง + ให้อาหาร คู่กัน */
+  await ev(() => { __kf.staffAll(); const o = __kf.S.objs.find(o => o.k === 'shed'); __kf.wbPop(o.id) }); await W(300); await shot('j10-shed');
+  if (!(await ev(() => !!document.querySelector('#modal .stbtns [data-stp]') && !!document.querySelector('#modal .stbtns [data-sfeed]')))) errs.push('โรงงานต้องมีปุ่ม จัดน้อง + ให้อาหาร');
+  await ev(() => document.querySelector('#modal [data-sfeed]').click()); await W(300); if (!/ให้อาหารน้อง/.test(await modal())) errs.push('โรงงาน → หน้าให้อาหาร');
   console.log(errs.length ? '❌ ' + errs.join('\n') : '✅ ผ่าน'); await b.close(); process.exit(errs.length ? 1 : 0);
 })();

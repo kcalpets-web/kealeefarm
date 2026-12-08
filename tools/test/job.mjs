@@ -2,6 +2,7 @@
 import * as F from '../../src/farm/logic.js';
 import * as JB from '../../src/job/logic.js';
 import * as PL from '../../src/pets/logic.js';
+import * as CR from '../../src/craft/logic.js';
 import { JOB } from '../../src/data/jobs.js';
 import { SPECIES } from '../../src/data/pets.js';
 import { ITEMS } from '../../src/data/farm.js';
@@ -67,4 +68,22 @@ ok(JOB.mill.lvs.map(l => l.cap).join() === '50,150,400' && JOB.mill.sec === 120,
   const k = CR.enqueue(t, gr.id, 'kibble', T0, 3); ok(k && t.inv.carrot === 3 && k.end === T0 + 180e3 * 3 / 1.5 && CR.maxN(t, 'kibble') === 3, 'ขนมเม็ด 3 ชุด · ไฟ ×1.5');
   t.food = {}; const g = CR.collect(t, gr.id, k.end); ok(g.kibble === 9 && t.food.kibble === 9 && t.stat.cook === 3, 'เก็บ = ขนมเม็ด 9 เข้าอาหาร');
   ok(!CR.enqueue(t, sh.id, 'kibble', T0), 'อาหารทำที่โรงงานไม่ได้'); }
+/* 🍲 พลังงานน้อง (ผู้ออกแบบ 8 ธ.ค.): ถังต่อตัว 100 · 1 ชิ้น/10 นาทีตอนทำงาน · หมด = หยุด · ให้อาหาร = ทำต่อ */
+{ const t = F.newFarm('อาหาร', {}, rnd); t.pets = []; t.team = []; t.seq = 0; t.lv = 9; const T0 = 2e12;
+  const mk3 = el => { const p = { id: ++t.seq, sp: SPECIES.findIndex(q => q.el === el), lv: 1, exp: 0, b: 0, st: 0 }; t.pets.push(p); return p };
+  const a = mk3('wind'); ok(JB.enOf(a) === 100 && JB.room(a) === 0, 'น้องเริ่มถังเต็ม 100');
+  const ms = 'mine'; JB.assign(t, ms, a.id, T0); a.en = 1; /* เหลือ 10 นาที */
+  JB.tick(t, ms, T0 + 3600e3, rnd); const ph = JB.perHour(t, ms, [{ ...a, en: 100 }]); ok(a.en === 0 && JB.tired(t, ms).length === 1 && JB.perHour(t, ms) === 0, 'ทำงาน 1 ชม. แต่อาหารพอ 10 นาที = หมดแรง หยุด');
+  const n0 = t.jobs.mine.n + t.jobs.mine.acc; ok(Math.abs(n0 - ph / 6) < 1.01, 'ผลิตได้แค่ช่วง 10 นาที (' + n0.toFixed(2) + ' ≈ ' + (ph / 6).toFixed(2) + ')');
+  JB.tick(t, ms, T0 + 7200e3, rnd); ok(t.jobs.mine.n + t.jobs.mine.acc === n0 && a.en === 0, 'หมดแรง = ไม่ผลิตต่อ');
+  ok(JB.feed(t, a.id, 500, T0 + 7200e3) === 100 && a.en === 100, 'ให้อาหารได้สูงสุด 100');
+  JB.tick(t, ms, T0 + 7200e3 + 600e3, rnd); ok(Math.abs(a.en - 99) < 1e-6, 'ทำงาน 10 นาที = กิน 1');
+  /* เต็มเพดาน = ไม่กิน */ const j = t.jobs.mine; j.n = JB.cap(t, ms); const e0 = a.en; JB.tick(t, ms, T0 + 9e6, rnd); ok(a.en === e0, 'ที่ทำงานเต็ม = น้องพัก ไม่กินอาหาร');
+  /* 🏭 ที่ผลิต: หมดแรงกลางคิว = หยุดรอ · ให้อาหาร = ทำต่อ */
+  const sh = F.stores(t, 'shed')[0], st = 'shed:' + sh.id, b = mk3('wind'); t.inv.wood = 30; JB.assign(t, st, b.id, T0); b.en = .5; /* 5 นาที */
+  const q = CR.enqueue(t, sh.id, 'plank', T0, 5); /* 10 นาที */ ok(q && q.end === T0 + 600e3, 'ไม้แผ่น 5 = 10 นาที');
+  JB.advance(t, st, T0 + 1200e3); ok(b.en === 0 && !q.end && Math.abs(q.left - 300e3) < 1 && CR.paused(sh), 'อาหารหมดที่ 5 นาที = คิวหยุด (เหลือ 5 นาที)');
+  JB.feed(t, b.id, 3, T0 + 1500e3); ok(b.en === 3 && q.end === T0 + 1800e3, 'ให้อาหาร = ทำต่ออีก 5 นาที');
+  JB.advance(t, st, T0 + 9e6); ok(Math.abs(b.en - 2.5) < 1e-6, 'คิวเสร็จแล้ว = หยุดกิน (กินแค่ 5 นาที = .5)');
+  ok(CR.collect(t, sh.id, T0 + 9e6).plank === 5, 'เก็บไม้แผ่น 5'); }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);
