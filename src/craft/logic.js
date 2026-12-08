@@ -20,8 +20,9 @@ export function enqueue(s, id, r, now = Date.now(), n = 1) {
   const paid = {}; for (const [k, v] of Object.entries(R.in)) for (const [pk, pv] of Object.entries(R.exact ? (s.inv[k] -= v * n, { [k]: v * n }) : takeQ(s, k, v * n))) paid[pk] = (paid[pk] || 0) + pv;
   const last = o.q[o.q.length - 1], start = Math.max(now, last && last.end || now), job = { r, n, st: start, end: start + R.sec * n * 1000 / sp, paid }; o.q.push(job); s.stat = s.stat || {}; s.stat.proc = (s.stat.proc || 0) + 1; if (R.cat === 'gem') s.stat.gemcut = (s.stat.gemcut || 0) + 1; if (R.cat === 'bar') s.stat.smelt = (s.stat.smelt || 0) + 1; return job;
 }
-/* ทำได้มากสุด = เท่าที่ของพอ (ไม่เกิน 999 ต่อคิว · ผู้ออกแบบ 8 ธ.ค.) */
-export const maxN = (s, r) => { const R = RECIPES[r]; if (!R || recipeLock(s, r)) return 0; return Math.min(99, ...Object.entries(R.in).map(([k, v]) => Math.floor((R.exact ? s.inv[k] || 0 : have(s, k)) / v))) };
+/* ทำได้มากสุด = เท่าที่ของพอ (ไม่เกิน MAX_N = 20 ต่อครั้ง · ผู้ออกแบบ 8 ธ.ค.) */
+export const MAX_N = 20;
+export const maxN = (s, r) => { const R = RECIPES[r]; if (!R || recipeLock(s, r)) return 0; return Math.min(MAX_N, ...Object.entries(R.in).map(([k, v]) => Math.floor((R.exact ? s.inv[k] || 0 : have(s, k)) / v))) };
 export const ready = (o, now = Date.now()) => (o.q || []).filter(j => j.end && j.end <= now).length;
 export const paused = o => (o.q || []).some(j => !j.end); /* เรียกน้องกลับหมด = คิวหยุดรอ */
 export function collect(s, id, now = Date.now()) {
@@ -38,8 +39,8 @@ export const have = (s, k) => graded(k) ? fishKeys(k).reduce((a, q) => a + (s.in
 /* หักของ · คืน { key: จำนวน } ที่หักจริง (ไว้คืนเกรดเดิมตอนยกเลิก) */
 function takeQ(s, k, n) { const out = {}; if (!graded(k)) { s.inv[k] -= n; out[k] = n; return out } for (const q of fishKeys(k)) { const t = Math.min(n, s.inv[q] || 0); if (t) { s.inv[q] -= t; n -= t; out[q] = t } if (!n) break } return out }
 const take = (s, k, n) => { takeQ(s, k, n) };
-// 🍳 ทำอาหารทันที (ผู้ออกแบบ 6 ธ.ค.): n ชุด · สูงสุด = วัตถุดิบพอ (ไม่เกิน 999)
-export const maxCook = (s, r) => { const R = RECIPES[r]; if (!R || R.cat !== 'food' || recipeLock(s, r)) return 0; return Math.min(999, ...Object.entries(R.in).map(([k, v]) => Math.floor(have(s, k) / v))) };
+// 🍳 ทำอาหารทันที (ผู้ออกแบบ 6 ธ.ค.): n ชุด · สูงสุด = วัตถุดิบพอ (ไม่เกิน MAX_N = 20 · ผู้ออกแบบ 8 ธ.ค.)
+export const maxCook = (s, r) => { const R = RECIPES[r]; if (!R || R.cat !== 'food' || recipeLock(s, r)) return 0; return Math.min(MAX_N, ...Object.entries(R.in).map(([k, v]) => Math.floor(have(s, k) / v))) };
 export function cook(s, r, n) {
   const R = RECIPES[r]; n = Math.floor(n); if (!R || !(n >= 1) || n > maxCook(s, r)) return null; const got = {}; s.food = s.food || {};
   for (const [k, v] of Object.entries(R.in)) take(s, k, v * n); for (const [k, v] of Object.entries(R.out)) { s.food[k] = (s.food[k] || 0) + v * n; got[k] = v * n }

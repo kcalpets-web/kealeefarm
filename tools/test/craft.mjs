@@ -21,7 +21,7 @@ ok(C.cancelLast(s, w.id, t0 + 420e3) && s.inv.fiber === 10 - 3 && w.q.length ===
   s.inv.wheat = 7; s.inv.carrot = 5; ok(C.maxCook(s, 'kibble') === 5 && C.maxCook(s, 'fruit') === 0, 'ทำได้สูงสุด = วัตถุดิบพอ (ขนมเม็ด 5 ชุด · ผลไม้รวมล็อก = 0)');
   ok(!C.cook(s, 'kibble', 6) && !C.cook(s, 'kibble', 0) && !C.cook(s, 'plank', 1), 'เกินที่มี / 0 / ไม่ใช่อาหาร = ทำไม่ได้');
   const g = C.cook(s, 'kibble', 4); ok(g.kibble === 12 && s.food.kibble === 12 && s.inv.wheat === 3 && s.inv.carrot === 1, 'ทำขนมเม็ด 4 ชุด = ได้ 12 ทันที · ใช้ข้าวสาลี 4 แครอท 4');
-  s.inv.wheat = 5000; s.inv.carrot = 5000; ok(C.maxCook(s, 'kibble') === 999, 'สูงสุด 999 ชุด') }
+  s.inv.wheat = 5000; s.inv.carrot = 5000; ok(C.maxCook(s, 'kibble') === 20 && C.maxN(s, 'kibble') === 20, 'สูงสุด 20 ชุดต่อครั้ง') }
 // เซฟเก่า: โต๊ะครัว → ยุ้ง (ที่เดิม) · คิวที่ค้างคืนของ
 { const t = F.newFarm('เก่า', {}, Math.random); t.debris.splice(0); const at = (() => { for (let x = -6; x < 6; x++) for (let z = -6; z < 6; z++) if (F.canPlace(t, 'granary', x, z, 0)) return [x, z] })();
   t.objs.push({ id: ++t.seq, k: 'kitchen', x: at[0], z: at[1], r: 0, q: [{ r: 'kibble', end: 1 }] }); t.store = { kitchen: 1 }; t.food = {};
