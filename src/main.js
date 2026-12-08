@@ -59,8 +59,10 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const cost = c => Object.entries(c || {}).map(([k, v]) => `${ITEMS[k].ic}${v}`).join(' ');
 /* 🌱 v0.50 แปลง = ที่ผลิต (ผู้ออกแบบ 8 ธ.ค.): ผักที่ปลูกแบบเดิม → งานในคิว · แจกน้องช่วยปลูก 1 ตัว (ธาตุพืช นอกทีม) ประจำแปลงแรก (ครั้งเดียว · ต้องมีน้องตัวแรกแล้ว) */
-function fieldMig(s) { if (!s || !s.objs) return 0;
-  if (!s.fldl) { s.fldl = 1; const n = Object.values(CROPS).filter(c => (s.lv || 1) >= c.lv).length - 1; if (n > 0) for (const o of s.objs) if (o.k === 'field') { const j = JB.job(s, 'field:' + o.id); j.lv = Math.max(j.lv || 0, n) } } /* 🌱 เซฟเก่า: ผักที่ปลดด้วยเลเวลแล้ว = ขั้นแปลงเท่านั้น */ for (const o of s.objs) if (o.k === 'field' && o.crop && o.at && !(o.q && o.q.length)) { const ms = CROPS[o.crop].sec * 1000; o.q = [{ r: 'g_' + o.crop, n: 1, st: o.at, end: o.at + ms, paid: {}, tot: ms, sp: 1 }]; delete o.at }
+function fieldMig(s) { if (!s || !s.objs) return 0; const FC = CR.FIELD_CAP;
+  for (const o of s.objs) if (o.k === 'field' && o.crop && o.at && !(o.q && o.q.length)) { const ms = CROPS[o.crop].sec * 1000; o.q = [{ r: 'g_' + o.crop, n: 1, st: o.at, end: o.at + ms, paid: {}, tot: ms, sp: 1 }]; delete o.at }
+  for (const o of s.objs) { const j = o.k === 'field' && o.q && o.q[0]; if (!j || j.n === FC || !CR.RECIPES[j.r]) continue; const per1 = CR.RECIPES[j.r].sec * 1000, sp = j.sp || 1, now = Date.now(), add = (FC - 9) * per1; /* 🌱 v0.50.1 งานแบบเก่า (ทั้งแปลง 9 ต้น) → ผลิตต่อเนื่อง 100 (9 ต้นแรกโตตามเวลาเดิม) */
+    if (j.end) { j.end = Math.max(j.end, j.end <= now ? now : j.end) + add / sp; if (j.end - add / sp <= now) j.st = now } else j.left = (j.left || 0) + add; j.n = FC; j.tot = FC * per1; o.n = 9 }
   if (s.fldp || !(s.pets && s.pets.length)) return 0; s.fldp = 1; const fs = s.objs.filter(o => o.k === 'field'); if (!fs.length || fs.some(o => JB.pets(s, 'field:' + o.id).length)) return 0;
   const sp = [6, 7, 8, 0, 9, 10].find(i => !s.pets.some(p => p.sp === i)); if (sp == null) return 0; const r = PL.gain(s, sp, false); if (!r || !r.pet) return 0; JB.assign(s, 'field:' + fs[0].id, r.pet.id); try { CT.dex(s) } catch (e) { } return r.pet.id }
 const mig = s => { if (!s) return s; PL.migrate(F.migrate(s)); if (F.migKitchen(s)) { const h = H.ensure(s); h.store.kitchen = (h.store.kitchen || 0) + 1; s.kitv = 1 } if (s.objs && F.migStores(s)) s.stMsg = 1; if (s.objs && F.migField(s)) s.fldMsg = 1; if (s.objs && JB.migrate(s, BAIT, PICKS, bandOf)) s.jobMsg = 1; /* 🏚️ โต๊ะครัว → ยุ้ง + ชุดครัวในบ้านฟรี (v0.27.7) */ if (s.objs && F.migPen(s)) s.penMsg = 1; if (s.inv && CT.migrate(s)) s.cageMsg = 1; if (s.jobs) JB.oneSt(s); /* ที่ผลิตน้อง 1 ตัว */ if (fieldMig(s)) s.fldpMsg = 1; return s }; /* v0.50 เอาคอกออก · 🪤 กรงไม้ฟรี */
@@ -1242,6 +1244,7 @@ const hms = sec => { sec = Math.max(0, Math.ceil(sec)); return [Math.floor(sec /
 const prodP = (extra = {}) => ({ mx: r => CR.maxN(S, r), ic: r => icOf(Object.keys(CR.RECIPES[r].out)[0]), nm: r => nmOf(Object.keys(CR.RECIPES[r].out)[0]), own: r => { const k = Object.keys(CR.RECIPES[r].out)[0]; return (FOODS[k] ? S.food[k] : S.inv[k]) || 0 }, have: k => CR.have(S, k), inIc: k => icOf(k), ...extra });
 const itIc = k => { const b = k.replace(/_q\d$/, ''); return CROPS[b] ? CROPS[b].ic + (k !== b ? QUAL[+k.slice(-1)].ic : '') : icOf(k) }, itNm = k => { const b = k.replace(/_q\d$/, ''); return CROPS[b] ? CROPS[b].name : nmOf(k) };
 const outN = r => Object.values(CR.RECIPES[r].out)[0];
+const fieldTxt = (o, now) => { const j = o.q[0], d = CR.doneN(o, now), FC = CR.FIELD_CAP; if (d >= FC) return '🈵 เต็มแล้ว · เก็บเพื่อผลิตต่อ'; if (!j.end) return '⏸ หยุดรอ · ' + (JB.pets(S, JB.siteOfObj(o)).length ? 'น้องเหนื่อย ให้อาหาร' : 'ส่งน้องก่อน'); const per = CR.RECIPES[j.r].sec * 1000 / (j.sp || 1), nx = (j.end - now) % per || per; return `⏱ ต้นต่อไป ${hms(nx / 1000)} · เต็มใน ${hms((j.end - now) / 1000)}` };
 function prodH(o, list, P) {
   const key = o ? o.id : 'home', site = o && JB.siteOfObj(o), now = Date.now(); if (o) o.q = o.q || [];
   list = list.map((r, i) => [r, i, P.mx(r) > 0]).sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(x => x[0]); /* ผู้ออกแบบ 8 ธ.ค.: ทำได้ตอนนี้ก่อน · ของไม่พอไว้ท้าย */
@@ -1258,6 +1261,12 @@ function prodH(o, list, P) {
   const det = R ? `<div class="pdet"><b>${P.ic(r)} ${P.nm(r)} <em data-pnv>×${outN(r) * Math.max(1, n)}</em></b><div class="s">${ins ? `ใช้ ${ins}` : '🆓 ไม่ใช้วัตถุดิบ'}${mx ? '' : ' · <b class="bad">ของไม่พอ</b>'}</div></div>
     ${P.noN ? '' : `<div class="pslide ${mx ? '' : 'off'}"><div class="btn sec cm" data-pm="-1">−</div><small>1</small><input type="range" min="1" max="${Math.max(1, mx)}" value="${Math.max(1, n)}" data-pn ${mx > 1 ? '' : 'disabled'}><small>${mx}</small><div class="btn sec cm" data-pm="1">＋</div></div>`}` : '';
   const j = o && o.q[0]; let st = '', btn;
+  if (P.field) { const FC = CR.FIELD_CAP; /* 🌱 ผลิตต่อเนื่อง ทีละต้น · ค้างในแปลงสูงสุด 100 */
+    if (j) { const d = CR.doneN(o, now); st = `<div class="prun ${d >= FC ? 'done' : ''}"><b>${P.ic(j.r)} ${P.nm(j.r)} <span data-fmade>${d}</span>/${FC}</b><small data-ptm>${fieldTxt(o, now)}</small><i class="tbar"><i data-pbar style="width:${d / FC * 100}%"></i></i><span class="plink" data-pcancel>หยุดปลูก / เปลี่ยนผัก</span></div>`;
+      btn = d ? `<div class="btn big gold" data-pget>เก็บ ${P.ic(j.r)} ×${d}</div>` : `<div class="btn big off" data-pbusy>${P.busy || 'กำลังโต…'}</div>` }
+    else if (R) { st = `<div class="ptm">⏱ ต้นละ ${hms(R.sec / (sp || 1))} · เต็ม ${FC} ใน ${hms(R.sec * FC / (sp || 1))}</div>`; btn = `<div class="btn big ${mx && sp ? 'gold' : 'off'}" data-pgo>${P.go || 'ทำ'}</div>` }
+    const fdet = R ? `<div class="pdet"><b>${P.ic(r)} ${P.nm(r)} <em>ผลิตเรื่อยๆ สูงสุด ${FC}</em></b><div class="s">🆓 ปลูกฟรี · ค้างในแปลงครบ ${FC} = หยุด · เก็บแล้วผลิตต่อ</div></div>` : '';
+    return `${head}<div class="pcards">${cards || '<div class="s" style="padding:16px;text-align:center">ยังไม่มีผักที่ปลูกได้</div>'}</div><div class="pfoot">${j ? '' : fdet}${st}${btn}</div>` }
   if (j) { const done = j.end && j.end <= now, tot = j.end && j.st != null ? (j.end - j.st) / 1000 : 1, left = j.end ? (j.end - now) / 1000 : 0;
     st = `<div class="prun ${done ? 'done' : ''}"><b>${P.ic(j.r)} ${P.nm(j.r)} ×${outN(j.r) * (j.n || 1)}</b><small data-ptm>${done ? '✓ เสร็จแล้ว' : j.end ? '⏱ ' + hms(left) : '⏸ หยุดรอ · ' + (p ? 'น้องเหนื่อย ให้อาหาร' : 'ส่งน้องก่อน')}</small><i class="tbar"><i data-pbar style="width:${done ? 100 : j.end ? Math.min(100, (1 - left / tot) * 100) : 0}%"></i></i>${done ? '' : '<span class="plink" data-pcancel>ยกเลิก คืนของ</span>'}</div>`;
     btn = done ? `<div class="btn big gold" data-pget>เก็บ ${P.ic(j.r)} ×${outN(j.r) * (j.n || 1)}</div>` : `<div class="btn big off" data-pbusy>${P.busy || 'กำลังทำ…'}</div>` }
@@ -1273,7 +1282,7 @@ function prodClick(e, o, P, again) {
   if (o && e.target.closest('[data-pswap]')) { jobPop(site, true, again); return true }
   if (o && e.target.closest('[data-sfeed]')) { if (!JB.pets(S, site).length) { toast(`🐾 ส่งน้องมา${JOB[o.k].verb}ก่อน`); jobPop(site, true, again); return true } workFeedPop(site, again); return true }
   if (e.target.closest('[data-pbusy]')) { toast('ทำทีละงาน · รอให้เสร็จแล้วเก็บก่อน'); return true }
-  if (o && e.target.closest('[data-pcancel]')) { if (CR.cancelRun(S, o.id)) { toast('ยกเลิกแล้ว คืนของ'); after() } again(); return true }
+  if (o && e.target.closest('[data-pcancel]')) { const r = CR.cancelRun(S, o.id); if (r) { if (o.k === 'field') { const t = Object.entries(r).filter(([k, v]) => typeof v === 'number' && k !== 'up'); toast('🌱 หยุดปลูกแล้ว' + (t.length ? ' · เก็บ ' + t.map(([k, v]) => `${itIc(k)}×${v}`).join(' ') : '')); if (r.up) lvUp(r.up); view.sync && view.sync() } else toast('ยกเลิกแล้ว คืนของ'); after() } else if (o.k === 'field') toast('📦 คลังเต็ม · ทำที่ว่างก่อนหยุดปลูก'); again(); return true }
   if (o && e.target.closest('[data-pget]')) { const g = CR.collect(S, o.id); if (g && g.full) { delete g.full; fullToast(o.k === 'granary' || o.k === 'field' ? 'granary' : 'shed') } const up = g && g.up; if (g) delete g.up; if (g && Object.keys(g).length) { sfx('harvest'); toast('ได้ ' + Object.entries(g).map(([k, v]) => `${itIc(k)} ${itNm(k)} ×${v}`).join(' ')); after(); hud() } if (up) lvUp(up); again(); return true }
   if (e.target.closest('[data-pgo]')) { const r = pSel[key], n = pNum[key] || 1; if (!r) return true; if (!P.mx(r)) { toast('ของไม่พอ'); return true }
     if (!o) { const got = CR.cook(S, r, n); if (!got) { toast('วัตถุดิบไม่พอ'); return true } sfx('harvest'); after(); toast('🍳 ได้ ' + Object.entries(got).map(([k, v]) => `${FOODS[k].name} ×${v}`).join(' ')); again(); return true }
@@ -1289,6 +1298,8 @@ function prodBind(o, P, again) {
       modal.querySelectorAll('[data-pin]').forEach(i => { const need = +i.dataset.pin * n; i.textContent = need }); const t = modal.querySelector('.ptm [data-ptm]'); if (t && o) t.textContent = hms(R.sec * n / (JB.speed(S, JB.siteOfObj(o)) || 1)) };
     sl.oninput = upd; sl.onpointerdown = () => { pDrag = 1 }; sl.onpointerup = sl.onpointercancel = sl.onchange = () => { pDrag = 0 }; sl.onclick = e => e.stopPropagation() }
   clearTimeout(prodBind.t); if (!o || !o.q || !o.q.length) return; const tok = curPop;
+  if (P.field) { let d0 = CR.doneN(o); prodBind.t = setTimeout(function ft() { if (!modal.classList.contains('on') || curPop !== tok || !o.q[0]) return; const now = Date.now(), d = CR.doneN(o, now); if (d !== d0 && (d0 === 0 || d >= CR.FIELD_CAP)) return again(); d0 = d;
+      const m = modal.querySelector('[data-fmade]'), t = modal.querySelector('.prun [data-ptm]'), b = modal.querySelector('[data-pbar]'), g = modal.querySelector('[data-pget]'); if (m) m.textContent = d; if (t) t.textContent = fieldTxt(o, now); if (b) b.style.width = d / CR.FIELD_CAP * 100 + '%'; if (g) g.innerHTML = `เก็บ ${P.ic(o.q[0].r)} ×${d}`; prodBind.t = setTimeout(ft, 500) }, 500); return }
   prodBind.t = setTimeout(function tk() { if (!modal.classList.contains('on') || curPop !== tok) return; const j = o.q[0], now = Date.now(); if (!j) return; if (pDrag) { prodBind.t = setTimeout(tk, 500); return }
     if (j.end && j.end <= now) return again(); const t = modal.querySelector('.prun [data-ptm]'), b = modal.querySelector('[data-pbar]');
     if (j.end) { if (t) t.textContent = '⏱ ' + hms((j.end - now) / 1000); if (b && j.st != null) b.style.width = Math.min(100, (now - j.st) / (j.end - j.st) * 100) + '%' } prodBind.t = setTimeout(tk, 1000) }, 1000);
@@ -1455,7 +1466,7 @@ function tmrTick() {
   if (!off) for (const o of S.objs) { const st = CR.isStation(o) && o.q && o.q.length, ml = o.k === 'mill' && millGot[o.id] && madeN(millGot[o.id]) > 0; if (!st && !ml) continue; seen.add(o.id);
     const m = st ? CR.madeOf(o, now) : millGot[o.id], mn = madeN(m), j = st ? o.q[0] : null, R = j && CR.RECIPES[j.r];
     const ps = !j || j.end ? '' : JB.pets(S, JB.siteOfObj(o)).length ? '😫' : '🐾', ic = mn ? madeIc(m) : R ? (R.crop ? itIc(R.crop) : icOf(Object.keys(R.out)[0])) : '';
-    let pc = 1; if (j && j.end && j.end > now) { if (o.k === 'field') pc = F.stage(o, now); else { const per = R.sec * 1000 / (j.sp || 1), rem = (j.end - now) % per; pc = rem ? 1 - rem / per : 1 } } else if (j && !j.end) pc = o.k === 'field' ? F.stage(o, now) : 0;
+    let pc = 1; if (j && j.end && j.end > now) { if (o.k === 'field') { const d = CR.doneN(o, now); pc = d ? d / CR.FIELD_CAP : F.stage(o, now) } else { const per = R.sec * 1000 / (j.sp || 1), rem = (j.end - now) % per; pc = rem ? 1 - rem / per : 1 } } else if (j && !j.end) pc = o.k === 'field' ? CR.doneN(o, now) / CR.FIELD_CAP : 0; else if (o.k === 'field' && j) pc = 1; /* 🌱 แปลง: วง = ค้างในแปลง x/100 */
     const html = `<div class="pbub ${mn ? 'has' : ''} ${ps ? 'stop' : ''}" ${mn ? 'data-call' : ''}><i><span>${ic}</span></i>${mn ? `<em>${fmt(mn)}</em>` : ''}${ps ? `<b class="pst">${ps}</b>` : ''}</div>`;
     let el = tmrEl[o.id]; if (!el) { el = tmrEl[o.id] = document.createElement('div'); el.className = 'tmrw'; el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { e.stopPropagation(); if (e.target.closest('[data-call]')) return collectAll(); o.k === 'mill' ? jobPop('mill:' + o.id) : o.k === 'granary' ? granaryPop('cook', false, o.id) : o.k === 'gembench' ? gemPop(o.id) : o.k === 'field' ? fieldPop(o.id) : wbPop(o.id) }; $('ov').appendChild(el) }
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html } { const pb = el.firstChild, v = Math.round(pc * 1000) / 10 + '%'; if (pb && pb.style.getPropertyValue('--p') !== v) pb.style.setProperty('--p', v) }
@@ -1577,7 +1588,7 @@ function granaryPop(tab = gTab, inHome = false, id = gId) {
 const cropOwn = k => Object.keys(S.inv).filter(q => q === k || q.startsWith(k + '_q')).reduce((a, q) => a + (S.inv[q] || 0), 0);
 function fieldPop(id) {
   const o = S.objs.find(q => q.id === id); if (!o) return close(); JB.tick(S, JB.siteOfObj(o)); o.q = o.q || []; const again = () => fieldPop(id);
-  const P = prodP({ mx: r => CR.maxN(S, r) > 0 ? 1 : 0, ic: r => CROPS[CR.RECIPES[r].crop].ic, nm: r => CROPS[CR.RECIPES[r].crop].name, own: r => cropOwn(CR.RECIPES[r].crop), noN: 1, go: 'ปลูก', busy: 'กำลังโต…' });
+  const P = prodP({ mx: r => CR.maxN(S, r) > 0 ? 1 : 0, ic: r => CROPS[CR.RECIPES[r].crop].ic, nm: r => CROPS[CR.RECIPES[r].crop].name, own: r => cropOwn(CR.RECIPES[r].crop), noN: 1, field: 1, go: 'ปลูก', busy: 'กำลังโต…' });
   const list = CR.recipesOf('field').filter(r => !CR.recipeLock(S, r) && CR.cropOk(S, o, CR.RECIPES[r].crop)); /* 🌱 ผักปลดตามขั้นแปลง */
   pop(`<h2>🌱 แปลงผัก</h2><div class="gbody pbody">${prodH(o, list, P)}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => { if (prodClick(e, o, P, again)) { view.sync && view.sync(); return } });
   curPop = 'fd:' + id; prodBind(o, P, again);

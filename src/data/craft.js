@@ -29,7 +29,9 @@ export const RECIPES = {
 
 /* 🌱 v0.50 ปลูกผักที่แปลง (ผู้ออกแบบ 8 ธ.ค.): g_<ผัก> = เมล็ด 🪙 × 9 ต้น → ผัก 9 (เกรดสุ่มตอนเก็บ) · ไม่มีเลือกจำนวน */
 import { CROPS, BUILD } from './farm.js';
-for (const [k, c] of Object.entries(CROPS)) RECIPES['g_' + k] = { cat: 'grow', in: {} /* ผู้ออกแบบ 8 ธ.ค.: ปลูกฟรี (ผักปลดด้วยขั้นแปลง) */, out: { [k]: BUILD.field.n || 9 }, sec: c.sec, crop: k };
+for (const [k, c] of Object.entries(CROPS)) RECIPES['g_' + k] = { cat: 'grow', in: {} /* ผู้ออกแบบ 8 ธ.ค.: ปลูกฟรี (ผักปลดด้วยขั้นแปลง) */, out: { [k]: 1 }, sec: c.sec / (BUILD.field.n || 9), crop: k }; /* ผลิตทีละต้น (ความเร็วเท่าเดิม: 9 ต้น/รอบ) */
+/* 🌱 ผู้ออกแบบ 8 ธ.ค.: แปลงไม่ใช้เงิน → จำกัดเพดาน: ผลิตต่อเนื่องจนค้างในแปลงครบ 100 · ไม่เก็บ = หยุด (แม้น้องยังมีแรง) */
+export const FIELD_CAP = 100;
 /* 🍲 พลังงานอาหารปรุง (ผู้ออกแบบ 8 ธ.ค. · ผัก = พลังงานน้อง): (พลังงานผักที่ใส่ × 1.5) ÷ จำนวนที่ได้ ปัดขึ้น · อาหารไม่มีผัก (ปลา) = EXP ÷ 40 */
 import { FOODS } from './pets.js';
 for (const [k, f] of Object.entries(FOODS)) { const R = Object.values(RECIPES).find(r => r.cat === 'food' && r.out[k]); const e = R ? Object.entries(R.in).reduce((a, [i, v]) => a + ((CROPS[i] || {}).en || 0) * v, 0) : 0; f.en = e ? Math.max(1, Math.ceil(e * 1.5 / R.out[k])) : Math.min(20, Math.max(1, Math.round(f.exp / 40))) }

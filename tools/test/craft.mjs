@@ -56,4 +56,15 @@ C.enqueue(s, w.id, 'rope', t0 + 200e3);
   ok(C.doneN(sh, t0 + per * 1.5) === 1 && C.madeOf(sh, t0 + per * 1.5).plank === 1, 'ผ่าน 1.5 ชุด = ผลิตได้ 1');
   const g = C.collectDone(t, sh.id, t0 + per * 1.5); ok(g.plank === 1 && t.inv.plank === 1 && sh.q[0].n === 2 && sh.q[0].paid.wood === 6, 'เก็บบางส่วน: ได้ 1 · เหลือ 2 ชุด · ค่าคืนเหลือ 6 ไม้');
   ok(C.doneN(sh, t0 + per * 2.2) === 1, 'หลังเก็บนับต่อจากชุดที่เหลือ'); const g2 = C.collectDone(t, sh.id, t0 + per * 3.1); ok(g2.plank === 2 && t.inv.plank === 3 && !sh.q.length, 'ครบแล้วเก็บหมด · ว่าง') }
+// 🌱 v0.50.1 แปลงผลิตต่อเนื่อง ทีละต้น · เพดาน 100 ค้างในแปลง · ไม่เก็บ = หยุด
+{ const JB = await import('../../src/job/logic.js'); const t = F.newFarm('เพดาน', {}, Math.random); t.debris.splice(0); const fd = t.objs.find(o => o.k === 'field'); staff(t, fd); fd.q = []; delete fd.crop; const c0 = t.inv.coin, t0 = Date.now();
+  ok(C.enqueue(t, fd.id, 'g_carrot', t0) && t.inv.coin === c0 && fd.q[0].n === C.FIELD_CAP && C.FIELD_CAP === 100, 'ปลูกฟรี · งานเดียว 100 ต้น');
+  const j = fd.q[0], per = 60e3 / 9 / (j.sp || 1);
+  ok(C.doneN(fd, t0 + per * 9.5) === 9 && C.madeOf(fd, t0 + per * 9.5).carrot === 9 && F.stage(fd, t0 + per * 9.5) === 1, 'ผ่าน 9.5 ต้น = โต 9 · แปลงสุก');
+  ok(C.doneN(fd, t0 + per * 500) === 100, 'นานแค่ไหนก็ค้างได้แค่ 100');
+  const g = C.collect(t, fd.id, t0 + per * 9.5); const got = Object.entries(g).filter(([k]) => k.startsWith('carrot')).reduce((a, [, v]) => a + v, 0);
+  ok(got === 9 && C.doneN(fd, t0 + per * 9.5) === 0 && fd.crop === 'carrot', 'เก็บ 9 · แปลงยังปลูกต่อ');
+  ok(C.doneN(fd, t0 + per * 10.5) === 1, 'ผลิตต่อจากที่ว่าง');
+  const tf = t0 + per * 300; ok(C.doneN(fd, tf) === 100, 'ปล่อยไว้ = เต็ม 100 แล้วหยุด'); const g2 = C.collect(t, fd.id, tf); ok(C.doneN(fd, tf) === 0 && C.doneN(fd, tf + per * 1.5) === 1, 'เก็บแล้วผลิตต่อจากตอนเก็บ');
+  const st = C.cancelRun(t, fd.id, tf + per * 5.5); ok(st && !fd.q.length && !fd.crop, 'หยุดปลูก = เก็บที่โตแล้วก่อน · แปลงว่าง') }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

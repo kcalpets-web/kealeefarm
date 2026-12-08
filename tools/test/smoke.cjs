@@ -36,13 +36,13 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (await p.$('#modal.on .pslide')) errs.push('แปลงผักต้องไม่มีแถบเลื่อน');
   if (!(await ev(() => { const o = __kf.S.objs.find(o => o.k === 'field'); return !!(__kf.S.jobs['field:' + o.id] || {}).pets?.length }))) errs.push('แปลงแรกต้องมีน้องช่วยปลูก');
   { const c = await p.$('#modal.on [data-pr="g_carrot"]'); if (c) await c.click(); else errs.push('ไม่เห็นการ์ดแครอท'); await p.waitForTimeout(200); if (!(await ev(() => { const g = document.querySelector('#modal.on [data-pgo]'); if (g) g.click(); return !!g }))) errs.push('ไม่เห็นปุ่มปลูก'); await p.waitForTimeout(400) }
-  if (!(await ev(() => __kf.S.objs.some(o => o.crop === 'carrot' && o.n === 9)))) errs.push('ปลูกแล้วต้องได้แครอท 9 ต้น');
+  if (!(await ev(() => __kf.S.objs.some(o => o.crop === 'carrot' && o.q[0] && o.q[0].n === 100)))) errs.push('ปลูกแล้วต้องผลิตต่อเนื่องสูงสุด 100');
   await shot('5b-growing');
   await ev(() => { for (const o of __kf.S.objs) if (o.crop && o.q && o.q[0]) o.q[0].end = Date.now() - 1; __kf.sync() }); await p.waitForTimeout(1500); await shot('6-ready');
   { if (!(await ev(() => { const g = document.querySelector('#modal.on [data-pget]'); if (g) g.click(); return !!g }))) errs.push('ไม่เห็นปุ่มเก็บผัก'); await p.waitForTimeout(500) }
   if (await ev(() => Object.entries(__kf.S.inv).reduce((a, [k, v]) => a + (k.startsWith('carrot') ? v : 0), 0)) < 9) errs.push('เก็บในหน้าแปลง = ได้แครอท 9 ไม่ได้');
-  if (await ev(() => __kf.S.objs.some(o => o.crop))) errs.push('เก็บแล้วแปลงต้องว่าง');
-  await shot('6b-harvested'); await closeAll();
+  if (!(await ev(() => __kf.S.objs.some(o => o.crop === 'carrot' && o.q && o.q.length && __kf.craftLogic.doneN(o) === 0)))) errs.push('v0.50.1 เก็บแล้วแปลงปลูกต่อ (นับใหม่จาก 0)');
+  await shot('6b-harvested'); await closeAll(); await ev(() => { for (const o of __kf.S.objs) if (o.k === 'field' && o.q && o.q.length) __kf.craftLogic.cancelRun(__kf.S, o.id); __kf.sync() }); /* หยุดปลูก → แปลงว่าง (ใช้ทดสอบจัดฟาร์ม) */
   const h = await ev(() => Object.entries(__kf.S.inv).reduce((a, [k, v]) => a + (k.startsWith('carrot') ? v : 0), 0)); console.log('แครอท:', h);
   // ขาย
   await closeAll();

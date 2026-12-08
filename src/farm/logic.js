@@ -228,7 +228,7 @@ export function clearDebris(s, id, rnd = Math.random) {
 // ---------- ปลูก / เก็บ / ขาย ----------
 /* 🌱 v0.50 แปลง = ที่ผลิต (ผู้ออกแบบ 8 ธ.ค.): ปลูก = งานในคิว o.q[0] (น้องเร่ง · หมดแรง = หยุด) · tot = งานทั้งหมด (ms ที่ความเร็ว 1) · sp = ความเร็วล่าสุด */
 const gj = o => o.k === 'field' && o.q && o.q[0];
-export const stage = (o, now = Date.now()) => { const j = gj(o); if (j) { if (j.end && j.end <= now) return 1; const tot = j.tot || 1, rem = j.end ? (j.end - now) * (j.sp || 1) : j.left || tot; return Math.max(0, Math.min(1, 1 - rem / tot)) } return o.crop && o.at != null ? Math.min(1, (now - o.at) / (CROPS[o.crop].sec * 1000)) : 0 };
+export const stage = (o, now = Date.now()) => { const j = gj(o); if (j) { if (fieldDone(o, now) > 0) return 1; const n = j.n || 1, per1 = (j.tot || 1) / n, rem = j.end ? (j.end - now) * (j.sp || 1) : j.left || per1, r1 = rem - per1 * (n - 1); return Math.max(0, Math.min(1, 1 - r1 / per1)) } /* โตแล้วอย่างน้อย 1 ต้น = แปลงสุก · ยังไม่มี = ความคืบหน้าต้นแรก */ return o.crop && o.at != null ? Math.min(1, (now - o.at) / (CROPS[o.crop].sec * 1000)) : 0 };
 export const left = (o, now = Date.now()) => { const j = gj(o); if (j) return j.end ? Math.max(0, (j.end - now) / 1000) : Infinity; return Math.max(0, CROPS[o.crop].sec - (now - o.at) / 1000) };
 export const isField = o => !!o && (o.k === 'plot' || o.k === 'field');
 export const plotN = o => BUILD[o.k].n || 1; /* ต้นต่อแปลง: 3×3 = 9 */
@@ -238,6 +238,12 @@ export function plant(s, id, crop, now = Date.now()) {
   if (!isField(o) || o.crop || !c || lockOf(s, c) || !pay(s, { coin: seedCost(o, crop) })) return false;
   o.crop = crop; o.at = now; o.n = plotN(o); stat(s, 'plant'); return true;
 }
+/* 🌱 v0.50.1 แปลงผลิตต่อเนื่อง: ชุดที่เสร็จของงาน (ทีละต้น) · ใช้ทั้งภาพแปลงและ CR.doneN */
+export function fieldDone(o, now = Date.now()) { const j = o.q && o.q[0]; if (!j) return 0; const n = j.n || 1, per1 = (j.tot || 1) / n; if (j.end) { if (j.end <= now) return n; return Math.max(0, n - Math.ceil((j.end - now) * (j.sp || 1) / per1 - 1e-6)) } return Math.max(0, n - Math.ceil((j.left || 0) / per1 - 1e-6)) }
+/* เก็บ n ต้นจากแปลง (สุ่มเกรดทีละต้น · คลังเต็ม = หยุด) · ไม่แตะงาน */
+export function harvestN(s, crop, k, rnd = Math.random) { const got = {}; let n = 0, best = 0, full = false;
+  for (let i = 0; i < k; i++) { const q = rollQ(rnd), key = qKey(crop, q); if (roomFor(s, key) < 1) { full = true; break } give(s, { [key]: 1 }); got[key] = (got[key] || 0) + 1; n++; if (q > best) best = q; if (q) stat(s, 'q' + q) }
+  if (n) stat(s, 'harvest', n); const x = CROPS[crop].xp * n / (BUILD.field.n || 9) + (s.xpr || 0), xi = Math.floor(x); s.xpr = x - xi; return { n, got, full, up: xi ? gainXp(s, xi) : 0 } } /* EXP ต่อต้น = 1/9 ของทั้งแปลง (เศษสะสม s.xpr) */
 /* เก็บทั้งแปลง: สุ่มเกรดทีละต้น · ยุ้งรับไม่หมด = เก็บเท่าที่ใส่ได้ ที่เหลือค้างในแปลง (o.n) · คืน { crop, n, got {key:n}, q (เกรดดีสุด), left, full?, up } */
 export function harvest(s, id, now = Date.now(), rnd = Math.random) {
   const o = s.objs.find(q => q.id === id); if (!o || !o.crop || stage(o, now) < 1) return null; const c = o.crop, got = {}; let n = 0, best = 0, full = false;
