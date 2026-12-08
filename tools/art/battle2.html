@@ -1,0 +1,76 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>battle2</title>
+<!-- ⚔️ ต่อสู้แบบเรียลไทม์ (ภาพตัวอย่างตามภาพร่างผู้ออกแบบ 8 ธ.ค. · ยังไม่ขึ้นเกม) -->
+<style>
+body{margin:0;background:#2a2420;font-family:'Noto Sans Thai','Sarabun',sans-serif}
+#app{position:relative;width:390px;height:844px;overflow:hidden}
+canvas{position:absolute;inset:0}
+.ui{position:absolute;inset:0;pointer-events:none;color:#3a2a1a}
+.tm{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#fffaf0;border-radius:20px;padding:4px 14px;font-weight:800;font-size:18px;box-shadow:0 3px 0 #d8c8a8}
+.tl{position:absolute;top:14px;left:12px;display:flex;gap:6px}.tl b,.tr2 b{background:#fffaf0;border-radius:16px;padding:5px 10px;font-size:13px;box-shadow:0 3px 0 #d8c8a8}
+.tr2{position:absolute;top:14px;right:12px}
+.gauge{position:absolute;display:flex;align-items:center;gap:0}
+.gauge .bar{display:flex;gap:3px;background:#3a2a1a;padding:4px;border-radius:12px}
+.gauge .bar i{width:22px;height:14px;border-radius:4px;background:#5a4a3a}
+.gauge.f .bar i.on{background:linear-gradient(#ff8a6a,#e04030)}
+.gauge.a .bar i.on{background:linear-gradient(#ffe07a,#f0a020)}
+.gauge .boom{width:34px;height:34px;border-radius:50%;background:radial-gradient(#fff6c0,#f0a020);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 0 3px #3a2a1a;z-index:1}
+.gauge.f{top:58px;right:10px}.gauge.f .boom{margin-left:-6px;background:radial-gradient(#ffd0c0,#e04030)}
+.gauge.a{bottom:24px;left:10px}.gauge.a .boom{margin-right:-6px}
+.gauge.a .bar i.sk{box-shadow:inset 0 0 0 2px #fff}
+.card{position:absolute;width:74px;background:#fffaf0;border-radius:16px;padding:6px;box-sizing:border-box;box-shadow:0 4px 0 #d8c8a8;text-align:center}
+.card img{width:62px;height:62px;border-radius:12px;background:#e8f0d8;display:block}
+.card .hp{height:8px;border-radius:5px;background:#e4d8bc;margin-top:5px;overflow:hidden}.card .hp i{display:block;height:100%;background:#58b040}
+.card.en{top:104px;right:12px}.card.en img{background:#f6d8d0}.card.en .hp i{background:#e04030}
+.card.en .n{position:absolute;top:-8px;left:-8px;background:#3a2a1a;color:#fff;border-radius:10px;font-size:11px;padding:1px 6px}
+.bench{position:absolute;bottom:72px;left:12px;display:flex;gap:8px}.bench .card{position:relative}
+.bench .card small{display:block;font-size:10px;margin-top:2px}
+.tag{position:absolute;transform:translate(-50%,-100%);text-align:center;font-size:12px;font-weight:700;text-shadow:0 1px 0 #fff}
+.tag .hp{width:110px;height:10px;border-radius:6px;background:#3a2a1a;padding:2px;margin-top:2px}.tag .hp i{display:block;height:100%;border-radius:4px;background:#58b040}
+.tag.f .hp i{background:#e04030}
+.skill{position:absolute;width:86px;height:86px;border-radius:50%;background:#fffaf0;box-shadow:0 0 0 4px #f0a020,0 0 18px 6px rgba(255,200,60,.8);display:flex;align-items:center;justify-content:center}
+.skill img{width:70px;height:70px;border-radius:50%}
+.skill .cnt{position:absolute;top:-8px;right:-6px;width:32px;height:32px;border-radius:50%;background:radial-gradient(#fff6c0,#f0a020);display:flex;align-items:center;justify-content:center;font-weight:800;box-shadow:0 0 0 3px #3a2a1a}
+.skill .dmg{position:absolute;bottom:-6px;right:-4px;background:#e04030;color:#fff;border-radius:14px;padding:1px 8px;font-weight:800;font-size:16px;box-shadow:0 0 0 3px #fff}
+.skill .nm{position:absolute;bottom:-26px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;background:#fffaf0;border-radius:10px;padding:0 8px}
+.shield{position:absolute;right:16px;bottom:18px;width:70px;height:78px;background:#fffaf0;clip-path:polygon(50% 0,100% 18%,92% 70%,50% 100%,8% 70%,0 18%);display:flex;align-items:center;justify-content:center;font-size:30px;opacity:.75}
+.shield+.sc{position:absolute;right:10px;bottom:14px;background:#3a2a1a;color:#fff;border-radius:12px;padding:1px 8px;font-weight:800;font-size:13px}
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:26px;color:#fff;-webkit-text-stroke:2px #c02020;text-shadow:0 3px 0 #800}
+.pop.sk{font-size:32px;-webkit-text-stroke:2px #d07000;color:#fff6a0}
+.lbl{position:absolute;font-size:11px;color:#fff;background:rgba(0,0,0,.45);border-radius:8px;padding:1px 6px}
+</style></head><body><div id="app"><canvas id="c"></canvas><div class="ui" id="ui"></div></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { setLineRes } from '../../src/art/kit.js';
+import { make, model } from '../../src/art/models.js';
+import { PETS, MOBS } from '../../src/art/creatures.js';
+const W = 390, H = 844, cv = document.getElementById('c'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(2); R.setSize(W, H); setLineRes(W, H);
+const S = new THREE.Scene(); S.background = new THREE.Color(0x9ad6ea); S.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const sun = new THREE.DirectionalLight(0xfff0d8, 1.9); sun.position.set(3, 6, 4); S.add(sun);
+const g = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: 0x7abc4e })); g.rotation.x = -Math.PI / 2; S.add(g);
+const plat = (x, z, rx, rz, c) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.05, .18, 40), new THREE.MeshLambertMaterial({ color: c })); m.scale.set(rx, 1, rz); m.position.set(x, .06, z); S.add(m) };
+const P = [-1.1, 1.9], E = [1.5, -3.2];
+plat(P[0], P[1], 1.9, 1.15, 0xd8e8a0); plat(E[0], E[1], 1.5, .9, 0xe8d8a8);
+for (let i = 0; i < 12; i++) { const a = -Math.PI * .95 + i / 11 * Math.PI * .9, r = 9 + (i % 3) * 1.5; const t = new THREE.Mesh(new THREE.ConeGeometry(.7, 1.8, 7), new THREE.MeshLambertMaterial({ color: 0x4a8a50 })); t.position.set(Math.cos(a) * r, .9, Math.sin(a) * r - 2); S.add(t) }
+const pet = make(THREE, 'pet7', PETS[7][2], { shadow: .3 }); pet.scale.setScalar(1.0); pet.position.set(P[0], .15, P[1]); pet.rotation.y = Math.atan2(E[0] - P[0], E[1] - P[1]); S.add(pet);
+const mob = model(THREE, MOBS.shroom(), { shadow: .3 }); mob.scale.setScalar(1.0); mob.position.set(E[0], .15, E[1]); mob.rotation.y = Math.atan2(P[0] - E[0], P[1] - E[1]); S.add(mob);
+/* โล่ศัตรูไม่มี · โล่เรา (ตัวอย่างตอนกด) */ const sh = new THREE.Mesh(new THREE.SphereGeometry(.85, 24, 16), new THREE.MeshBasicMaterial({ color: 0x80d0ff, transparent: true, opacity: .22 })); sh.position.set(P[0], .65, P[1]); S.add(sh);
+const cam = new THREE.PerspectiveCamera(46, W / H, .1, 100); cam.position.set(-2.2, 4.6, 9.6); cam.lookAt(.4, .3, -1.0); R.render(S, cam);
+const scr = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H] };
+/* รูปหน้าน้องจากโมเดลจริง */
+const R2 = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R2.setSize(128, 128); const face = (o, y = .55, d = 2.2) => { const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x888888, 2)); const c = o.clone(); c.rotation.y = 0; c.position.set(0, 0, 0); s.add(c); const k = new THREE.PerspectiveCamera(35, 1, .1, 50); k.position.set(0, y + .3, d); k.lookAt(0, y, 0); setLineRes(128, 128); R2.render(s, k); return R2.domElement.toDataURL() };
+const fPet = face(make(THREE, 'pet7', PETS[7][2], {}), .45, 1.5), fMob = face(model(THREE, MOBS.shroom(), {}), .45, 1.6), fB1 = face(make(THREE, 'pet1', PETS[1][2], {}), .4, 1.4), fB2 = face(make(THREE, 'pet2', PETS[2][2], {}), .4, 1.4);
+setLineRes(W, H); R.render(S, cam);
+const [pt, ptY] = scr(P[0], 1.55, P[1]), [et, etY] = scr(E[0], 1.5, E[1]), [sx, sy] = [Math.min(W - 70, scr(P[0], .5, P[1])[0] + 130), scr(P[0], .5, P[1])[1]], [hx, hy] = scr(E[0], .9, E[1]);
+const seg = (n, on, sk) => Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''} ${sk && i + 1 === sk ? 'sk' : ''}"></i>`).join('');
+document.getElementById('ui').innerHTML = `
+<div class="tl"><b>⏸</b></div><div class="tm">⏱ 02:58</div><div class="tr2"><b>⏩ ออโต้</b></div>
+<div class="gauge f"><div class="bar">${seg(5, 3)}</div><div class="boom">💥</div></div>
+<div class="card en"><span class="n">1/2</span><img src="${fMob}"><div class="hp"><i style="width:64%"></i></div></div>
+<div class="tag f" style="left:${et}px;top:${etY}px">🍄 เห็ดหัวร้อน Lv 3<div class="hp"><i style="width:64%"></i></div></div>
+<div class="tag a" style="left:${pt}px;top:${ptY}px">🌱 แครอทจิ๊บ Lv 5<div class="hp"><i style="width:82%"></i></div></div>
+<div class="pop" style="left:${hx - 30}px;top:${hy - 20}px">-12</div><div class="pop sk" style="left:${hx + 30}px;top:${hy + 26}px">-20!</div>
+<div class="skill" style="left:${sx - 43}px;top:${sy - 43}px"><img src="${fPet}"><span class="cnt">3</span><span class="dmg">20</span><span class="nm">🥕 แครอทพุ่ง</span></div>
+<div class="bench"><div class="card"><img src="${fB1}"><div class="hp"><i style="width:100%"></i></div><small>ถ่านแดง</small></div><div class="card"><img src="${fB2}"><div class="hp"><i style="width:100%"></i></div><small>หยดใส</small></div></div>
+<div class="gauge a"><div class="boom">💥</div><div class="bar">${seg(8, 3, 3)}</div></div>
+<div class="shield">🛡️</div><span class="sc">4</span>`;
+document.title = 'ready';
+</script></body></html>
