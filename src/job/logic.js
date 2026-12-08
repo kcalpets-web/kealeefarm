@@ -36,7 +36,9 @@ export const perHour = (s, site, list = pets(s, site)) => list.filter(fresh).red
 /* 🏭 ที่ผลิต (JOB[k].st): site = '<ชนิด>:<id>' · ความเร็วคิว = รวมความเหมาะทุกตัว (0 = ไม่มีน้อง = ต่อคิวไม่ได้/หยุดรอ) */
 export const isSt = site => !!(J(site) || {}).st;
 export const siteOfObj = o => o.k + ':' + o.id;
-export const speed = (s, site, list = pets(s, site)) => list.filter(fresh).reduce((a, p) => a + mulOf(site, p), 0);
+export const speed = (s, site, list = pets(s, site)) => list.filter(fresh).reduce((a, p) => a + mulOf(site, p), 0) * (isSt(site) ? L(s, site).sp || 1 : 1);
+/* ผู้ออกแบบ 8 ธ.ค.: ที่ผลิตน้อง 1 ตัว · เซฟเก่าที่มีหลายตัว = เก็บตัวที่เหมาะสุด ที่เหลือว่าง (เรียกหลังโหลดเซฟ) */
+export function oneSt(s, now = Date.now()) { let n = 0; for (const [site, j] of Object.entries(s.jobs || {})) { if (!isSt(site) || j.pets.length <= 1) continue; advance(s, site, now); const sp0 = speed(s, site), best = pets(s, site).sort((a, b) => mulOf(site, b) - mulOf(site, a))[0]; j.pets = best ? [best.id] : []; retime(objOf(s, site), sp0, speed(s, site), now); n++ } return n }
 const objOf = (s, site) => (s.objs || []).find(o => o.id === +site.split(':')[1]);
 /* น้องเปลี่ยน → เลื่อนเวลาเสร็จของคิวที่ยังไม่เสร็จ (ส่วนที่ทำไปแล้วเก็บไว้) · ความเร็ว 0 = หยุดรอ (j.left = งานที่เหลือ ms ที่ความเร็ว 1) */
 export function retime(o, sp0, sp1, now = Date.now()) { if (!o || !o.q) return; let cur = now;
@@ -121,7 +123,7 @@ export const upCost = (s, site) => { const n = J(site).lvs[lvOf(s, site) + 1]; i
 const fixed = (s, id) => ((s.beach || {}).fix || []).includes(id);
 export const lockOf = (s, site) => kindOf(site) === 'mine' && (s.lv || 1) < 6 ? 'ปลดล็อกที่ชาวสวน Lv 6' : kindOf(site) === 'fish' && !fixed(s, 'pier') ? 'ซ่อมท่าน้ำที่ชายหาดก่อน' : null;
 export const upLock = (s, site) => kindOf(site) === 'fish' && !fixed(s, 'hut') ? 'ซ่อมกระท่อมชาวประมงก่อน' : null;
-export function upgrade(s, site, now = Date.now()) { const c = upCost(s, site); if (!c || upLock(s, site) || !pay(s, c)) return false; tick(s, site, now); job(s, site).lv++; return true }
+export function upgrade(s, site, now = Date.now()) { const c = upCost(s, site); if (!c || upLock(s, site) || !pay(s, c)) return false; tick(s, site, now); const sp0 = speed(s, site); job(s, site).lv++; if (isSt(site)) retime(objOf(s, site), sp0, speed(s, site), now); return true }
 export const canUp = (s, site) => { const c = upCost(s, site); return !!c && !upLock(s, site) && canPay(s, c) };
 /* สิ่งก่อสร้างถูกรื้อ/เก็บ: น้องกลับ · ของที่ค้างเข้าคลัง (เต็ม = ขาย) */
 export function close(s, site, stash) { if (!has(s, site)) return; const j = s.jobs[site]; const items = { ...j.got }; delete s.jobs[site]; if (Object.keys(items).length) stash(s, items) }

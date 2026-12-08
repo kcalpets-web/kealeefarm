@@ -51,5 +51,8 @@ export function cancelLast(s, id, now = Date.now()) {
   const o = wb(s, id); if (!o || !o.q.length) return false; advance(s, siteOfObj(o), now); const j = o.q[o.q.length - 1]; if (j.end && (j.st != null ? j.st : j.end - RECIPES[j.r].sec * 1000) <= now) return false; /* หยุดรอ (ไม่มี end) = ยกเลิกได้ */
   o.q.pop(); for (const [k, v] of Object.entries(j.paid || RECIPES[j.r].in)) s.inv[k] = (s.inv[k] || 0) + v; return true;
 }
+// ผู้ออกแบบ 8 ธ.ค. ทำทีละงาน: ยกเลิกงานที่ยังไม่เสร็จ (เริ่มแล้วก็ได้) → คืนของทั้งหมด
+export function cancelRun(s, id, now = Date.now()) { const o = wb(s, id); if (!o || !o.q.length) return false; advance(s, siteOfObj(o), now); const j = o.q[o.q.length - 1]; if (j.end && j.end <= now) return false;
+  o.q.pop(); for (const [k, v] of Object.entries(j.paid || RECIPES[j.r].in)) s.inv[k] = (s.inv[k] || 0) + v; return true }
 // เก็บ/รื้อโต๊ะ → ของที่ทำเสร็จเข้ากระเป๋า · ที่ยังไม่เสร็จคืนวัตถุดิบ
 export function unload(s, o, now = Date.now()) { if (!isStation(o) || !o.q) return; s.food = s.food || {}; for (const j of o.q) { const R = RECIPES[j.r], done = j.end && j.end <= now, src = done ? R.out : j.paid || R.in, m = done ? j.n || 1 : 1; for (const [k, v] of Object.entries(src)) { if (done && isFood(k)) s.food[k] = (s.food[k] || 0) + v * m; else s.inv[k] = (s.inv[k] || 0) + v * m } } o.q = [] }

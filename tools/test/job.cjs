@@ -64,7 +64,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => document.querySelector('#modal [data-wfb]').click()); await W(300); if (!/เหมือง/.test(await modal())) errs.push('กลับจากให้อาหาร → หน้าเหมือง');
   /* 🏭 ที่ผลิต: ปุ่ม จัดน้อง + ให้อาหาร คู่กัน */
   await ev(() => { __kf.staffAll(); const o = __kf.S.objs.find(o => o.k === 'shed'); __kf.wbPop(o.id) }); await W(300); await shot('j10-shed');
-  if (!(await ev(() => !!document.querySelector('#modal .stbtns [data-stp]') && !!document.querySelector('#modal .stbtns [data-sfeed]')))) errs.push('โรงงานต้องมีปุ่ม จัดน้อง + ให้อาหาร');
+  if (!(await ev(() => !!document.querySelector('#modal .phead [data-pswap]') && !!document.querySelector('#modal .phead [data-sfeed]')))) errs.push('โรงงานต้องมีวงน้อง ⟳ + ให้อาหาร');
   await ev(() => document.querySelector('#modal [data-sfeed]').click()); await W(300); if (!/ให้อาหารน้อง/.test(await modal())) errs.push('โรงงาน → หน้าให้อาหาร');
   console.log(errs.length ? '❌ ' + errs.join('\n') : '✅ ผ่าน'); await b.close(); process.exit(errs.length ? 1 : 0);
 })();

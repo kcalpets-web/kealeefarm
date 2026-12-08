@@ -16,7 +16,7 @@ const o = { id: 999, k: 'gembench', x: 0, z: 0, r: 0 }; s.objs.push(o); staff(s,
 ok(CR.isStation(o) && !CR.enqueue(s, 999, 'cg_ruby_q2', 0), 'Lv 6 ยังทำไม่ได้'); s.lv = 7;
 ok(CR.enqueue(s, 999, 'cg_ruby_q2', 0) && s.inv.ruby === 4 && s.inv.ruby_q2 === 1, 'เจียระไนเกรดเงิน: ใช้ทับทิมเกรดเงิน 2 (ไม่แตะเกรดปกติ)');
 ok(!CR.enqueue(s, 999, 'cg_ruby_q2', 0), 'เกรดเดียวกันไม่พอ = ทำไม่ได้ (ไม่ดึงเกรดอื่น)');
-ok(CR.enqueue(s, 999, 'cg_ruby', 0) && CR.cancelLast(s, 999, 0) && s.inv.ruby === 4, 'ยกเลิก = คืนพลอยดิบ');
+ok(!CR.enqueue(s, 999, 'cg_ruby', 0), 'ทำทีละงาน');
 let g = CR.collect(s, 999, 1e9); ok(g.cg_ruby_q2 === 1, 'ได้ทับทิมเจียระไนเกรดเงิน');
 s.inv.bar_ag = 2; ok(CR.enqueue(s, 999, 'j_ring_ruby_q2', 0) && !s.inv.bar_ag && !s.inv.cg_ruby_q2, 'แหวน = เจียระไน 1 + แท่งเงิน 2'); g = CR.collect(s, 999, 1e9); ok(g.j_ring_ruby_q2 === 1, 'ได้แหวนทับทิมเกรดเงิน');
 /* ใส่เครื่องประดับ */

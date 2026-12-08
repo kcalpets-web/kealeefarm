@@ -16,13 +16,13 @@ ok(CR.recipesOf('furnace').length === 5 && !CR.recipesOf('shed').some(r => CR.RE
 s.lv = 5; s.inv.copper = 7; s.inv.coal = 3; const o = { id: 999, k: 'furnace', x: 0, z: 0, r: 0 }; s.objs.push(o); staff(s, o);
 ok(CR.isStation(o) && !CR.enqueue(s, 999, 'bar_cu', 0), 'Lv 5 ยังหลอมไม่ได้'); s.lv = 6;
 ok(!CR.enqueue(s, 999, 'plank', 0), 'สูตรโรงงานทำที่เตาไม่ได้');
-ok(CR.enqueue(s, 999, 'bar_cu', 0) && CR.enqueue(s, 999, 'bar_cu', 0) && s.inv.copper === 1 && s.inv.coal === 1, 'หลอม 2 แท่ง หักแร่ 6 ถ่าน 2');
-ok(!CR.enqueue(s, 999, 'bar_cu', 0), 'แร่ไม่พอ = หลอมไม่ได้');
-ok(CR.ready(o, 59e3) === 0 && CR.ready(o, 120e3) === 2, 'แท่งละ 60 วิ ต่อคิว');
+ok(!CR.enqueue(s, 999, 'bar_cu', 0, 3), 'แร่ไม่พอ = หลอมไม่ได้');
+ok(CR.enqueue(s, 999, 'bar_cu', 0, 2) && s.inv.copper === 1 && s.inv.coal === 1, 'หลอม 2 แท่ง หักแร่ 6 ถ่าน 2');
+ok(CR.ready(o, 119e3) === 0 && CR.ready(o, 120e3) === 1, 'แท่งละ 60 วิ × 2');
 const g = CR.collect(s, 999, 120e3); ok(g.bar_cu === 2 && s.inv.bar_cu === 2, 'เก็บแท่งทองแดง 2 เข้าคลัง');
 /* แร่มีเกรด: หลอมใช้ทุกเกรด หักเกรดต่ำก่อน · ยกเลิก = คืนเกรดเดิม */
 s.inv.copper = 1; s.inv.copper_q2 = 5; s.inv.coal = 2; CR.enqueue(s, 999, 'bar_cu', 0); ok(s.inv.copper === 0 && s.inv.copper_q2 === 3, 'หลอมใช้แร่ทุกเกรด หักเกรดปกติก่อน');
-CR.enqueue(s, 999, 'bar_cu', 0); ok(CR.cancelLast(s, 999, 0) && s.inv.copper_q2 === 3, 'ยกเลิกชิ้นท้าย = คืนแร่เกรดเดิม'); o.q = []; s.inv.copper_q2 = 0; s.inv.coal = 0;
+ok(CR.cancelRun(s, 999, 0) && s.inv.copper === 1 && s.inv.copper_q2 === 5, 'ยกเลิก = คืนแร่เกรดเดิม'); o.q = []; s.inv.copper_q2 = 0; s.inv.coal = 0;
 /* v0.49 อีเต้อเลิกใช้ */
 ok(!SM.pickUp && !SM.nextPick && SM.PICKS.length === 6, 'ไม่มีอัปอีเต้อแล้ว (PICKS เหลือไว้คืนของเซฟเก่า)');
 /* 💠 แลกเศษ */

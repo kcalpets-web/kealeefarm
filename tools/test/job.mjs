@@ -60,8 +60,9 @@ ok(JOB.mill.lvs.map(l => l.cap).join() === '50,150,400' && JOB.mill.sec === 120,
   const j = CR.enqueue(t, sh.id, 'plank', T0); ok(j && j.end === T0 + 120e3 / 1.5, 'ไม้แผ่น 120 วิ ÷ 1.5 = 80 วิ');
   JB.unassign(t, site, e.id, T0 + 40e3); ok(!j.end && Math.abs(j.left - 60e3) < 1, 'เรียกกลับหมด = หยุดรอ (เหลืองาน 60 วิ)'); ok(CR.paused(sh) && !CR.ready(sh, T0 + 1e9), 'หยุดรอ = ไม่เสร็จ');
   JB.assign(t, site, w.id, T0 + 100e3); ok(j.end === T0 + 160e3, 'ส่งน้องลม (×1) = ทำต่ออีก 60 วิ');
-  t.inv.coin = 9999; t.inv.wood += 40; t.inv.stone = 20; ok(JB.upgrade(t, site) && JB.slots(t, site) === 2, 'อัปขั้น 2 = น้อง 2 ตัว');
-  JB.assign(t, site, e.id, T0 + 130e3); ok(Math.abs(j.end - (T0 + 130e3 + 30e3 / 2.5)) < 1, 'เพิ่มน้องดิน = เร็วขึ้น ×2.5');
+  t.inv.coin = 9999; t.inv.wood += 40; t.inv.stone = 20; ok(JB.upgrade(t, site, T0 + 130e3) && JB.slots(t, site) === 1 && Math.abs(j.end - (T0 + 130e3 + 30e3 / 1.3)) < 1, 'อัปขั้น 2 = น้อง 1 ตัว · เร็ว ×1.3');
+  ok(JB.can(t, site, e.id) === 'ที่ทำงานเต็ม', 'ที่ผลิตน้อง 1 ตัว (ผู้ออกแบบ 8 ธ.ค.)');
+  { const u = JSON.parse(JSON.stringify(t)); u.jobs[site].pets.push(e.id); ok(JB.oneSt(u, T0 + 130e3) === 1 && u.jobs[site].pets.length === 1 && u.jobs[site].pets[0] === e.id, 'เซฟเก่าหลายตัว = เก็บตัวที่เหมาะสุด') }
   ok(CR.collect(t, sh.id, T0 + 200e3).plank === 1, 'เสร็จแล้วเก็บได้');
   /* 🏚️ ยุ้ง: อาหารต่อคิว n ชุด */
   t.inv.carrot = 6; t.inv.wheat = 6; ok(CR.why(t, gr.id, 'kibble', 3) === 'pet', 'ยุ้งไม่มีน้อง = ทำอาหารไม่ได้'); const f = mk2('fire'); JB.assign(t, 'granary:' + gr.id, f.id, T0);

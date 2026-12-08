@@ -7,13 +7,14 @@ const s = F.newFarm('ทดสอบ', {}, Math.random); s.debris.splice(0); s.l
 const spot = (() => { for (let x = -6; x < 6; x++) for (let z = -6; z < 6; z++) if (F.canPlace(s, 'shed', x, z, 0)) return [x, z] })();
 const w = F.stores(s, 'shed')[0]; staff(s, w); ok(w && !F.place(s, 'shed', ...spot), 'v0.49 โรงงานและคลังมีหลังเดียว (สร้างเพิ่มไม่ได้)');
 const t0 = Date.now() + 1e7; ok(C.enqueue(s, w.id, 'plank', t0) && s.inv.wood === 50 - 3, 'ทำไม้แผ่น = ใช้ไม้ 3');
-C.enqueue(s, w.id, 'plank', t0); ok(w.q[1].end === t0 + 240e3, 'ต่อคิว: ชิ้นที่ 2 เริ่มหลังชิ้นแรกเสร็จ');
+ok(!C.enqueue(s, w.id, 'plank', t0) && C.WB_Q === 1, 'ทำทีละงาน (ผู้ออกแบบ 8 ธ.ค.): งานแรกยังไม่เสร็จ = เริ่มใหม่ไม่ได้');
 ok(!C.enqueue(s, w.id, 'fruit', t0), 'ผลไม้รวมล็อก (กะหล่ำยังไม่ปลดล็อก)'); ok(C.recipeLock(s, 'cake'), 'เค้กล็อก (ฟักทอง)');
 ok(!C.enqueue(s, w.id, 'kibble', t0) && s.inv.wheat === 5, 'โต๊ะช่างทำอาหารไม่ได้ (ย้ายไป 🛖 ยุ้ง)');
-C.enqueue(s, w.id, 'rope', t0); C.enqueue(s, w.id, 'brick', t0); C.enqueue(s, w.id, 'rope', t0); ok(!C.enqueue(s, w.id, 'brick', t0), `คิวเต็ม ${C.WB_Q} ชิ้น`);
+
 ok(C.ready(w, t0 + 119e3) === 0 && C.ready(w, t0 + 120e3) === 1, 'ครบเวลาแล้วพร้อมเก็บ');
-const g = C.collect(s, w.id, t0 + 420e3); ok(g.plank === 2 && g.rope === 1 && s.inv.plank === 2 && w.q.length === 2, 'เก็บของที่เสร็จ: ไม้แผ่น 2 · เชือก 1');
-ok(C.cancelLast(s, w.id, t0 + 420e3) && s.inv.fiber === 10 - 3 && w.q.length === 1, 'ยกเลิกชิ้นท้ายที่ยังไม่เริ่ม = คืนของ');
+const g = C.collect(s, w.id, t0 + 120e3); ok(g.plank === 1 && s.inv.plank === 1 && w.q.length === 0, 'เก็บของที่เสร็จ: ไม้แผ่น 1');
+ok(C.enqueue(s, w.id, 'rope', t0 + 120e3, 2) && C.cancelRun(s, w.id, t0 + 150e3) && s.inv.fiber === 10 && w.q.length === 0, 'ยกเลิกงานที่กำลังทำ = คืนของทั้งหมด');
+C.enqueue(s, w.id, 'rope', t0 + 200e3);
 { const st = s.inv.stone; ok(!F.store(s, w.id) && s.inv.stone === st && w.q.length === 1, 'โรงงานหลังเดียว = เก็บเข้าคลังของไม่ได้ (คิวอยู่ครบ)') }
 { const t = F.newFarm('x', {}, Math.random); t.lv = 3; t.inv.wood = 9; const h = F.stores(t, 'shed')[0]; ok(!C.enqueue(t, h.id, 'plank') && C.recipeLock(t, 'plank').lv === 4, 'แปรรูปปลดล็อก Lv 4') }
 // 🛖 ยุ้ง / 🍳 ครัวในบ้าน (ผู้ออกแบบ 6 ธ.ค.): ทำอาหารทันที เลือกจำนวน

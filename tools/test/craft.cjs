@@ -14,17 +14,21 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { const S = __kf.S, L = __kf.logic; S.lv = 4; Object.assign(S.inv, { coin: 999, wood: 40, stone: 30, fiber: 9, carrot: 4, wheat: 4 }); S.debris.splice(0);
     window.__wb = S.objs.find(o => o.k === 'shed').id; __kf.view.sync() }); /* 🏭 โรงงานและคลังฟรีตอนเริ่ม (แทนโต๊ะช่าง) */
   const id = await ev(() => window.__wb); await ev(id => (__kf.staffAll(), __kf.wbPop(id)), id); await p.waitForTimeout(300); await shot('c1-wb');
-  await ev(() => __kfGo('plank')); await p.waitForTimeout(200); await ev(() => __kfGo('plank')); await p.waitForTimeout(200);
-  if (await ev(() => !!document.querySelector('#modal .qty[data-qr="kibble"]'))) errs.push('โรงงานต้องไม่มีอาหาร');
+  if (!(await ev(() => !!document.querySelector('#modal .phead [data-pswap]') && !!document.querySelector('#modal .phead [data-sfeed]') && document.querySelectorAll('#modal .pcd').length >= 3 && !!document.querySelector('#modal [data-pn]')))) errs.push('หน้าที่ผลิตแบบร่าง: วงน้อง ⟳ · ให้อาหาร · การ์ด · แถบเลื่อน');
+  if (await ev(() => !!document.querySelector('#modal [data-pr="kibble"]'))) errs.push('โรงงานต้องไม่มีอาหาร');
+  await ev(() => document.querySelector('#modal [data-pr="plank"]').click()); await p.waitForTimeout(150); await ev(() => document.querySelector('#modal [data-pm="1"]').click()); await p.waitForTimeout(150); await shot('c1b-pick');
+  if (!/×2/.test(await ev(() => document.querySelector('#modal [data-pnv]').innerText))) errs.push('กด ＋ = ×2');
+  await ev(() => document.querySelector('#modal [data-pgo]').click()); await p.waitForTimeout(300);
   await ev(() => __kfGo('rope')); await p.waitForTimeout(1300); await shot('c2-queue');
-  if (!(await ev(id => { const o = __kf.S.objs.find(o => o.id === id); return o.q.length === 3 && __kf.S.inv.wood === 40 - 6 && __kf.S.inv.fiber === 6 }, id))) errs.push('ต่อคิว 3 ชิ้นไม่ถูก');
+  if (!(await ev(id => { const o = __kf.S.objs.find(o => o.id === id); return o.q.length === 1 && o.q[0].n === 2 && __kf.S.inv.wood === 40 - 6 && __kf.S.inv.fiber === 9 }, id))) errs.push('ทำทีละงาน: ไม้แผ่น ×2 · เชือกยังไม่ได้เริ่ม');
+  if (!(await ev(() => !!document.querySelector('#modal .prun') && !!document.querySelector('#modal [data-pbusy]')))) errs.push('กำลังทำ = แถบเวลา + ปุ่มรอ');
   /* ⏱ ป้ายนับถอยหลังเหนือโรงงานในฟาร์ม (ผู้ออกแบบ 6 ธ.ค.) */ await ev(() => document.getElementById('modal').classList.remove('on')); await ev(id => { const o = __kf.S.objs.find(o => o.id === id), c = __kf.view.nodePos(o); __kf.view.teleport(c[0], c[1] + 3.5) }, id); await p.waitForTimeout(1200);
-  { const t = await ev(() => { const e = document.querySelector('.tmr'); return e ? e.innerText : '' }); if (!/\d+:\d\d/.test(t) || !/\+2/.test(t)) errs.push('เหนือโรงงานต้องมีเวลานับถอยหลัง + คิว 2: ' + t); await shot('c2b-timer');
+  { const t = await ev(() => { const e = document.querySelector('.tmr'); return e ? e.innerText : '' }); if (!/\d+:\d\d/.test(t)) errs.push('เหนือโรงงานต้องมีเวลานับถอยหลัง: ' + t); await shot('c2b-timer');
     await ev(id => { const o = __kf.S.objs.find(o => o.id === id); o.q[0].end = Date.now() - 1 }, id); await p.waitForTimeout(400); const t2 = await ev(() => document.querySelector('.tmr').innerText); if (!/✅ ×1/.test(t2)) errs.push('เสร็จแล้วป้ายต้องเป็น ✅ ×1: ' + t2); await shot('c2c-timer-done');
     await p.click('.tmr'); await p.waitForTimeout(300); if (!/โรงงาน/.test(await modal())) errs.push('แตะป้ายต้องเปิดโรงงาน') }
   await ev(id => { const o = __kf.S.objs.find(o => o.id === id); o.q.forEach(j => j.end -= 3600e3) }, id); await p.waitForTimeout(1200); await shot('c3-done');
-  await ev(() => document.querySelector('#modal [data-wget]').click()); await p.waitForTimeout(300); await shot('c4-got');
-  if (!(await ev(() => __kf.S.inv.plank === 2 && __kf.S.inv.rope === 1))) errs.push('เก็บของไม่ได้ (ไม้แผ่น 2 · เชือก 1)');
+  await ev(() => document.querySelector('#modal [data-pget]').click()); await p.waitForTimeout(300); await shot('c4-got');
+  if (!(await ev(() => __kf.S.inv.plank === 2))) errs.push('เก็บของไม่ได้ (ไม้แผ่น 2)');
   await p.click('#modal [data-wt="bag"]'); await p.waitForTimeout(300); await shot('c4b-shed-bag'); { const t = await modal(); if (!/\d+\/120 ช่อง/.test(t) || !(await ev(() => !!document.querySelector('#modal [data-sell="plank"]'))) || (await ev(() => !!document.querySelector('#modal [data-sell^="carrot"]'))) || /ขยายหลังนี้/.test(t)) errs.push('แท็บวัตถุดิบ: แถบ x/120 ช่อง · มีไม้แผ่น · ไม่มีผัก · ไม่มีปุ่มขยาย: ' + t.slice(0, 200)) }
   await ev(() => { const S = __kf.S, L = __kf.logic; S.lv = 7; Object.assign(S.inv, { coin: 2000, plank: 30, brick: 20, rope: 20 }); const f = __kf.view.farmerTile();
     for (const k of ['windmill', 'gazebo', 'well']) { let at = null; for (let d = 2; d < 9 && !at; d++) for (let x = -d; x <= d && !at; x++) for (const z of [-d, d]) if (!at && L.canPlace(S, k, f[0] + x, f[1] + z, 0)) at = [f[0] + x, f[1] + z]; L.place(S, k, at[0], at[1], 0, 'mat') }

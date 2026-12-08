@@ -26,11 +26,11 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!/เตาหลอม/.test(await modal()) || !/แท่งทองแดง/.test(await modal())) errs.push('หน้าเตาต้องมีสูตรแท่งทองแดง'); await shot('s3-furnace');
   /* หลอม 2 แท่ง → เร่งเวลา → เก็บ */
   await ev(() => Object.assign(__kf.S.inv, { copper: 9, coal: 5 })); await ev(id => (__kf.staffAll(), __kf.wbPop(id)), id); await W(200);
-  for (let k = 0; k < 2; k++) { await ev(() => __kfGo('bar_cu')); await W(200) }
-  if ((await ev(id => __kf.S.objs.find(o => o.id === id).q.length, id)) !== 2) errs.push('กดหลอม 2 ครั้ง = คิว 2'); await shot('s4-queue');
+  await ev(() => __kfGo('bar_cu', 2)); await W(200)
+  if ((await ev(id => { const q = __kf.S.objs.find(o => o.id === id).q; return q.length === 1 && q[0].n === 2 }, id)) !== true) errs.push('หลอม ×2 = งานเดียว 2 แท่ง'); await shot('s4-queue');
   await ev(id => { const o = __kf.S.objs.find(o => o.id === id); o.q.forEach(j => j.end = Date.now() - 1000); (__kf.staffAll(), __kf.wbPop(id)) }, id); await W(1300);
   if (!(await vis('.tmr.done'))) { await ev(() => document.getElementById('modal').classList.remove('on')); await W(1200) }
-  await ev(id => (__kf.staffAll(), __kf.wbPop(id)), id); await W(200); await ev(() => document.querySelector('#modal [data-wget]').click()); await W(300);
+  await ev(id => (__kf.staffAll(), __kf.wbPop(id)), id); await W(200); await ev(() => document.querySelector('#modal [data-pget]').click()); await W(300);
   if ((await ev(() => __kf.S.inv.bar_cu)) !== 2) errs.push('เก็บแล้วต้องได้แท่งทองแดง 2');
   /* v0.49 ไม่มีแท็บอีเต้อ (เหมือง = ส่งน้องทำงาน) */
   if (await ev(() => !!document.querySelector('#modal [data-wt="pick"]'))) errs.push('ต้องไม่มีแท็บอีเต้อแล้ว');
