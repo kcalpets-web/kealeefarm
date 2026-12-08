@@ -33,7 +33,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { document.getElementById('modal').classList.remove('on'); __kf.bagLogic.fromStore(__kf.S, 'kibble', 5); __kf.bagLogic.addAll(__kf.S, { stone: 12 }) });
   i = await ev(() => __kf.S.bag.sl.findIndex(q => q && q.k === 'kibble'));
   /* นอกฟาร์ม (ชายหาด) = แถบเป้ · v0.49 ไม่มีพลังงาน: แตะอาหาร = เปิดเป้ (ไม่กิน) */
-  await ev(() => __kf.beachEnter()); await W(1500);
+  await ev(() => { __kf.S.boat = 1; __kf.islEnter('k1') }); await W(2500); /* v0.51 ไม่มีฉากหาดแยกแล้ว → เกาะผจญภัย */
   if (!(await vis('#qbar .qSl'))) errs.push('นอกฟาร์มต้องเห็นแถบเป้');
   await ev(i => document.querySelector(`#qbar [data-qb="${i}"]`).click(), i); await W(300);
   const n1 = await ev(i => __kf.S.bag.sl[i] && __kf.S.bag.sl[i].n, i); if (n1 !== 5 || !/เป้/.test(await modal())) errs.push('แตะอาหารบนแถบ = เปิดเป้ ไม่หัก: ' + n1); await p.screenshot({ path: OUT + '/qu2.png' });

@@ -34,7 +34,6 @@ import { PETS, MOBS } from './art/creatures.js';
 import { model, farmerParts, BUILD_PARTS, WOODTREE_PARTS, advLook } from './art/models.js';
 import { createBoatScene } from './intro/boat.js';
 import * as BEL from './beach/logic.js';
-import { createBeachView } from './beach/view.js';
 import { BFIX, BAIT, SPOTS, rarCol, FISH, RODS, BOOK_GEM } from './data/beach.js';
 import { PICKS } from './data/smelt.js';
 import { FURN_PARTS } from './art/home.js';
@@ -77,7 +76,7 @@ document.addEventListener('visibilitychange', () => AU.pause(document.hidden));
 setInterval(() => { const w = MUS[mode] || 'farm'; if (AU.track !== w) AU.music(w) }, 300);
 
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: !low });
-function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); setLineRes(w, h); view && view.resize(w, h); home && home.resize(w, h); bv && bv.resize(w, h); ex && ex.resize(w, h); iv && iv.resize(w, h); bs && bs.resize(w, h); bch && bch.resize(w, h); mini && mini.resize(w, h) }
+function resize() { const w = app.clientWidth, h = app.clientHeight; R.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); setLineRes(w, h); view && view.resize(w, h); home && home.resize(w, h); bv && bv.resize(w, h); ex && ex.resize(w, h); iv && iv.resize(w, h); bs && bs.resize(w, h); mini && mini.resize(w, h) }
 
 // ---------- ฉากเล็ก: หน้าเริ่ม / สร้างตัว ----------
 let mini = null, bs = null; /* bs = ⛵ ฉากเรือ */
@@ -167,7 +166,7 @@ $('cOpt').addEventListener('click', e => { const t = e.target.closest('[data-k]'
 function startGame() {
   $('hud').style.display = ''; $('nav').style.display = '';
   mode = 'game'; show('game'); mini = null; cv.onpointerdown = cv.onpointermove = cv.onpointerup = null;
-  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onRest, onUse, onObjTap: o => onObjTap(o), onWalk: () => { wk.pause = 5; wk.want = null; gateHide() }, onBuildTap, onBuildPress, onGhostDrop, onPet: id => petMenu(id), toast, onToolEnd, onExpandTap } });
+  if (!view) view = createFarmView({ renderer: R, canvas: cv, overlay: ov, getState: () => S, hooks: { onRest, onUse, onObjTap: o => onObjTap(o), onLand, onWalk: () => { wk.pause = 5; wk.want = null; gateHide() }, onBuildTap, onBuildPress, onGhostDrop, onPet: id => petMenu(id), toast, onToolEnd, onExpandTap } });
   resize(); view.sync(); hudInit(); hud(); nav('farm');
   const n = F.readyCount(S); if (n) toast(`✨ ผักพร้อมเก็บ ${n} แปลง`);
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
@@ -798,7 +797,7 @@ function seedTools(o) {
 }
 function onToolEnd() { lvUp(toolUp); toolUp = 0; after() }
 const lockTxt = l => l.fix ? '🔨 ซ่อม' : 'Lv ' + l.lv; // ข้อความบนปุ่ม/การ์ด
-const lockMsg = l => { if (!l.fix) return `ปลดล็อกที่ชาวสวน Lv ${l.lv}`; const [k, id] = l.fix.split(':'); if (k === 'beach') return `ปลดล็อกเมื่อซ่อม${BFIX[id].name}ที่ชายหาด`; const V = ISLANDS[k] && ISLANDS[k].village, q = V && V.spots.find(x => x.id === id); return q ? `ปลดล็อกเมื่อซ่อม ${q.ic} ${q.t} ที่${V.name}` : 'ปลดล็อกจากการซ่อมหมู่บ้าน' };
+const lockMsg = l => { if (!l.fix) return `ปลดล็อกที่ชาวสวน Lv ${l.lv}`; const [k, id] = l.fix.split(':'); if (k === 'beach') return `ปลดล็อกเมื่อซ่อม${BFIX[id].name}ริมหาด`; const V = ISLANDS[k] && ISLANDS[k].village, q = V && V.spots.find(x => x.id === id); return q ? `ปลดล็อกเมื่อซ่อม ${q.ic} ${q.t} ที่${V.name}` : 'ปลดล็อกจากการซ่อมหมู่บ้าน' };
 function bagBump() { const b = document.querySelector('#nav [data-tab="bag"]'); if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump') } }
 
 // ---------- HUD ----------
@@ -825,7 +824,7 @@ document.addEventListener('click', e => {
   if (t.dataset.a === 'ach') achPop();
 });
 // ---------- เมนูล่าง ----------
-const NAV = [['farm', '🏡', 'ฟาร์ม'], ['adv', '🗺️', 'ผจญภัย'], ['pets', '🐾', 'สัตว์'], ['build', '🛒', 'ร้าน'], ['bag', '🗄️', 'คลัง'], ['ord', '📋', 'ออเดอร์'], ['lay', '✏️', 'จัดฟาร์ม'], ['ach', '🏆', 'รางวัล'], ['set', '⚙️', 'ตั้งค่า'], ['beach', '🏖️', 'ชายหาด'], ['mine', '⛏️', 'เหมือง']];
+const NAV = [['farm', '🏡', 'ฟาร์ม'], ['adv', '🗺️', 'ผจญภัย'], ['pets', '🐾', 'สัตว์'], ['build', '🛒', 'ร้าน'], ['bag', '🗄️', 'คลัง'], ['ord', '📋', 'ออเดอร์'], ['lay', '✏️', 'จัดฟาร์ม'], ['ach', '🏆', 'รางวัล'], ['set', '⚙️', 'ตั้งค่า']];
 let tab = 'farm', build = false;
 function nav(t) {
   const n = NAV.find(x => x[0] === t); if (n[3]) { toast(t === 'adv' ? '🗺️ ผจญภัยเปิดในขั้นถัดไป' : '🐾 สัตว์เลี้ยงมาในขั้นถัดไป'); return }
@@ -836,9 +835,7 @@ function nav(t) {
   if (t === 'set') { settingsPop(); return }
   if (t === 'adv') { if (!S.boat) return boatIntro(); const k = islOf(); if (k) return islEnter(k); openWorld(); return }
   if (t === 'pets') { petsPop(); return }
-  if (t === 'beach') { beachEnter(); return }
-  if (t === 'mine') { if (!MN.isOpen(S)) return toast(`⛏️ เหมืองเปิดที่ชาวสวน Lv ${MINE.lv}`); jobPop('mine'); return }
-  tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => { lk = lk || (id === 'mine' && !MN.isOpen(S)); return `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>` }).join('') + '<div class="navBack" data-back><b>◀</b>กลับ</div><div class="navTog" data-tog><b class="o">✕</b><b class="c">☰</b><i class="nd"></i></div>'; $('nav').classList.toggle('hide', localStorage.getItem('kealeefarm_navmenu') === '0'); navBadge(); document.body.classList.toggle('navBar', build); /* เปิดร้าน = เต็มจอ + ปุ่ม ◀ กลับ ด้านล่าง · กลับฟาร์ม = ปุ่มกลมเล็ก (ผู้ออกแบบ 5 ธ.ค.) */
+  tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => { return `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>` }).join('') + '<div class="navBack" data-back><b>◀</b>กลับ</div><div class="navTog" data-tog><b class="o">✕</b><b class="c">☰</b><i class="nd"></i></div>'; $('nav').classList.toggle('hide', localStorage.getItem('kealeefarm_navmenu') === '0'); navBadge(); document.body.classList.toggle('navBar', build); /* เปิดร้าน = เต็มจอ + ปุ่ม ◀ กลับ ด้านล่าง · กลับฟาร์ม = ปุ่มกลมเล็ก (ผู้ออกแบบ 5 ธ.ค.) */
   $('buildBar').classList.toggle('on', build); if (!build) document.body.classList.remove('shopFull'); if (build) catalog(); else $('ghostBar').classList.remove('on'); hud();
 }
 /* เมนูปุ่มกลมเล็กล่างขวา กดซ่อนได้ (ผู้ออกแบบ 5 ธ.ค. · แบบเดียวกับแผนที่ผจญภัย) */
@@ -1385,14 +1382,17 @@ function onObjTap(o) { wk.by = null;
   if (o.deb || (BUILD[o.k] && BUILD[o.k].grow)) { gateHide(); if (!o.deb && F.treeStage(o) < 1) return onUse(o); return wkOrder(o) }
   const f = OBJ_BTN[o.k]; if (!f) { gateHide(); return onUse(o) }
   if (gateId === o.id) return gateHide(); gateHide(); gateId = o.id; gateT = 6;
-  const btns = f(o); gateEl = document.createElement('div'); gateEl.className = 'omenu';
+  omenu(f(o));
+}
+function omenu(btns) { gateEl = document.createElement('div'); gateEl.className = 'omenu';
   gateEl.innerHTML = btns.map((b, i) => `<div class="gatebtn" data-ob="${i}" data-open="${b.on ? 'true' : ''}"><b>${b.ic}</b><span>${b.t}</span></div>`).join(''); $('ov').appendChild(gateEl);
   gateEl.onpointerdown = e => e.stopPropagation();
   gateEl.onclick = e => { e.stopPropagation(); const el = e.target.closest('[data-ob]'); if (!el) return; const b = btns[+el.dataset.ob]; gateHide(); b.go() };
   gateTick(0);
 }
 function gateTick(dt) {
-  if (!gateEl) return; const o = S && S.objs.find(q => q.id === gateId);
+  if (!gateEl) return; if (typeof gateId === 'string' && gateId.startsWith('L:')) { const p = view.landPos(gateId.slice(2)); if (!p || build || lay || modal.classList.contains('on') || (gateT -= dt) <= 0) return gateHide(); const [x, y] = view.toScreen(...p); gateEl.style.left = x + 'px'; gateEl.style.top = y + 'px'; return }
+  const o = S && S.objs.find(q => q.id === gateId);
   if (!o || build || lay || modal.classList.contains('on') || (gateT -= dt) <= 0) return gateHide();
   const [cx, cz] = view.nodePos(o), [x, y] = view.toScreen(cx, o.k === 'house' ? 2.6 : o.k === 'sellbox' ? 1.2 : 2.1, cz); gateEl.style.left = x + 'px'; gateEl.style.top = y + 'px';
 }
@@ -1429,11 +1429,11 @@ const tmrEl = {};
 /* 👉 ลูกศรเควส (ผู้ออกแบบ 7 ธ.ค.): ชี้ของในฟาร์ม/ปุ่มเมนู/ของในร้าน ตามเควสตอนนี้ · เควสเสร็จ = ชี้ป้ายเควส · เป้าอยู่นอกจอ = ลูกศรติดขอบชี้ไปทางนั้น */
 let qArw = null;
 function qTarget() {
-  if (mode === 'beach') return bchQ();
   if (mode !== 'game' || !S || !view || stg || lay || $('modal').classList.contains('on') || $('hatch').classList.contains('on') || view.ghost) return null;
   const q = F.quest(S); if (!q) return null; const el = sel => { const e = document.querySelector(sel); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return r.width ? { r } : null };
   if (q.ok(S)) { const e = build ? null : el('#qCard'); if (e) e.up = 1; return e }
   const g = q.go; if (!g) return null;
+  if (g.land) { if (build) return el('[data-back]'); const p = view.landPos(g.land); if (!p) return null; const [x, y, on] = view.toScreen(...p), o = $('ov').getBoundingClientRect(); return { x: x + o.left, y: y + o.top } }
   if (g.nav) { if (g.nav === 'build' && build) return bcat !== 'farm' && g.card ? el('[data-cat="farm"]') : g.card ? el(`[data-b="${g.card}"]`) : el('[data-cat="exp"]');
     const b = build ? el('[data-back]') : $('nav').classList.contains('hide') ? el('#nav [data-tog]') : el(`#nav [data-tab="${g.nav}"]`); return b }
   if (build) return null;
@@ -1442,9 +1442,6 @@ function qTarget() {
   for (const o of list) { const [x, z] = view.nodePos(o), d = Math.hypot(x - fx, z - fz) - (g.crop && F.stage(o) >= 1 ? 50 : 0); if (d < bd) { bd = d; best = [x, z] } }
   const [x, y] = view.toScreen(best[0], g.obj === 'pen' || g.obj === 'granary' || g.obj === 'shed' ? 2.2 : 1.1, best[1]), o = $('ov').getBoundingClientRect(); return { x: x + o.left, y: y + o.top };
 }
-/* 🏖️ ลูกศรเควสบนหาด: go.bt = เป้าบนหาด (pier · hut · shore = ริมน้ำ / ปุ่ม 🎣) */
-function bchQ() { if (!bch || bch.cine || modal.classList.contains('on') || bmEl) return null; const q = F.quest(S); if (!q || q.ok(S) || !q.go || !q.go.bt) return null;
-  const p = bch.targetScreen(q.go.bt === 'shore' ? 'pier' : q.go.bt), o = $('ov').getBoundingClientRect(); return p ? { x: p[0] + o.left, y: p[1] + o.top } : null }
 function qArrowTick() {
   const t = qTarget(); if (!qArw) { qArw = document.createElement('div'); qArw.className = 'qArrow'; qArw.innerHTML = '<i></i>'; document.body.appendChild(qArw) }
   if (!t) { qArw.style.display = 'none'; return } qArw.style.display = '';
@@ -1456,14 +1453,18 @@ function qArrowTick() {
 /* 📦 ผู้ออกแบบ 8 ธ.ค.: ทุกที่ผลิต (แปลง โรงงาน โรงครัว เตาหลอม โต๊ะอัญมณี โรงผลิตไม้) มีไอคอนกลมเหนือหัว · ตัวเลขห้อย = ผลิตได้แล้ว · แตะ = เก็บทั้งฟาร์ม */
 const madeIc = m => { const k = Object.keys(m).sort((a, b) => m[b] - m[a])[0]; return k ? itIc(k) : '' }, madeN = m => Object.values(m).reduce((a, b) => a + b, 0);
 let millT = 0; const millGot = {};
+/* 🏝️ v0.51 ไอคอนกลมเหนือเหมือง/ท่าน้ำบนหาด (งานน้อง site 'mine' · 'fish') · วง = ความจุ */
+const LSITES = [['mine', 'mine'], ['fish', 'pier']], lsOn = site => JB.has(S, site) && (site !== 'mine' || MN.isOpen(S)) && (site !== 'fish' || BEL.canFish(S));
 function collectAll() { const now = Date.now(), got = {}; let full = 0, up = null;
   for (const o of S.objs) { if (CR.isStation(o) && o.q && o.q.length && madeN(CR.madeOf(o, now))) { const g = CR.collectDone(S, o.id, now) || {}; if (g.full) full = 1; if (g.up) up = g.up; for (const [k, v] of Object.entries(g)) if (typeof v === 'number' && k !== 'full') got[k] = (got[k] || 0) + v }
     else if (o.k === 'mill' && JB.has(S, 'mill:' + o.id)) { const g = JB.collect(S, 'mill:' + o.id, now); if (g && g.full) full = 1; for (const [k, v] of Object.entries((g && g.got) || {})) got[k] = (got[k] || 0) + v; millGot[o.id] = {} } }
+  for (const [site] of LSITES) if (lsOn(site)) { JB.tick(S, site, now); if (!madeN(S.jobs[site].got || {})) continue; const g = JB.collect(S, site, now); if (g && g.full) full = 1; for (const [k, v] of Object.entries((g && g.got) || {})) got[k] = (got[k] || 0) + v; millGot['L:' + site] = {} }
   const t = Object.entries(got).filter(([, v]) => v > 0); if (!t.length) return toast(full ? '📦 คลังเต็ม · ขายของหรือใช้ก่อน' : 'ยังไม่มีของให้เก็บ');
   sfx('harvest'); toast('📦 เก็บทั้งฟาร์ม ' + t.map(([k, v]) => `+${v}${itIc(k)}`).join(' ') + (full ? ' · คลังเต็มบางส่วน' : '')); if (up) lvUp(up); after(); view.sync && view.sync() }
 function tmrTick() {
   const now = Date.now(), seen = new Set(), off = build || lay || !S;
-  if (!off && now - millT > 1000) { millT = now; for (const o of S.objs) if (o.k === 'mill' && JB.has(S, 'mill:' + o.id)) { JB.tick(S, 'mill:' + o.id, now); millGot[o.id] = { ...S.jobs['mill:' + o.id].got } } }
+  if (!off && now - millT > 1000) { millT = now; for (const o of S.objs) if (o.k === 'mill' && JB.has(S, 'mill:' + o.id)) { JB.tick(S, 'mill:' + o.id, now); millGot[o.id] = { ...S.jobs['mill:' + o.id].got } }
+    for (const [site] of LSITES) if (lsOn(site)) { JB.tick(S, site, now); millGot['L:' + site] = { ...S.jobs[site].got } } }
   /* ⏱ ผู้ออกแบบ 8 ธ.ค.: ไม่ขึ้นเวลา · วงหมุนรอบไอคอนแบบนาฬิกาจับเวลา (--p = ชุดที่กำลังทำ · แปลง = ทั้งแปลง) · ⏸ = หยุด (ไม่มีน้อง/เหนื่อย) */
   if (!off) for (const o of S.objs) { const st = CR.isStation(o) && o.q && o.q.length, ml = o.k === 'mill' && millGot[o.id] && madeN(millGot[o.id]) > 0; if (!st && !ml) continue; seen.add(o.id);
     const m = st ? CR.madeOf(o, now) : millGot[o.id], mn = madeN(m), j = st ? o.q[0] : null, R = j && CR.RECIPES[j.r];
@@ -1473,7 +1474,13 @@ function tmrTick() {
     let el = tmrEl[o.id]; if (!el) { el = tmrEl[o.id] = document.createElement('div'); el.className = 'tmrw'; el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { e.stopPropagation(); if (e.target.closest('[data-call]')) return collectAll(); o.k === 'mill' ? jobPop('mill:' + o.id) : o.k === 'granary' ? granaryPop('cook', false, o.id) : o.k === 'gembench' ? gemPop(o.id) : o.k === 'field' ? fieldPop(o.id) : wbPop(o.id) }; $('ov').appendChild(el) }
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html } { const pb = el.firstChild, v = Math.round(pc * 1000) / 10 + '%'; if (pb && pb.style.getPropertyValue('--p') !== v) pb.style.setProperty('--p', v) }
     const [cx, cz] = view.nodePos(o), [x, y] = view.toScreen(cx, 2.3, cz); el.style.left = x + 'px'; el.style.top = y + 'px' }
-  for (const id in tmrEl) if (!seen.has(+id)) { tmrEl[id].remove(); delete tmrEl[id] }
+  if (!off) for (const [site, lid] of LSITES) { const m = millGot['L:' + site], p = view.landPos(lid); if (!m || !lsOn(site) || !p) continue; const mn = madeN(m), ps = JB.pets(S, site).length ? '' : '🐾'; if (!mn && ps) continue;
+    const id = 'L:' + site; seen.add(id); const ic = mn ? madeIc(Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'gem' && k !== 'coin'))) || madeIc(m) : site === 'mine' ? '⛏️' : '🎣', cap = JB.cap(S, site) || 1, pc = Math.min(1, (S.jobs[site].n || 0) / cap);
+    const html = `<div class="pbub ${mn ? 'has' : ''} ${ps ? 'stop' : ''}" ${mn ? 'data-call' : ''}><i><span>${ic}</span></i>${mn ? `<em>${fmt(mn)}</em>` : ''}${ps ? `<b class="pst">${ps}</b>` : ''}</div>`;
+    let el = tmrEl[id]; if (!el) { el = tmrEl[id] = document.createElement('div'); el.className = 'tmrw'; el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { e.stopPropagation(); if (e.target.closest('[data-call]')) return collectAll(); jobPop(site) }; $('ov').appendChild(el) }
+    if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html } { const pb = el.firstChild, v = Math.round(pc * 1000) / 10 + '%'; if (pb && pb.style.getPropertyValue('--p') !== v) pb.style.setProperty('--p', v) }
+    const [x, y] = view.toScreen(p[0], p[1] + .6, p[2]); el.style.left = x + 'px'; el.style.top = y + 'px' }
+  for (const id in tmrEl) if (!seen.has(id) && !seen.has(+id)) { tmrEl[id].remove(); delete tmrEl[id] }
 }
 function closePetMenu() { if (!pmEl) return; pmEl.remove(); pmEl = null; cancelAnimationFrame(pmRaf); view.holdPet(pmId, false); pmId = null }
 const cropOf = k => CROPS[k] || CROPS[(ITEMS[k] || {}).base];
@@ -1769,49 +1776,23 @@ $('homeHud').addEventListener('click', e => {
 });
 
 // ---------- 🏖️ ชายหาด (ผู้ออกแบบ 7 ธ.ค.): เดินบนหาด · แตะเรือ = ไอคอนผจญภัย · 🔨 ซ่อมท่าน้ำ → ได้เบ็ด · ซ่อมกระท่อม → 🪱 ร้านเหยื่อ + 🎣 อัปเบ็ด · ยืนริมน้ำ = 🎣 ตกปลา (รอ → ได้ปลา) ----------
-let bch = null, bmEl = null, bmId = null, bmT = 0;
-const bchCfg = () => ({ look: S.look, pet: (teamPets()[0] || {}).sp, fix: { pier: BEL.isFixed(S, 'pier'), hut: BEL.isFixed(S, 'hut') }, canFish: () => false }); /* v0.49 ตกปลาเองไม่ได้แล้ว = ส่งน้องที่ท่าน้ำ */
-function beachEnter() {
-  if (mode !== 'game') return; gateHide(); if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
-  if (!bch) bch = createBeachView({ renderer: R, canvas: cv, overlay: ov, hooks: { onTarget: beachTarget, onTapAny: bmHide } });
-  const b = BEL.ensure(S); bch.start(bchCfg()); mode = 'beach'; bch.setActive(true); resize(); $('beachHud').classList.add('on'); $('beachHud').innerHTML = ''; beachHud();
-  S.stat.beach = (S.stat.beach || 0) + 1; save(S);
-  if (!b.seen) { b.seen = 1; const p = bch.TGT.pier.lab; setTimeout(() => { if (mode === 'beach' && bch) bch.cineAt(p[0], p[2], '🔨 ท่าน้ำพัง! ซ่อมแล้วส่งน้องตกปลาได้ 🎣', 3) }, 500) }
-  else toast(BEL.canFish(S) ? '🏖️ แตะท่าน้ำ → 🎣 ส่งน้องตกปลา / เก็บปลา' : '🏖️ แตะพื้นเพื่อเดิน · แตะ 🔨 เพื่อซ่อม');
-}
-function beachLeave(then) { if (mode !== 'beach') return; bmHide(); bch.setActive(false); $('beachHud').classList.remove('on'); mode = 'game'; $('hud').style.display = ''; $('nav').style.display = ''; view.setActive(true); resize(); view.sync(); save(S); hud(); qbar();; if (then) then() }
-function beachHud() {
-  const H = $('beachHud'); if (!H.firstChild) H.innerHTML = `<div class="atop"><span class="pill">🏖️ ชายหาด</span><span class="pill bJob tap" data-bh="job"></span></div><div class="atop bTop2"><span class="pill bCoin"></span></div>
-    <div class="iBtns"><div class="tap iRb" data-bh="book"><b>📖</b><small>สมุดปลา</small></div><div class="tap iRb" data-bh="bag"><b>🎒</b><small>เป้</small></div><div class="tap iRb home" data-bh="home"><b>🏡</b><small>ฟาร์ม</small></div></div>`;
-  const q = c => H.querySelector(c), ok = BEL.canFish(S); if (ok) JB.tick(S, 'fish'); const j = ok && JB.has(S, 'fish') ? S.jobs.fish : null;
-  q('.bJob').style.display = ok ? '' : 'none'; setH(q('.bJob'), `🎣 ท่าน้ำ ขั้น ${JB.lvOf(S, 'fish') + 1} · ${j ? `🐟 ${j.n}/${JB.cap(S, 'fish')}` : 'ส่งน้อง'}`);
-  setH(q('.bCoin'), `🪙 ${fmt(S.inv.coin || 0)}`); q('[data-bh="book"]').style.display = ok ? '' : 'none';
-}
-$('beachHud').addEventListener('click', e => { const t = e.target.closest('[data-bh]'); if (!t || mode !== 'beach' || bch.cine) return; const a = t.dataset.bh;
-  if (a === 'home') beachLeave(); else if (a === 'bag') bagFull(); else if (a === 'job') jobPop('fish'); else if (a === 'book') bookPop() });
-/* แตะเรือ/กระท่อม/ท่าน้ำ/ซุ้ม = ไอคอนกลมเหนือของ (แบบเดียวกับของในฟาร์ม) */
-const BCH_BTN = {
-  boat: () => [{ ic: '🗺️', t: 'ผจญภัย', go: () => beachLeave(() => nav('adv')) }, { ic: '🌍', t: 'แผนที่โลก', go: () => beachLeave(() => S.boat ? openWorld() : boatIntro()) }],
+/* 🏝️ v0.51 ท่าน้ำ เรือ กระท่อม เหมือง อยู่บนหาดรอบเกาะฟาร์ม (ผู้ออกแบบ 8 ธ.ค. · เลิกใช้ฉากหาดแยก + ปุ่มเมนูล่าง) · แตะ = ไอคอนกลมเหนือของ (gate menu เดียวกับของในฟาร์ม · gateId 'L:<id>') */
+const LAND_BTN = {
+  boat: () => [{ ic: '🗺️', t: 'ผจญภัย', go: () => nav('adv') }, { ic: '🌍', t: 'แผนที่โลก', go: () => S.boat ? openWorld() : boatIntro() }],
   pier: () => BEL.isFixed(S, 'pier') ? [{ ic: '🎣', t: 'ส่งน้อง', go: () => jobPop('fish') }, { ic: '📖', t: 'สมุดปลา', go: bookPop }] : [{ ic: '🔨', t: 'ซ่อม', go: () => bfixPop('pier') }],
   hut: () => !BEL.isFixed(S, 'pier') ? (toast('🔨 ซ่อมท่าน้ำก่อน'), []) : BEL.isFixed(S, 'hut') ? [{ ic: '🎣', t: 'ท่าน้ำ', go: () => jobPop('fish') }, { ic: '📖', t: 'สมุดปลา', go: bookPop }] : [{ ic: '🔨', t: 'ซ่อม', go: () => bfixPop('hut') }],
-  gate: () => [{ ic: '🏡', t: 'กลับฟาร์ม', go: () => beachLeave() }],
+  mine: () => MN.isOpen(S) ? [{ ic: '⛏️', t: 'เหมือง', go: () => jobPop('mine') }] : (toast(`⛏️ หินถล่มปิดทาง · เหมืองเปิดที่ชาวสวน Lv ${MINE.lv}`), []),
 };
-function bmHide() { if (bmEl) { bmEl.remove(); bmEl = null; bmId = null } }
-function beachTarget(id) {
-  bmHide(); const btns = BCH_BTN[id] ? BCH_BTN[id]() : []; if (!btns.length) return; bmId = id; bmT = 8;
-  bmEl = document.createElement('div'); bmEl.className = 'omenu'; bmEl.innerHTML = btns.map((b, i) => `<div class="gatebtn" data-ob="${i}"><b>${b.ic}</b><span>${b.t}</span></div>`).join(''); $('ov').appendChild(bmEl);
-  bmEl.onpointerdown = e => e.stopPropagation(); bmEl.onclick = e => { e.stopPropagation(); const el = e.target.closest('[data-ob]'); if (!el) return; const b = btns[+el.dataset.ob]; bmHide(); b.go() }; bmTick(0);
-}
-function bmTick(dt) { if (!bmEl) return; if (mode !== 'beach' || modal.classList.contains('on') || bch.cine || (bmT -= dt) <= 0) return bmHide(); const [x, y] = bch.targetScreen(bmId); bmEl.style.left = x + 'px'; bmEl.style.top = y + 'px' }
+function onLand(id) { wk.by = null; const k = 'L:' + id; if (gateId === k) return gateHide(); gateHide();
+  if (id !== 'mine') { S.stat.beach = (S.stat.beach || 0) + 1; BEL.ensure(S).seen = 1 } /* เควส 'beach' = แตะของริมหาด */
+  const btns = LAND_BTN[id] ? LAND_BTN[id]() : []; if (!btns.length) return; gateId = k; gateT = 6; omenu(btns) }
 /* 🔨 ซ่อม */
 function bfixPop(id) {
   const f = BFIX[id], c = BEL.canFix(S, id), have = Object.entries(f.cost).map(([k, v]) => { const n = S.inv[k] || 0; return `<span class="${n >= v ? '' : 'bad'}">${ITEMS[k].ic} ${fmt(n)}/${fmt(v)}</span>` }).join(' · ');
   pop(`<h2>🔨 ซ่อม${f.name}</h2><div style="font-size:44px;text-align:center">${f.ic}</div><div class="s" style="text-align:center">${f.gives}</div><div class="s bcost" style="text-align:center;margin-top:8px;font-weight:800">${have}</div>
     <div class="btn big ${c.ok ? '' : 'off'}" data-bfix style="margin-top:10px">🔨 ซ่อมเลย</div><div class="btn big sec" data-x style="margin-top:6px">ปิด</div>`, e => {
-    if (!e.target.closest('[data-bfix]')) return; if (!BEL.repair(S, id)) return toast(c.why || 'ของไม่พอ'); close(); after(); beachHud();
-    bch.sync({ fix: bchCfg().fix }); fixedPending = id; bch.fixAnim(id, `✨ ซ่อม${f.name}แล้ว! ${f.gives}`).then(() => { fixedPending = null; if (id === 'pier') jobPop('fish') }) });
+    if (!e.target.closest('[data-bfix]')) return; if (!BEL.repair(S, id)) return toast(c.why || 'ของไม่พอ'); close(); after(); view.sync(); toast(`✨ ซ่อม${f.name}แล้ว! ${f.gives}`); if (id === 'pier') setTimeout(() => jobPop('fish'), 600) });
 }
-let fixedPending = null;
 /* 📖 สมุดปลา: จับได้ = เห็นชื่อ จำนวน เกรดดีสุด · ยังไม่เคย = ❔ · จับครั้งแรก = 💎 */
 function bookPop() {
   const b = BEL.ensure(S), bk = b.book || {}, best = b.best || {}, all = Object.entries(FISH);
@@ -1830,7 +1811,6 @@ function loop(now) {
   else if (mode === 'explore' && ex) { if (run && !run.over && !modal.classList.contains('on')) { exTick(dt); if ((hudT -= dt) <= 0) { hudT = .25; exHud() } } ex.render() }
   else if (mode === 'home' && home) { IL.healTick(S, dt); home.update(dt); home.render(); if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
   else if (mode === 'boat' && bs) { bs.update(dt); bs.render() }
-  else if (mode === 'beach' && bch) { if (!modal.classList.contains('on')) bch.update(dt); bch.render(); bmTick(dt); if ((hudT -= dt) <= 0) { hudT = .5; beachHud() } if ((saveT -= dt) <= 0) { saveT = 5; save(S) } }
   else if (mode === 'game' && view) { IL.healTick(S, dt); view.update(dt); view.render(); gateTick(dt); tmrTick(); wkTick(dt); if ((hudT -= dt) <= 0) { hudT = .5; hud() } if ((saveT -= dt) <= 0) { saveT = 5; if (F.regrow(S)) view.sync(); save(S) } }
   else if (mini) mini.render(dt);
 }
@@ -1861,7 +1841,7 @@ function foodBagPop(k) { const f = FOODS[k], have = (S.food || {})[k] || 0; if (
   pop(`<h2>🎒 ใส่${f.name}ลงเป้</h2><div style="text-align:center;font-size:40px">${f.ic}</div><div class="s" style="text-align:center">มีในคลัง ${fmt(have)} · ในเป้ ${fmt(BG.count(S, k))}<br>แตะอาหารบนแถบด่วน = กินทันที</div>
     <div style="display:flex;gap:6px;margin-top:10px">${[1, 5, 10].filter(n => n < have).map(n => `<div class="btn sec" data-fb="${n}" style="flex:1">+${n}</div>`).join('')}</div><div class="btn gold" data-fb="${have}" style="margin-top:6px">ใส่ทั้งหมด (${fmt(have)})</div>
     <div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, e => { const b = e.target.closest('[data-fb]'); if (!b) return; const g = BG.fromStore(S, k, +b.dataset.fb); if (!g) return toast('🎒 เป้เต็ม'); toast(`🎒 ใส่เป้ ${g}${f.ic}`); after(); foodBagPop(k) }) }
-const QB_MODES = ['beach', 'island']; /* v0.46: เป้ = แถบด่วน ใช้นอกฟาร์มเท่านั้น */
+const QB_MODES = ['island']; /* v0.46: เป้ = แถบด่วน ใช้นอกฟาร์มเท่านั้น */
 modal.addEventListener('click', e => { const f = e.target.closest('[data-fbag]'); if (f) foodBagPop(f.dataset.fbag) });
 function qbar() {
   if (S && mode === 'game' && QB_MODES.includes(qbar.pm) && BG.used(S)) toast('🎒 กลับถึงฟาร์ม · มีของในเป้ · เปิดเป้แล้วกด ⇩ เทเข้าคลัง'); qbar.pm = mode; /* v0.46 */
@@ -1898,7 +1878,7 @@ function bagFull(sel = -1) {
   });
 }
 window.__kfGo = (r, n = 1) => { modal.querySelector(`[data-pr="${r}"]`).click(); for (let i = 1; i < n; i++) modal.querySelector('[data-pm="1"]').click(); (modal.querySelector('[data-pgo]') || modal.querySelector('[data-pbusy]')).click() }; /* เทสต์: เลือก n แล้วกด ทำ */
-window.__kf = { collectAll, fieldPop, fieldMig, AU, coldPop, bagSellPop, gemLogic: GM, gemPop, jewelPick, petInfo, bagLogic: BG, bagFull, qbar, smeltLogic: SM, mineLogic: MN, jobPop, jobLogic: JB, staffAll: () => { const sp = SPECIES.findIndex(q => q.el === 'wind'); S.objs.filter(o => JB.isSt(o.k + ':' + o.id)).forEach(o => { const k = o.k + ':' + o.id; if ((S.jobs || {})[k] && S.jobs[k].pets.length) return; const id = Math.max(0, ...S.pets.map(p => p.id)) + 1; S.pets.push({ id, sp, lv: 1, exp: 0, b: 0, st: 0 }); JB.assign(S, k, id) }) }, catchAsk, albumPop, catchLogic: CT, bookPop, beachEnter, beachLeave, beachTarget, bfixPop, beachLogic: BEL, get bch() { return bch }, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, bagPop, sellPop, granaryPop, cookN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+window.__kf = { collectAll, fieldPop, fieldMig, AU, coldPop, bagSellPop, gemLogic: GM, gemPop, jewelPick, petInfo, bagLogic: BG, bagFull, qbar, smeltLogic: SM, mineLogic: MN, jobPop, jobLogic: JB, staffAll: () => { const sp = SPECIES.findIndex(q => q.el === 'wind'); S.objs.filter(o => JB.isSt(o.k + ':' + o.id)).forEach(o => { const k = o.k + ':' + o.id; if ((S.jobs || {})[k] && S.jobs[k].pets.length) return; const id = Math.max(0, ...S.pets.map(p => p.id)) + 1; S.pets.push({ id, sp, lv: 1, exp: 0, b: 0, st: 0 }); JB.assign(S, k, id) }) }, catchAsk, albumPop, catchLogic: CT, bookPop, onLand, bfixPop, beachLogic: BEL, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, bagPop, sellPop, granaryPop, cookN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

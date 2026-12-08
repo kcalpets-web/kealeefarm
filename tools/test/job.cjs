@@ -44,8 +44,8 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(i => document.querySelector(`#modal [data-jr="${i}"]`).click(), pids[0]); await W(300);
   if (await ev(i => __kf.petLogic.away(__kf.S, i), pids[0])) errs.push('เรียกกลับแล้วน้องต้องว่าง'); await close();
   /* ⛏️ เหมือง: Lv ต่ำ = ล็อก · Lv 6 = หน้างาน */
-  await ev(() => { __kf.S.lv = 1; __kf.nav('mine') }); await W(300); if (/เหมือง/.test(await modal()) && await ev(() => document.getElementById('modal').classList.contains('on'))) errs.push('Lv 1 เหมืองต้องล็อก');
-  await ev(() => { __kf.S.lv = 6; __kf.nav('mine') }); await W(400); if (!/เหมือง/.test(await modal()) || !(await ev(() => !!document.querySelector('#modal [data-jadd]')))) errs.push('Lv 6 เปิดหน้าเหมือง');
+  await ev(() => { __kf.S.lv = 1; __kf.onLand('mine') }); await W(300); if (/เหมือง/.test(await modal()) && await ev(() => document.getElementById('modal').classList.contains('on'))) errs.push('Lv 1 เหมืองต้องล็อก');
+  await ev(() => { __kf.S.lv = 6; __kf.sync(); __kf.onLand('mine'); document.querySelector('.omenu .gatebtn').click() }); await W(400); if (!/เหมือง/.test(await modal()) || !(await ev(() => !!document.querySelector('#modal [data-jadd]')))) errs.push('Lv 6 เปิดหน้าเหมือง');
   await ev(i => { document.querySelector('#modal [data-jadd]').click(); document.querySelector(`#modal [data-jp="${i}"]`).click() }, pids[1]); await W(300);
   await ev(() => { const j = __kf.S.jobs.mine; j.t -= 3 * 3600e3; __kf.jobPop('mine') }); await W(300); await shot('j6-mine');
   if (!(await ev(() => __kf.S.jobs.mine.n > 0))) errs.push('เหมือง 3 ชม. ต้องมีของ');
