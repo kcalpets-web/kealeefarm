@@ -50,4 +50,10 @@ C.enqueue(s, w.id, 'rope', t0 + 200e3);
   ok(C.enqueue(t, fd.id, 'g_wheat', t1) && fd.crop === 'wheat' && fd.n === 9, 'ขั้น 2 ปลูกข้าวสาลีได้ 9 ต้น');
   ok(CROPS.carrot.en === 1 && CROPS.wheat.en === 2 && CROPS.grape.en === 12, 'พลังงานผัก: แครอท 1 · ข้าวสาลี 2 · องุ่น 12');
   ok(FOODS.kibble.en >= 1 && FOODS.soup.en > FOODS.kibble.en, 'อาหารปรุงมีพลังงาน (ซุป > ขนมเม็ด)') }
+// 📦 ผลิตได้แล้วทีละชุด · เก็บบางส่วน (ผู้ออกแบบ 8 ธ.ค.)
+{ const t = F.newFarm('เก็บ', {}, Math.random); t.debris.splice(0); Object.assign(t.inv, { wood: 30 }); t.lv = 5; const sh = F.stores(t, 'shed')[0]; staff(t, sh); const t0 = Date.now();
+  ok(C.enqueue(t, sh.id, 'plank', t0, 3), 'ไม้แผ่น ×3'); const j = sh.q[0], per = 120e3 / (j.sp || 1);
+  ok(C.doneN(sh, t0 + per * 1.5) === 1 && C.madeOf(sh, t0 + per * 1.5).plank === 1, 'ผ่าน 1.5 ชุด = ผลิตได้ 1');
+  const g = C.collectDone(t, sh.id, t0 + per * 1.5); ok(g.plank === 1 && t.inv.plank === 1 && sh.q[0].n === 2 && sh.q[0].paid.wood === 6, 'เก็บบางส่วน: ได้ 1 · เหลือ 2 ชุด · ค่าคืนเหลือ 6 ไม้');
+  ok(C.doneN(sh, t0 + per * 2.2) === 1, 'หลังเก็บนับต่อจากชุดที่เหลือ'); const g2 = C.collectDone(t, sh.id, t0 + per * 3.1); ok(g2.plank === 2 && t.inv.plank === 3 && !sh.q.length, 'ครบแล้วเก็บหมด · ว่าง') }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

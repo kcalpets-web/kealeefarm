@@ -36,6 +36,18 @@ export function collect(s, id, now = Date.now()) {
     s.stat = s.stat || {}; s.stat.craft = (s.stat.craft || 0) + n; if (R.cat === 'food') { s.stat.cook = (s.stat.cook || 0) + n; if (Object.keys(R.in).some(k => (ITEMS[k] || {}).fish)) s.stat.fcook = (s.stat.fcook || 0) + n } }
   return got;
 }
+/* 📦 ผู้ออกแบบ 8 ธ.ค.: ไอคอนกลมเหนือที่ผลิต · ตัวเลข = ผลิตได้แล้วเท่าไหร่ (ชุดที่เสร็จ) · แตะ = เก็บทั้งฟาร์ม
+   doneN = ชุดที่เสร็จของงานแรก (คิดจากเวลาที่เหลือ ÷ เวลาต่อชุดที่ความเร็วปัจจุบัน · แปลง = ทั้งแปลงหรือไม่มี) */
+export function doneN(o, now = Date.now()) { const j = (o.q || [])[0]; if (!j || !j.end) return 0; const n = j.n || 1; if (j.end <= now) return n; if (o.k === 'field') return 0;
+  const per = RECIPES[j.r].sec * 1000 / (j.sp || 1); return Math.max(0, Math.min(n, n - Math.ceil((j.end - now) / per - 1e-6))) }
+export function madeOf(o, now = Date.now()) { const d = doneN(o, now); if (!d) return {}; const j = o.q[0]; if (o.k === 'field') return o.crop ? { [o.crop]: o.n || 0 } : {}; return Object.fromEntries(Object.entries(RECIPES[j.r].out).map(([k, v]) => [k, v * d])) }
+export function collectDone(s, id, now = Date.now()) {
+  const o = wb(s, id); if (!o) return null; const got = collect(s, id, now) || {}; if (got.full || o.k === 'field') return got; const j = o.q[0], d = doneN(o, now); if (!j || !d) return got;
+  const n = j.n || 1, R = RECIPES[j.r]; if (d >= n) return got; const out = Object.fromEntries(Object.entries(R.out).filter(([k]) => !isFood(k)).map(([k, v]) => [k, v * d])); if (!fits(s, out)) { got.full = 1; return got }
+  s.food = s.food || {}; for (const [k, v] of Object.entries(R.out)) { if (isFood(k)) s.food[k] = (s.food[k] || 0) + v * d; else s.inv[k] = (s.inv[k] || 0) + v * d; got[k] = (got[k] || 0) + v * d }
+  for (const k in j.paid || {}) j.paid[k] = Math.round(j.paid[k] * (n - d) / n); j.n = n - d; j.tot = R.sec * j.n * 1000; /* ยกเลิกทีหลัง = คืนเฉพาะส่วนที่ยังไม่ทำ */
+  s.stat = s.stat || {}; s.stat.craft = (s.stat.craft || 0) + d; if (R.cat === 'food') { s.stat.cook = (s.stat.cook || 0) + d; if (Object.keys(R.in).some(k => (ITEMS[k] || {}).fish)) s.stat.fcook = (s.stat.fcook || 0) + d }
+  return got }
 // 🐟 ปลา / ⛏️ แร่ในสูตร = ทุกเกรดรวมกัน (หักเกรดต่ำก่อน) · ของอื่น = ตรงชื่อ
 const graded = k => (ITEMS[k] || {}).fish || (ITEMS[k] || {}).ore;
 const fishKeys = k => [k, ...QUAL.map((_, q) => q && qKey(k, q)).filter(q => q && ITEMS[q])];

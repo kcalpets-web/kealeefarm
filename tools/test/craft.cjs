@@ -24,7 +24,11 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!(await ev(() => !!document.querySelector('#modal .prun') && !!document.querySelector('#modal [data-pbusy]')))) errs.push('กำลังทำ = แถบเวลา + ปุ่มรอ');
   /* ⏱ ป้ายนับถอยหลังเหนือโรงงานในฟาร์ม (ผู้ออกแบบ 6 ธ.ค.) */ await ev(() => document.getElementById('modal').classList.remove('on')); await ev(id => { const o = __kf.S.objs.find(o => o.id === id), c = __kf.view.nodePos(o); __kf.view.teleport(c[0], c[1] + 3.5) }, id); await p.waitForTimeout(1200);
   { const t = await ev(() => { const e = document.querySelector('.tmr'); return e ? e.innerText : '' }); if (!/\d+:\d\d/.test(t)) errs.push('เหนือโรงงานต้องมีเวลานับถอยหลัง: ' + t); await shot('c2b-timer');
-    await ev(id => { const o = __kf.S.objs.find(o => o.id === id); o.q[0].end = Date.now() - 1 }, id); await p.waitForTimeout(400); const t2 = await ev(() => document.querySelector('.tmr').innerText); if (!/✅ ×1/.test(t2)) errs.push('เสร็จแล้วป้ายต้องเป็น ✅ ×1: ' + t2); await shot('c2c-timer-done');
+    /* 📦 ผู้ออกแบบ 8 ธ.ค.: ไอคอนกลม + ตัวเลขผลิตได้แล้ว (ทีละชุด) · แตะ = เก็บทั้งฟาร์ม */
+    await ev(id => { const o = __kf.S.objs.find(o => o.id === id), j = o.q[0]; j.end = Date.now() + 120e3 / (j.sp || 1) / 2 }, id); await p.waitForTimeout(400);
+    { const b = await ev(() => { const e = document.querySelector('.pbub em'); return e ? e.innerText : '' }); if (b !== '1') errs.push('ผลิตเสร็จ 1 ชุด = ไอคอนกลมเลข 1: ' + b) } await shot('c2c-bubble');
+    await ev(() => document.querySelector('.pbub').click()); await p.waitForTimeout(300);
+    if (!(await ev(id => __kf.S.inv.plank === 1 && __kf.S.objs.find(o => o.id === id).q[0].n === 1, id))) errs.push('แตะไอคอน = เก็บชุดที่เสร็จ (ไม้แผ่น 1 · เหลือ 1 ชุด)');
     await p.click('.tmr'); await p.waitForTimeout(300); if (!/โรงงาน/.test(await modal())) errs.push('แตะป้ายต้องเปิดโรงงาน') }
   await ev(id => { const o = __kf.S.objs.find(o => o.id === id); o.q.forEach(j => j.end -= 3600e3) }, id); await p.waitForTimeout(1200); await shot('c3-done');
   await ev(() => document.querySelector('#modal [data-pget]').click()); await p.waitForTimeout(300); await shot('c4-got');
