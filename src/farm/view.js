@@ -10,6 +10,7 @@ import { part as P } from '../art/kit.js';
 import { palm, pier as pierArt, fishSpot, fishSpotBroken, hut as hutArt, hutBroken } from '../art/beach.js';
 import { boatParts } from '../intro/boat.js';
 import { mineCave } from '../art/mine.js';
+import { giantPot } from '../art/pot.js';
 import { cardBench } from '../art/cards.js';
 import { doneN } from '../craft/logic.js';
 
@@ -106,7 +107,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   function nodeFor(o, now) {
     if (o.deb) return make(THREE, 'deb_' + o.k, DEBRIS_PARTS[o.k], { shadow: .32 });
     if (BUILD[o.k].grow) { const st = treeKey(o, now); return make(THREE, 'wt' + st, WOODTREE_PARTS[st], { shadow: st ? .35 : 0 }) }
-    const g = o.k === 'cardbench' ? make(THREE, 'b_cardbench' + stLv(o), () => cardBench(stLv(o) + 1, 1), { shadow: .54 }) : o.k === 'pen' ? make(THREE, 'b_pen' + (o.lv || 0) + (o.open ? 'o' : 'c'), () => penParts(o.lv || 0, !!o.open), { shadow: .66 }) : make(THREE, 'b_' + o.k, BUILD_PARTS[o.k], { shadow: F.isField(o) || o.k === 'path' ? 0 : .3 + BUILD[o.k].w * .12 });
+    const potOn = () => !!(S().pot && S().pot.end > Date.now()); const g = o.k === 'granary' ? make(THREE, 'b_pot' + +potOn(), () => giantPot(+potOn()), { shadow: .54 }) : o.k === 'cardbench' ? make(THREE, 'b_cardbench' + stLv(o), () => cardBench(stLv(o) + 1, 1), { shadow: .54 }) : o.k === 'pen' ? make(THREE, 'b_pen' + (o.lv || 0) + (o.open ? 'o' : 'c'), () => penParts(o.lv || 0, !!o.open), { shadow: .66 }) : make(THREE, 'b_' + o.k, BUILD_PARTS[o.k], { shadow: F.isField(o) || o.k === 'path' ? 0 : .3 + BUILD[o.k].w * .12 });
     if (o.k === 'pen' && Object.values(o.food || {}).some(v => v > 0)) g.add(make(THREE, 'penFood', () => [P('box', [.6, .08, .26], [.7, .21, -.9], 0xd89a50), ...[[.5, 0xe8403a], [.68, 0xf0a030], [.86, 0x8ad04a]].map(([x, c]) => P('sphere', [.12, .1, .12], [x, .27, -.9], c))], { shadow: 0 }));
     if (o.k === 'mill' && pileOf(o)) g.add(make(THREE, 'mpile' + pileOf(o), () => millPile(pileOf(o)), { shadow: 0 }));
     if (o.k === 'field' && o.crop) { const [c, st] = cropKey(o, now).split(':'), n = o.n || 9; g.add(make(THREE, 'fcrop_' + c + st + '_' + n, () => fieldCrop(c, +st, n), { shadow: 0 })) }
@@ -117,7 +118,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     const s = S(), now = Date.now(); if (JSON.stringify(s.chunks) !== builtSize) buildWorld(); buildLand();
     const live = new Set();
     for (const o of [...s.objs, ...s.debris]) {
-      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (F.isField(o) ? cropKey(o, now) + (o.n || '') : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : o.k === 'mill' ? 'p' + pileOf(o) : o.k === 'cardbench' ? 'c' + stLv(o) : o.k === 'pen' ? 'f' + +Object.values(o.food || {}).some(v => v > 0) + (o.lv || 0) + (o.open ? 'o' : 'c') : '');
+      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (F.isField(o) ? cropKey(o, now) + (o.n || '') : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : o.k === 'mill' ? 'p' + pileOf(o) : o.k === 'cardbench' ? 'c' + stLv(o) : o.k === 'granary' ? 'h' + +!!(s.pot && s.pot.end > now) : o.k === 'pen' ? 'f' + +Object.values(o.food || {}).some(v => v > 0) + (o.lv || 0) + (o.open ? 'o' : 'c') : '');
       let n = nodes.get(o.id); if (n && n.key === key) continue;
       if (n) objs.remove(n.g); const g = nodeFor(o, now), [cx, cz] = center(o); g.position.set(cx, 0, cz); g.rotation.y = -(o.r || 0) * Math.PI / 2;
       objs.add(g); nodes.set(o.id, { g, key, o });
@@ -138,20 +139,25 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
       if (!site.includes(':')) w = workAt[site] && [...workAt[site]]; else { const o = (s.objs || []).find(q => q.id === +site.split(':')[1]); if (o && !o.deb) { const [cx, cz] = center(o), [w0, d0] = F.dims(o.k, 0), th = -(o.r || 0) * Math.PI / 2, lx = w0 / 2 - .35, lz = d0 / 2 + .4; w = [cx + lx * Math.cos(th) + lz * Math.sin(th), 0, cz - lx * Math.sin(th) + lz * Math.cos(th), th + Math.PI * .8] } }
       if (w) work.push({ p, site, w }) }
     const k = list.map(p => p.id + ':' + p.sp).join() + '|' + work.map(q => q.p.id + ':' + q.p.sp + '@' + q.w.map(v => v.toFixed(2)).join('/')).join() + '|' + JSON.stringify(s.chunks);
-    if (k === petKey) return; petKey = k; const old = new Map(petObjs.map(q => [q.id, q])); petObjs.forEach(p => scene.remove(p.o)); petObjs = [];
+    if (k === petKey) return; petKey = k; const old = new Map(petObjs.map(q => [q.id, q])), oldTrip = new Map(petObjs.filter(q => q.trip).map(q => [q.id, q.trip])); petObjs.forEach(p => scene.remove(p.o)); petObjs = [];
     list.forEach((p, i) => {
       const o = make(THREE, 'pet' + p.sp, PETS[p.sp][2], { shadow: .24 }); o.scale.setScalar(SZ);
       let ps = old.get(p.id) && old.get(p.id).p; if (!ps) { for (let t = 0; t < 30 && !ps; t++) { const x = Math.floor(pos.x + (Math.random() - .5) * 10), z = Math.floor(pos.y + (Math.random() - .5) * 10); if (petFree(x, z)) ps = new THREE.Vector2(x + .5, z + .5) } ps = ps || new THREE.Vector2(pos.x + .8, pos.y + .8) }
       o.position.set(ps.x, 0, ps.y); scene.add(o); petObjs.push({ o, p: ps, tgt: null, wait: Math.random() * 2, i, id: p.id });
     });
     work.forEach(({ p, site, w }, i) => { const o = make(THREE, 'pet' + p.sp, PETS[p.sp][2], { shadow: .24 }); o.scale.setScalar(SZ); o.position.set(w[0], w[1], w[2]); o.rotation.y = w[3]; scene.add(o);
-      petObjs.push({ o, p: new THREE.Vector2(w[0], w[2]), tgt: null, wait: 0, i: i + 50, id: p.id, work: { site, y: w[1], ry: w[3] } }) });
+      const old = oldTrip.get(p.id); petObjs.push({ o, p: new THREE.Vector2(w[0], w[2]), tgt: null, wait: 0, i: i + 50, id: p.id, work: { site, x: w[0], y: w[1], z: w[2], ry: w[3] }, trip: old }) });
   }
   /* น้องยืน/เดินไปได้เฉพาะช่องว่าง (ไม่ทับแปลง/สิ่งก่อสร้าง → แตะของได้ไม่โดนน้องบัง) */
   const petFree = (x, z) => { const s = S(); if (!occCache.m || occCache.t !== syncN) { occCache.m = F.occupancy(s); occCache.t = syncN } return F.walkable(s, x, z, occCache.m) && !occCache.m.get(x + ',' + z) };
   function updPets(dt, T) {
     const s = S(), now = Date.now();
     for (const q of petObjs) {
+      if (q.work && q.trip) { /* 🍲 v0.54 หิว → เดินไปกินที่หม้อยักษ์ → กลับไปทำงาน */ const W = q.work, tr = q.trip; tr.t += dt; const d = tr.d, e = 2.6, t = tr.t;
+        if (t >= d * 2 + e) { q.trip = null; q.o.position.set(W.x, W.y, W.z); q.o.rotation.set(0, W.ry, 0); q.p.set(W.x, W.z); continue }
+        const go = t < d, eat = !go && t < d + e, f = go ? t / d : eat ? 1 : 1 - (t - d - e) / d, x = W.x + (tr.x - W.x) * f, z = W.z + (tr.z - W.z) * f;
+        q.o.position.set(x, eat ? Math.abs(Math.sin(t * 9)) * .12 : W.y * (1 - f) + Math.abs(Math.sin(t * 10)) * .06, z); q.o.rotation.set(0, eat ? Math.atan2(tr.cx - x, tr.cz - z) : go ? Math.atan2(tr.x - W.x, tr.z - W.z) : Math.atan2(W.x - tr.x, W.z - tr.z), 0); q.p.set(x, z);
+        if (eat && !tr.pop) { tr.pop = 1; const [sx, sy] = toScreen(x, 1, z), dv = document.createElement('div'); dv.className = 'pop'; dv.textContent = '😋'; dv.style.left = sx + 'px'; dv.style.top = sy + 'px'; overlay.appendChild(dv); setTimeout(() => dv.remove(), 1400) } continue }
       if (q.work) { /* ทำงาน: ขยับตัวเป็นจังหวะตอนมีงาน (คิวยังไม่เสร็จ) · ว่าง = ยืนนิ่ง */ const W = q.work, o = W.site.includes(':') ? (s.objs || []).find(x => x.id === +W.site.split(':')[1]) : (s.land || {})[W.site], j = o && o.q && o.q[0], on = !!(j && j.end && j.end > now), ph = T * (W.site === 'fish' ? 2.2 : 6) + q.i;
         if (q.hop > 0) { q.hop -= dt; q.o.position.y = W.y + Math.abs(Math.sin(q.hop * 12)) * .25; continue }
         q.o.position.y = W.y + (on ? Math.abs(Math.sin(ph)) * (W.site === 'fish' ? .04 : .12) : 0); q.o.rotation.z = on && W.site !== 'fish' ? Math.sin(ph) * .12 : 0; q.o.rotation.x = on && W.site === 'fish' ? -.12 + Math.sin(ph * .5) * .05 : 0; continue }
@@ -387,6 +393,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     pop: (o, txt) => { const [cx, cz] = center(o), [x, y] = toScreen(cx, 1.1, cz), d = document.createElement('div'); d.className = 'pop'; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) },
     lookAt: (x, z, zm) => { camT.x = x; camT.z = z; if (zm) zoom = zm; free = true },
     landPos: id => landAt[id], landIds: () => Object.keys(landAt),
+    potEat: id => { const q = petObjs.find(q => q.id === id && q.work), o = S().objs.find(o => o.k === 'granary'); if (!q || !o || q.trip) return false; const [cx, cz] = center(o), W = q.work, a = Math.atan2(W.x - cx, W.z - cz), x = cx + Math.sin(a) * 1.35, z = cz + Math.cos(a) * 1.35; q.trip = { t: 0, x, z, cx, cz, d: Math.min(8, Math.max(1.2, Math.hypot(x - W.x, z - W.z) / 2.6)) }; return true }, /* 🍲 น้องเดินมากินที่หม้อ */
     clearOverlay: () => { for (const b of badges.values()) b.remove(); badges.clear() },
   };
 }

@@ -22,7 +22,7 @@ export const JOB = {
     lvs: [{ pets: 1, sp: 1, cap: 20 }, { pets: 1, sp: 1, cap: 30 }, { pets: 1, sp: 1, cap: 40 }, { pets: 1, sp: 1, cap: 50 }, { pets: 1, sp: 1, cap: 60 }] }, /* ค่าอัป = RODS[lv].up (src/data/beach.js) */
   /* 🏭 ที่ผลิต (ผู้ออกแบบ 7 ธ.ค. · NEXT ข้อ 8): st = ใช้น้องเร่งคิวผลิต (ไม่มีเพดาน · ไม่มีน้อง = ต่อคิวไม่ได้) · ความเร็ว = รวมความเหมาะทุกตัว */
   shed: { name: 'โรงงานและคลัง', ic: '🏭', verb: 'แปรรูป', st: 1, suit: { earth: 1.5, fire: 1.2 }, lvs: ST_LVS() },
-  granary: { name: 'โรงครัว', ic: '🏚️', verb: 'ทำอาหาร', st: 1, suit: { fire: 1.5, leaf: 1.2 }, lvs: ST_LVS() },
+  /* v0.54 🍲 โรงครัว → หม้อยักษ์ ไม่ใช้น้อง (src/pot/logic.js) */
   furnace: { name: 'เตาหลอม', ic: '🔥', verb: 'หลอมแร่', st: 1, suit: { fire: 1.5, earth: 1.2 }, lvs: ST_LVS() },
   field: { name: 'แปลงผัก', ic: '🌱', verb: 'ปลูกผัก', st: 1, suit: { leaf: 1.5, water: 1.2 }, lvs: FIELD_LVS() }, /* ผู้ออกแบบ 8 ธ.ค.: แปลง = ที่ผลิต ต้องมีน้อง */
   gembench: { name: 'โต๊ะช่างอัญมณี', ic: '💎', verb: 'เจียระไน', st: 1, suit: { earth: 1.5, water: 1.2 }, lvs: ST_LVS() },

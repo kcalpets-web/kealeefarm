@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.53.0';
+export const VER = '0.54.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -116,7 +116,7 @@ export const BUILD = {
   forgeHutB: { name: 'บ้านช่างหลังคาฟ้า', ic: '🏤', w: 2, d: 2, cost: { lavastone: 16, ember: 8, coin: 1700 }, fix: 'k4:forgeB', cat: 'deco' },
   windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 600 }, lv: 7, cat: 'deco' },
   shed: { name: 'โรงงานและคลัง', ic: '🏭', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 1, cat: 'farm', max: 1 }, /* 🏭 เก็บวัตถุดิบ + แปรรูป (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะช่าง) */
-  granary: { name: 'โรงครัว', /* ผู้ออกแบบ 8 ธ.ค.: เดิมยุ้ง → ทำอาหาร + เก็บอาหาร */ ic: '🏚️', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 2, cat: 'farm', max: 1 }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */
+  granary: { name: 'หม้อยักษ์', /* v0.54 ผู้ออกแบบ 8 ธ.ค.: ไม่ใช้น้อง · ต้ม 1 ชม. ป้อนน้องทำงานที่หิว (src/pot/logic.js) */ /* ผู้ออกแบบ 8 ธ.ค.: เดิมยุ้ง → ทำอาหาร + เก็บอาหาร */ ic: '🍲', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 2, cat: 'farm', max: 1 }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */
   cold: { name: 'ห้องเย็น', ic: '❄️', w: 2, d: 2, cost: { wood: 15, stone: 10, coin: 300 }, lv: 1, cat: 'farm', max: 1 }, /* ❄️ เก็บปลา/เนื้อสัตว์ · หลังแรกฟรี (ผู้ออกแบบ 7 ธ.ค.) */
   cardbench: { name: 'โต๊ะทำการ์ด', ic: '🃏', w: 2, d: 2, cost: { wood: 20, stone: 10, plank: 4, coin: 400 }, lv: 3, cat: 'farm', max: 1 }, /* 🃏 v0.52 ทำการ์ดจับน้อง (ผู้ออกแบบ 8 ธ.ค.) · อัปขั้น = การ์ดเงิน/ทอง · ภาพ src/art/cards.js cardBench */
   mill: { name: 'โรงผลิตไม้', ic: '🪵', w: 2, d: 2, cost: { wood: 20, stone: 10, coin: 200 }, lv: 1, cat: 'farm', max: [[1, 1], [10, 2], [20, 3]] }, /* 🪵 ส่งน้องตัดไม้ (ผู้ออกแบบ 7 ธ.ค. · src/job/logic.js) · สร้างได้ Lv 1 = 1 · Lv 10 = 2 · Lv 20 = 3 */
@@ -158,10 +158,10 @@ export const QUESTS = [
   { id: 'boat', t: '⛵ ผจญภัยครั้งแรก', tip: 'แตะ 🗺️ ผจญภัย', ok: s => !!s.boat, give: { gem: 20 }, go: { nav: 'adv' }, auto: 1 },
   { id: 'plot', t: 'สร้างแปลงผัก 3×3 เพิ่ม 1 แปลง', tip: 'แตะ 🛒 ร้าน → แปลงผัก 3×3', ok: s => n(s, 'built_field') >= 1 || n(s, 'built_plot') >= 1, give: { wood: 5 }, go: { nav: 'build', card: 'field' } },
   { id: 'path', t: 'ทำทางเดินหิน 4 ช่อง', tip: 'แตะ 🛒 ร้าน → ทางเดินหิน', ok: s => n(s, 'built_path') >= 4, give: { coin: 40 }, go: { nav: 'build', card: 'path' } },
-  { id: 'feed', t: '🐾 ป้อนอาหารน้อง 1 ครั้ง', tip: 'ซื้อ 🍪 ขนมเม็ดที่ 🛒 ร้าน (หรือทำที่ 🏚️ โรงครัว) แล้วแตะน้องที่เดินในฟาร์ม · อาหารปรุงแล้วให้ EXP', ok: s => n(s, 'feed') >= 1, give: { coin: 40 }, auto: 1 },
+  { id: 'feed', t: '🐾 ป้อนอาหารน้อง 1 ครั้ง', tip: 'ซื้อ 🍪 ขนมเม็ดที่ 🛒 ร้าน (หรือทำที่ 🍳 ครัวในบ้าน) แล้วแตะน้องที่เดินในฟาร์ม · อาหารปรุงแล้วให้ EXP', ok: s => n(s, 'feed') >= 1, give: { coin: 40 }, auto: 1 },
   { id: 'catch', t: '🃏 จับภูตป่าบนเกาะ 1 ตัว', tip: 'บนเกาะ สู้ภูตป่าที่เดินอยู่ ชนะแล้วใช้ 🃏 การ์ดจับ (เข้า 📖 สมุดการ์ด)', ok: s => n(s, 'caught') >= 1, give: { coin: 60 }, go: { nav: 'adv' }, auto: 1 }, /* v0.50 ต้องมีน้องนอกทีมไปประจำที่ผลิต */
-  { id: 'staff', t: '🐾 ส่งน้องไปประจำโรงครัว', tip: 'แตะ 🏚️ โรงครัว → ส่งน้อง (น้องนอกทีม)', ok: s => Object.entries(s.jobs || {}).some(([k, j]) => k.startsWith('granary:') && j.pets.length), give: { coin: 40 }, go: { obj: 'granary' }, auto: 1 },
-  { id: 'cook', t: '🍲 ทำอาหารที่โรงครัว', tip: 'ขนมเม็ดใช้ข้าวสาลี: แตะ 🌱 แปลงผัก → ⬆ อัปปลดข้าวสาลี → ปลูก · แล้วแตะ 🏚️ โรงครัว → ทำอาหาร', ok: s => n(s, 'cook') >= 1, give: { coin: 40 }, go: { obj: 'granary' }, auto: 1 },
+  { id: 'staff', t: '🐾 ส่งน้องไปทำงาน', tip: 'แตะ 🏭 โรงงานและคลัง → แตะวงน้อง → เลือกน้อง (น้องนอกทีม)', ok: s => Object.values(s.jobs || {}).some(j => j.pets.length), give: { coin: 40 }, go: { obj: 'shed' }, auto: 1 }, /* v0.54 โรงครัวไม่ใช้น้องแล้ว */
+  { id: 'cook', t: '🍲 ต้มหม้อยักษ์ให้น้อง', tip: 'แตะ 🍲 หม้อยักษ์ → ＋ เลือกผัก/อาหาร → ทำอาหาร · 1 ชม. น้องที่ทำงานแล้วหิวจะมากินเอง', ok: s => n(s, 'pot') >= 1 || n(s, 'cook') >= 1, give: { coin: 40 }, go: { obj: 'granary' }, auto: 1 },
   { id: 'lv3', t: 'ชาวสวนถึง Lv 3', tip: 'ทำงานในฟาร์มเพื่อเก็บ EXP', ok: s => s.lv >= 3, give: { coin: 100 } },
   { id: 'proc', t: '🏭 แปรรูปวัตถุดิบ 1 ชิ้น', tip: 'แตะ 🏭 โรงงานและคลัง → เลือกสูตร', ok: s => n(s, 'proc') >= 1, give: { coin: 50 }, go: { obj: 'shed' }, auto: 1 },
   { id: 'expand', t: 'ขยายฟาร์ม 1 แปลง', tip: 'แตะ 🛒 ร้าน → ↔️ ขยาย', ok: s => s.chunks.length >= 2, give: { coin: 200 }, go: { nav: 'build' } },
@@ -172,7 +172,7 @@ export const QUESTS = [
   { id: 'pierfix', t: '🔨 ซ่อมท่าน้ำริมหาด', tip: 'แตะท่าน้ำริมเกาะ → 🔨 ซ่อม', ok: s => ((s.beach || {}).fix || []).includes('pier'), give: { coin: 50 }, go: { land: 'pier' }, auto: 1 },
   { id: 'fish', t: '🎣 ส่งน้องตกปลา', tip: 'แตะท่าน้ำริมเกาะ → 🎣 ส่งน้อง', ok: s => n(s, 'fish') >= 1 || !!((s.jobs || {}).fish || { pets: [] }).pets.length, give: { coin: 40 }, go: { land: 'pier' }, auto: 1 },
   { id: 'hutfix', t: '🛖 ซ่อมกระท่อมชาวประมง', tip: 'แตะกระท่อมริมหาด → 🔨 ซ่อม', ok: s => ((s.beach || {}).fix || []).includes('hut'), give: { gem: 10 }, go: { land: 'hut' }, auto: 1 },
-  { id: 'fishcook', t: '🍣 ทำอาหารจากปลา', tip: 'แตะ 🏚️ โรงครัว → ทำอาหาร → ปลาย่าง', ok: s => n(s, 'fcook') >= 1, give: { coin: 60 }, go: { obj: 'granary' }, auto: 1 },
+  { id: 'fishcook', t: '🍣 ทำอาหารจากปลา', tip: 'เข้า 🏡 บ้าน → 🍳 ครัว → ปลาย่าง', ok: s => n(s, 'fcook') >= 1, give: { coin: 60 }, auto: 1 },
   { id: 'book5', t: '📖 ตกปลาให้ได้ 5 ชนิด', tip: 'ส่งน้องธาตุน้ำตกปลา · อัปท่าน้ำ = ปลาดีขึ้น', ok: s => Object.keys((s.beach || {}).book || {}).filter(k => !['f_boot', 'f_bottle'].includes(k)).length >= 5, give: { gem: 20 }, go: { land: 'pier' }, auto: 1 },
   /* ⛏️ เหมืองแร่ (v0.42.0) · เปิดชาวสวน Lv 6 */
   { id: 'mine', t: '⛏️ ส่งน้องขุดแร่', tip: 'ชาวสวน Lv 6 · แตะปากถ้ำเหมืองมุมเกาะ → ส่งน้อง', ok: s => n(s, 'dig') >= 5 || !!((s.jobs || {}).mine || { pets: [] }).pets.length, give: { coin: 80 }, go: { land: 'mine' }, auto: 1 },

@@ -169,7 +169,7 @@ export const isVeg = k => !!(CROPS[k] || CROPS[(ITEMS[k] || {}).base]);
 export const canSell = k => counted(k) && !isVeg(k) && valOf(k) > 0;
 export const isCrop = k => !!(CROPS[k] || (ITEMS[k] && (ITEMS[k].base || ITEMS[k].fish))); /* ราคาขายแบบผัก (ปลาด้วย) */
 export const isCold = k => !!(ITEMS[k] && (ITEMS[k].fish || ITEMS[k].meat)); /* ❄️ ปลา/เนื้อสัตว์ → ห้องเย็น (ผู้ออกแบบ 7 ธ.ค.) */
-export const binOf = k => isCold(k) ? 'cold' : isCrop(k) ? 'granary' : 'shed'; /* ผัก → ยุ้ง · ปลา → ห้องเย็น · อื่นๆ → โรงงานและคลัง */
+export const binOf = k => isCold(k) ? 'cold' : isCrop(k) ? 'field' : 'shed'; /* v0.54 ผัก → นับที่ 🌱 แปลง ชนิดละ 999 (ผู้ออกแบบ 8 ธ.ค. · ไม่กินช่อง) · ปลา → ห้องเย็น · อื่นๆ → โรงงานและคลัง */
 export const stores = (s, b) => s.objs.filter(o => o.k === b);
 export const granaries = s => stores(s, 'granary');
 /* v0.49 ที่เก็บแบบเป้: 120 ช่อง · ช่องละ 999 ชิ้น (ของชนิด/เกรดเดียวกัน) · capacity/storedIn นับเป็นช่อง */
@@ -177,10 +177,10 @@ const slotsOf = v => Math.ceil(Math.max(0, v || 0) / SLOT_MAX);
 export const capacity = (s, b) => stores(s, b).length ? storeCap({ k: b }) : 0;
 export const storedIn = (s, b, inv = s.inv) => Object.entries(inv).reduce((a, [k, v]) => a + (counted(k) && binOf(k) === b ? slotsOf(v) : 0), 0);
 /* ใส่ของ k ได้อีกกี่ชิ้น (ไม่ใส่ k = ช่องว่าง × 999) */
-export const space = (s, b, k) => { const free = Math.max(0, capacity(s, b) - storedIn(s, b)) * SLOT_MAX, v = k ? s.inv[k] || 0 : 0; return free + (v % SLOT_MAX ? SLOT_MAX - v % SLOT_MAX : 0) };
+export const space = (s, b, k) => { if (b === 'field') return k ? Math.max(0, SLOT_MAX - (s.inv[k] || 0)) : SLOT_MAX; const free = Math.max(0, capacity(s, b) - storedIn(s, b)) * SLOT_MAX, v = k ? s.inv[k] || 0 : 0; return free + (v % SLOT_MAX ? SLOT_MAX - v % SLOT_MAX : 0) };
 export const roomFor = (s, k) => counted(k) ? space(s, binOf(k), k) : Infinity;
 /* ของทั้งชุดเข้าคลังได้หมดไหม */
-export const fits = (s, items = {}) => { const inv = { ...s.inv }; for (const [k, v] of Object.entries(items)) if (counted(k)) inv[k] = (inv[k] || 0) + v; return ['granary', 'shed', 'cold'].every(b => storedIn(s, b, inv) <= capacity(s, b) || storedIn(s, b, inv) <= storedIn(s, b)) };
+export const fits = (s, items = {}) => { const inv = { ...s.inv }; for (const [k, v] of Object.entries(items)) if (counted(k)) inv[k] = (inv[k] || 0) + v; return Object.keys(items).every(k => !counted(k) || binOf(k) !== 'field' || inv[k] <= SLOT_MAX || inv[k] <= (s.inv[k] || 0)) && ['shed', 'cold'].every(b => storedIn(s, b, inv) <= capacity(s, b) || storedIn(s, b, inv) <= storedIn(s, b)) };
 export const valOf = k => CROPS[k] ? CROPS[k].sell : ITEMS[k] && (ITEMS[k].base || ITEMS[k].fish) ? ITEMS[k].sell : MAT_VAL[k] || 1;
 /* ⭐ สุ่มคุณภาพตอนเก็บ: คืนขั้น 0–4 */
 export const rollQ = (rnd = Math.random) => { let u = rnd(); for (let q = QUAL.length - 1; q > 0; q--) { if (u < QUAL[q].p) return q; u -= QUAL[q].p } return 0 };
@@ -248,9 +248,9 @@ export function harvestN(s, crop, k, rnd = Math.random) { const got = {}; let n 
 export function harvest(s, id, now = Date.now(), rnd = Math.random) {
   const o = s.objs.find(q => q.id === id); if (!o || !o.crop || stage(o, now) < 1) return null; const c = o.crop, got = {}; let n = 0, best = 0, full = false;
   for (let i = o.n || 1; i > 0; i--) { const q = rollQ(rnd), key = qKey(c, q); if (roomFor(s, key) < 1) { full = true; break } give(s, { [key]: 1 }); got[key] = (got[key] || 0) + 1; n++; if (q > best) best = q; if (q) stat(s, 'q' + q) }
-  if (!n) return { full: 'granary' };
+  if (!n) return { full: 'field' };
   o.n = (o.n || 1) - n; if (o.n <= 0) { delete o.crop; delete o.at; delete o.n } stat(s, 'harvest', n);
-  return { crop: c, n, got, q: best, key: qKey(c, best), left: o.n || 0, full: full ? 'granary' : null, up: gainXp(s, CROPS[c].xp * n) };
+  return { crop: c, n, got, q: best, key: qKey(c, best), left: o.n || 0, full: full ? 'field' : null, up: gainXp(s, CROPS[c].xp * n) };
 }
 /* v0.49 เซฟเก่า: แปลง 1×1 → คืนเงิน (ผักที่ปลูกอยู่เข้ายุ้ง) + แปลง 3×3 ฟรี 1 แปลง */
 export function migField(s) { if (s.fldv) return 0; s.fldv = 1; let n = 0; const items = {};

@@ -1,5 +1,5 @@
 // KEALEE FARM · โมเดลทั้งหมด ประกอบจากชุดตัดแปะ (kit.js) · 1 ช่อง = 1 หน่วย · จุดศูนย์กลาง = กลางพื้นที่ที่วาง
-import { cardBench } from './cards.js';
+import { cardBench } from './cards.js'; import { giantPot } from './pot.js';
 import { part as P, pair, PARTS, model } from './kit.js';
 import { LOOK } from '../data/farm.js';
 import { K3_NODE, LATE2_CROP_PARTS, LATE2_PARTS } from './k3.js';
@@ -184,5 +184,5 @@ const CACHE = new Map();
 export function make(T, k, fn, opt) { if (!CACHE.has(k)) CACHE.set(k, model(T, fn(), opt)); return CACHE.get(k).clone() }
 export { model };
 // 🍳 โต๊ะครัว + 🐾 คอกแบบใหม่ (ผู้ออกแบบ 6 ธ.ค.) · คอกตามขั้น/ประตูวาดใน farm/view (penParts)
-Object.assign(BUILD_PARTS, { cardbench: () => cardBench(1, 1), granary: GRANARY_PARTS, shed: SHED_PARTS, cold: COLD_PARTS, mill: MILL_PARTS, furnace: () => furnace(1), gembench: () => gemBench(1), gemLamp: DECO_GEM.gq, gemFount: DECO_GEM.ga, rubyCat: DECO_GEM.gr, dragonGate: DECO_GEM.gd, pen: () => penParts(0, false) });
+Object.assign(BUILD_PARTS, { cardbench: () => cardBench(1, 1), granary: () => giantPot(0), /* v0.54 🍲 หม้อยักษ์ */ shed: SHED_PARTS, cold: COLD_PARTS, mill: MILL_PARTS, furnace: () => furnace(1), gembench: () => gemBench(1), gemLamp: DECO_GEM.gq, gemFount: DECO_GEM.ga, rubyCat: DECO_GEM.gr, dragonGate: DECO_GEM.gd, pen: () => penParts(0, false) });
 export { penParts };

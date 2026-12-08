@@ -7,7 +7,7 @@ import { FOODS } from '../data/pets.js';
 import { lockOf, canPay, pay, space, fits, harvest, harvestN, fieldDone } from '../farm/logic.js';
 import { speed, siteOfObj, advance, lvOf, L, landObj, rollUnit, book, lockOf as jobLock } from '../job/logic.js'; /* 🐾 v0.50 ที่ผลิตต้องมีน้อง (ความเร็ว = รวมความเหมาะ) */
 export { RECIPES, WB_Q, STATION, MAT_LV };
-export const isStation = o => !!o && (!!o.land || o.k === 'shed' || o.k === 'granary' || o.k === 'furnace' || o.k === 'gembench' || o.k === 'field' || o.k === 'mill' || o.k === 'cardbench'); /* v0.52 🪵 โรงไม้ · 🃏 โต๊ะทำการ์ด */
+export const isStation = o => !!o && (!!o.land || o.k === 'shed' || o.k === 'furnace' || o.k === 'gembench' || o.k === 'field' || o.k === 'mill' || o.k === 'cardbench'); /* v0.52 🪵 โรงไม้ · 🃏 โต๊ะทำการ์ด */
 /* 🃏 สูตรที่ต้องอัปที่ผลิตก่อน (slv = ขั้น) */
 export const stLock = (s, o, r) => { const R = RECIPES[r]; return !!(R && R.slv && o && lvOf(s, siteOfObj(o)) < R.slv) }; /* 🌱 v0.50 แปลงผัก = ที่ผลิต */
 export const recipesOf = k => Object.keys(RECIPES).filter(r => STATION[RECIPES[r].cat] === k);

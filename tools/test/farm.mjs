@@ -78,12 +78,12 @@ ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.
   ok(F.quest(o).id === 'rock' && o.wk === 1 && o.boat === 1 && o.qd.join() === 'weed,plant,harvest,sell', 'เซฟเก่า: ย้ายเควส · มีชาวสวนทำงานเอง · เคยผจญภัย = ไม่ต้องดูเรือ');
   const ids = QUESTS.map(q => q.id); ok(new Set(ids).size === ids.length, 'id เควสไม่ซ้ำ') }
 console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚️ ยุ้ง (ผัก) + 🏭 โรงงานและคลัง (วัตถุดิบ): ความจุแยกกัน (ผู้ออกแบบ 6 ธ.ค.)
-{ const g = F.newFarm('ยุ้ง', {}, () => .5); g.debris.splice(0); const W = 119 * 999 + 990, C = 120 * 999 - 5; g.inv = { coin: 0, gem: 0, wood: W, carrot: C }; const G = F.granaries(g)[0], H = F.stores(g, 'shed')[0];
-  ok(G && H && F.capacity(g, 'granary') === 120 && F.capacity(g, 'shed') === 120 && F.storedIn(g, 'shed') === 120 && F.space(g, 'shed', 'wood') === 9 && F.space(g, 'shed', 'stone') === 0 && F.space(g, 'granary', 'carrot') === 5, 'v0.49 ที่เก็บ 120 ช่อง × 999 · ช่องเศษรับเพิ่มได้');
-  const st = F.stash(g, { wood: 15, carrot: 2, coin: 5 }); ok(g.inv.wood === W + 9 && g.inv.carrot === C + 2 && st.sold === 6 * 3 && !(g.bag && g.bag.sl.some(Boolean)), 'วัตถุดิบเกินคลัง = ขาย (ไม่เข้าเป้) · ผักยังเข้ายุ้งได้');
+{ const g = F.newFarm('ยุ้ง', {}, () => .5); g.debris.splice(0); const W = 119 * 999 + 990, C = 999 - 5; /* v0.54 ผัก = นับที่แปลง ชนิดละ 999 */ g.inv = { coin: 0, gem: 0, wood: W, carrot: C }; const G = F.granaries(g)[0], H = F.stores(g, 'shed')[0];
+  ok(G && H && F.capacity(g, 'granary') === 120 && F.capacity(g, 'shed') === 120 && F.storedIn(g, 'shed') === 120 && F.space(g, 'shed', 'wood') === 9 && F.space(g, 'shed', 'stone') === 0 && F.space(g, 'field', 'carrot') === 5 && F.binOf('carrot') === 'field' && F.roomFor(g, 'cabbage') === 999, 'v0.49 ที่เก็บ 120 ช่อง × 999 · ช่องเศษรับเพิ่มได้ · v0.54 ผักชนิดละ 999');
+  const st = F.stash(g, { wood: 15, carrot: 2, coin: 5 }); ok(g.inv.wood === W + 9 && g.inv.carrot === C + 2 && st.sold === 6 * 3 && !(g.bag && g.bag.sl.some(Boolean)), 'วัตถุดิบเกินคลัง = ขาย (ไม่เข้าเป้) · ผักยังเก็บได้ (ชนิดละ 999)');
   ok(F.fullFor(g, { wood: 1 }) === 'shed' && !F.fullFor(g, { carrot: 1 }) && F.fits(g, { carrot: 3 }) && !F.fits(g, { carrot: 4 }), 'fullFor/fits: โรงงานเต็ม');
   { const d = { id: 'dd', k: 'stump', x: 0, z: 0 }; g.debris.push(d); ok(F.clearDebris(g, 'dd').full === 'shed' && g.debris.some(q => q.id === 'dd'), 'โรงงานเต็ม = เก็บตอไม่ได้ (ตอยังอยู่)'); g.debris.splice(0) }
-  g.inv.carrot = 120 * 999; const p = g.objs.find(o => o.k === 'field'); p.crop = 'carrot'; p.at = 0; const hv = F.harvest(g, p.id, Date.now(), () => .99); ok(hv.full === 'granary' && p.crop === 'carrot' && !(g.bag && g.bag.sl.some(Boolean)), 'ยุ้งเต็ม = ผักค้างในแปลง (ไม่เข้าเป้)'); delete p.crop;
+  g.inv.carrot = 999; const p = g.objs.find(o => o.k === 'field'); p.crop = 'carrot'; p.at = 0; const hv = F.harvest(g, p.id, Date.now(), () => .99); ok(hv.full === 'field' && p.crop === 'carrot' && !(g.bag && g.bag.sl.some(Boolean)), 'ผักชนิดนี้เต็ม 999 = ค้างในแปลง (ไม่เข้าเป้)'); delete p.crop;
   ok(!F.storeUpCost(H) && !F.storeUpgrade(g, H.id), 'v0.49 ไม่มีขยายที่เก็บ');
   ok(!F.remove(g, G.id) && !F.store(g, G.id) && !F.remove(g, H.id), 'ยุ้ง/โรงงานหลังสุดท้ายเก็บ/รื้อไม่ได้');
   g.inv.wood = 99; g.inv.stone = 99; g.inv.coin = 999; ok(F.atMax(g, 'shed') && F.atMax(g, 'cold') && !F.place(g, 'shed', 0, 3, 0) && F.maxOf(g, 'plot') === Infinity, 'v0.49 ยุ้ง/โรงงาน/ห้องเย็น สร้างได้หลังเดียว');
@@ -101,7 +101,7 @@ console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚�
   console.log(`   🍀 จำลอง 30 วัน (งอกเอง 72 ชิ้น/วัน): 💎 ${(gem / 30).toFixed(2)}/วัน · 🪙 ${Math.round(coin / 30)}/วัน`); ok(gem / 30 > .3 && gem / 30 < 3, 'เพชรจากโชคไม่สมดุล') }
 // 🌱 แปลง 3×3 (v0.49): ยุ้งรับไม่หมด = เก็บเท่าที่ได้ ที่เหลือค้าง · เซฟเก่า: แปลง 1×1 คืนเงิน + ผักเข้ายุ้ง + แปลงฟรี
 { const g = F.newFarm('แปลง', {}, rnd); g.debris.splice(0); const f = g.objs.find(o => o.k === 'field'); g.inv.coin = 999; F.plant(g, f.id, 'carrot', 0);
-  g.inv.carrot = 120 * 999 - 4; const h = F.harvest(g, f.id, 1e12, () => .9); ok(h.n === 4 && h.full === 'granary' && f.n === 5 && f.crop === 'carrot' && F.readyCount(g, 1e12) === 5, 'ยุ้งรับ 4 → ค้างในแปลง 5');
+  g.inv.carrot = 999 - 4; const h = F.harvest(g, f.id, 1e12, () => .9); ok(h.n === 4 && h.full === 'field' && f.n === 5 && f.crop === 'carrot' && F.readyCount(g, 1e12) === 5, 'ผักรับได้อีก 4 → ค้างในแปลง 5');
   g.inv.carrot = 0; const h2 = F.harvest(g, f.id, 1e12, () => .9); ok(h2.n === 5 && !f.crop && !h2.full, 'เก็บที่เหลือ 5');
   ok(F.maxOf(g, 'field') === Infinity && !g.objs.some(o => o.k === 'plot') && F.atMax(g, 'granary'), 'แปลงสร้างได้ไม่จำกัด');
   const o = F.newFarm('เก่า', {}, rnd); o.debris.splice(0); o.objs = o.objs.filter(q => q.k !== 'field'); delete o.fldv; o.inv.coin = 0; o.inv.carrot = 0;
@@ -111,11 +111,11 @@ console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚�
 // ⭐ คุณภาพผัก (ผู้ออกแบบ 6 ธ.ค.): สุ่มตอนเก็บ · แครอท 12/14/16/18/20 · แยกในคลัง · นับยุ้งรวม · ขายทั้งหมดรวมทุกเกรด
 { const g = F.newFarm('คุณภาพ', {}, Math.random), p = g.objs.find(o => o.k === 'field');
   ok(['carrot', 'carrot_q1', 'carrot_q2', 'carrot_q3', 'carrot_q4'].map(F.valOf).join() === '12,14,16,18,20', 'แครอท ปกติ 12 · ทองแดง 14 · เงิน 16 · ทอง 18 · ม่วง 20');
-  ok(F.binOf('grape_q4') === 'granary' && F.counted('grape_q4'), 'ผักเกรดดีเข้ายุ้ง');
+  ok(F.binOf('grape_q4') === 'field' && F.counted('grape_q4'), 'ผักเกรดดีเก็บที่แปลง');
   const H = u => { p.crop = 'carrot'; p.at = 0; return F.harvest(g, p.id, Date.now(), () => u) };
   ok(H(.001).key === 'carrot_q4' && H(.01).key === 'carrot_q3' && H(.05).key === 'carrot_q2' && H(.2).key === 'carrot_q1' && H(.5).key === 'carrot', 'สุ่ม: ม่วง < 0.5% · ทอง < 3% · เงิน < 10% · ทองแดง < 30% · ที่เหลือปกติ');
   const c = {}; for (let i = 0; i < 40000; i++) { const q = F.rollQ(); c[q] = (c[q] || 0) + 1 } ok(Math.abs(c[0] / 400 - 70) < 1.5 && Math.abs(c[1] / 400 - 20) < 1.2 && Math.abs(c[4] / 400 - .5) < .3, `สัดส่วน ${[0, 1, 2, 3, 4].map(q => (c[q] / 400).toFixed(1) + '%').join(' ')}`);
-  const before = F.storedIn(g, 'granary'); ok(before === 5, 'ยุ้งนับทุกเกรดรวมกัน (5)');
+  ok(F.space(g, 'field', 'carrot_q4') === 998, 'ผักชนิดละ 999 (แยกเกรด)');
   const coin = g.inv.coin, r = F.sellAll(g); ok(r.n === 0 && g.inv.coin === coin && g.inv.carrot_q4 === 1 && !F.canSell('carrot_q4'), 'ผักทุกเกรดขายไม่ได้') }
 { const ph = c => (c.sell - c.seed) * 3600 / c.sec, L = Object.values(CROPS).sort((a, b) => a.lv - b.lv);
   ok(CROPS.grape.sell === 3552 && CROPS.cabbage.seed === 100, 'ราคาใหม่: องุ่นขาย 3,552 · กะหล่ำเมล็ด 100');

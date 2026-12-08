@@ -3,6 +3,7 @@ import * as F from '../../src/farm/logic.js';
 import * as JB from '../../src/job/logic.js';
 import * as PL from '../../src/pets/logic.js';
 import * as CR from '../../src/craft/logic.js';
+import * as POT from '../../src/pot/logic.js';
 import { JOB } from '../../src/data/jobs.js';
 import { SPECIES } from '../../src/data/pets.js';
 import { ITEMS } from '../../src/data/farm.js';
@@ -71,10 +72,13 @@ ok(JOB.mill.lvs.map(l => l.cap).join() === '20,40,60' && JOB.mill.sec === 120 &&
   ok(JB.can(t, site, e.id) === 'ที่ทำงานเต็ม', 'ที่ผลิตน้อง 1 ตัว (ผู้ออกแบบ 8 ธ.ค.)');
   { const u = JSON.parse(JSON.stringify(t)); u.jobs[site].pets.push(e.id); ok(JB.oneSt(u, T0 + 130e3) === 1 && u.jobs[site].pets.length === 1 && u.jobs[site].pets[0] === e.id, 'เซฟเก่าหลายตัว = เก็บตัวที่เหมาะสุด') }
   ok(CR.collect(t, sh.id, T0 + 200e3).plank === 1, 'เสร็จแล้วเก็บได้');
-  /* 🏚️ ยุ้ง: อาหารต่อคิว n ชุด */
-  t.inv.carrot = 6; t.inv.wheat = 6; ok(CR.why(t, gr.id, 'kibble', 3) === 'pet', 'ยุ้งไม่มีน้อง = ทำอาหารไม่ได้'); const f = mk2('fire'); JB.assign(t, 'granary:' + gr.id, f.id, T0);
-  const k = CR.enqueue(t, gr.id, 'kibble', T0, 3); ok(k && t.inv.carrot === 3 && k.end === T0 + 180e3 * 3 / 1.5 && CR.maxN(t, 'kibble') === 3, 'ขนมเม็ด 3 ชุด · ไฟ ×1.5');
-  t.food = {}; const g = CR.collect(t, gr.id, k.end); ok(g.kibble === 9 && t.food.kibble === 9 && t.stat.cook === 3, 'เก็บ = ขนมเม็ด 9 เข้าอาหาร');
+  /* 🍲 หม้อยักษ์ (v0.54): ไม่มีน้องทำงาน · ต้ม 1 ชม. · น้องทำงานที่หิวมากิน (ดึงจากคลัง) */
+  ok(!CR.isStation(gr), 'หม้อไม่ใช่ที่ผลิต'); const hp = t.pets.find(p => Object.values(t.jobs).some(j => (j.pets || []).includes(p.id)));
+  ok(hp, 'มีน้องทำงานอยู่'); hp.en = 10; t.inv.carrot = 500; const c0 = t.inv.carrot;
+  ok(POT.start(t, 'carrot', T0 + 200e3) && POT.active(t, T0 + 200e3), 'เริ่มต้มแครอท');
+  const fed = POT.tick(t, T0 + 260e3); ok(fed.length === 1 && fed[0].id === hp.id && JB.enOf(hp) > 90 && t.inv.carrot < c0, 'น้องหิว (<20) มากินจนอิ่ม · หักแครอทจากคลัง ' + JSON.stringify(fed));
+  ok(POT.tick(t, T0 + 320e3).length === 0, 'อิ่มแล้วไม่กินซ้ำ');
+  POT.tick(t, T0 + 200e3 + 3600e3 + 1); ok(!t.pot && t.potLast, 'ครบ 1 ชม. = หม้อหยุด');
   ok(!CR.enqueue(t, sh.id, 'kibble', T0), 'อาหารทำที่โรงงานไม่ได้'); }
 /* 🍲 พลังงานน้อง (ผู้ออกแบบ 8 ธ.ค.): ถังต่อตัว 100 · 1 ชิ้น/10 นาทีตอนทำงาน · หมด = หยุด · ให้อาหาร = ทำต่อ */
 { const t = F.newFarm('อาหาร', {}, rnd); t.pets = []; t.team = []; t.seq = 0; t.lv = 9; const T0 = 2e12;

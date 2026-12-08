@@ -77,7 +77,7 @@ function roll(s, site, j, rnd) {
 }
 /* คิดย้อนหลัง: ทุกตัวช่วยกัน · เต็มเพดาน = หยุด (ไม่สะสมเศษ · ไม่กินอาหาร) · น้องกินอาหารตามเวลาทำงาน หมด = หยุด · คืนจำนวนชิ้นใหม่ */
 export function tick(s, site, now = Date.now(), rnd = Math.random) {
-  if (!has(s, site)) return 0; if (isSt(site)) { advance(s, site, now); return 0 }
+  if (!has(s, site) || !J(site)) return 0; if (s.jobs[site].t && now < s.jobs[site].t) return 0; /* ไม่ย้อนเวลา */ if (isSt(site)) { advance(s, site, now); return 0 }
   const j = s.jobs[site], c = cap(s, site); if (!j.t) j.t = now; let t = j.t; j.t = now; let made = 0;
   while (t < now && j.n < c) { const act = pets(s, site).filter(fresh); if (!act.length) break;
     const rate = speed(s, site, act) / (J(site).sec * 1000); let end = Math.min(now, t + exMs(act)); const tc = t + (c - j.n - j.acc) / rate; if (tc < end) end = Math.max(t, tc);
@@ -87,7 +87,7 @@ export function tick(s, site, now = Date.now(), rnd = Math.random) {
 }
 /* 🏭 ที่ผลิต: เดินเวลาคิว · น้องกินอาหารเฉพาะตอนมีงานในคิว · ตัวไหนหมดแรง = ความเร็วลด/คิวหยุด (เลื่อนเวลาเสร็จ) */
 export function advance(s, site, now = Date.now()) {
-  if (!has(s, site)) return; const j = s.jobs[site], o = objOf(s, site); if (!j.t) j.t = now; let t = j.t; j.t = now; if (!o || !o.q) return;
+  if (!has(s, site)) return; const j = s.jobs[site], o = objOf(s, site); if (j.t && now < j.t) return; if (!j.t) j.t = now; let t = j.t; j.t = now; if (!o || !o.q) return;
   for (let guard = 0; guard < 20 && t < now; guard++) { const act = pets(s, site).filter(fresh), sp = speed(s, site, act); if (!sp) break;
     const qEnd = Math.max(0, ...o.q.filter(q => q.end && q.end > t).map(q => q.end)); if (!qEnd) break;
     const tx = t + exMs(act), stop = Math.min(now, tx, qEnd); drain(act, stop - t); t = stop;
