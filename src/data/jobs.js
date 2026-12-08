@@ -1,8 +1,11 @@
+import { CROPS } from './farm.js';
 // KEALEE FARM · 🐾 งานน้อง (ผู้ออกแบบ 7 ธ.ค. · docs/NEXT.md ข้อ 4–6): ส่งน้องไปทำงาน → ผลิตของตามเวลาจริง → ผู้เล่นแตะเก็บ
 // ทุกงานใช้ระบบเดียวกัน: ขั้น (lv) = จำนวนน้อง + เพดานเก็บ · เต็ม = หยุดผลิต · ความเร็ว = ธาตุเหมาะ × (1 + 2%/Lv น้อง)
 // mill = 🪵 โรงผลิตไม้ (สิ่งก่อสร้างในฟาร์ม · สร้างได้ตามเลเวล) · mine = ⛏️ เหมือง (ระดับ = ช่วงแร่) · fish = 🎣 ท่าน้ำ (ระดับ = เบ็ดเดิม)
 /* ที่ผลิต = น้อง 1 ตัว (ผู้ออกแบบ 8 ธ.ค. แบบร่าง) · อัปขั้น = เร็วขึ้น sp */
 function ST_LVS() { return [{ pets: 1, sp: 1 }, { pets: 1, sp: 1.3, up: { wood: 40, stone: 20, coin: 500 } }, { pets: 1, sp: 1.6, up: { plank: 20, brick: 20, coin: 2000 } }] }
+/* 🌱 ผู้ออกแบบ 8 ธ.ค.: อัปแปลง = ปลดผักถัดไป (ไม่เร็วขึ้น · ไม่ล็อกเลเวลผู้เล่น) · ขั้น i = ปลูกผักลำดับที่ 1..i+1 · ค่าอัป = เมล็ดผักใหม่ × 10 🪙 */
+function FIELD_LVS() { return Object.entries(CROPS).map(([k, c], i) => i ? { pets: 1, sp: 1, crop: k, up: { coin: c.seed * 10 } } : { pets: 1, sp: 1, crop: k }) }
 export const JOB = {
   mill: { name: 'โรงผลิตไม้', ic: '🪵', verb: 'ตัดไม้', sec: 120, suit: { leaf: 1.5, earth: 1.2 },
     lvs: [{ pets: 1, cap: 50 }, { pets: 2, cap: 150, up: { wood: 60, stone: 30, coin: 600 } }, { pets: 3, cap: 400, up: { wood: 150, stone: 80, coin: 2500 } }] },
@@ -15,7 +18,7 @@ export const JOB = {
   shed: { name: 'โรงงานและคลัง', ic: '🏭', verb: 'แปรรูป', st: 1, suit: { earth: 1.5, fire: 1.2 }, lvs: ST_LVS() },
   granary: { name: 'โรงครัว', ic: '🏚️', verb: 'ทำอาหาร', st: 1, suit: { fire: 1.5, leaf: 1.2 }, lvs: ST_LVS() },
   furnace: { name: 'เตาหลอม', ic: '🔥', verb: 'หลอมแร่', st: 1, suit: { fire: 1.5, earth: 1.2 }, lvs: ST_LVS() },
-  field: { name: 'แปลงผัก', ic: '🌱', verb: 'ปลูกผัก', st: 1, suit: { leaf: 1.5, water: 1.2 }, lvs: ST_LVS() }, /* ผู้ออกแบบ 8 ธ.ค.: แปลง = ที่ผลิต ต้องมีน้อง */
+  field: { name: 'แปลงผัก', ic: '🌱', verb: 'ปลูกผัก', st: 1, suit: { leaf: 1.5, water: 1.2 }, lvs: FIELD_LVS() }, /* ผู้ออกแบบ 8 ธ.ค.: แปลง = ที่ผลิต ต้องมีน้อง */
   gembench: { name: 'โต๊ะช่างอัญมณี', ic: '💎', verb: 'เจียระไน', st: 1, suit: { earth: 1.5, water: 1.2 }, lvs: ST_LVS() },
 };
 export const PET_LV_BONUS = .02;

@@ -30,3 +30,6 @@ export const RECIPES = {
 /* 🌱 v0.50 ปลูกผักที่แปลง (ผู้ออกแบบ 8 ธ.ค.): g_<ผัก> = เมล็ด 🪙 × 9 ต้น → ผัก 9 (เกรดสุ่มตอนเก็บ) · ไม่มีเลือกจำนวน */
 import { CROPS, BUILD } from './farm.js';
 for (const [k, c] of Object.entries(CROPS)) RECIPES['g_' + k] = { cat: 'grow', in: { coin: c.seed * (BUILD.field.n || 9) }, out: { [k]: BUILD.field.n || 9 }, sec: c.sec, crop: k };
+/* 🍲 พลังงานอาหารปรุง (ผู้ออกแบบ 8 ธ.ค. · ผัก = พลังงานน้อง): (พลังงานผักที่ใส่ × 1.5) ÷ จำนวนที่ได้ ปัดขึ้น · อาหารไม่มีผัก (ปลา) = EXP ÷ 40 */
+import { FOODS } from './pets.js';
+for (const [k, f] of Object.entries(FOODS)) { const R = Object.values(RECIPES).find(r => r.cat === 'food' && r.out[k]); const e = R ? Object.entries(R.in).reduce((a, [i, v]) => a + ((CROPS[i] || {}).en || 0) * v, 0) : 0; f.en = e ? Math.max(1, Math.ceil(e * 1.5 / R.out[k])) : Math.min(20, Math.max(1, Math.round(f.exp / 40))) }

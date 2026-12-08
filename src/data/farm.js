@@ -35,6 +35,8 @@ export const marginOf = c => SELL_MARGIN + c.lv / 100;
 for (const c of Object.values(CROPS)) c.sell = Math.round(c.seed * marginOf(c));
 // ผักดิบป้อนน้องได้ (ผู้ออกแบบ 6 ธ.ค.): EXP = ครึ่งหนึ่งของราคาเมล็ด · อาหารที่ปรุงแล้วได้มากกว่าราว 3 เท่า
 for (const c of Object.values(CROPS)) c.exp = Math.round(c.seed / 2);
+/* 🍲 ผู้ออกแบบ 8 ธ.ค.: ผัก = อาหารน้อง (พลังงานทำงาน) · ผักขั้นสูงให้มากกว่า: แครอท 1 · ข้าวสาลี 2 … องุ่น 12 · เกรดไม่มีผล */
+Object.values(CROPS).forEach((c, i) => { c.en = i + 1 });
 export const ITEMS = {
   coin: { name: 'เหรียญ', ic: '🪙' }, gem: { name: 'เพชร', ic: '💎' }, wood: { name: 'ไม้', ic: '🪵' }, stone: { name: 'หิน', ic: '🪨' }, fiber: { name: 'หญ้าแห้ง', ic: '🌿' },
   plank: { name: 'ไม้แผ่น', ic: '🪜' }, clay: { name: 'ดินเหนียว', ic: '🏺' }, reed: { name: 'ป่านกก', ic: '🎋' }, hardwood: { name: 'ไม้เนื้อแข็ง', ic: '🌰' }, lavastone: { name: 'หินลาวา', ic: '🌋' }, ember: { name: 'ถ่านไฟ', ic: '🔸' }, mushroom: { name: 'เห็ดป่า', ic: '🍄' }, brick: { name: 'อิฐ', ic: '🧱' }, rope: { name: 'เชือก', ic: '🪢' }, /* ทำที่โต๊ะช่าง */
@@ -158,7 +160,7 @@ export const QUESTS = [
   { id: 'feed', t: '🐾 ป้อนอาหารน้อง 1 ครั้ง', tip: 'แตะน้องที่เดินในฟาร์ม แล้วเลือกอาหาร', ok: s => n(s, 'feed') >= 1, give: { coin: 40 }, auto: 1 },
   { id: 'catch', t: '🃏 จับภูตป่าบนเกาะ 1 ตัว', tip: 'บนเกาะ สู้ภูตป่าที่เดินอยู่ ชนะแล้วใช้ 🃏 การ์ดจับ (เข้า 📖 สมุดการ์ด)', ok: s => n(s, 'caught') >= 1, give: { coin: 60 }, go: { nav: 'adv' }, auto: 1 }, /* v0.50 ต้องมีน้องนอกทีมไปประจำที่ผลิต */
   { id: 'staff', t: '🐾 ส่งน้องไปประจำโรงครัว', tip: 'แตะ 🏚️ โรงครัว → ส่งน้อง (น้องนอกทีม)', ok: s => Object.entries(s.jobs || {}).some(([k, j]) => k.startsWith('granary:') && j.pets.length), give: { coin: 40 }, go: { obj: 'granary' }, auto: 1 },
-  { id: 'cook', t: '🍲 ทำอาหารที่โรงครัว', tip: 'แตะ 🏚️ โรงครัว → ทำอาหาร → รอเสร็จแล้วเก็บ', ok: s => n(s, 'cook') >= 1, give: { coin: 40 }, go: { obj: 'granary' }, auto: 1 },
+  { id: 'cook', t: '🍲 ทำอาหารที่โรงครัว', tip: 'ขนมเม็ดใช้ข้าวสาลี: แตะ 🌱 แปลงผัก → ⬆ อัปปลดข้าวสาลี → ปลูก · แล้วแตะ 🏚️ โรงครัว → ทำอาหาร', ok: s => n(s, 'cook') >= 1, give: { coin: 40 }, go: { obj: 'granary' }, auto: 1 },
   { id: 'lv3', t: 'ชาวสวนถึง Lv 3', tip: 'ทำงานในฟาร์มเพื่อเก็บ EXP', ok: s => s.lv >= 3, give: { coin: 100 } },
   { id: 'proc', t: '🏭 แปรรูปวัตถุดิบ 1 ชิ้น', tip: 'แตะ 🏭 โรงงานและคลัง → เลือกสูตร', ok: s => n(s, 'proc') >= 1, give: { coin: 50 }, go: { obj: 'shed' }, auto: 1 },
   { id: 'expand', t: 'ขยายฟาร์ม 1 แปลง', tip: 'แตะ 🛒 ร้าน → ↔️ ขยาย', ok: s => s.chunks.length >= 2, give: { coin: 200 }, go: { nav: 'build' } },

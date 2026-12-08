@@ -50,7 +50,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { const j = __kf.S.jobs.mine; j.t -= 3 * 3600e3; __kf.jobPop('mine') }); await W(300); await shot('j6-mine');
   if (!(await ev(() => __kf.S.jobs.mine.n > 0))) errs.push('เหมือง 3 ชม. ต้องมีของ');
   /* 🍲 พลังงานน้อง: เร่งจนหมด → 😫 หยุดทำงาน → ให้อาหาร → ทำต่อ */
-  await ev(i => { const p = __kf.S.pets.find(q => q.id === i); p.en = 0; __kf.S.food = { salad: 30, soup: 5 }; __kf.jobPop('mine') }, pids[1]); await W(300);
+  await ev(i => { const p = __kf.S.pets.find(q => q.id === i); p.en = 0; __kf.S.food = { kibble: 200 }; for (const k of Object.keys(__kf.S.inv)) if (/^(carrot|wheat|cabbage|pumpkin|morning|tomato|corn|melon|sunflower|eggplant|blueberry|grape)/.test(k)) delete __kf.S.inv[k]; __kf.jobPop('mine') }, pids[1]); await W(300);
   if (!/เหนื่อย/.test(await modal())) errs.push('น้องพลังงาน 0 ต้องขึ้นเหนื่อย');
   if (await ev(() => __kf.jobLogic.perHour(__kf.S, 'mine')) > 0) errs.push('น้องเหนื่อยต้องหยุดผลิต'); await shot('j7-tired');
   await ev(() => document.querySelector('#modal [data-jfeed]').click()); await W(300);
@@ -59,7 +59,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const f0 = await ev(() => Object.values(__kf.S.food).reduce((a, b) => a + b, 0));
   await ev(() => document.querySelector('#modal [data-go]').click()); await W(300);
   const en1 = await ev(i => __kf.S.pets.find(q => q.id === i).en, pids[1]), f1 = await ev(() => Object.values(__kf.S.food).reduce((a, b) => a + b, 0));
-  if (!(en1 > 0) || f0 - f1 !== Math.round(en1)) errs.push(`ให้อาหารแล้วพลังงานต้องขึ้นเท่าที่ใช้ (en ${en1} ใช้ ${f0 - f1})`);
+  if (!(en1 > 0) || Math.min(100, (f0 - f1) * 2) !== Math.round(en1)) errs.push(`ขนมเม็ด ⚡2: พลังงานต้องขึ้น 2 ต่อชิ้น (en ${en1} ใช้ ${f0 - f1})`);
   if (!(await ev(() => __kf.jobLogic.perHour(__kf.S, 'mine')) > 0)) errs.push('ให้อาหารแล้วต้องผลิตต่อ'); await shot('j9-fed');
   await ev(() => document.querySelector('#modal [data-wfb]').click()); await W(300); if (!/เหมือง/.test(await modal())) errs.push('กลับจากให้อาหาร → หน้าเหมือง');
   /* 🏭 ที่ผลิต: ปุ่ม จัดน้อง + ให้อาหาร คู่กัน */

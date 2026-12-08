@@ -59,7 +59,8 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const cost = c => Object.entries(c || {}).map(([k, v]) => `${ITEMS[k].ic}${v}`).join(' ');
 /* 🌱 v0.50 แปลง = ที่ผลิต (ผู้ออกแบบ 8 ธ.ค.): ผักที่ปลูกแบบเดิม → งานในคิว · แจกน้องช่วยปลูก 1 ตัว (ธาตุพืช นอกทีม) ประจำแปลงแรก (ครั้งเดียว · ต้องมีน้องตัวแรกแล้ว) */
-function fieldMig(s) { if (!s || !s.objs) return 0; for (const o of s.objs) if (o.k === 'field' && o.crop && o.at && !(o.q && o.q.length)) { const ms = CROPS[o.crop].sec * 1000; o.q = [{ r: 'g_' + o.crop, n: 1, st: o.at, end: o.at + ms, paid: {}, tot: ms, sp: 1 }]; delete o.at }
+function fieldMig(s) { if (!s || !s.objs) return 0;
+  if (!s.fldl) { s.fldl = 1; const n = Object.values(CROPS).filter(c => (s.lv || 1) >= c.lv).length - 1; if (n > 0) for (const o of s.objs) if (o.k === 'field') { const j = JB.job(s, 'field:' + o.id); j.lv = Math.max(j.lv || 0, n) } } /* 🌱 เซฟเก่า: ผักที่ปลดด้วยเลเวลแล้ว = ขั้นแปลงเท่านั้น */ for (const o of s.objs) if (o.k === 'field' && o.crop && o.at && !(o.q && o.q.length)) { const ms = CROPS[o.crop].sec * 1000; o.q = [{ r: 'g_' + o.crop, n: 1, st: o.at, end: o.at + ms, paid: {}, tot: ms, sp: 1 }]; delete o.at }
   if (s.fldp || !(s.pets && s.pets.length)) return 0; s.fldp = 1; const fs = s.objs.filter(o => o.k === 'field'); if (!fs.length || fs.some(o => JB.pets(s, 'field:' + o.id).length)) return 0;
   const sp = [6, 7, 8, 0, 9, 10].find(i => !s.pets.some(p => p.sp === i)); if (sp == null) return 0; const r = PL.gain(s, sp, false); if (!r || !r.pet) return 0; JB.assign(s, 'field:' + fs[0].id, r.pet.id); try { CT.dex(s) } catch (e) { } return r.pet.id }
 const mig = s => { if (!s) return s; PL.migrate(F.migrate(s)); if (F.migKitchen(s)) { const h = H.ensure(s); h.store.kitchen = (h.store.kitchen || 0) + 1; s.kitv = 1 } if (s.objs && F.migStores(s)) s.stMsg = 1; if (s.objs && F.migField(s)) s.fldMsg = 1; if (s.objs && JB.migrate(s, BAIT, PICKS, bandOf)) s.jobMsg = 1; /* 🏚️ โต๊ะครัว → ยุ้ง + ชุดครัวในบ้านฟรี (v0.27.7) */ if (s.objs && F.migPen(s)) s.penMsg = 1; if (s.inv && CT.migrate(s)) s.cageMsg = 1; if (s.jobs) JB.oneSt(s); /* ที่ผลิตน้อง 1 ตัว */ if (fieldMig(s)) s.fldpMsg = 1; return s }; /* v0.50 เอาคอกออก · 🪤 กรงไม้ฟรี */
@@ -409,7 +410,7 @@ function jobPop(site, pickMode = false, back = null) {
     <div class="row" style="margin-top:6px"><span class="ic">📦</span><div style="flex:1;text-align:left"><b>${gotN ? itemsTxt(j.got) : 'ยังไม่มีของ'}</b>${JB.kindOf(site) === 'fish' ? `<div class="s">📖 สมุดปลา ${BEL.bookN(S)} ชนิด · ชนิดใหม่ได้ 💎</div>` : ''}</div><div class="btn ${gotN ? 'gold' : 'off'}" data-jc>เก็บ</div></div>`}
     <div class="s" style="margin:8px 2px 2px">🐾 น้องทำงาน ${ps.length}/${sl}${tiredN ? ` · <b style="color:#d04a3a">😫 เหนื่อย ${tiredN} ตัว หยุดทำงาน</b>` : ''}</div><div class="xgrid">${slotsH}</div>
     ${ps.length ? `<div class="stbtns"><div class="btn ${tiredN ? 'gold' : 'sec'}" data-jfeed>🍲 ให้อาหาร <small>${tiredN ? 'น้องเหนื่อย' : `ทำต่อได้ ~${hlTxt(JB.hoursLeft(S, site))}`}</small></div></div>` : ''}
-    ${nl ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขั้น ${j.lv + 2}: ${st ? `เร็วขึ้น ×${nl.sp}` : `น้อง ${nl.pets} ตัว · เก็บได้ ${fmt(nl.cap)}`}${JB.kindOf(site) === 'mine' ? ' · แร่ลึกขึ้น' : JB.kindOf(site) === 'fish' ? ' · ปลาดีขึ้น' : ''}</b><div class="s">${cost(uc)}</div></div><div class="btn ${JB.canUp(S, site) ? 'gold' : 'off'}" data-ju>อัป</div></div>` : '<div class="s" style="text-align:center;margin-top:6px">⭐ ขั้นสูงสุดแล้ว</div>'}
+    ${nl ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขั้น ${j.lv + 2}: ${nl.crop ? `ปลด ${CROPS[nl.crop].ic} ${CROPS[nl.crop].name}` : st ? `เร็วขึ้น ×${nl.sp}` : `น้อง ${nl.pets} ตัว · เก็บได้ ${fmt(nl.cap)}`}${JB.kindOf(site) === 'mine' ? ' · แร่ลึกขึ้น' : JB.kindOf(site) === 'fish' ? ' · ปลาดีขึ้น' : ''}</b><div class="s">${cost(uc)}</div></div><div class="btn ${JB.canUp(S, site) ? 'gold' : 'off'}" data-ju>อัป</div></div>` : '<div class="s" style="text-align:center;margin-top:6px">⭐ ขั้นสูงสุดแล้ว</div>'}
     <div class="btn big sec" data-${back ? 'jb' : 'x'} style="margin-top:8px">${back ? 'กลับ' : 'ปิด'}</div>`, e => {
     if (e.target.closest('[data-jb]')) { close(); return back() }
     if (e.target.closest('[data-jadd]')) return again(true);
@@ -1209,19 +1210,24 @@ function staffRow(o, back) { const site = JB.siteOfObj(o), ps = JB.pets(S, site)
     <div class="stbtns"><div class="btn ${ps.length ? 'sec' : 'gold'}" data-stp>🐾 ${ps.length ? 'จัดน้อง' : 'ส่งน้อง'}</div><div class="btn ${tired ? 'gold' : ps.length ? 'sec' : 'off'}" data-sfeed>🍲 ให้อาหาร</div></div></div>` }
 /* 🍲 ให้อาหารน้องทำงาน (ผู้ออกแบบ 8 ธ.ค.): เลือกอาหาร · ตั้งจำนวนต่อตัว − n ＋ · ปุ่ม ให้อาหาร ปุ่มเดียว · 1 ชิ้น = 1 · ถังละ 100 */
 let wfK = null;
+/* 🍲 ผู้ออกแบบ 8 ธ.ค.: ผัก (ทุกเกรด) + อาหารปรุง = อาหารน้อง · พลังงาน CROPS.en / FOODS.en */
+const fdBase = k => CROPS[k] ? k : (ITEMS[k] || {}).base;
+const fdKeys = () => [...Object.keys(FOODS).filter(k => S.food[k] > 0), ...Object.keys(S.inv).filter(k => S.inv[k] > 0 && CROPS[fdBase(k)])].sort((a, b) => fdEn(a) - fdEn(b));
+const fdHave = k => (FOODS[k] ? S.food[k] : S.inv[k]) || 0, fdEn = k => FOODS[k] ? FOODS[k].en || 1 : CROPS[fdBase(k)].en || 1;
+function fdTake(k, n) { const b = FOODS[k] ? S.food : S.inv; b[k] = (b[k] || 0) - n; if (b[k] <= 0) delete b[k] }
 function workFeedPop(site, back) { JB.tick(S, site); const ps = JB.pets(S, site), J = JOB[JB.kindOf(site)], again = () => workFeedPop(site, back);
-  S.food = S.food || {}; const ks = Object.keys(FOODS).filter(k => S.food[k] > 0).sort((a, b) => FOODS[a].coin - FOODS[b].coin); if (!ks.includes(wfK)) wfK = ks[0] || null;
-  const have = () => wfK ? S.food[wfK] || 0 : 0, mx = id => { const p = S.pets.find(q => q.id === id); return p ? Math.min(JB.room(p), have()) : 0 };
+  S.food = S.food || {}; const ks = fdKeys(); if (!ks.includes(wfK)) wfK = ks[0] || null;
+  const have = () => wfK ? fdHave(wfK) : 0, en = () => wfK ? fdEn(wfK) : 1, mx = id => { const p = S.pets.find(q => q.id === id); return p ? Math.min(Math.ceil(JB.room(p) / en()), have()) : 0 };
   for (const p of ps) if (qN['f' + p.id] == null) qN['f' + p.id] = mx(p.id);
   const rows = ps.map(p => { const e = JB.enOf(p), r = JB.room(p); return `<div class="crow ${r ? '' : 'dim'}"><div class="ctop"><b class="wic">${pic(p.sp, 34)}</b><div style="flex:1;text-align:left;min-width:0"><b>${petName(p)}</b> <small class="s">Lv ${p.lv}</small>
       <div class="enbar ${e <= 0 ? 'out' : e < 20 ? 'low' : ''}"><i style="width:${e}%"></i><span>${e > 0 ? `🍲 ${Math.ceil(e)}/${JB.PET_EN.max}` : '😫 เหนื่อย · หยุดทำงาน'}</span></div><div class="s">${e > 0 ? `ทำต่อได้ ~${Math.floor(e * JB.PET_EN.ms / 3600e3)} ชม. ${Math.round(e * JB.PET_EN.ms / 60e3) % 60} นาที` : 'ให้อาหารแล้วทำงานต่อทันที'}</div></div></div>${qtyH('f' + p.id, mx(p.id))}</div>` }).join('');
-  pop(`<h2>🍲 ให้อาหารน้อง${J.verb}</h2><div class="s" style="text-align:center">อาหาร 1 ชิ้น = พลังงาน 1 · ถังละ ${JB.PET_EN.max} · ทำงาน ${JB.PET_EN.ms / 60e3} นาทีกิน 1 · หมด = เหนื่อย หยุดทำงาน</div>
-    <div class="fks">${ks.length ? ks.map(k => `<div class="btn ${k === wfK ? 'gold' : 'sec'}" data-fk="${k}">${FOODS[k].ic}<small>${FOODS[k].name} ${fmt(S.food[k])}</small></div>`).join('') : '<div class="s" style="padding:10px">ไม่มีอาหาร · ทำที่ 🏚️ โรงครัว หรือ 🍳 ครัวในบ้าน · ซื้อที่ 🛒 ร้าน</div>'}</div>
+  pop(`<h2>🍲 ให้อาหารน้อง${J.verb}</h2><div class="s" style="text-align:center">🥕 ผัก/อาหาร ให้พลังงานตามชนิด (ผักขั้นสูง = มากกว่า) · ถังละ ${JB.PET_EN.max} · ทำงาน ${JB.PET_EN.ms / 60e3} นาทีกิน 1 · หมด = เหนื่อย หยุดทำงาน</div>
+    <div class="fks">${ks.length ? ks.map(k => `<div class="btn ${k === wfK ? 'gold' : 'sec'}" data-fk="${k}"><b class="fic">${itIc(k)}</b><small>${itNm(k)} ${fmt(fdHave(k))}</small><small class="fen">⚡${fdEn(k)}</small></div>`).join('') : '<div class="s" style="padding:10px">ไม่มีผัก/อาหาร · ปลูกที่ 🌱 แปลงผัก · ทำอาหารที่ 🏚️ โรงครัว</div>'}</div>
     <div class="gbody">${rows || '<div class="s" style="padding:16px;text-align:center">ยังไม่มีน้องทำงานที่นี่</div>'}</div>${ps.length && ks.length ? goBtn('ให้อาหาร') : ''}<div class="btn big sec" data-wfb style="margin-top:8px">${back ? 'กลับ' : 'ปิด'}</div>`, e => {
     if (e.target.closest('[data-wfb]')) { close(); return back && back() }
     const fk = e.target.closest('[data-fk]'); if (fk) { wfK = fk.dataset.fk; for (const p of ps) delete qN['f' + p.id]; return again() }
-    if (e.target.closest('[data-go]')) { let n = 0; for (const p of ps) { const want = Math.min(qN['f' + p.id] || 0, have()); if (want <= 0) continue; const g = JB.feed(S, p.id, want); S.food[wfK] -= g; n += g; delete qN['f' + p.id] }
-      if (!n) return toast('เลือกจำนวนก่อน'); if (S.food[wfK] <= 0) delete S.food[wfK]; sfx('harvest'); toast(`🍲 ให้${FOODS[wfK] ? FOODS[wfK].name : 'อาหาร'} ${n} ชิ้น`); after(); return again() } });
+    if (e.target.closest('[data-go]')) { let n = 0; for (const p of ps) { const want = Math.min(qN['f' + p.id] || 0, have()); if (want <= 0) continue; const g = JB.feed(S, p.id, want * en()), used = Math.min(want, Math.ceil(g / en())); fdTake(wfK, used); n += used; delete qN['f' + p.id] }
+      if (!n) return toast('เลือกจำนวนก่อน'); sfx('harvest'); toast(`🍲 ให้${itNm(wfK)} ${n} ชิ้น`); after(); return again() } });
   curPop = 'wf'; bindQty(r => mx(+r.slice(1))) }
 const stOpen = (o, back) => jobPop(JB.siteOfObj(o), false, back);
 function wqH(j, now, ic) { if (!j) return `<div class="wq empty">ว่าง</div>`; const R = CR.RECIPES[j.r], k = Object.keys(R.out)[0], n = j.n || 1;
@@ -1562,7 +1568,7 @@ const cropOwn = k => Object.keys(S.inv).filter(q => q === k || q.startsWith(k + 
 function fieldPop(id) {
   const o = S.objs.find(q => q.id === id); if (!o) return close(); JB.tick(S, JB.siteOfObj(o)); o.q = o.q || []; const again = () => fieldPop(id);
   const P = prodP({ mx: r => CR.maxN(S, r) > 0 ? 1 : 0, ic: r => CROPS[CR.RECIPES[r].crop].ic, nm: r => CROPS[CR.RECIPES[r].crop].name, own: r => cropOwn(CR.RECIPES[r].crop), noN: 1, go: 'ปลูก', busy: 'กำลังโต…' });
-  const list = CR.recipesOf('field').filter(r => !CR.recipeLock(S, r));
+  const list = CR.recipesOf('field').filter(r => !CR.recipeLock(S, r) && CR.cropOk(S, o, CR.RECIPES[r].crop)); /* 🌱 ผักปลดตามขั้นแปลง */
   pop(`<h2>🌱 แปลงผัก</h2><div class="gbody pbody">${prodH(o, list, P)}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => { if (prodClick(e, o, P, again)) { view.sync && view.sync(); return } });
   curPop = 'fd:' + id; prodBind(o, P, again);
 }

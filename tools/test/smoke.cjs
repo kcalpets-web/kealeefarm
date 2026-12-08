@@ -35,11 +35,11 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!(await p.$('#modal.on .phead'))) errs.push('แตะแปลงต้องเปิดหน้าแปลงผัก (มีน้องประจำ)');
   if (await p.$('#modal.on .pslide')) errs.push('แปลงผักต้องไม่มีแถบเลื่อน');
   if (!(await ev(() => { const o = __kf.S.objs.find(o => o.k === 'field'); return !!(__kf.S.jobs['field:' + o.id] || {}).pets?.length }))) errs.push('แปลงแรกต้องมีน้องช่วยปลูก');
-  { const c = await p.$('#modal.on [data-pr="g_carrot"]'); if (c) await c.click(); else errs.push('ไม่เห็นการ์ดแครอท'); await p.waitForTimeout(200); const g = await p.$('#modal.on [data-pgo]'); if (g) await g.click(); else errs.push('ไม่เห็นปุ่มปลูก'); await p.waitForTimeout(400) }
+  { const c = await p.$('#modal.on [data-pr="g_carrot"]'); if (c) await c.click(); else errs.push('ไม่เห็นการ์ดแครอท'); await p.waitForTimeout(200); if (!(await ev(() => { const g = document.querySelector('#modal.on [data-pgo]'); if (g) g.click(); return !!g }))) errs.push('ไม่เห็นปุ่มปลูก'); await p.waitForTimeout(400) }
   if (!(await ev(() => __kf.S.objs.some(o => o.crop === 'carrot' && o.n === 9)))) errs.push('ปลูกแล้วต้องได้แครอท 9 ต้น');
   await shot('5b-growing');
   await ev(() => { for (const o of __kf.S.objs) if (o.crop && o.q && o.q[0]) o.q[0].end = Date.now() - 1; __kf.sync() }); await p.waitForTimeout(1500); await shot('6-ready');
-  { const g = await p.$('#modal.on [data-pget]'); if (g) await g.click(); else errs.push('ไม่เห็นปุ่มเก็บผัก'); await p.waitForTimeout(500) }
+  { if (!(await ev(() => { const g = document.querySelector('#modal.on [data-pget]'); if (g) g.click(); return !!g }))) errs.push('ไม่เห็นปุ่มเก็บผัก'); await p.waitForTimeout(500) }
   if (await ev(() => Object.entries(__kf.S.inv).reduce((a, [k, v]) => a + (k.startsWith('carrot') ? v : 0), 0)) < 9) errs.push('เก็บในหน้าแปลง = ได้แครอท 9 ไม่ได้');
   if (await ev(() => __kf.S.objs.some(o => o.crop))) errs.push('เก็บแล้วแปลงต้องว่าง');
   await shot('6b-harvested'); await closeAll();

@@ -40,4 +40,14 @@ C.enqueue(s, w.id, 'rope', t0 + 200e3);
   t.beach = { fix: ['pier'] }; ok(!C.recipeLock(t, 'grill') && C.have(t, 'f_minnow') === 4 && C.maxCook(t, 'grill') === 2, 'ซ่อมแล้ว · ปลารวมทุกเกรด 4 ตัว = 2 ชุด');
   const g = C.cook(t, 'grill', 1); ok(g.grill === 2 && t.inv.f_minnow === 0 && t.inv.f_minnow_q1 === 0 && t.inv.f_minnow_q2 === 2 && t.stat.fcook === 1, 'หักเกรดต่ำก่อน · นับทำอาหารปลา');
   ok(C.recipeLock(t, 'sushi').lv === 6, 'ซูชิ Lv 6') }
+// 🌱 ผู้ออกแบบ 8 ธ.ค.: แปลงขั้น 1 = แครอท · อัปแปลง = ปลดผักถัดไป (ไม่ล็อกเลเวลผู้เล่น · ไม่เร็วขึ้น) · ผักขั้นสูงให้พลังงานมากกว่า
+{ const JB = await import('../../src/job/logic.js'); const { CROPS } = await import('../../src/data/farm.js'); const { FOODS } = await import('../../src/data/pets.js');
+  const t = F.newFarm('แปลง', {}, Math.random); t.debris.splice(0); t.lv = 30; t.inv.coin = 99999; const fd = t.objs.find(o => o.k === 'field'); staff(t, fd); fd.q = []; delete fd.crop;
+  const site = 'field:' + fd.id, t1 = Date.now() + 1e7;
+  ok(!C.enqueue(t, fd.id, 'g_wheat', t1) && C.why(t, fd.id, 'g_wheat') === 'lock', 'แปลงขั้น 1 ปลูกข้าวสาลีไม่ได้ (แม้ Lv 30)');
+  ok(JB.upCost(t, site).coin === CROPS.wheat.seed * 10 && JB.upgrade(t, site, t1) && JB.lvOf(t, site) === 1, 'อัปแปลง = 🪙 เมล็ดข้าวสาลี × 10');
+  ok(JB.L(t, site).sp === 1, 'อัปแล้วไม่เร็วขึ้น');
+  ok(C.enqueue(t, fd.id, 'g_wheat', t1) && fd.crop === 'wheat' && fd.n === 9, 'ขั้น 2 ปลูกข้าวสาลีได้ 9 ต้น');
+  ok(CROPS.carrot.en === 1 && CROPS.wheat.en === 2 && CROPS.grape.en === 12, 'พลังงานผัก: แครอท 1 · ข้าวสาลี 2 · องุ่น 12');
+  ok(FOODS.kibble.en >= 1 && FOODS.soup.en > FOODS.kibble.en, 'อาหารปรุงมีพลังงาน (ซุป > ขนมเม็ด)') }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);
