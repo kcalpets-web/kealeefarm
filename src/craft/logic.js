@@ -20,7 +20,7 @@ export function enqueue(s, id, r, now = Date.now(), n = 1) {
   const paid = {}; for (const [k, v] of Object.entries(R.in)) for (const [pk, pv] of Object.entries(R.exact ? (s.inv[k] -= v * n, { [k]: v * n }) : takeQ(s, k, v * n))) paid[pk] = (paid[pk] || 0) + pv;
   const last = o.q[o.q.length - 1], start = Math.max(now, last && last.end || now), job = { r, n, st: start, end: start + R.sec * n * 1000 / sp, paid }; o.q.push(job); s.stat = s.stat || {}; s.stat.proc = (s.stat.proc || 0) + 1; if (R.cat === 'gem') s.stat.gemcut = (s.stat.gemcut || 0) + 1; if (R.cat === 'bar') s.stat.smelt = (s.stat.smelt || 0) + 1; return job;
 }
-/* วัตถุดิบที่ทำได้มากสุด (อาหาร · ไม่เกิน 99 ชุด) */
+/* ทำได้มากสุด = เท่าที่ของพอ (ไม่เกิน 999 ต่อคิว · ผู้ออกแบบ 8 ธ.ค.) */
 export const maxN = (s, r) => { const R = RECIPES[r]; if (!R || recipeLock(s, r)) return 0; return Math.min(99, ...Object.entries(R.in).map(([k, v]) => Math.floor((R.exact ? s.inv[k] || 0 : have(s, k)) / v))) };
 export const ready = (o, now = Date.now()) => (o.q || []).filter(j => j.end && j.end <= now).length;
 export const paused = o => (o.q || []).some(j => !j.end); /* เรียกน้องกลับหมด = คิวหยุดรอ */

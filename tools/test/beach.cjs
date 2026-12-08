@@ -59,7 +59,8 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { __kf.S.inv.f_minnow_q1 = 3; (__kf.staffAll(), __kf.granaryPop('cook')) }); await W(300);
   if (!/ปลาย่าง/.test(await modal())) errs.push('ยุ้งต้องมีเมนูปลาย่าง');
   await ev(() => { const row = document.querySelector('#modal [data-cr="grill"]'); row.querySelector('[data-cm="1"]').click(); row.querySelector('[data-cgo]').click() }); await W(300); await shot('b13b-cook');
-  if ((await ev(() => __kf.S.food.grill)) !== 2 || (await ev(() => __kf.S.stat.fcook)) !== 1) errs.push('ทำปลาย่างไม่สำเร็จ');
+  await ev(() => { const g = __kf.S.objs.find(o => o.k === 'granary'); g.q.forEach(j => j.end = Date.now() - 1000); __kf.granaryPop('cook') }); await W(300); await ev(() => document.querySelector('#modal [data-wget]').click()); await W(300); /* v0.50 ยุ้ง = ต่อคิว → เก็บ */
+  { const r = await ev(() => [__kf.S.food.grill, __kf.S.stat.fcook, JSON.stringify(__kf.S.objs.find(o => o.k === 'granary').q)]); if (r[0] !== 4 || r[1] !== 2) errs.push('ทำปลาย่างไม่สำเร็จ (เริ่ม 1 ชุด + 1 = 2 ชุด × 2 ชิ้น) ' + JSON.stringify(r)) }
   await ev(() => document.querySelector('#modal [data-x]').click()); await W(200);
   /* กลับฟาร์ม */
   await ev(() => document.querySelector('#beachHud [data-bh="home"]').click()); await W(500);
