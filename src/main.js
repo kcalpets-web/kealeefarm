@@ -728,11 +728,15 @@ function petCard(sp, { own = true, big = false, p = null } = {}) { const Q = SPE
 const popR = (html, onClick, res) => { pop(html, onClick); modal.onclick = e => { if (e.target === modal || e.target.closest('[data-x]')) { close(); res() } else onClick(e) } };
 function catchFlow() { const list = bat ? CT.targets(bat.units) : []; if (!list.length) return Promise.resolve(); return list.reduce((p, sp) => p.then(() => catchAsk(sp)), Promise.resolve()) }
 function catchAsk(sp) { return new Promise(res => { const Q = SPECIES[sp], own = PL.has(S, sp);
-  const draw = msg => { const cs = Object.keys(CT.CARDS);
+  /* 🃏 v0.60 (ผู้ออกแบบ 8 ธ.ค.): การ์ดเป็นช่องเรียงแถวแบบเลือกวัตถุดิบ · แตะเลือก (ขอบทอง) → ปุ่ม 🃏 จับ ล่างสุด · ไม่มีการ์ด = ช่องจาง */
+  let sel = Object.keys(CT.CARDS).find(k => S.inv[k] > 0);
+  const draw = msg => { const cs = Object.keys(CT.CARDS); if (!(S.inv[sel] > 0)) sel = cs.find(k => S.inv[k] > 0) || sel;
     popR(`<h2>🃏 จับ${Q.name}?</h2><div style="text-align:center;margin:4px 0">${pic(sp, 72)}<div class="s">${rtag(sp)} ${RAR_TH[Q.rar] || ''} · ${ELEM[Q.el] || ''}${own ? ' · มีแล้ว (จับได้ = 🧩 เศษ)' : ' · 📖 การ์ดใหม่!'}</div></div>
-      ${msg || ''}<div class="list">${cs.map(k => { const C = CT.CARDS[k], n = S.inv[k] || 0; return `<div class="row tap ${n ? '' : 'off'}" data-cg="${k}"><span class="ic">${C.ic}</span><div style="flex:1;text-align:left"><b>${C.name} ×${n}</b><div class="s">โอกาสจับ ${Math.round(CT.odds(S, sp, k) * 100)}%${CT.first(S) ? ' (ครั้งแรกสำเร็จแน่!)' : ''}</div></div><div class="btn ${n ? '' : 'off'}">จับ</div></div>` }).join('')}</div>
-      <div class="s" style="text-align:center;margin-top:4px">พลาด = การ์ดหาย · ทำการ์ดเพิ่มที่ 🃏 โต๊ะทำการ์ด</div><div class="btn big sec" data-cx style="margin-top:8px">ปล่อยไป</div>`,
-    e => { if (e.target.closest('[data-cx]')) { close(); return res() } const c = e.target.closest('[data-cg]'); if (!c) return; const k = c.dataset.cg; if (!(S.inv[k] > 0)) return toast(`ไม่มี${CT.CARDS[k].name} · ทำที่ 🏭`);
+      ${msg || ''}<div class="ctiles">${cs.map(k => { const C = CT.CARDS[k], n = S.inv[k] || 0; return `<div class="ctile tap ${k === sel ? 'on' : ''} ${n ? '' : 'off'}" data-cs="${k}"><b>${C.ic}</b><span>${C.name}</span><small>มี ${n} · ${Math.round(CT.odds(S, sp, k) * 100)}%</small></div>` }).join('')}</div>
+      <div class="s" style="text-align:center;margin-top:6px">${CT.first(S) ? 'ครั้งแรกจับได้แน่! · ' : ''}พลาด = การ์ดหาย · ทำการ์ดเพิ่มที่ 🃏 โต๊ะทำการ์ด</div>
+      <div style="display:flex;gap:8px;margin-top:10px"><div class="btn big sec" data-cx style="flex:1">ปล่อยไป</div><div class="btn big ${S.inv[sel] > 0 ? '' : 'off'}" data-cg="${sel}" style="flex:2">🃏 จับ ${Math.round(CT.odds(S, sp, sel) * 100)}%</div></div>`,
+    e => { const t = e.target.closest('[data-cs]'); if (t) { if (!(S.inv[t.dataset.cs] > 0)) return toast(`ไม่มี${CT.CARDS[t.dataset.cs].name} · ทำที่ 🃏 โต๊ะทำการ์ด`); sel = t.dataset.cs; return draw(msg) }
+      if (e.target.closest('[data-cx]')) { close(); return res() } const c = e.target.closest('[data-cg]'); if (!c) return; const k = c.dataset.cg; if (!(S.inv[k] > 0)) return toast(`ไม่มี${CT.CARDS[k].name} · ทำที่ 🏭`);
       const r = CT.tryCatch(S, sp, k); if (!r) return; save(S); hud();
       if (!r.ok) { sfx('lose'); return (S.inv[k] || Object.keys(CT.CARDS).some(q => S.inv[q] > 0)) ? draw(`<div class="row" style="background:#ffe8e8"><span class="ic">💨</span><b>หลุดจากการ์ด! ลองอีกครั้ง?</b></div>`) : (close(), toast(`💨 ${Q.name}หนีไปแล้ว · การ์ดหมด`), res()) }
       sfx('win'); after(); if (!r.pet) { close(); toast(`🧩 มี${Q.name}แล้ว → เศษ +${r.shard}`); return res() }

@@ -69,6 +69,8 @@ body:not(.navBar) #nav:not(.hide){display:grid;grid-template-columns:repeat(3,50
 #homeHud{position:absolute;inset:0;display:none;pointer-events:none}#homeHud.on{display:block}#homeHud>*{pointer-events:auto}
 .slotTag{position:absolute;transform:translate(-50%,-50%);background:rgba(255,253,245,.94);border-radius:12px;padding:5px 10px;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none;border:2px dashed #7ad04a}
 #batHud{position:absolute;inset:0;display:none;pointer-events:none}#batHud.on{display:block}#batHud>*{pointer-events:auto}#batHud .pill.on{background:#ffd24a}
+/* 🃏 เลือกการ์ดจับ = ช่องเรียงแถว */
+.ctiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.ctile{background:#fff;border:3px solid #ddd0b0;border-radius:16px;padding:8px 4px;text-align:center;cursor:pointer}.ctile>b{display:block;font-size:34px;line-height:1.2}.ctile span{display:block;font-weight:800;font-size:13px}.ctile small{color:#8a7a60;font-size:11px}.ctile.on{border-color:#e8a030;background:#fff6e0;box-shadow:0 0 0 3px #f6d880}.ctile.off{opacity:.45}
 /* ⚔️ v0.60 ต่อสู้เรียลไทม์ (ภาพร่างผู้ออกแบบ 8 ธ.ค. · tools/art/battle2.html) */
 #batHud{--bk:#3a2a1a;user-select:none;-webkit-user-select:none;touch-action:none}#batHud .bim{border-radius:12px;background:#e8f0d8;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .btop{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;align-items:center}.btop .btm{font-size:17px;font-weight:800;padding:4px 14px}.btop .btm.full{background:#ffb0a0}
