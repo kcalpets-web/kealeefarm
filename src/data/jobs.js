@@ -10,16 +10,16 @@ function FIELD_LVS() { return Object.entries(CROPS).map(([k, c], i) => i ? { pet
 export const JOB = {
   /* 🪵 v0.52 โรงผลิตไม้ = ที่ผลิต (เลือกจำนวน → ทำ · ความจุต่อรอบ · สูตร w_wood ใน src/data/craft.js) */
   mill: { name: 'โรงผลิตไม้', ic: '🪵', verb: 'ตัดไม้', sec: 120, st: 1, suit: { leaf: 1.5, earth: 1.2 },
-    lvs: [{ pets: 1, sp: 1, cap: 20 }, { pets: 1, sp: 1, cap: 40, up: { wood: 60, stone: 30, coin: 600 } }, { pets: 1, sp: 1, cap: 60, up: { wood: 150, stone: 80, coin: 2500 } }] },
+    lvs: [{ pets: 1, sp: 1 }, { pets: 1, sp: 1.25, up: { wood: 60, stone: 30, coin: 600 } }, { pets: 1, sp: 1.5, up: { wood: 150, stone: 80, coin: 2500 } }] }, /* ♾️ v0.55 ผลิตต่อเนื่อง ค้างได้ 100 · อัปขั้น = เร็วขึ้น */
   /* 🃏 v0.52 โต๊ะทำการ์ด (ผู้ออกแบบ 8 ธ.ค.): อัปขั้น = ทำการ์ดขั้นสูงขึ้น (RECIPES card* .slv) */
   cardbench: { name: 'โต๊ะทำการ์ด', ic: '🃏', verb: 'ทำการ์ด', st: 1, suit: { water: 1.5, leaf: 1.2 },
     lvs: [{ pets: 1, sp: 1, cap: 20 }, { pets: 1, sp: 1, cap: 40, card: 'card2', up: { plank: 20, brick: 20, coin: 2000 } }, { pets: 1, sp: 1, cap: 60, card: 'card3', up: { bar_ag: 4, bar_au: 2, coin: 6000 } }] },
   /* v0.53 (ผู้ออกแบบ 8 ธ.ค.): เหมือง/ท่าน้ำ = ที่ผลิต (เลือกจำนวน → ทำ → ได้ของสุ่ม) · ความจุต่อรอบ 20/30/40/50/60 */
   mine: { name: 'เหมืองแร่', ic: '⛏️', verb: 'ขุดแร่', sec: 180, st: 1, suit: { earth: 1.5, fire: 1.2 },
-    lvs: [{ pets: 1, sp: 1, cap: 20 }, { pets: 1, sp: 1, cap: 30, up: { stone: 120, coal: 20, coin: 1000 } }, { pets: 1, sp: 1, cap: 40, up: { bar_cu: 8, bar_fe: 6, coin: 3000 } },
-      { pets: 1, sp: 1, cap: 50, up: { bar_fe: 12, bar_ag: 8, coin: 8000 } }, { pets: 1, sp: 1, cap: 60, up: { bar_ag: 12, bar_au: 8, coin: 20000 } }] },
+    lvs: [{ pets: 1, sp: 1 }, { pets: 1, sp: 1.25, up: { stone: 120, coal: 20, coin: 1000 } }, { pets: 1, sp: 1.5, up: { bar_cu: 8, bar_fe: 6, coin: 3000 } },
+      { pets: 1, sp: 1.75, up: { bar_fe: 12, bar_ag: 8, coin: 8000 } }, { pets: 1, sp: 2, up: { bar_ag: 12, bar_au: 8, coin: 20000 } }] }, /* ♾️ v0.55 อัป = เร็วขึ้น + แร่ดีขึ้น */
   fish: { name: 'ท่าน้ำ', ic: '🎣', verb: 'ตกปลา', sec: 240, st: 1, suit: { water: 1.5, wind: 1.2 },
-    lvs: [{ pets: 1, sp: 1, cap: 20 }, { pets: 1, sp: 1, cap: 30 }, { pets: 1, sp: 1, cap: 40 }, { pets: 1, sp: 1, cap: 50 }, { pets: 1, sp: 1, cap: 60 }] }, /* ค่าอัป = RODS[lv].up (src/data/beach.js) */
+    lvs: [{ pets: 1, sp: 1 }, { pets: 1, sp: 1.25 }, { pets: 1, sp: 1.5 }, { pets: 1, sp: 1.75 }, { pets: 1, sp: 2 }] }, /* ค่าอัป = RODS[lv].up (src/data/beach.js) */
   /* 🏭 ที่ผลิต (ผู้ออกแบบ 7 ธ.ค. · NEXT ข้อ 8): st = ใช้น้องเร่งคิวผลิต (ไม่มีเพดาน · ไม่มีน้อง = ต่อคิวไม่ได้) · ความเร็ว = รวมความเหมาะทุกตัว */
   shed: { name: 'โรงงานและคลัง', ic: '🏭', verb: 'แปรรูป', st: 1, suit: { earth: 1.5, fire: 1.2 }, lvs: ST_LVS() },
   /* v0.54 🍲 โรงครัว → หม้อยักษ์ ไม่ใช้น้อง (src/pot/logic.js) */

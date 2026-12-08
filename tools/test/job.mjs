@@ -24,12 +24,16 @@ ok(JB.can(s, site, t1.id) === 'น้องในทีมสู้ส่งไ�
 ok(JB.assign(s, site, leaf.id, T) && !JB.assign(s, site, earth.id, T) && JB.slots(s, site) === 1, 'ขั้น 1 = น้อง 1 ตัว');
 ok(PL.away(s, leaf.id) && !PL.setTeam(s, leaf.id, true), 'น้องทำงาน = เข้าทีมไม่ได้');
 ok(JB.suitTag(site, leaf) === 2 && JB.suitTag(site, earth) === 1 && JB.suitTag(site, water) === 0 && Math.abs(JB.mulOf(site, earth) - 1.2 * 1.2) < 1e-9, 'ธาตุพืช เหมาะมาก ×1.5 · ดิน เหมาะ ×1.2 · เลเวล +2%/Lv');
-/* 🪵 v0.52 โรงไม้ = ที่ผลิต: เลือกจำนวน → ทำ · ความจุต่อรอบ 20/40/60 */
-ok(JB.isSt(site) && JB.cap(s, site) === 20 && Math.abs(JB.speed(s, site) - 1.5) < 1e-9, 'โรงไม้ = ที่ผลิต · ความจุ 20 · พืช Lv1 เร็ว ×1.5');
-{ const o = m1.o; ok(CR.maxN(s, 'w_wood', o) === 20 && CR.enqueue(s, o.id, 'w_wood', T, 30) && o.q[0].n === 20, 'สั่ง 30 = ได้ 20 (ความจุต่อรอบ)');
-  const w0 = s.inv.wood; CR.collect(s, o.id, T + 3600e3); ok(s.inv.wood === w0 + 20 && !o.q.length, 'ครบเวลา = เก็บไม้ 20') }
-ok(JB.upgrade(s, site, T + 3600e3) && JB.slots(s, site) === 1 && JB.cap(s, site) === 40 && !JB.assign(s, site, earth.id, T + 3600e3), 'อัปขั้น 2 = ความจุ 40 · น้อง 1 ตัว');
-ok(JB.upgrade(s, site) && JB.cap(s, site) === 60 && !JB.upCost(s, site) && !JB.upgrade(s, site), 'ขั้น 3 สูงสุด 60');
+/* ♾️ v0.55 โรงไม้ = ผลิตต่อเนื่องแบบแปลงผัก: เริ่มครั้งเดียว · ค้างได้ 100 · เต็ม = หยุด · เก็บ = ทำต่อ · อัปขั้น = เร็วขึ้น */
+ok(JB.isSt(site) && CR.isLoop(m1.o) && Math.abs(JB.speed(s, site) - 1.5) < 1e-9, 'โรงไม้ = ผลิตต่อเนื่อง · พืช Lv1 เร็ว ×1.5');
+{ const o = m1.o, per = 120e3 / 1.5; ok(CR.enqueue(s, o.id, 'w_wood', T, 7) && o.q[0].n === CR.FIELD_CAP, 'เริ่ม = ทำไปเรื่อยๆ ค้างได้ 100');
+  ok(CR.doneN(o, T + per * 10 + 1) === 10, 'ได้ไม้ทีละชิ้นตามเวลา (10)'); const w0 = s.inv.wood; CR.collect(s, o.id, T + per * 10 + 1); ok(s.inv.wood === w0 + 10 && o.q.length === 1 && CR.doneN(o, T + per * 10 + 2) === 0, 'เก็บ 10 · ยังทำต่อ');
+  ok(CR.doneN(o, T + 400 * 3600e3) === CR.FIELD_CAP, 'ทิ้งไว้นาน = ค้างเต็ม 100 แล้วหยุด'); const w1 = s.inv.wood; CR.collect(s, o.id, T + 400 * 3600e3); ok(s.inv.wood === w1 + 100 && CR.doneN(o, T + 400 * 3600e3 + 1) === 0 && o.q[0].end > T + 400 * 3600e3, 'เก็บ 100 · กลับมาผลิตต่อ');
+  const g = CR.cancelRun(s, o.id, T + 400 * 3600e3 + per * 3 + 1); ok(g && g.wood === 3 && !o.q.length, 'หยุดตัดไม้ = เก็บที่ทำแล้ว (3)');
+  CR.enqueue(s, o.id, 'w_wood', T + 401 * 3600e3); const e0 = o.q[0].end; ok(JB.upgrade(s, site, T + 401 * 3600e3) && Math.abs(JB.speed(s, site) - 1.5 * 1.25) < 1e-9 && o.q[0].end < e0 && JB.slots(s, site) === 1 && !JB.assign(s, site, earth.id, T + 401 * 3600e3), 'อัปขั้น 2 = เร็วขึ้น ×1.25 · น้อง 1 ตัว');
+  o.q = [] }
+ok(JB.upgrade(s, site) && JB.L(s, site).sp === 1.5 && !JB.upCost(s, site) && !JB.upgrade(s, site), 'ขั้น 3 สูงสุด เร็ว ×1.5');
+{ const t = JSON.parse(JSON.stringify(s)), o = t.objs.find(q => q.k === 'mill'); o.q = [{ r: 'w_wood', n: 20, st: T, end: T + 20 * 80e3, tot: 20 * 120e3, sp: 1.5, paid: {} }]; ok(CR.loopMig(t, o, T) && o.q[0].n === 100 && Math.abs(o.q[0].end - (T + 100 * 80e3)) < 1e6 && !CR.loopMig(t, o, T), 'เซฟเก่า: งาน 20 ชิ้น → ผลิตต่อเนื่อง 100') }
 { const id0 = s.jobs[site].pets[0]; ok(JB.unassign(s, site, id0) && !PL.away(s, id0), 'เรียกน้องกลับ') }
 { s.jobs[site].pets.push(earth.id, 99999); ok(JB.trim(s, site) === 1 && s.jobs[site].pets.length === 1, 'เซฟเก่าน้องเกิน 1 = เรียกกลับ (trim)') }
 { const id0 = s.jobs[site].pets[0]; ok(F.remove(s, m1.o.id) && !s.jobs[site] && !PL.away(s, id0), 'รื้อโรงไม้ = น้องกลับ') }
@@ -43,22 +47,22 @@ ok(JB.upgrade(s, site) && JB.cap(s, site) === 60 && !JB.upCost(s, site) && !JB.u
 // ⛏️ เหมือง: แร่ตามระดับ · 💎/💠
 { const m = F.newFarm('เหมือง', {}, rnd); m.pets = [mk('earth')].map(p => (m.seq = 500, p)); m.team = []; m.inv.coin = 1e6; m.inv.stone = 999; m.inv.coal = 99; m.inv.bar_cu = 99; m.inv.bar_fe = 99; m.inv.bar_ag = 99; m.inv.bar_au = 99;
   const p = m.pets[0]; ok(JB.can(m, 'mine', p.id) === 'ปลดล็อกที่ชาวสวน Lv 6', 'เหมืองล็อก Lv 6'); m.lv = 6; ok(JB.assign(m, 'mine', p.id, T) && JB.suitTag('mine', p) === 2, 'ส่งน้องดินขุดแร่ (เหมาะมาก)');
-  /* v0.53 เหมือง = ที่ผลิต: สั่ง → ได้ของสุ่ม · ความจุต่อรอบ 20/30/40/50/60 */
-  ok(JB.isSt('mine') && JB.cap(m, 'mine') === 20, 'เหมือง = ที่ผลิต · ความจุ 20');
-  { const j = CR.enqueue(m, 'mine', 'm_dig', T, 50); ok(j && j.n === 20 && j.roll.length === 20, 'สั่ง 50 = ได้ 20 (สุ่มของไว้)'); const g = CR.collect(m, 'mine', T + 40 * 3600e3), g0 = Object.keys(g).filter(k => k !== 'full');
-    ok(g0.length && g0.every(k => k === 'gem' || k === 'spirit' || k === 'stone' || k === 'coal' || (ITEMS[k] && ITEMS[k].ore && ['copper'].includes(ITEMS[k].ob || k))) && m.stat.job_mine === 20, 'ขั้น 1 = หิน ถ่าน ทองแดง: ' + g0.join(',')) }
-  for (let i = 0; i < 4; i++) JB.upgrade(m, 'mine'); ok(JB.lvOf(m, 'mine') === 4 && JB.cap(m, 'mine') === 60 && JOB.mine.lvs.map(l => l.cap).join() === '20,30,40,50,60', 'อัปเหมือง 5 ขั้น · ความจุ 60');
-  let n = 0, deep = 0, gem = 0; for (let h = 1; h < 40; h++) { const t0 = T + h * 1e8; m.inv = { coin: 0 }; CR.enqueue(m, 'mine', 'm_dig', t0, 60); const c = CR.collect(m, 'mine', t0 + 9e7); for (const [k, v] of Object.entries(c)) { n += k === 'gem' ? 0 : v; if (ITEMS[k] && ['mithril', 'dragon'].includes(ITEMS[k].ob || k)) deep += v; if (k === 'gem') gem += v } }
+  /* ♾️ v0.55 เหมือง = ผลิตต่อเนื่อง (ของสุ่ม) ค้างได้ 100 */
+  ok(JB.isSt('mine') && CR.isLoop(JB.landObj(m, 'mine')), 'เหมือง = ผลิตต่อเนื่อง');
+  { const j = CR.enqueue(m, 'mine', 'm_dig', T, 50); ok(j && j.n === 100 && j.roll.length === 100, 'เริ่มขุด = ค้างได้ 100 (สุ่มของไว้)'); const g = CR.collect(m, 'mine', T + 40 * 3600e3), g0 = Object.keys(g).filter(k => k !== 'full');
+    ok(g0.length && g0.every(k => k === 'gem' || k === 'spirit' || k === 'stone' || k === 'coal' || (ITEMS[k] && ITEMS[k].ore && ['copper'].includes(ITEMS[k].ob || k))) && m.stat.job_mine === 100 && j.roll.length === 100, 'ขั้น 1 = หิน ถ่าน ทองแดง: ' + g0.join(',')) }
+  for (let i = 0; i < 4; i++) JB.upgrade(m, 'mine'); ok(JB.lvOf(m, 'mine') === 4 && JOB.mine.lvs.map(l => l.sp).join() === '1,1.25,1.5,1.75,2', 'อัปเหมือง 5 ขั้น · เร็วขึ้น');
+  let n = 0, deep = 0, gem = 0; for (let h = 1; h < 40; h++) { const t0 = T + h * 1e8; m.inv = { coin: 0 }; JB.landObj(m, 'mine').q = []; m.pets[0].en = 100; CR.enqueue(m, 'mine', 'm_dig', t0); const c = CR.collect(m, 'mine', t0 + 9e7); for (const [k, v] of Object.entries(c)) { n += k === 'gem' ? 0 : v; if (ITEMS[k] && ['mithril', 'dragon'].includes(ITEMS[k].ob || k)) deep += v; if (k === 'gem') gem += v } }
   ok(deep > 0 && gem > 0, `ขั้น 5 เจอแร่ลึก ${deep}/${n} · 💎 ${gem}`) }
 // 🎣 ท่าน้ำ: สมุดปลา · ชนิดใหม่ 💎
 { const f = F.newFarm('ปลา', {}, rnd); f.pets = [mk('water')]; f.team = []; const p = f.pets[0]; f.beach = { fix: [] }; ok(JB.can(f, 'fish', p.id) === 'ซ่อมท่าน้ำที่ชายหาดก่อน' && CR.why(f, 'fish', 'f_cast') === 'lock', 'ยังไม่ซ่อมท่าน้ำ = ส่งไม่ได้/ตกไม่ได้'); f.beach = { fix: ['pier'] };
-  ok(JB.assign(f, 'fish', p.id, T) && JB.suitTag('fish', p) === 2, 'ส่งน้องน้ำตกปลา'); ok(CR.enqueue(f, 'fish', 'f_cast', T, 99).n === 20, 'ตกปลา 20 ตัวต่อรอบ'); const c = CR.collect(f, 'fish', T + 99 * 3600e3), fk = Object.keys(c).filter(k => k !== 'gem');
-  ok(fk.reduce((a, k) => a + c[k], 0) === 20 && Object.keys(f.beach.book).length > 2 && c.gem > 0 && fk.every(k => F.binOf(k) === 'cold'), `ปลา 20 ตัวเข้าห้องเย็น · สมุด ${Object.keys(f.beach.book).length} ชนิด · 💎 ${c.gem}`);
-  f.inv.coin = 1e5; f.inv.wood = 999; f.inv.rope = 99; ok(!JB.canUp(f, 'fish') && !JB.upgrade(f, 'fish') && JB.upLock(f, 'fish'), 'อัปท่าน้ำต้องซ่อมกระท่อม'); f.beach.fix.push('hut'); ok(JB.upgrade(f, 'fish') && JB.lvOf(f, 'fish') === 1 && JB.cap(f, 'fish') === 30, 'ซ่อมกระท่อมแล้วอัปได้ (ค่าอัป = เบ็ดเดิม) · ความจุ 30') }
+  ok(JB.assign(f, 'fish', p.id, T) && JB.suitTag('fish', p) === 2, 'ส่งน้องน้ำตกปลา'); ok(CR.enqueue(f, 'fish', 'f_cast', T, 99).n === 100, 'ตกปลาต่อเนื่อง ค้างได้ 100'); const c = CR.collect(f, 'fish', T + 99 * 3600e3), fk = Object.keys(c).filter(k => k !== 'gem');
+  ok(fk.reduce((a, k) => a + c[k], 0) === 100 && Object.keys(f.beach.book).length > 2 && c.gem > 0 && fk.every(k => F.binOf(k) === 'cold'), `ปลา 100 ตัวเข้าห้องเย็น · สมุด ${Object.keys(f.beach.book).length} ชนิด · 💎 ${c.gem}`);
+  f.inv.coin = 1e5; f.inv.wood = 999; f.inv.rope = 99; ok(!JB.canUp(f, 'fish') && !JB.upgrade(f, 'fish') && JB.upLock(f, 'fish'), 'อัปท่าน้ำต้องซ่อมกระท่อม'); f.beach.fix.push('hut'); ok(JB.upgrade(f, 'fish') && JB.lvOf(f, 'fish') === 1 && JB.L(f, 'fish').sp === 1.25, 'ซ่อมกระท่อมแล้วอัปได้ (ค่าอัป = เบ็ดเดิม) · เร็ว ×1.25') }
 // เซฟเก่า
 { const o = F.newFarm('เก่า', {}, rnd); o.inv.coin = 0; o.beach = { fix: ['pier', 'hut'], rod: 3, bait: { worm: 4, glow: 2 }, use: 1 }; o.mine = { deep: 45, best: 45, pick: 2 };
   ok(JB.migrate(o, BAIT, PICKS, bandOf) && JB.lvOf(o, 'fish') === 3 && JB.lvOf(o, 'mine') === 2 && o.inv.coin === 4 * 6 + 2 * 60 + 500 + 1500 && o.inv.bar_cu === 5 && o.inv.bar_fe === 8 && !o.beach.bait && !o.mine.pick && !JB.migrate(o, BAIT, PICKS, bandOf), 'เซฟเก่า: เบ็ด → ท่าน้ำ · ชั้นลึก → เหมือง · เหยื่อ/อีเต้อคืนของ · ครั้งเดียว') }
-ok(JOB.mill.lvs.map(l => l.cap).join() === '20,40,60' && JOB.mill.sec === 120 && JOB.shed.lvs.map(l => l.cap).join() === '20,40,60', 'ความจุต่อรอบ 20/40/60 (ผู้ออกแบบ 8 ธ.ค.)');
+ok(JOB.mill.sec === 120 && JOB.shed.lvs.map(l => l.cap).join() === '20,40,60', 'ความจุต่อรอบ 20/40/60 (ผู้ออกแบบ 8 ธ.ค.)');
 // 🏭 v0.50 ที่ผลิตต้องใช้น้อง: ไม่มีน้อง = ต่อคิวไม่ได้ · ความเร็ว = รวมความเหมาะ · เรียกกลับหมด = หยุดรอ · ส่งใหม่ = ทำต่อ
 { const CR = await import('../../src/craft/logic.js'); const t = F.newFarm('ผลิต', {}, rnd); t.debris.splice(0); t.pets = []; t.team = []; t.seq = 200; t.lv = 4;
   const mk2 = (el, lv = 1) => { const p = { id: ++t.seq, sp: sp(el), lv, exp: 0, b: 0, st: 0 }; t.pets.push(p); return p };

@@ -27,22 +27,22 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(id => __kf.onObjTap(__kf.S.objs.find(o => o.id === id)), id); await W(300);
   await ev(() => { const b = document.querySelector('.omenu [data-ob="0"]'); b && b.click() }); await W(400);
   if (!/โรงผลิตไม้/.test(await modal())) { await ev(id => __kf.wbPop(id), id); await W(300) }
-  if (!/ความจุต่อรอบ 20/.test(await modal())) errs.push('v0.52 โรงไม้ = ที่ผลิต · ความจุต่อรอบ 20'); await shot('j2-mill');
+  if (!/เริ่มตัดไม้/.test(await modal()) || await ev(() => !!document.querySelector('#modal [data-pn]'))) errs.push('v0.55 โรงไม้ = ปุ่มเริ่ม ไม่มีแถบจำนวน'); await shot('j2-mill');
   /* เปลี่ยนน้อง → เลือก */
   await ev(() => document.querySelector('#modal [data-pswap]').click()); await W(300); await shot('j3-pick');
   if (await ev(t => !!document.querySelector(`#modal [data-jp="${t}"]`), await ev(() => __kf.S.team[0]))) errs.push('น้องในทีมต้องไม่อยู่ในรายการ');
   await ev(i => document.querySelector(`#modal [data-jp="${i}"]`).click(), pids[0]); await W(300);
   if (!(await ev(i => __kf.S.jobs['mill:' + i] && __kf.S.jobs['mill:' + i].pets.length === 1, id))) errs.push('ส่งน้องแล้วต้องทำงาน 1 ตัว');
-  /* สั่ง 30 = ได้ 20 → เร่งเวลา → เก็บ */
+  /* ♾️ เริ่ม = ทำไปเรื่อยๆ ค้างได้ 100 → เร่งเวลา → เก็บ → ทำต่อ */
   await ev(id => __kf.wbPop(id), id); await W(300);
-  if ((await ev(id => { window.__kfGo('w_wood', 30); const o = __kf.S.objs.find(q => q.id === id); return o.q[0] && o.q[0].n }, id)) !== 20) errs.push('สั่งไม้ 30 = ได้ 20 (ความจุ)'); await shot('j4-run');
-  const w0 = await ev(() => __kf.S.inv.wood); await ev(id => __kf.craftLogic.collect(__kf.S, id, Date.now() + 3600e3), id);
-  if ((await ev(() => __kf.S.inv.wood)) !== w0 + 20) errs.push('ครบเวลา = เก็บไม้ 20');
+  if ((await ev(id => { window.__kfGo('w_wood', 30); const o = __kf.S.objs.find(q => q.id === id); return o.q[0] && o.q[0].n }, id)) !== 100) errs.push('เริ่มตัดไม้ = ค้างได้ 100'); await shot('j4-run');
+  const w0 = await ev(() => __kf.S.inv.wood); await ev(id => __kf.craftLogic.collect(__kf.S, id, Date.now() + 5 * 3600e3), id);
+  if ((await ev(() => __kf.S.inv.wood)) !== w0 + 100 || !(await ev(id => __kf.S.objs.find(q => q.id === id).q.length === 1, id))) errs.push('ครบเวลา = เก็บไม้ 100 · ยังทำต่อ');
   /* อัปขั้น 2 */
   await ev(id => __kf.wbPop(id), id); await W(300);
   if (!(await ev(() => !!document.querySelector('#modal .phead [data-pup]') && !!document.querySelector('#modal .phead [data-sfeed]')))) errs.push('หน้าโรงไม้ต้องหน้าตาแบบที่ผลิต (ขั้น · วงน้อง · ให้อาหาร)');
   await ev(() => { __kf.S.inv.coin = 9999; __kf.S.inv.wood = 999; __kf.S.inv.stone = 999; document.querySelector('#modal [data-pup]').click() }); await W(300); await ev(() => document.querySelector('#modal [data-ju]').click()); await W(300);
-  if ((await ev(id => [__kf.jobLogic.slots(__kf.S, 'mill:' + id), __kf.jobLogic.lvOf(__kf.S, 'mill:' + id), __kf.jobLogic.cap(__kf.S, 'mill:' + id)].join(), id)) !== '1,1,40') errs.push('อัปขั้น 2 = น้อง 1 ตัว · ความจุ 40'); await shot('j5-up');
+  if ((await ev(id => [__kf.jobLogic.slots(__kf.S, 'mill:' + id), __kf.jobLogic.lvOf(__kf.S, 'mill:' + id), __kf.jobLogic.L(__kf.S, 'mill:' + id).sp].join(), id)) !== '1,1,1.25') errs.push('อัปขั้น 2 = น้อง 1 ตัว · เร็ว ×1.25'); await shot('j5-up');
   /* เรียกน้องกลับ */
   await ev(([id, i]) => __kf.jobLogic.unassign(__kf.S, 'mill:' + id, i), [id, pids[0]]);
   if (await ev(i => __kf.petLogic.away(__kf.S, i), pids[0])) errs.push('เรียกกลับแล้วน้องต้องว่าง'); await close();
@@ -51,9 +51,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { __kf.S.lv = 6; __kf.sync(); __kf.onLand('mine'); document.querySelector('.omenu .gatebtn').click() }); await W(400); if (!/เหมือง/.test(await modal()) || !(await ev(() => !!document.querySelector('#modal [data-pswap]')))) errs.push('Lv 6 เปิดหน้าเหมือง');
   await ev(i => { document.querySelector('#modal [data-pswap]').click(); document.querySelector(`#modal [data-jp="${i}"]`).click() }, pids[1]); await W(300);
   /* v0.53 เหมือง = ที่ผลิต: สั่ง → เสร็จ → เก็บ */
-  await ev(() => __kf.wbPop('mine')); await W(300); if ((await ev(() => { window.__kfGo('m_dig', 30); return __kf.S.land.mine.q[0] && __kf.S.land.mine.q[0].n })) !== 20) errs.push('เหมืองสั่ง 30 = ได้ 20 (ความจุ)'); await shot('j6-mine');
+  await ev(() => __kf.wbPop('mine')); await W(300); if ((await ev(() => { window.__kfGo('m_dig', 30); return __kf.S.land.mine.q[0] && __kf.S.land.mine.q[0].n })) !== 100) errs.push('เริ่มขุด = ค้างได้ 100'); await shot('j6-mine');
   { const n0 = await ev(() => Object.values(__kf.S.inv).reduce((a, b) => a + b, 0)); await ev(() => { const j = __kf.S.land.mine.q[0]; j.end = Date.now() - 1; j.st = j.end - 1e3; __kf.wbPop('mine') }); await W(300); await ev(() => document.querySelector('#modal [data-pget]').click()); await W(300);
-    if (!((await ev(() => Object.values(__kf.S.inv).reduce((a, b) => a + b, 0))) >= n0 + 20) || (await ev(() => __kf.S.land.mine.q.length))) errs.push('เก็บของจากเหมือง') }
+    if (!((await ev(() => Object.values(__kf.S.inv).reduce((a, b) => a + b, 0))) >= n0 + 100) || (await ev(() => __kf.S.land.mine.q.length !== 1))) errs.push('เก็บของจากเหมือง · ยังขุดต่อ') }
   /* 🍲 พลังงานน้อง: เร่งจนหมด → 😫 หยุดทำงาน → ให้อาหาร → ทำต่อ */
   await ev(i => { const p = __kf.S.pets.find(q => q.id === i); p.en = 0; __kf.S.food = { kibble: 200 }; for (const k of Object.keys(__kf.S.inv)) if (/^(carrot|wheat|cabbage|pumpkin|morning|tomato|corn|melon|sunflower|eggplant|blueberry|grape)/.test(k)) delete __kf.S.inv[k]; __kf.wbPop('mine') }, pids[1]); await W(300);
   if (!/เหนื่อย/.test(await modal())) errs.push('น้องพลังงาน 0 ต้องขึ้นเหนื่อย');
