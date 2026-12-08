@@ -48,7 +48,7 @@ C.enqueue(s, w.id, 'rope', t0 + 200e3);
   ok(JB.upCost(t, site).coin === CROPS.wheat.seed * 10 && JB.upgrade(t, site, t1) && JB.lvOf(t, site) === 1, 'อัปแปลง = 🪙 เมล็ดข้าวสาลี × 10');
   ok(JB.L(t, site).sp === 1, 'อัปแล้วไม่เร็วขึ้น');
   ok(C.enqueue(t, fd.id, 'g_wheat', t1) && fd.crop === 'wheat' && fd.n === 9, 'ขั้น 2 ปลูกข้าวสาลีได้ 9 ต้น');
-  ok(CROPS.carrot.en === 1 && CROPS.wheat.en === 2 && CROPS.grape.en === 12, 'พลังงานผัก: แครอท 1 · ข้าวสาลี 2 · องุ่น 12');
+  ok(CROPS.carrot.en === 1 && CROPS.wheat.en === 2 && CROPS.cabbage.en === 5 && CROPS.pumpkin.en === 15 && CROPS.grape.en === 120, 'พลังงานผัก = นาที ÷ 2: แครอท 1 · ข้าวสาลี 2 · กะหล่ำ 5 · ฟักทอง 15 · องุ่น 120');
   ok(FOODS.kibble.en >= 1 && FOODS.soup.en > FOODS.kibble.en, 'อาหารปรุงมีพลังงาน (ซุป > ขนมเม็ด)') }
 // 📦 ผลิตได้แล้วทีละชุด · เก็บบางส่วน (ผู้ออกแบบ 8 ธ.ค.)
 { const t = F.newFarm('เก็บ', {}, Math.random); t.debris.splice(0); Object.assign(t.inv, { wood: 30 }); t.lv = 5; const sh = F.stores(t, 'shed')[0]; staff(t, sh); const t0 = Date.now();

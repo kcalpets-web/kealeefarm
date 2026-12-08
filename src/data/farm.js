@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.56.0';
+export const VER = '0.57.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -36,7 +36,8 @@ for (const c of Object.values(CROPS)) c.sell = Math.round(c.seed * marginOf(c));
 // (เลิกใช้ 8 ธ.ค.: ผักดิบไม่ให้ EXP แล้ว · c.exp เหลือไว้เทียบ) ผักดิบป้อนน้องได้ (ผู้ออกแบบ 6 ธ.ค.): EXP = ครึ่งหนึ่งของราคาเมล็ด · อาหารที่ปรุงแล้วได้มากกว่าราว 3 เท่า
 for (const c of Object.values(CROPS)) c.exp = Math.round(c.seed / 2);
 /* 🍲 ผู้ออกแบบ 8 ธ.ค.: ผัก = อาหารน้อง (พลังงานทำงาน) · ผักขั้นสูงให้มากกว่า: แครอท 1 · ข้าวสาลี 2 … องุ่น 12 · เกรดไม่มีผล */
-Object.values(CROPS).forEach((c, i) => { c.en = i + 1 });
+/* ⚡ v0.57 ผู้ออกแบบ 8 ธ.ค.: พลังงานผักโตตามเวลาปลูก = นาที ÷ 2 (ขั้นต่ำ 1) · แครอท 1 · ข้าวสาลี 2 · กะหล่ำ 5 · ฟักทอง 15 · องุ่น 120 → ผักขั้นสูงคุ้มขึ้น */
+for (const c of Object.values(CROPS)) c.en = Math.max(1, Math.round(c.sec / 120));
 export const ITEMS = {
   coin: { name: 'เหรียญ', ic: '🪙' }, gem: { name: 'เพชร', ic: '💎' }, wood: { name: 'ไม้', ic: '🪵' }, stone: { name: 'หิน', ic: '🪨' }, fiber: { name: 'หญ้าแห้ง', ic: '🌿' },
   plank: { name: 'ไม้แผ่น', ic: '🪜' }, clay: { name: 'ดินเหนียว', ic: '🏺' }, reed: { name: 'ป่านกก', ic: '🎋' }, hardwood: { name: 'ไม้เนื้อแข็ง', ic: '🌰' }, lavastone: { name: 'หินลาวา', ic: '🌋' }, ember: { name: 'ถ่านไฟ', ic: '🔸' }, mushroom: { name: 'เห็ดป่า', ic: '🍄' }, brick: { name: 'อิฐ', ic: '🧱' }, rope: { name: 'เชือก', ic: '🪢' }, /* ทำที่โต๊ะช่าง */
