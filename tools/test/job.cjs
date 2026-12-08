@@ -26,23 +26,25 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   /* แตะโรงผลิตไม้ → ไอคอน → หน้างาน */
   await ev(id => __kf.onObjTap(__kf.S.objs.find(o => o.id === id)), id); await W(300);
   await ev(() => { const b = document.querySelector('.omenu [data-ob="0"]'); b && b.click() }); await W(400);
-  if (!/โรงผลิตไม้/.test(await modal())) { await ev(id => __kf.jobPop('mill:' + id), id); await W(300) }
-  if (!/ความจุ \d+\/\d+/.test(await modal())) errs.push('หน้าโรงผลิตไม้ต้องมีความจุ x/…'); await shot('j2-mill');
-  /* เพิ่มน้อง → เลือก */
+  if (!/โรงผลิตไม้/.test(await modal())) { await ev(id => __kf.wbPop(id), id); await W(300) }
+  if (!/ความจุต่อรอบ 20/.test(await modal())) errs.push('v0.52 โรงไม้ = ที่ผลิต · ความจุต่อรอบ 20'); await shot('j2-mill');
+  /* เปลี่ยนน้อง → เลือก */
   await ev(() => document.querySelector('#modal [data-pswap]').click()); await W(300); await shot('j3-pick');
   if (await ev(t => !!document.querySelector(`#modal [data-jp="${t}"]`), await ev(() => __kf.S.team[0]))) errs.push('น้องในทีมต้องไม่อยู่ในรายการ');
   await ev(i => document.querySelector(`#modal [data-jp="${i}"]`).click(), pids[0]); await W(300);
   if (!(await ev(i => __kf.S.jobs['mill:' + i] && __kf.S.jobs['mill:' + i].pets.length === 1, id))) errs.push('ส่งน้องแล้วต้องทำงาน 1 ตัว');
-  /* เร่งเวลา 1 ชม. → เก็บ */
-  await ev(id => { const j = __kf.S.jobs['mill:' + id]; j.t -= 3600e3; __kf.jobPop('mill:' + id) }, id); await W(300); await shot('j4-ready');
-  const w0 = await ev(() => __kf.S.inv.wood); await ev(() => document.querySelector('#modal [data-jc]').click()); await W(300);
-  if (!((await ev(() => __kf.S.inv.wood)) > w0)) errs.push('แตะเก็บต้องได้ไม้');
+  /* สั่ง 30 = ได้ 20 → เร่งเวลา → เก็บ */
+  await ev(id => __kf.wbPop(id), id); await W(300);
+  if ((await ev(id => { window.__kfGo('w_wood', 30); const o = __kf.S.objs.find(q => q.id === id); return o.q[0] && o.q[0].n }, id)) !== 20) errs.push('สั่งไม้ 30 = ได้ 20 (ความจุ)'); await shot('j4-run');
+  const w0 = await ev(() => __kf.S.inv.wood); await ev(id => __kf.craftLogic.collect(__kf.S, id, Date.now() + 3600e3), id);
+  if ((await ev(() => __kf.S.inv.wood)) !== w0 + 20) errs.push('ครบเวลา = เก็บไม้ 20');
   /* อัปขั้น 2 */
-  if (!(await ev(() => !!document.querySelector('#modal .phead [data-pup]') && !!document.querySelector('#modal .phead [data-sfeed]')))) errs.push('หน้างานน้องต้องหน้าตาแบบโรงครัว (ขั้น · วงน้อง · ให้อาหาร)');
-  await ev(() => document.querySelector('#modal [data-pup]').click()); await W(300); await ev(() => document.querySelector('#modal [data-ju]').click()); await W(300);
-  if ((await ev(id => [__kf.jobLogic.slots(__kf.S, 'mill:' + id), __kf.jobLogic.lvOf(__kf.S, 'mill:' + id)].join(), id)) !== '1,1') errs.push('อัปขั้น 2 = น้องยัง 1 ตัว (งานละ 1 ตัว)'); await shot('j5-up');
+  await ev(id => __kf.wbPop(id), id); await W(300);
+  if (!(await ev(() => !!document.querySelector('#modal .phead [data-pup]') && !!document.querySelector('#modal .phead [data-sfeed]')))) errs.push('หน้าโรงไม้ต้องหน้าตาแบบที่ผลิต (ขั้น · วงน้อง · ให้อาหาร)');
+  await ev(() => { __kf.S.inv.coin = 9999; __kf.S.inv.wood = 999; __kf.S.inv.stone = 999; document.querySelector('#modal [data-pup]').click() }); await W(300); await ev(() => document.querySelector('#modal [data-ju]').click()); await W(300);
+  if ((await ev(id => [__kf.jobLogic.slots(__kf.S, 'mill:' + id), __kf.jobLogic.lvOf(__kf.S, 'mill:' + id), __kf.jobLogic.cap(__kf.S, 'mill:' + id)].join(), id)) !== '1,1,40') errs.push('อัปขั้น 2 = น้อง 1 ตัว · ความจุ 40'); await shot('j5-up');
   /* เรียกน้องกลับ */
-  await ev(i => document.querySelector(`#modal [data-jr="${i}"]`).click(), pids[0]); await W(300);
+  await ev(([id, i]) => __kf.jobLogic.unassign(__kf.S, 'mill:' + id, i), [id, pids[0]]);
   if (await ev(i => __kf.petLogic.away(__kf.S, i), pids[0])) errs.push('เรียกกลับแล้วน้องต้องว่าง'); await close();
   /* ⛏️ เหมือง: Lv ต่ำ = ล็อก · Lv 6 = หน้างาน */
   await ev(() => { __kf.S.lv = 1; __kf.onLand('mine') }); await W(300); if (/เหมือง/.test(await modal()) && await ev(() => document.getElementById('modal').classList.contains('on'))) errs.push('Lv 1 เหมืองต้องล็อก');
