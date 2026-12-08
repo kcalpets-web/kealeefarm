@@ -64,14 +64,14 @@ const [pt, ptY] = scr(P[0], 1.55, P[1]), [et, etY] = scr(E[0], 1.5, E[1]), [sx, 
 const seg = (n, on, sk) => Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''} ${sk && i + 1 === sk ? 'sk' : ''}"></i>`).join('');
 document.getElementById('ui').innerHTML = `
 <div class="tl"><b>⏸</b></div><div class="tm">⏱ 02:58</div><div class="tr2"><b>⏩ ออโต้</b></div>
-<div class="gauge f"><div class="bar">${seg(5, 3)}</div><div class="boom">💥</div></div>
+<div class="gauge f"><div class="bar">${seg(10, 3)}</div><div class="boom">💥</div></div>
 <div class="card en"><span class="n">1/2</span><img src="${fMob}"><div class="hp"><i style="width:64%"></i></div></div>
 <div class="tag f" style="left:${et}px;top:${etY}px">🍄 เห็ดหัวร้อน Lv 3<div class="hp"><i style="width:64%"></i></div></div>
 <div class="tag a" style="left:${pt}px;top:${ptY}px">🌱 แครอทจิ๊บ Lv 5<div class="hp"><i style="width:82%"></i></div></div>
 <div class="pop" style="left:${hx - 30}px;top:${hy - 20}px">-12</div><div class="pop sk" style="left:${hx + 30}px;top:${hy + 26}px">-20!</div>
 <div class="skill off" style="bottom:300px"><img src="${fPet}"><span class="cnt">3</span><span class="dmg">20</span><span class="nm">ยังไม่พร้อม</span></div><div class="skill" style="bottom:170px"><img src="${fPet}"><span class="cnt">3</span><span class="dmg">20</span><span class="nm">🥕 แครอทพุ่ง</span></div><span class="lbl" style="right:110px;bottom:340px">ก่อนครบ</span><span class="lbl" style="right:110px;bottom:210px">ครบ 3 = สว่าง</span>
 <div class="bench"><div class="card"><img src="${fB1}"><div class="hp"><i style="width:100%"></i></div><small>ถ่านแดง</small></div><div class="card"><img src="${fB2}"><div class="hp"><i style="width:100%"></i></div><small>หยดใส</small></div></div>
-<div class="gauge a"><div class="boom">💥</div><div class="bar">${seg(8, 3, 3)}</div></div>
+<div class="gauge a"><div class="boom">💥</div><div class="bar">${seg(10, 3, 3)}</div></div>
 <div class="shield">🛡️</div><span class="sc">4</span>`;
 document.title = 'ready';
 </script></body></html>
