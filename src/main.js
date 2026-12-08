@@ -1231,6 +1231,7 @@ const prodP = (extra = {}) => ({ mx: r => CR.maxN(S, r), ic: r => icOf(Object.ke
 const outN = r => Object.values(CR.RECIPES[r].out)[0];
 function prodH(o, list, P) {
   const key = o ? o.id : 'home', site = o && JB.siteOfObj(o), now = Date.now(); if (o) o.q = o.q || [];
+  list = list.map((r, i) => [r, i, P.mx(r) > 0]).sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(x => x[0]); /* ผู้ออกแบบ 8 ธ.ค.: ทำได้ตอนนี้ก่อน · ของไม่พอไว้ท้าย */
   if (!list.includes(pSel[key])) pSel[key] = list.find(r => P.mx(r) > 0) || list[0];
   const r = pSel[key], R = r && CR.RECIPES[r], mx = r ? P.mx(r) : 0, n = pNum[key] = Math.max(mx ? 1 : 0, Math.min(mx, pNum[key] || 1));
   const p = o && JB.pets(S, site)[0], sp = o ? JB.speed(S, site) : 0, J = o && JOB[o.k], E = p ? JB.enOf(p) : 0;
