@@ -73,7 +73,8 @@ const stat = (s, k, n = 1) => s.stat[k] = (s.stat[k] || 0) + n;
 // ---------- ปลดล็อก: เลเวล + แบบแปลน ----------
 // คืน null = ใช้ได้ · หรือ {lv} = ยังล็อก (บอกเหตุผล)
 // ผู้ออกแบบ 4 ธ.ค.: ปลดล็อกด้วยเลเวลผู้เล่นอย่างเดียว (เลิกใช้แบบแปลน 📜 · s.bp เก่าเก็บไว้เฉยๆ)
-export function lockOf(s, item) { if (item.fix) { const [k, id] = item.fix.split(':'); if (!((k === 'beach' ? s.beach : (s.isl || {})[k]) || {}).fix?.includes(id)) return { fix: item.fix } } if (s.lv < (item.lv || 1)) return { lv: item.lv }; return null }
+export const TUT_OPEN = new Set(); /* 🎓 v0.61 สอนเล่น: ของที่สอนสร้างก่อนถึงเลเวล (main.js ตั้งตามขั้น) */
+export function lockOf(s, item) { if (TUT_OPEN.has(item)) return null; if (item.fix) { const [k, id] = item.fix.split(':'); if (!((k === 'beach' ? s.beach : (s.isl || {})[k]) || {}).fix?.includes(id)) return { fix: item.fix } } if (s.lv < (item.lv || 1)) return { lv: item.lv }; return null }
 
 // ---------- สร้าง / ย้าย / เก็บ ----------
 export function canPlace(s, k, x, z, r, ignore) {

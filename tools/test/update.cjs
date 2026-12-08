@@ -5,6 +5,7 @@ const ROOT = path.resolve(__dirname, '../..'), OUT = process.argv[2] || '/tmp/kf
 fs.mkdirSync(OUT, { recursive: true }); const errs = []; let newVer = false;
 (async () => {
   const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await ctx.addInitScript(() => { window.__kfNoTut = 1 }); /* ไม่สอนเล่น (ทดสอบระบบอื่น · สอนเล่นทดสอบที่ tut.cjs) */
   await ctx.route('http://kf.local/**', r => { const u = new URL(r.request().url()); let f = path.join(ROOT, u.pathname.replace(/^\/kealeefarm/, '')); if (f.endsWith('/')) f += 'index.html';
     let body = fs.readFileSync(f); if (newVer && u.search.startsWith('?u=')) body = body.toString().replace(/VER = '[^']+'/, "VER = '9.9.9'");
     r.fulfill({ body, contentType: T[path.extname(f)] || 'application/octet-stream' }) });

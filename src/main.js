@@ -10,7 +10,7 @@ import { createHomeView } from './home/view.js';
 import * as H from './home/logic.js';
 import { createBattleView } from './battle/view.js';
 import * as BL from './battle/logic.js';
-import { FOES, expFor, elemMul, PET_STATS, statAt, GAUGE, SHIELD_NEED, HP_MUL } from './data/battle.js';
+import { FOES, expFor, elemMul, PET_STATS, statAt, GAUGE, SHIELD_NEED, HP_MUL, HIT_POW } from './data/battle.js';
 import { FURN, ROOM, ROOM_COST } from './data/home.js';
 import * as AC from './ach/logic.js';
 import * as PL from './pets/logic.js';
@@ -178,7 +178,7 @@ function drawCreate() {
   $('nm').oninput = e => draft.name = e.target.value;
   $('goB').onclick = () => {
     const n = ($('nm').value || '').trim().slice(0, 12); if (!n) { toast('ตั้งชื่อก่อนนะ'); $('nm').focus(); return }
-    S = F.newFarm(n, draft.look); CT.migrate(S); { const h = H.ensure(S); h.store.kitchen = (h.store.kitchen || 0) + 1 } /* v0.60.2 🍳 ชุดครัวฟรี (เควสปลาย่าง · ไม่ต้องซื้อ 450) */ save(S); starterPick();
+    S = F.newFarm(n, draft.look); CT.migrate(S); tutNew(); /* 🎓 v0.61 สอนเล่น */ { const h = H.ensure(S); h.store.kitchen = (h.store.kitchen || 0) + 1 } /* v0.60.2 🍳 ชุดครัวฟรี (เควสปลาย่าง · ไม่ต้องซื้อ 450) */ save(S); starterPick();
   };
 }
 $('cOpt').addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (!t) return; draft.name = $('nm').value; draft.look[t.dataset.k] = +t.dataset.v; drawCreate() });
@@ -488,7 +488,7 @@ function islEnter(kid) {
   if (!S.team.some(id => S.pets.find(p => p.id === id))) return toast('ยังไม่มีสัตว์ในทีม');
   IL.ensure(S, kid); closeStages(); stg = null; $('stgUi').className = ''; if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
   if (!iv) iv = createIslandView({ renderer: R, canvas: cv, overlay: ov, hooks: { onStep: islStep, onArrive: islArrive, onMob: islMob, onCamp: n => islFight(n), onCine: on => { const h = $('islHud'); h.style.transition = 'opacity .4s'; h.style.opacity = on ? 0 : ''; h.style.pointerEvents = on ? 'none' : '' }, onFar: () => toast('🌫️ ยังไปทางนั้นไม่ได้') } });
-  isl = { kid, blk: IL.blocked(S, kid), saveT: 0, dead: new Set(), mobs: IL.rollMobs(kid, Math.random, CT.first(S)) }; const p = IL.entry(S, kid); IL.reveal(S, kid, ...p); iv.start(kid, islCfg(kid)); iv.fogSync();
+  isl = { kid, blk: IL.blocked(S, kid), saveT: 0, dead: new Set(), mobs: S.tut ? tutMobs(kid, IL.entry(S, kid)) : IL.rollMobs(kid, Math.random, CT.first(S)) }; const p = IL.entry(S, kid); IL.reveal(S, kid, ...p); iv.start(kid, islCfg(kid)); iv.fogSync();
   mode = 'island'; iv.setActive(true); resize(); $('islHud').classList.add('on'); $('islHud').innerHTML = ''; islHud(); save(S);
   toast(`🏝️ ${ISLANDS[kid].name} · แตะพื้นเพื่อเดิน แตะ ⭕ จุดด่านเพื่อสู้`);
   if (IL.finDue(S, kid)) setTimeout(() => { if (isl && isl.kid === kid && mode === 'island' && !iv.cine) islFinale(kid) }, 900); /* เซฟเก่าชนะบอสแล้วแต่ยังไม่เห็นฉากจบ */
@@ -496,7 +496,7 @@ function islEnter(kid) {
 function islLeave(msg) { if (!isl) return; IL.savePos(S, isl.kid, iv.pos); iv.setActive(false); $('islHud').classList.remove('on'); isl = null; mode = 'game'; $('hud').style.display = ''; $('nav').style.display = ''; view.setActive(true); resize(); view.sync(); save(S); hud(); if (msg) toast(msg) }
 function islStep(x, z) { const n = IL.reveal(S, isl.kid, x, z); if ((isl.saveT -= 1) <= 0) { isl.saveT = 20; IL.savePos(S, isl.kid, [x, z]); save(S) } islHint(x, z); return n > 0 }
 /* 👉 เดินเข้าใกล้จุดซ่อม (ซ่อมได้แล้ว) / อุปสรรค ครั้งแรก → คัตซีนชี้จุด (จำไว้ใน s.isl[kid].hint · ครั้งเดียวต่อจุด) */
-function islHint(x, z) { if (window.__kfNoHint || !iv || iv.cine || iv.animating || bat || $('modal').classList.contains('on')) return; const kid = isl.kid, I = ISLANDS[kid], k = IL.ensure(S, kid), h = k.hint || (k.hint = []);
+function islHint(x, z) { if (window.__kfNoHint || S.tut || !iv || iv.cine || iv.animating || bat || $('modal').classList.contains('on')) return; const kid = isl.kid, I = ISLANDS[kid], k = IL.ensure(S, kid), h = k.hint || (k.hint = []);
   const g = iv.goal, toward = id => g && (g.t === 'fix' ? 'f' : 'o') + g.id === id; const near = (p, r) => Math.hypot(p[0] - x, p[1] - z) < r, mark = (id, p) => { h.push(id); IL.reveal(S, kid, p[0], p[1], 2.5); iv.fogSync(); save(S) }; /* เปิดหมอกรอบจุดให้เห็นชัด */
   for (const q of (I.village || {}).spots || []) if (!h.includes('f' + q.id) && !toward('f' + q.id) && IL.canFix(S, kid, q.id).ok && near(q.at, 6.5)) { mark('f' + q.id, q.at); return iv.hint(q.at[0], q.at[1], `${q.ic} ${q.t} พังอยู่ · แตะป้ายเพื่อซ่อม`) }
   for (const o of I.obs) if (!o.open && !h.includes('o' + o.id) && !toward('o' + o.id) && !IL.isOpen(S, kid, o.id) && near(o.at, 5)) { mark('o' + o.id, o.at); const use = (o.need || []).map(q => `${IITEMS[q].ic} ${IITEMS[q].t}`).join(' + ') || `น้องธาตุ${ELEM[o.el]}`; return iv.hint(o.at[0], o.at[1], `${o.ic} ${o.t} · ต้องใช้ ${use}`) } }
@@ -583,6 +583,7 @@ function islNodePop(n) {
 }
 // ⛺ สู้หัวหน้าแคมป์ (เดินเข้ารัศมี หรือกด ⚔️ สู้ซ้ำในป๊อปอัป)
 function islFight(n) {
+  if (S.tut) { iv.backOff(); return toast('⛺ แคมป์หัวหน้า · เล่นตามสอนก่อนนะ') }
   const kid = isl.kid, st = STAGES[kid][n - 1];
   iv.setActive(false); $('islHud').classList.remove('on');
   startBattle(SL.foes(kid, n), { kind: 'lead', island: 1, kid, n, guard: !!st.g, label: st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : `⭐ ด่าน ${SL.gNum(kid, n)}` }, `⛺ ${st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : 'หัวหน้าแคมป์'}ด่าน ${SL.gNum(kid, n)} ออกมาแล้ว! ชนะภายใน ${batSec(!!st.g) / 60} นาที`);
@@ -592,7 +593,7 @@ function islBattleEnd(r, c, cg = []) {
   const { kid, n } = c, st = STAGES[kid][n - 1], bat0capped = bat.capped, allies = bat.units.filter(u => u.side === 'a'), secs = Math.ceil(bat.t), fast = secs <= STAR_SEC(st);
   let html = '';
   const wm = c.kind === 'mob' && (isl.mobs || []).find(m => m.id === c.mob && m.wild != null);
-  if (wm && !(r === 'win' && cg.some(([sp, g]) => sp === wm.wild && g))) { if (r !== 'win') { isl.dead.add(c.mob); iv.removeMob(c.mob) } setTimeout(() => toast(`💨 ${SPECIES[wm.wild].name}หนีไปแล้ว · อาจโผล่อีกตอนมาเกาะครั้งหน้า`), r === 'win' ? 1600 : 400) } /* 💨 v0.60.3 ภูตป่าหนี */
+  if (wm && !S.tut && !(r === 'win' && cg.some(([sp, g]) => sp === wm.wild && g))) { if (r !== 'win') { isl.dead.add(c.mob); iv.removeMob(c.mob) } setTimeout(() => toast(`💨 ${SPECIES[wm.wild].name}หนีไปแล้ว · อาจโผล่อีกตอนมาเกาะครั้งหน้า`), r === 'win' ? 1600 : 400) } /* 💨 v0.60.3 ภูตป่าหนี */
   if (r === 'win' && c.kind === 'mob') { const sp = spoils(), got = { coin: sp.coin }; for (const [k, v] of Object.entries((FOES[c.mk] || {}).drop || {})) got[k] = (got[k] || 0) + v;
     islLoot(got); isl.dead.add(c.mob); iv.removeMob(c.mob); toast(`🏆 ชนะ! +${sp.exp} EXP · ` + Object.entries(got).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); if (sp.ups.length) toast('⬆️ เลเวลอัป! ' + sp.ups.join(' · ')) }
   else if (r === 'win') { const sp = spoils(), stars = 1 + (allies.every(u => u.hp > 0) ? 1 : 0) + (fast ? 1 : 0), rec = SL.record(S, kid, n, stars), got = { coin: sp.coin }; let extra = '';
@@ -642,7 +643,7 @@ function startBattle(enc, ctx, msg) {
   if (!bv) bv = createBattleView({ renderer: R, canvas: cv, overlay: ov, hooks: { onHit: sk => sfx(sk ? 'win' : 'hit'), onBlock: () => sfx('levelup') } });
   if (run && run.auto && !ctx.island) bauto = true; /* ออโต้ทั้งด่าน = สู้ออโต้ด้วย */
   const lim = batSec(!!ctx.guard); bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild, gm: e.gm, tier: e.tier || 0 })), { lim, auto: bauto });
-  bctx = ctx; bend = false; bsig = ''; bat.t = -1; /* 1 วินาทีก่อนเริ่มตี */
+  bctx = ctx; bend = false; bsig = ''; bat.t = -1; if (S.tut && ctx.island) tutBat(); /* 1 วินาทีก่อนเริ่มตี */
   mode = 'battle'; bv.start(bat, (run && run.kid) || ctx.kid); bv.setActive(true); resize(); $('batHud').classList.add('on'); batHud(true);
   toast(msg || (ctx.guard ? (FOES[enc[0].k] && FOES[enc[0].k].boss ? `👑 บอส! ชนะภายใน ${lim / 60} นาที` : `⚔️ ตัวคุม! ชนะภายใน ${lim / 60} นาที`) : `⭐ หัวหน้าด่าน ${enc.length} ตัว · ชนะภายใน ${lim / 60} นาที`));
 }
@@ -650,7 +651,8 @@ function startBattle(enc, ctx, msg) {
 function batTick(dt) {
   if (!bat || bend || modal.classList.contains('on')) return;
   if (bat.t < 0) { bat.t = Math.min(0, bat.t + dt); return batHud() }
-  bat.auto = bauto; const ev = BL.tick(bat, Math.min(dt, .1)); if (ev.length) bv.play(ev); batHud();
+  if (tutHold()) return batHud(); /* 🎓 รอแตะสกิล/โล่ */
+  bat.auto = bauto && !S.tut; const ev = BL.tick(bat, Math.min(dt, .1)); if (ev.length) bv.play(ev); batHud();
   if (bat.over) { bend = true; setTimeout(endBattle, 700) }
 }
 function batDo(ev) { if (!ev.length) return; bv.play(ev); batHud(true); if (bat.over && !bend) { bend = true; setTimeout(endBattle, 700) } }
@@ -697,9 +699,9 @@ function batTap(e) {
   if (t.dataset.bt === 'pause') return batPause();
   if (t.dataset.bt === 'auto') { bauto = !bauto; localStorage.setItem('kealeefarm_auto', bauto ? '1' : '0'); bat.auto = bauto; return batHud(true) }
   if (bat.t < 0) return;
-  if (t.dataset.bt === 'shield') { if (bat.shOn) return toast('🛡️ โล่กำลังทำงาน'); if (!BL.shieldReady(bat)) return toast(`🛡️ ตีอีก ${SHIELD_NEED - bat.sh} ครั้ง`); return batDo(BL.useShield(bat)) }
+  if (t.dataset.bt === 'shield') { if (bat.shOn) return toast('🛡️ โล่กำลังทำงาน'); if (!BL.shieldReady(bat)) return toast(`🛡️ ตีอีก ${SHIELD_NEED - bat.sh} ครั้ง`); if (S.tut) { S.tut.f.sh = 1; const fo = BL.active(bat, 'f'); fo.g = Math.max(fo.g, fo.skills[0].need) } return batDo(BL.useShield(bat)) }
   if (t.dataset.sw) { const q = BL.side(bat, 'a')[+t.dataset.sw]; if (q.hp <= 0) return toast('😵 หมดแรงแล้ว'); if (bat.swapCd > 0) return toast(`⏳ เปลี่ยนตัวได้อีก ${Math.ceil(bat.swapCd)} วิ`); return batDo(BL.swap(bat, +t.dataset.sw)) }
-  if (t.dataset.sk) { const u = BL.active(bat, 'a'), i = +t.dataset.sk, k = u.skills[i]; if (!BL.ready(u, i)) return toast(`${k.ic} ตีอีก ${k.need - u.g} ครั้ง`); return batDo(BL.useSkill(bat, i)) }
+  if (t.dataset.sk) { const u = BL.active(bat, 'a'), i = +t.dataset.sk, k = u.skills[i]; if (!BL.ready(u, i)) return toast(`${k.ic} ตีอีก ${k.need - u.g} ครั้ง`); if (S.tut && tId() === 'shield' && !S.tut.f.sh) return toast('🛡️ ลองกด โล่ ก่อนนะ'); if (S.tut) S.tut.f.sk = 1; return batDo(BL.useSkill(bat, i)) }
 }
 /* ⏸ หยุดพัก: เล่นต่อ / หนี (หนีได้เสมอ) */
 function batPause() { const t = Math.ceil(batLeft());
@@ -740,7 +742,7 @@ function catchAsk(sp) { return new Promise(res0 => { let got = false; const res 
     popR(`<h2>${C.ic} จับ${Q.name}!</h2><div style="text-align:center;margin:4px 0">${pic(sp, 72)}</div>
       <div class="s" style="text-align:center">แตะให้เข็มหยุดใน <b style="color:#c88a10">ทอง +${Math.round(B.gold * 100)}%</b> · <b style="color:#3a9a40">เขียว +${Math.round(B.green * 100)}%</b></div>
       <div class="cbar" data-stop><i class="g2" style="left:${pc(z.c - z.w / 2)};width:${pc(z.w)}"></i><i class="g1" style="left:${pc(z.c - z.g / 2)};width:${pc(z.g)}"></i><i class="nd" id="cNd"></i></div>
-      <div class="cbres" id="cbRes">${CT.first(S) ? 'ครั้งแรกจับได้แน่!' : `โอกาส ${Math.round(CT.odds(S, sp, k) * 100)}%`}</div>
+      <div class="cbres" id="cbRes">${CT.first(S) || S.tut ? 'ครั้งแรกจับได้แน่!' : `โอกาส ${Math.round(CT.odds(S, sp, k) * 100)}%`}</div>
       <div class="btn big" data-stop style="margin-top:8px">✋ หยุด!</div>`, hnd, res);
     const loop = () => { if (!bar || bar.done) return; const nd = document.getElementById('cNd'); if (!nd) { bar = null; return } nd.style.left = (barX() * 100) + '%';
       if (performance.now() - bar.t0 > B.auto * 1000) return barStop(); requestAnimationFrame(loop) }; requestAnimationFrame(loop) };
@@ -750,11 +752,11 @@ function catchAsk(sp) { return new Promise(res0 => { let got = false; const res 
   const draw = msg => { const cs = Object.keys(CT.CARDS); if (!(S.inv[sel] > 0)) sel = cs.find(k => S.inv[k] > 0) || sel;
     popR(`<h2>🃏 จับ${Q.name}?</h2><div style="text-align:center;margin:4px 0">${pic(sp, 72)}<div class="s">${rtag(sp)} ${RAR_TH[Q.rar] || ''} · ${ELEM[Q.el] || ''}${own ? ' · มีแล้ว (จับได้ = 🧩 เศษ)' : ' · 📖 การ์ดใหม่!'}</div></div>
       ${msg || ''}<div class="ctiles">${cs.map(k => { const C = CT.CARDS[k], n = S.inv[k] || 0; return `<div class="ctile tap ${k === sel ? 'on' : ''} ${n ? '' : 'off'}" data-cs="${k}"><b>${C.ic}</b><span>${C.name}</span><small>มี ${n} · ${Math.round(CT.odds(S, sp, k) * 100)}%</small></div>` }).join('')}</div>
-      <div class="s" style="text-align:center;margin-top:6px">${CT.first(S) ? 'ครั้งแรกจับได้แน่! · ' : ''}พลาด = การ์ดหาย · ทำการ์ดเพิ่มที่ 🃏 โต๊ะทำการ์ด</div>
-      <div style="display:flex;gap:8px;margin-top:10px"><div class="btn big sec" data-cx style="flex:1">ปล่อยไป</div><div class="btn big ${S.inv[sel] > 0 ? '' : 'off'}" data-cg="${sel}" style="flex:2">🃏 จับ ${Math.round(CT.odds(S, sp, sel) * 100)}%</div></div>`, hnd, res) };
+      <div class="s" style="text-align:center;margin-top:6px">${CT.first(S) || S.tut ? 'จับได้แน่! · ' : ''}พลาด = การ์ดหาย · ทำการ์ดเพิ่มที่ 🃏 โต๊ะทำการ์ด</div>
+      <div style="display:flex;gap:8px;margin-top:10px">${S.tut ? '' : '<div class="btn big sec" data-cx style="flex:1">ปล่อยไป</div>'}<div class="btn big ${S.inv[sel] > 0 ? '' : 'off'}" data-cg="${sel}" style="flex:2">🃏 จับ ${Math.round(CT.odds(S, sp, sel) * 100)}%</div></div>`, hnd, res) };
   const hnd = e => { if (bar) { if (!bar.done) barStop(); return } const t = e.target.closest('[data-cs]'); if (t) { if (!(S.inv[t.dataset.cs] > 0)) return toast(`ไม่มี${CT.CARDS[t.dataset.cs].name} · ทำที่ 🃏 โต๊ะทำการ์ด`); sel = t.dataset.cs; return draw(msg) }
       if (e.target.closest('[data-cx]')) { close(); return res() } const c = e.target.closest('[data-cg]'); if (!c) return; const k = c.dataset.cg; if (!(S.inv[k] > 0)) return toast(`ไม่มี${CT.CARDS[k].name} · ทำที่ 🏭`);
-      if (!pend) return barRun(k); const bonus = pend.b; pend = null; const r = CT.tryCatch(S, sp, k, Math.random, bonus); if (!r) return; save(S); hud();
+      if (!pend) return barRun(k); const bonus = pend.b; pend = null; const r = CT.tryCatch(S, sp, k, S.tut ? () => 0 : Math.random, bonus); if (!r) return; save(S); hud();
       if (!r.ok) { sfx('lose'); return (S.inv[k] || Object.keys(CT.CARDS).some(q => S.inv[q] > 0)) ? draw(`<div class="row" style="background:#ffe8e8"><span class="ic">💨</span><b>หลุดจากการ์ด! ลองอีกครั้ง?</b></div>`) : (close(), toast(`💨 ${Q.name}หนีไปแล้ว · การ์ดหมด`), res()) }
       got = true; sfx('win'); after(); if (!r.pet) { close(); toast(`🧩 มี${Q.name}แล้ว → เศษ +${r.shard}`); return res() }
       popR(`<h2>🎉 จับ${Q.name}ได้!</h2><div class="cflip">${petCard(sp, { big: 1, p: r.pet })}</div><div class="s" style="text-align:center;margin:8px 0">📖 การ์ดเข้าสมุดแล้ว (${CT.count(S)}/${SPECIES.length}) · ส่งไปทำงานได้ที่ 🐾 สัตว์</div>
@@ -862,7 +864,7 @@ function hud() {
   for (const k of ['coin', 'gem', 'wood', 'stone', 'fiber']) $('r_' + k).textContent = fmt(S.inv[k] || 0);
   $('mats').style.display = build ? 'contents' : 'none'; /* 🪙💎 โชว์หน้าหลักเสมอ · วัสดุโชว์เฉพาะในร้าน (ผู้ออกแบบ 6 ธ.ค.) · ปกติดูใน 🎒 คลัง */
   navBadge();
-  const q = F.quest(S), done = q && q.ok(S); $('qCard').style.display = q && !build ? '' : 'none';
+  const q = F.quest(S), done = q && q.ok(S); $('qCard').style.display = q && !build && !S.tut ? '' : 'none';
   if (q) { $('qCard').innerHTML = `📜 ${q.t}${done ? ' · <b>รับรางวัล 🎁</b>' : q.tip ? `<small>👉 ${q.tip}</small>` : ''}`; $('qCard').classList.toggle('done', !!done) }
 }
 document.addEventListener('click', e => {
@@ -957,9 +959,10 @@ $('buildBar').addEventListener('click', e => {
   const sd = e.target.closest('[data-seed]'); if (sd) { const c = CROPS[sd.dataset.seed], l = F.lockOf(S, c); return toast(l ? lockMsg(l) : `${c.ic} เมล็ด${c.name} · แตะแปลงผักว่างแล้วเลือกเมล็ดเพื่อปลูก`) }
   const b = e.target.closest('[data-b]'); if (!b) return; const k = b.dataset.b, B = BUILD[k];
   { const l = F.lockOf(S, B); if (l) return toast(lockMsg(l)) } if (F.atMax(S, k)) return toast(maxMsg(k)); gHow = 'coin'; if (!F.canPay(S, F.costOf(k, gHow))) return toast('ของไม่พอ: ' + cost(F.costOf(k, gHow)));
-  const [x, z] = view.screenCenterTile(); view.setGhost({ k, x, z, r: 0 }); view.ghostTo(x, z); ghostBar();
+  let [x, z] = view.screenCenterTile(); { const [ox, oz] = gOff(k, 0), ta = S.tut && TUT_AT[k]; if (ta) { [x, z] = [ta[0] + ox, ta[1] + oz]; view.lookAt(ta[0] + 1, ta[1] + 1) } /* 🎓 สอนเล่น: วางห่างกัน แตะง่าย */ if (!F.canPlace(S, k, x - ox, z - oz, 0)) { const p = F.nearFree(S, k, x - ox, z - oz, 0); if (p) [x, z] = [p[0] + ox, p[1] + oz] } } /* v0.61 เริ่มที่ช่องว่างใกล้สุด */ view.setGhost({ k, x, z, r: 0 }); view.ghostTo(x, z); ghostBar();
 });
 const maxMsg = k => { const nx = F.nextMax(S, k); return `${BUILD[k].ic} สร้าง${BUILD[k].name}ครบ ${F.maxOf(S, k)} หลังแล้ว${nx ? ` · Lv ${nx[0]} สร้างได้ ${nx[1]}` : ''}` };
+const gOff = (k, r) => { const [w, d] = F.dims(k, r); return [Math.floor((w - 1) / 2), Math.floor((d - 1) / 2)] }; /* ghostTo = จุดกลาง */
 let gHow = 'coin'; /* ของตกแต่ง: 'coin' = ซื้อจากร้าน · 'mat' = สร้างจาก 🎒 คลัง */
 function ghostBar() {
   const g = view.ghost; $('ghostBar').classList.toggle('on', !!g); $('buildBar').classList.toggle('on', build && !g); document.body.classList.toggle('shopFull', build && !g); if (!g) return;
@@ -969,7 +972,7 @@ $('ghostBar').addEventListener('click', e => {
   const t = e.target.closest('[data-g]'); if (!t) return; const g = view.ghost; if (!g) return;
   if (t.dataset.g === 'x') { view.setGhost(null); view.sync(); ghostBar(); if (gHow === 'mat') { gHow = 'coin'; nav('farm'); bagPop('make') } return }
   if (t.dataset.g === 'r') { view.ghostRotate(); return }
-  if (!g.ok) return toast('วางตรงนี้ไม่ได้ 🚫');
+  if (!g.ok) { const p = S.tut && !g.moving && F.nearFree(S, g.k, g.x, g.z, g.r); if (p) { const [ox, oz] = gOff(g.k, g.r); view.ghostTo(p[0] + ox, p[1] + oz); return toast('🎓 ย้ายไปที่ว่างใกล้ๆ ให้แล้ว · แตะ ✔ วาง อีกครั้ง') } return toast('วางตรงนี้ไม่ได้ 🚫') }
   if (g.moving) { F.move(S, g.moving.id, g.x, g.z, g.r); view.setGhost(null); view.sync(); after(); ghostBar(); return }
   const r = F.place(S, g.k, g.x, g.z, g.r, gHow); if (!r) return toast('ของไม่พอ');
   view.sync(); lvUp(r.up); after(); catalog(); toast(`${BUILD[g.k].ic} สร้าง${BUILD[g.k].name}แล้ว`);
@@ -1173,9 +1176,12 @@ function achPop() {
 function fullAsk(go, left) { if (left == null && PL.room(S) > 0) return go();
   pop(`<h2>🐾 ${left > 0 ? `คอกเหลือที่ว่าง ${left} ตัว` : 'คอกเต็มแล้ว'}</h2><div class="s" style="text-align:center;margin:6px 0 12px">น้องตัวใหม่ที่${left > 0 ? 'เกินที่ว่าง' : 'ได้'}จะกลายเป็น 🧩 เศษ (40 ชิ้น)<br>ขยายคอกหรือสร้างคอกเพิ่มก่อน ถึงจะเก็บน้องตัวใหม่ได้</div>
     <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">ยกเลิก</div><div class="btn big" data-ok style="flex:1">เปิดต่อ</div></div>`, e => { if (e.target.closest('[data-ok]')) { close(); go() } }) }
+/* 🎓 สอนเล่น: ไข่ใบแรกได้น้องชนิดใหม่แน่ (ลองสุ่มในสำเนาก่อน) */
+const rngOf = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
+function tutEgg(k) { for (let sd = 1; sd < 80; sd++) { const c = JSON.parse(JSON.stringify(S)), x = PL.openEgg(c, k, rngOf(sd)); if (!x) return null; if (x.pet) { const r = PL.openEgg(S, k, rngOf(sd)); if (r && r.pet) S.tut.ep = r.pet.id; return r } } return PL.openEgg(S, k) }
 function eggOpen(k, ok) {
   if (!ok) return fullAsk(() => eggOpen(k, 1));
-  const r = PL.openEgg(S, k); if (!r) return toast(EGGS[k].coin ? '🪙 เหรียญไม่พอ' : '💎 เพชรไม่พอ · ได้จาก 🏆 ความสำเร็จ'); after(); view.sync();
+  const r = S.tut ? tutEgg(k) : PL.openEgg(S, k); if (!r) return toast(EGGS[k].coin ? '🪙 เหรียญไม่พอ' : '💎 เพชรไม่พอ · ได้จาก 🏆 ความสำเร็จ'); after(); view.sync();
   hatchShow(r, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() });
 }
 // สัตว์เลี้ยง (ผู้ออกแบบ 4 ธ.ค.): กรอบสี = ขอบ (ขั้นพลัง · ไม่จำกัดเลเวลแล้ว) · ป้าย B/R/E/L = ระดับ · ดาว 3 ดวงต่อขอบ · อัปด้วยเศษชนิดเดียวกัน 40 ชิ้น · แลกน้องที่ยังไม่มี
@@ -1492,7 +1498,7 @@ const tmrEl = {};
 let qArw = null;
 function qTarget() {
   if (mode !== 'game' || !S || !view || stg || lay || $('modal').classList.contains('on') || $('hatch').classList.contains('on') || view.ghost) return null;
-  const q = F.quest(S); if (!q) return null; const el = sel => { const e = document.querySelector(sel); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return r.width ? { r } : null };
+  if (S.tut) return null; const q = F.quest(S); if (!q) return null; const el = sel => { const e = document.querySelector(sel); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return r.width ? { r } : null };
   if (q.ok(S)) { const e = build ? null : el('#qCard'); if (e) e.up = 1; return e }
   const g = q.go; if (!g) return null;
   if (g.land) { if (build) return el('[data-back]'); const p = view.landPos(g.land); if (!p) return null; const [x, y, on] = view.toScreen(...p), o = $('ov').getBoundingClientRect(); return { x: x + o.left, y: y + o.top } }
@@ -1902,7 +1908,7 @@ let last = performance.now(), saveT = 3, hudT = 0;
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (mode !== 'game') { if (gateEl) gateHide(); for (const id in tmrEl) { tmrEl[id].remove(); delete tmrEl[id] } }
-  qArrowTick(); if ((qbar.t = (qbar.t || 0) + dt) > .25) { qbar.t = 0; qbar() } /* 🎒 แถบด่วนตามหน้าจอ */
+  qArrowTick(); tutTick(); if ((qbar.t = (qbar.t || 0) + dt) > .25) { qbar.t = 0; qbar() } /* 🎒 แถบด่วนตามหน้าจอ */
   if (mode === 'battle' && bv) { bv.update(dt); bv.render(); batTick(dt) }
   else if (mode === 'island' && iv) { if (!modal.classList.contains('on')) iv.update(dt); iv.render(); if ((hudT -= dt) <= 0) { hudT = .5; islHud() } }
   else if (mode === 'explore' && ex) { if (run && !run.over && !modal.classList.contains('on')) { exTick(dt); if ((hudT -= dt) <= 0) { hudT = .25; exHud() } } ex.render() }
@@ -1975,7 +1981,102 @@ function bagFull(sel = -1) {
   });
 }
 window.__kfGo = (r, n = 1) => { modal.querySelector(`[data-pr="${r}"]`).click(); for (let i = 1; i < n; i++) { const pm = modal.querySelector('[data-pm="1"]'); if (pm) pm.click() } (modal.querySelector('[data-pgo]') || modal.querySelector('[data-pbusy]')).click() }; /* เทสต์: เลือก n แล้วกด ทำ */
-window.__kf = { petWhy, openSite, v56Mig, potPop, potLogic: POT, potRun, collectAll, fieldPop, fieldMig, AU, coldPop, bagSellPop, gemLogic: GM, gemPop, jewelPick, petInfo, bagLogic: BG, bagFull, qbar, smeltLogic: SM, mineLogic: MN, jobPop, jobLogic: JB, staffAll: () => { const sp = SPECIES.findIndex(q => q.el === 'wind'); S.objs.filter(o => JB.isSt(o.k + ':' + o.id)).forEach(o => { const k = o.k + ':' + o.id; if ((S.jobs || {})[k] && S.jobs[k].pets.length) return; const id = Math.max(0, ...S.pets.map(p => p.id)) + 1; S.pets.push({ id, sp, lv: 1, exp: 0, b: 0, st: 0 }); JB.assign(S, k, id) }) }, catchAsk, albumPop, catchLogic: CT, bookPop, onLand, bfixPop, beachLogic: BEL, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, bagPop, sellPop, granaryPop, cookN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
+// ---------- 🎓 v0.61 สอนเล่น (ผู้ออกแบบ 8 ธ.ค.): หลังเลือกน้องตัวแรก → ผจญภัย จับภูต สู้ (สกิล · โล่) → ฟาร์ม สร้าง ส่งน้องทำงาน → ไข่ → โรงไม้ → หม้อยักษ์ → เล่นเอง ----------
+/* S.tut = { s: ขั้น, f: {sk, sh}, ep: id น้องจากไข่ } · ไม่มี S.tut = ไม่สอน (เซฟเก่า) · ข้ามได้ (ได้ของครบ) · ขั้นที่ต้องรอเวลา = เร่งให้เสร็จทันที · ภูตในสอนเล่นจับได้แน่ */
+const TUT_W = [7, 34]; /* 🥕 แครอทจิ๊บ · 🪨 ดินปั้นป๊อก (ภูตป่าเกาะ 1 ระดับ B) */
+const tEl = sel => { const e = document.querySelector(sel); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return r.width ? { r } : null };
+const mOn = () => modal.classList.contains('on'), hOn = () => $('hatch').classList.contains('on');
+const tObj = k => S.objs.find(o => o.k === k), tSite = k => { const o = tObj(k); return o && JB.siteOfObj(o) }, tPet = k => { const s2 = tSite(k); return s2 && JB.pets(S, s2)[0] };
+const tNav = t => { if (mode !== 'game' || hOn()) return null; if (mOn()) return tEl('#modal [data-x]') || tEl('#modal [data-jb]'); if (build) return t === 'build' ? null : tEl('[data-back]'); return $('nav').classList.contains('hide') ? tEl('#nav [data-tog]') : tEl(`#nav [data-tab="${t}"]`) };
+const tShop = (cat, sel) => () => { if (mode !== 'game' || hOn()) return null; if (view.ghost) return tEl('#ghostBar [data-g="ok"]'); if (!build) return tNav('build'); return bcat !== cat ? tEl(`#buildBar [data-cat="${cat}"]`) : tEl('#buildBar ' + sel) };
+const tWorld = k => { if (mode !== 'game' || build || mOn() || hOn() || view.ghost) return null; const o = tObj(k); if (!o) return null; const [x, z] = view.nodePos(o), [sx, sy] = view.toScreen(x, k === 'field' ? .1 : 1.3, z), r = $('ov').getBoundingClientRect(); if (sx < 40 || sx > r.width - 40 || sy < 150 || sy > r.height - 220) view.lookAt(x, z); /* นอกจอ = เลื่อนกล้องไปหา */ return { x: sx + r.left, y: sy + r.top } };
+const tMob = id => { if (mOn()) return tEl('#modal [data-x]'); if (mode !== 'island' || !iv) return null; const m = iv.mobs().find(q => q.id === id); if (!m) return null; const [x, y] = iv.scr(m.x, 1.3, m.z); return { x, y } };
+const tHome = () => mode === 'island' && !mOn() ? (tEl('#islHud [data-ih="home"]') || tEl('#islHud [data-ih="tog"]')) : null;
+const tPick = (k, pid) => () => tEl(`#modal [data-jp="${pid}"]`) || tEl('#modal [data-pswap]') || tEl('#modal [data-jadd]') || tNavBack() || tWorld(k);
+const tNavBack = () => mode === 'game' && build && !mOn() ? tEl('[data-back]') : null;
+const tCatch = () => tEl('#modal .btn[data-stop]') || tEl('#modal [data-cg]:not(.off)') || tEl('#modal [data-cg]');
+const tId = () => S && S.tut && TUT[S.tut.s] ? TUT[S.tut.s].id : null;
+function tGive(c) { const add = {}; for (const [k, v] of Object.entries(c || {})) { const d = v - (S.inv[k] || 0); if (d > 0) { S.inv[k] = (S.inv[k] || 0) + d; add[k] = d } } if (Object.keys(add).length) { toast('🎁 ได้ของสำหรับสร้าง ' + cost(add)); after() } }
+function tFast(k, u) { const o = tObj(k), j = o && o.q && o.q[0]; if (!j) return; const per = CR.RECIPES[j.r].sec * 1000 / (j.sp || 1), T = per * u + 500; if (j.st != null) j.st -= T; if (j.end) j.end -= T; after() }
+const TUT = [
+  { id: 'adv', t: '🗺️ ไปผจญภัยหาน้องภูตกัน! แตะ 🗺️ ผจญภัย', tg: () => tNav('adv'), ok: () => mode === 'island' },
+  { id: 'w1', t: '🥕 เจอภูตป่าแล้ว! แตะพื้นเดินเข้าไปหามัน', tg: () => tMob('t1'), ok: () => !!bat && bctx.mob === 't1' },
+  { id: 'skill', t: () => bat && BL.ready(BL.active(bat, 'a'), 0) ? '💥 เกจเต็มแล้ว! แตะ สกิล ปล่อยท่าไม้ตาย' : '⚔️ น้องตีเองอัตโนมัติ · ตีครบแล้วเกจ 💥 จะเต็ม', tg: () => bat && BL.ready(BL.active(bat, 'a'), 0) ? tEl('#batHud [data-sk="0"]') : null, ok: () => S.tut.f.sk },
+  { id: 'catch', t: () => mode === 'battle' ? '⚔️ เยี่ยม! สู้ต่อให้ชนะ' : tEl('#modal .btn[data-stop]') ? '🎯 แตะ หยุด! ให้เข็มอยู่ในแถบทอง/เขียว' : '🃏 ชนะแล้ว! แตะ จับ ด้วยการ์ด', tg: tCatch, ok: () => PL.has(S, TUT_W[0]) },
+  { id: 'm1', t: '👾 ได้น้องใหม่! ผจญภัยต่อ มีมอนสเตอร์ข้างหน้า', go: () => { if (isl && iv && isl.kid === 'k1') { isl.mobs = tutMobs('k1', iv.pos).filter(m => !isl.dead.has(m.id)); iv.setMobs(isl.mobs); iv.fogSync() } }, tg: () => tEl('#modal [data-x]') || tMob('t2'), ok: () => !!bat && bctx.mob === 't2' },
+  { id: 'shield', t: () => bat && BL.shieldReady(bat) ? '🛡️ ศัตรูจะใช้สกิล! แตะ โล่ กันไว้' : '🛡️ น้องตีครบ 4 ครั้ง = โล่พร้อมใช้', tg: () => bat && BL.shieldReady(bat) ? tEl('#batHud [data-bt="shield"]') : null, ok: () => S.tut.f.sh },
+  { id: 'home', t: () => mode === 'battle' ? '🏆 สู้ต่อให้ชนะ!' : '🏆 ชนะได้เหรียญ! กลับฟาร์มไปใช้เงินกัน · แตะ 🏡 ฟาร์ม', tg: () => tEl('#modal [data-x]') || tHome(), ok: () => mode === 'game' },
+  { id: 'field', t: '🟫 สร้างแปลงผัก · 🛒 ร้าน → แปลงผัก → ✔ วาง', go: () => tGive(F.costOf('field', 'coin')), tg: tShop('farm', '[data-b="field"]'), ok: () => !!tObj('field') },
+  { id: 'fpet', t: () => `🐾 ส่ง${SPECIES[TUT_W[0]].name}ไปช่วยปลูก · แตะแปลงผัก → แตะวง ＋ → เลือกน้อง`, tg: () => tPick('field', (S.pets.find(p => p.sp === TUT_W[0]) || {}).id)(), ok: () => (tPet('field') || {}).sp === TUT_W[0] },
+  { id: 'plant', t: '🥕 เลือกผัก แล้วแตะ ปลูก', tg: () => tEl('#modal [data-pgo]') || tNavBack() || tWorld('field'), ok: () => !!(tObj('field').q || [])[0] },
+  { id: 'harv', t: '✨ สอนเล่นเร่งเวลาให้ ผักโตแล้ว! แตะ เก็บ', go: () => tFast('field', 9), tg: () => tEl('#modal [data-pget]') || tWorld('field'), ok: () => Object.keys(CROPS).some(k => S.inv[k] > 0) },
+  { id: 'adv2', t: '🗺️ ผจญภัยอีกรอบ! ไปหาภูตตัวที่ 2', tg: () => tNav('adv'), ok: () => mode === 'island' },
+  { id: 'w2', t: () => tCatch() ? '🃏 จับเลย!' : `🪨 ${SPECIES[TUT_W[1]].name}โผล่มา! เดินไปสู้แล้วจับ`, tg: () => tCatch() || tMob('t3'), ok: () => PL.has(S, TUT_W[1]) },
+  { id: 'home2', t: '🏡 จับได้แล้ว! กลับฟาร์ม', tg: () => tEl('#modal [data-x]') || tHome(), ok: () => mode === 'game' },
+  { id: 'cb', t: '🃏 สร้างโต๊ะทำการ์ด (ทำการ์ดไว้จับภูต) · 🛒 ร้าน', go: () => tGive(F.costOf('cardbench', 'coin')), tg: tShop('farm', '[data-b="cardbench"]'), ok: () => !!tObj('cardbench') },
+  { id: 'cbpet', t: () => `🐾 ส่ง${SPECIES[TUT_W[1]].name}ไปทำการ์ด · แตะโต๊ะทำการ์ด → วง ＋`, tg: () => tPick('cardbench', (S.pets.find(p => p.sp === TUT_W[1]) || {}).id)(), ok: () => (tPet('cardbench') || {}).sp === TUT_W[1] },
+  { id: 'egg', t: '🥚 สุ่มน้องจากไข่ · 🛒 ร้าน → 🥚 ไข่ → เปิด', go: () => tGive(EGGS.egg.gem ? { gem: EGGS.egg.gem } : {}), tg: tShop('egg', '[data-e1="egg"]'), ok: () => (S.stat.egg || 0) >= 1 },
+  { id: 'back', t: () => hOn() ? '🎉 ได้น้องใหม่! แตะ เยี่ยม!' : '🏡 กลับฟาร์ม · แตะ ◀ กลับ', tg: () => hOn() ? tEl('#hOk') : tNavBack(), ok: () => mode === 'game' && !build && !hOn() },
+  { id: 'mill', t: '🪵 สร้างโรงผลิตไม้ · 🛒 ร้าน', go: () => tGive(F.costOf('mill', 'coin')), tg: tShop('farm', '[data-b="mill"]'), ok: () => !!tObj('mill') },
+  { id: 'mpet', t: () => `🐾 ส่ง${(S.pets.find(p => p.id === tEp()) || {}).sp != null ? SPECIES[S.pets.find(p => p.id === tEp()).sp].name : 'น้องตัวใหม่'}ไปตัดไม้ · แตะโรงไม้ → วง ＋`, tg: () => tPick('mill', tEp())(), ok: () => (tPet('mill') || {}).id === tEp() },
+  { id: 'mgo', t: '▶ แตะ เริ่มตัดไม้', tg: () => tEl('#modal [data-pgo]') || tWorld('mill'), ok: () => !!(tObj('mill').q || [])[0] },
+  { id: 'mget', t: '🪵 เร่งเวลาให้แล้ว ได้ไม้! แตะ เก็บ', go: () => { S.tut.w0 = S.inv.wood || 0; tFast('mill', 5) }, tg: () => tEl('#modal [data-pget]') || tWorld('mill'), ok: () => (S.inv.wood || 0) > S.tut.w0 },
+  { id: 'pot', t: '🍲 สร้างหม้อยักษ์ ต้มอาหารให้น้องที่ทำงาน · 🛒 ร้าน', go: () => tGive(F.costOf('granary', 'coin')), tg: tShop('farm', '[data-b="granary"]'), ok: () => !!tObj('granary') },
+  { id: 'cook', t: () => mOn() ? '🍲 แตะ ＋ เลือกผัก → ทำอาหาร' : '🍲 แตะหม้อยักษ์', tg: () => tEl('#modal [data-pgo]:not(.off)') || tEl('#modal [data-pk]') || tEl('#modal [data-padd]') || tEl('.omenu [data-ob="0"]') || tNavBack() || tWorld('granary'), ok: () => !!S.pot },
+];
+const tEp = () => S.tut.ep || Math.max(...S.pets.map(p => p.id));
+const TUT_AT = { field: [-5, 0], granary: [0, 1], cardbench: [4, 1], mill: [-4, 5] }; /* ที่วางเริ่มต้นในสอนเล่น */
+const TUT_OPENS = () => [BUILD.field, BUILD.cardbench, BUILD.mill, BUILD.granary];
+const TUT_Q = ['boat', 'catch', 'plot', 'mill', 'staff', 'cardbench', 'egg', 'cook']; /* เควสที่สอนแล้ว → ทำเครื่องหมายเสร็จ (ไม่ซ้ำ) */
+/* ฟาร์มใหม่: ยังไม่มีแปลง/หม้อ (สอนสร้างเอง) */
+function tutNew() { if (window.__kfNoTut) return; /* เทสต์ระบบอื่น */ S.tut = { s: 0, f: {} }; S.objs = S.objs.filter(o => o.k !== 'field' && o.k !== 'granary') }
+/* ภูตในสอนเล่น: รอบแรก = ภูต 1 + มอนสเตอร์ · รอบสอง = ภูต 2 ใกล้ตัว */
+function tutMobs(kid, pos) { const i = S.tut.s, at = id => TUT.findIndex(q => q.id === id), sk = IL.mobSpots(kid)[0];
+  const mk = (id, x, z, wild) => { IL.reveal(S, kid, x, z, 2.5); return wild != null ? { id, x, z, n: 1, k: 'pet', lv: 1, tier: 0, wild } : { id, x, z, n: 1, k: sk.k, lv: 1, tier: 0 } };
+  if (kid === 'k1' && i <= at('shield')) return [...PL.has(S, TUT_W[0]) ? [] : [mk('t1', -9.5, 10.2, TUT_W[0])], ...i >= at('m1') ? [mk('t2', -9, 7.2)] : []]; /* มอนสเตอร์โผล่หลังจับภูตแล้ว */
+  if (i >= at('adv2') && i <= at('w2') && !PL.has(S, TUT_W[1])) { /* จุดบนทางเดินโล่ง (เกาะ 1) ที่ห่างตัว 3.6–8 · ไม่มี = ไกลสุด */
+    const C = kid === 'k1' ? [[-9.5, 10.2], [-9, 7.5], [-8.5, 6.3], [-10.5, 6]] : [[sk.x, sk.z]], dd = c => Math.hypot(c[0] - pos[0], c[1] - pos[1]);
+    const best = C.filter(c => dd(c) >= 3.6 && dd(c) <= 8).sort((a, b) => Math.abs(dd(a) - 5) - Math.abs(dd(b) - 5))[0] || C.sort((a, b) => dd(b) - dd(a))[0];
+    return [mk('t3', best[0], best[1], TUT_W[1])] }
+  return IL.rollMobs(kid, Math.random, CT.first(S));
+}
+/* ศัตรูในสอนเล่นอ่อน · ภูตแรกเลือดพอให้ได้ลองสกิล · มอนสเตอร์แรกพอให้ได้ลองโล่ */
+function tutBat() { const u = BL.active(bat, 'a'), fo = BL.active(bat, 'f'), d = BL.damage(u, fo, HIT_POW, () => .5).dmg; bat.auto = false;
+  for (const f of BL.side(bat, 'f')) f.atk = Math.max(1, f.atk * .25);
+  const m = bctx.mob === 't1' ? u.skills[0].need + 1.6 : bctx.mob === 't2' ? SHIELD_NEED + 2.6 : 0; if (m) fo.max = fo.hp = Math.max(fo.hp, Math.round(d * m)) }
+const tutHold = () => !!(S.tut && bat && ((tId() === 'skill' && BL.ready(BL.active(bat, 'a'), 0)) || (tId() === 'shield' && BL.shieldReady(bat)))); /* รอผู้เล่นแตะ */
+let tutB = null, tutA = null;
+function tutTick() {
+  if (!S || !S.tut) { if (tutB) { tutB.remove(); tutA.remove(); tutB = tutA = null } F.TUT_OPEN.clear(); return }
+  for (const b of TUT_OPENS()) F.TUT_OPEN.add(b);
+  if (!S.pets || !S.pets.length || !S.team) return; /* ยังเลือกน้องตัวแรกไม่เสร็จ */
+  if (!tutB) { tutB = document.createElement('div'); tutB.id = 'tutB'; tutB.innerHTML = `<b class="tutI">${pic((teamPets()[0] || S.pets[0] || { sp: 0 }).sp, 40)}</b><p></p>`+'<span class="tap tutS">ข้าม ⏭</span>'; tutB.querySelector('.tutS').onclick = tutSkipAsk; document.body.appendChild(tutB);
+    tutA = document.createElement('div'); tutA.className = 'qArrow tutA'; tutA.innerHTML = '<i></i>'; document.body.appendChild(tutA) }
+  const st = TUT[S.tut.s]; if (!st) return tutEnd();
+  if (!S.tut.in) { S.tut.in = 1; st.go && st.go(); save(S) }
+  if (st.ok()) { S.tut.s++; S.tut.in = 0; save(S); sfx('quest'); return }
+  const show = (['game', 'island', 'battle'].includes(mode) || hOn()) && !(mode === 'island' && iv && iv.cine); tutB.style.display = show ? '' : 'none';
+  const txt = typeof st.t === 'function' ? st.t() : st.t, p = tutB.querySelector('p'); if (p._t !== txt) { p._t = txt; p.textContent = txt }
+  tutB.classList.toggle('bat', mode === 'battle'); tutB.classList.toggle('mod', mOn());
+  const t = show ? st.tg() : null; if (!t) { tutA.style.display = 'none'; return } tutA.style.display = '';
+  let x, y, up = false; if (t.r) { x = t.r.left + t.r.width / 2; up = t.r.top < 140; y = up ? t.r.bottom + 2 : t.r.top - 2 } else { x = t.x; y = t.y }
+  const W = innerWidth, H = innerHeight, cx = Math.max(30, Math.min(W - 30, x)), cy = Math.max(70, Math.min(H - 60, y)); let a = up ? 180 : 0; if (!t.r && (cx !== x || cy !== y)) a = Math.atan2(y - cy, x - cx) * 180 / Math.PI - 90;
+  tutA.style.left = (t.r ? x : cx) + 'px'; tutA.style.top = (t.r ? y : cy) + 'px'; tutA.style.transform = `rotate(${a}deg)`;
+}
+function tutEnd(skip) {
+  S.qd = S.qd || []; for (const q of TUT_Q) if (!S.qd.includes(q)) S.qd.push(q); delete S.tut; S.tutDone = 1; tutTick(); save(S); after();
+  if (!skip) { S.inv.gem = (S.inv.gem || 0) + 20; after(); setTimeout(() => pop(`<h2>🎓 จบสอนเล่นแล้ว!</h2><div style="text-align:center;font-size:40px;margin:6px 0">🎉</div>
+    <div class="s" style="text-align:center;line-height:1.6">ทีนี้ผจญภัยเองได้เลย · จับภูตเพิ่มด้วย 🃏 การ์ด · ส่งน้องทำงานที่ฟาร์ม · ทำตาม 📜 เควสด้านบนได้รางวัลเพิ่ม</div>
+    <div class="row" style="background:#fff3c8;margin-top:8px"><span class="ic">💎</span><b>รางวัลจบสอนเล่น 💎20</b></div><div class="btn big" data-x style="margin-top:10px">ไปผจญภัย!</div>`), 600) }
+}
+function tutSkipAsk() { pop(`<h2>⏭ ข้ามสอนเล่น?</h2><div class="s" style="text-align:center;margin:6px 0 12px">ได้ของครบเหมือนเล่นจบ: ภูต 2 ตัว · ไข่ฟรี 1 ใบ · แปลงผัก โต๊ะทำการ์ด โรงไม้ หม้อยักษ์</div>
+  <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">เล่นต่อ</div><div class="btn big" data-tsk style="flex:1">ข้ามเลย</div></div>`, e => { if (e.target.closest('[data-tsk]')) { close(); tutSkip() } }) }
+function tutSkip() {
+  for (const sp of TUT_W) if (!PL.has(S, sp)) PL.gain(S, sp, false); if (!(S.stat.egg >= 1)) { S.eggs = S.eggs || {}; S.eggs.egg = (S.eggs.egg || 0) + 1 }
+  for (const k of ['field', 'cardbench', 'mill', 'granary']) if (!tObj(k)) F.addFree(S, k, k === 'field' ? -5 : 4, k === 'field' ? 0 : 2);
+  tutEnd(true); view.sync(); toast('⏭ ข้ามสอนเล่น · ได้ภูต 2 ตัว 🥚 ไข่ฟรี 1 ใบ และสิ่งก่อสร้างครบ');
+}
+window.__kf = { TUT, tutTick, tutSkip, tutNew, tutId: () => tId(),  petWhy, openSite, v56Mig, potPop, potLogic: POT, potRun, collectAll, fieldPop, fieldMig, AU, coldPop, bagSellPop, gemLogic: GM, gemPop, jewelPick, petInfo, bagLogic: BG, bagFull, qbar, smeltLogic: SM, mineLogic: MN, jobPop, jobLogic: JB, staffAll: () => { const sp = SPECIES.findIndex(q => q.el === 'wind'); S.objs.filter(o => JB.isSt(o.k + ':' + o.id)).forEach(o => { const k = o.k + ':' + o.id; if ((S.jobs || {})[k] && S.jobs[k].pets.length) return; const id = Math.max(0, ...S.pets.map(p => p.id)) + 1; S.pets.push({ id, sp, lv: 1, exp: 0, b: 0, st: 0 }); JB.assign(S, k, id) }) }, catchAsk, albumPop, catchLogic: CT, bookPop, onLand, bfixPop, beachLogic: BEL, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, bagPop, sellPop, granaryPop, cookN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
 // 🔄 มีเวอร์ชันใหม่: เช็กตอนกลับเข้าเกม + ทุก 5 นาที · เด้งป๊อปอัปให้กดรีเฟรช (เซฟก่อนโหลดใหม่)

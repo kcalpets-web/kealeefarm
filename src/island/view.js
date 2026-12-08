@@ -260,6 +260,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   // ---------- เดิน / กล้อง ----------
   function update(dt) {
     if (!I) return; const T = performance.now() / 1000; let moving = false;
+    if (path && !path.length) path = null; /* ทางว่าง (แตะจุดที่ยืนอยู่) */
     if (path && !frozen && !anim) { const [tx, tz] = path[0], dx = tx - pos.x, dz = tz - pos.y, l = Math.hypot(dx, dz), st = Math.min(l, SPEED * dt);
       if (l < .05) { path.shift(); if (!path.length) { path = null; setDest(null); if (goal) { const q = goal; goal = null; face = Math.atan2(q.p[0] - pos.x, q.p[1] - pos.y); hooks.onArrive(q) } } }
       else { pos.x += dx / l * st; pos.y += dz / l * st; walked += st; face = Math.atan2(dx, dz); moving = true } }
@@ -297,6 +298,6 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     freeze: b => { frozen = b; if (b) { path = null; goal = null; setDest(null) } },
     pop(x, z, t) { const [a, b] = scr(x, 1.4, z), d = document.createElement('div'); d.className = 'exPop'; d.textContent = t; d.style.left = a + 'px'; d.style.top = b + 'px'; ui.appendChild(d); setTimeout(() => d.remove(), 1200) },
     get pos() { return [pos.x, pos.y] }, get walked() { return walked }, get busy() { return !!path }, tap, goTo, targets, backOff: () => { pos.copy(safe); petP.set(safe.x - .6, safe.y + .5); path = null; goal = null; setDest(null); campLock = 1.2 }, campLock: t => { campLock = t }, mobs: () => mobs.map(m => ({ ...m.q, x: m.x, z: m.z, vis: m.o.visible })),
-    removeMob: id => { const i = mobs.findIndex(m => m.q.id === id); if (i >= 0) { world.remove(mobs[i].o); mobs.splice(i, 1) } }, grace: t => { grace = t }, tp: (x, z) => { pos.set(x, z); petP.set(x - .8, z + .6); path = null },
+    setMobs: list => { cfg.mobs = list; spawnMobs() }, scr: (x, y, z) => { const [a, b] = scr(x, y, z), o = overlay.getBoundingClientRect(); return [a + o.left, b + o.top] }, removeMob: id => { const i = mobs.findIndex(m => m.q.id === id); if (i >= 0) { world.remove(mobs[i].o); mobs.splice(i, 1) } }, grace: t => { grace = t }, tp: (x, z) => { pos.set(x, z); petP.set(x - .8, z + .6); path = null },
   };
 }
