@@ -1270,6 +1270,7 @@ function prodClick(e, o, P, again) {
 /* แถบเลื่อน + นับเวลาถอยหลัง */
 function prodBind(o, P, again) {
   const key = o ? o.id : 'home', sl = modal.querySelector('[data-pn]');
+  { const c = modal.querySelector('.pcards'), on = c && c.querySelector('.pcd.on'); if (c && prodBind.x != null && prodBind.k === key) c.scrollLeft = prodBind.x; else if (on) c.scrollLeft = Math.max(0, on.offsetLeft - c.offsetLeft - 8); if (c) c.onscroll = () => { prodBind.x = c.scrollLeft; prodBind.k = key } } /* แถวเดียวเลื่อนข้าง · จำตำแหน่งตอนวาดใหม่ */
   if (sl) { const upd = () => { const n = pNum[key] = +sl.value, r = pSel[key], R = CR.RECIPES[r]; const v = modal.querySelector('[data-pnv]'); if (v) v.textContent = '×' + outN(r) * n;
       modal.querySelectorAll('[data-pin]').forEach(i => { const need = +i.dataset.pin * n; i.textContent = need }); const t = modal.querySelector('.ptm [data-ptm]'); if (t && o) t.textContent = hms(R.sec * n / (JB.speed(S, JB.siteOfObj(o)) || 1)) };
     sl.oninput = upd; sl.onpointerdown = () => { pDrag = 1 }; sl.onpointerup = sl.onpointercancel = sl.onchange = () => { pDrag = 0 }; sl.onclick = e => e.stopPropagation() }
