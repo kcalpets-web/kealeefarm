@@ -1451,14 +1451,14 @@ function collectAll() { const now = Date.now(), got = {}; let full = 0, up = nul
 function tmrTick() {
   const now = Date.now(), seen = new Set(), off = build || lay || !S;
   if (!off && now - millT > 1000) { millT = now; for (const o of S.objs) if (o.k === 'mill' && JB.has(S, 'mill:' + o.id)) { JB.tick(S, 'mill:' + o.id, now); millGot[o.id] = { ...S.jobs['mill:' + o.id].got } } }
+  /* ⏱ ผู้ออกแบบ 8 ธ.ค.: ไม่ขึ้นเวลา · วงหมุนรอบไอคอนแบบนาฬิกาจับเวลา (--p = ชุดที่กำลังทำ · แปลง = ทั้งแปลง) · ⏸ = หยุด (ไม่มีน้อง/เหนื่อย) */
   if (!off) for (const o of S.objs) { const st = CR.isStation(o) && o.q && o.q.length, ml = o.k === 'mill' && millGot[o.id] && madeN(millGot[o.id]) > 0; if (!st && !ml) continue; seen.add(o.id);
-    let html = ''; const m = st ? CR.madeOf(o, now) : millGot[o.id], mn = madeN(m);
-    if (mn > 0) html += `<div class="pbub" data-call><span>${madeIc(m)}</span><em>${fmt(mn)}</em></div>`;
-    if (st) { const j = o.q[0], left = j && j.end ? j.end - now : 0, run = j && j.end && left > 0;
-      if (run) html += `<div class="tmr">${icOf(Object.keys(CR.RECIPES[j.r].out)[0])} ${mmss(Math.ceil(left / 1000))}</div>`;
-      else if (j && !j.end) html += `<div class="tmr">${JB.pets(S, JB.siteOfObj(o)).length ? '⏸ 😫 <small>น้องเหนื่อย</small>' : '⏸ 🐾 <small>ไม่มีน้อง</small>'}</div>` }
+    const m = st ? CR.madeOf(o, now) : millGot[o.id], mn = madeN(m), j = st ? o.q[0] : null, R = j && CR.RECIPES[j.r];
+    const ps = !j || j.end ? '' : JB.pets(S, JB.siteOfObj(o)).length ? '😫' : '🐾', ic = mn ? madeIc(m) : R ? (R.crop ? itIc(R.crop) : icOf(Object.keys(R.out)[0])) : '';
+    let pc = 1; if (j && j.end && j.end > now) { if (o.k === 'field') pc = F.stage(o, now); else { const per = R.sec * 1000 / (j.sp || 1), rem = (j.end - now) % per; pc = rem ? 1 - rem / per : 1 } } else if (j && !j.end) pc = o.k === 'field' ? F.stage(o, now) : 0;
+    const html = `<div class="pbub ${mn ? 'has' : ''} ${ps ? 'stop' : ''}" ${mn ? 'data-call' : ''}><i><span>${ic}</span></i>${mn ? `<em>${fmt(mn)}</em>` : ''}${ps ? `<b class="pst">${ps}</b>` : ''}</div>`;
     let el = tmrEl[o.id]; if (!el) { el = tmrEl[o.id] = document.createElement('div'); el.className = 'tmrw'; el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { e.stopPropagation(); if (e.target.closest('[data-call]')) return collectAll(); o.k === 'mill' ? jobPop('mill:' + o.id) : o.k === 'granary' ? granaryPop('cook', false, o.id) : o.k === 'gembench' ? gemPop(o.id) : o.k === 'field' ? fieldPop(o.id) : wbPop(o.id) }; $('ov').appendChild(el) }
-    if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html }
+    if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html } { const pb = el.firstChild, v = Math.round(pc * 1000) / 10 + '%'; if (pb && pb.style.getPropertyValue('--p') !== v) pb.style.setProperty('--p', v) }
     const [cx, cz] = view.nodePos(o), [x, y] = view.toScreen(cx, 2.3, cz); el.style.left = x + 'px'; el.style.top = y + 'px' }
   for (const id in tmrEl) if (!seen.has(+id)) { tmrEl[id].remove(); delete tmrEl[id] }
 }
