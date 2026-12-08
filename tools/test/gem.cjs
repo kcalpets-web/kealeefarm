@@ -29,7 +29,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   /* เลือกเกรดเงิน → เจียระไนทับทิม (ใช้เกรดเงินเท่านั้น) */
   await ev(() => Object.assign(__kf.S.inv, { ruby: 4, ruby_q2: 2 })); await ev(id => (__kf.staffAll(), __kf.gemPop(id)), id); await W(200);
   await ev(() => document.querySelector('#modal [data-gq="2"]').click()); await W(200);
-  await ev(() => document.querySelector('#modal [data-gr="cg_ruby_q2"]').click()); await W(200);
+  await ev(() => __kfGo('cg_ruby_q2')); await W(200);
   if ((await ev(() => [__kf.S.inv.ruby, __kf.S.inv.ruby_q2].join())) !== '4,0') errs.push('เจียระไนเกรดเงินต้องใช้ทับทิมเกรดเงิน 2'); await shot('g4-cut');
   await ev(id => { const o = __kf.S.objs.find(o => o.id === id); o.q.forEach(j => j.end = Date.now() - 1000); (__kf.staffAll(), __kf.gemPop(id)) }, id); await W(300);
   await ev(() => document.querySelector('#modal [data-wget]').click()); await W(300);
@@ -37,7 +37,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   /* แท็บเครื่องประดับ → แหวน */
   await ev(() => document.querySelector('#modal [data-gt="jewel"]').click()); await W(200);
   if (!/แหวนทับทิม/.test(await modal()) || !/\+9\.6%/.test(await modal())) errs.push('แท็บเครื่องประดับต้องบอกแหวนทับทิม +9.6%');
-  await ev(() => document.querySelector('#modal [data-gr="j_ring_ruby_q2"]').click()); await W(200); await shot('g5-jewel');
+  await ev(() => __kfGo('j_ring_ruby_q2')); await W(200); await shot('g5-jewel');
   await ev(id => { const o = __kf.S.objs.find(o => o.id === id); o.q.forEach(j => j.end = Date.now() - 1000); (__kf.staffAll(), __kf.gemPop(id)) }, id); await W(300);
   await ev(() => document.querySelector('#modal [data-wget]').click()); await W(300);
   if ((await ev(() => __kf.S.inv.j_ring_ruby_q2)) !== 1) errs.push('ต้องได้แหวนทับทิม');

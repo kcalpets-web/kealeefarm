@@ -14,9 +14,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { const S = __kf.S, L = __kf.logic; S.lv = 4; Object.assign(S.inv, { coin: 999, wood: 40, stone: 30, fiber: 9, carrot: 4, wheat: 4 }); S.debris.splice(0);
     window.__wb = S.objs.find(o => o.k === 'shed').id; __kf.view.sync() }); /* 🏭 โรงงานและคลังฟรีตอนเริ่ม (แทนโต๊ะช่าง) */
   const id = await ev(() => window.__wb); await ev(id => (__kf.staffAll(), __kf.wbPop(id)), id); await p.waitForTimeout(300); await shot('c1-wb');
-  await ev(() => document.querySelector('#modal [data-wr="plank"]').click()); await p.waitForTimeout(200); await ev(() => document.querySelector('#modal [data-wr="plank"]').click()); await p.waitForTimeout(200);
-  if (await ev(() => !!document.querySelector('#modal [data-wr="kibble"]'))) errs.push('โรงงานต้องไม่มีอาหาร');
-  await ev(() => document.querySelector('#modal [data-wr="rope"]').click()); await p.waitForTimeout(1300); await shot('c2-queue');
+  await ev(() => __kfGo('plank')); await p.waitForTimeout(200); await ev(() => __kfGo('plank')); await p.waitForTimeout(200);
+  if (await ev(() => !!document.querySelector('#modal .qty[data-qr="kibble"]'))) errs.push('โรงงานต้องไม่มีอาหาร');
+  await ev(() => __kfGo('rope')); await p.waitForTimeout(1300); await shot('c2-queue');
   if (!(await ev(id => { const o = __kf.S.objs.find(o => o.id === id); return o.q.length === 3 && __kf.S.inv.wood === 40 - 6 && __kf.S.inv.fiber === 6 }, id))) errs.push('ต่อคิว 3 ชิ้นไม่ถูก');
   /* ⏱ ป้ายนับถอยหลังเหนือโรงงานในฟาร์ม (ผู้ออกแบบ 6 ธ.ค.) */ await ev(() => document.getElementById('modal').classList.remove('on')); await ev(id => { const o = __kf.S.objs.find(o => o.id === id), c = __kf.view.nodePos(o); __kf.view.teleport(c[0], c[1] + 3.5) }, id); await p.waitForTimeout(1200);
   { const t = await ev(() => { const e = document.querySelector('.tmr'); return e ? e.innerText : '' }); if (!/\d+:\d\d/.test(t) || !/\+2/.test(t)) errs.push('เหนือโรงงานต้องมีเวลานับถอยหลัง + คิว 2: ' + t); await shot('c2b-timer');

@@ -1165,12 +1165,22 @@ const mmss = t => t >= 3600 ? `${Math.floor(t / 3600)}:${String(Math.floor(t % 3
 const durTxt = sec => sec < 60 ? `${Math.round(sec)} วิ` : sec < 3600 ? `${+(sec / 60).toFixed(1)} นาที` : `${Math.floor(sec / 3600)} ชม.${Math.round(sec % 3600 / 60) ? ` ${Math.round(sec % 3600 / 60)} นาที` : ''}`;
 /* 🔢 เลือกจำนวน − [n] ＋ (ผู้ออกแบบ 8 ธ.ค.: ทุกที่ผลิต/แปรรูป · ต่อคิวทีเดียวหลายชิ้น · สูงสุด 20 (CR.MAX_N) หรือเท่าที่ของพอ · กดค้าง = นับเร็ว · พิมพ์เลขได้) */
 const qN = {}; let qHold = 0;
-const qtyH = (r, mx) => { const c = qN[r] = Math.max(mx ? 1 : 0, Math.min(mx, qN[r] || 1)); return `<div class="qty" data-qr="${r}"><div class="btn sec cm" data-cm="-1">−</div><input type="number" inputmode="numeric" min="0" max="${mx}" value="${c}" data-qn ${mx ? '' : 'disabled'}><div class="btn sec cm" data-cm="1">＋</div><div class="btn sec qmax ${mx > 1 ? '' : 'off'}" data-cm="max">สูงสุด<small>${mx}</small></div></div>` };
+const qtyH = (r, mx) => { const c = qN[r] = Math.max(0, Math.min(mx, qN[r] || 0)); /* เริ่ม 0 = ไม่เลือก */ return `<div class="qty" data-qr="${r}"><div class="btn sec cm" data-cm="-1">−</div><input type="number" inputmode="numeric" min="0" max="${mx}" value="${c}" data-qn ${mx ? '' : 'disabled'}><div class="btn sec cm" data-cm="1">＋</div><div class="btn sec qmax ${mx > 1 ? '' : 'off'}" data-cm="max">สูงสุด<small>${mx}</small></div></div>` };
 const qBusy = () => qHold || (document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-qn]'));
 /* ผูกปุ่ม: mxOf(r) = จำนวนสูงสุด · upd(r, n) = อัปเดตปุ่ม ทำ/เวลา ในแถว */
-function bindQty(mxOf, upd) { modal.querySelectorAll('.qty').forEach(el => { const r = el.dataset.qr, inp = el.querySelector('[data-qn]');
-  const set = v => { const mx = mxOf(r); qN[r] = Math.max(mx ? 1 : 0, Math.min(mx, Math.floor(v) || 0)); inp.value = qN[r]; upd && upd(r, qN[r]) };
-  inp.oninput = () => { if (inp.value !== '') set(+inp.value) }; inp.onblur = () => set(+inp.value || 1); inp.onfocus = () => inp.select(); inp.onclick = e => e.stopPropagation();
+/* ▶️ ปุ่ม ทำ ปุ่มเดียวเหนือ ปิด (ผู้ออกแบบ 8 ธ.ค.): เลือกจำนวนได้หลายเมนู → กดทำทีเดียว (แต่ละเมนู = 1 ช่องคิว) */
+const goBtn = () => `<div class="btn big off" data-go style="margin-top:8px">ทำ</div>`;
+const picked = () => [...modal.querySelectorAll('.qty')].map(el => [el.dataset.qr, qN[el.dataset.qr] || 0]).filter(([, n]) => n > 0);
+function goSync() { const b = modal.querySelector('[data-go]'); if (!b) return; const n = picked().length; b.classList.toggle('off', !n); b.classList.toggle('gold', !!n); b.innerHTML = n ? `ทำ <small>(${n} อย่าง)</small>` : 'ทำ' }
+/* ต่อคิวทุกเมนูที่เลือก · o = ที่ผลิต · คืน true ถ้าต่อได้อย่างน้อย 1 */
+function goQueue(o, back) { const list = picked(); if (!list.length) return toast('เลือกจำนวนก่อน');
+  if (!JB.speed(S, JB.siteOfObj(o))) { noPetToast(o); stOpen(o, back); return false }
+  const free = CR.WB_Q - o.q.length; if (free <= 0) return toast(`คิวเต็ม (${CR.WB_Q} ช่อง)`); if (list.length > free) return toast(`คิวว่าง ${free} ช่อง · เลือกได้ไม่เกิน ${free} อย่าง`);
+  let ok = 0; const bad = []; for (const [r, n] of list) { if (CR.enqueue(S, o.id, r, Date.now(), n)) { ok++; qN[r] = 0 } else bad.push(nmOf(Object.keys(CR.RECIPES[r].out)[0])) }
+  if (ok) { after(); hud() } toast(bad.length ? `ของไม่พอ: ${bad.join(' ')}${ok ? ` · เข้าคิว ${ok} อย่าง` : ''}` : `✅ เข้าคิว ${ok} อย่าง`); return ok > 0 }
+function bindQty(mxOf, upd) { goSync(); modal.querySelectorAll('.qty').forEach(el => el.closest('.crow') && el.closest('.crow').classList.toggle('sel', (qN[el.dataset.qr] || 0) > 0)); modal.querySelectorAll('.qty').forEach(el => { const r = el.dataset.qr, inp = el.querySelector('[data-qn]');
+  const set = v => { const mx = mxOf(r); qN[r] = Math.max(0, Math.min(mx, Math.floor(v) || 0)); inp.value = qN[r]; const row = el.closest('.crow'); if (row) row.classList.toggle('sel', qN[r] > 0); upd && upd(r, qN[r]); goSync() };
+  inp.oninput = () => { if (inp.value !== '') set(+inp.value) }; inp.onblur = () => set(+inp.value || 0); inp.onfocus = () => inp.select(); inp.onclick = e => e.stopPropagation();
   el.querySelectorAll('[data-cm]').forEach(b => { let t = 0, held = 0; const m = b.dataset.cm, step = k => set(m === 'max' ? mxOf(r) : qN[r] + +m * k);
     const stop = () => { clearTimeout(t); t = 0; setTimeout(() => { qHold = 0 }, 50) };
     b.onpointerdown = () => { if (m === 'max') return; held = 0; qHold = 1; let k = 0; const rep = () => { held = 1; k++; step(k > 30 ? 10 : 1); t = setTimeout(rep, k > 8 ? 50 : 120) }; t = setTimeout(rep, 400) };
@@ -1195,21 +1205,19 @@ function wbPop(id) {
   const fur = o.k === 'furnace', tab = fur ? fuTab : wbTab, sp = JB.speed(S, JB.siteOfObj(o)) || 1, qfull = o.q.length >= CR.WB_Q;
   const rows = CR.recipesOf(o.k).filter(r => !CR.recipeLock(S, r)) /* ผู้ออกแบบ 6 ธ.ค.: เมนูที่ยังไม่ปลดล็อกไม่ต้องแสดง */.map(r => { const R = CR.RECIPES[r], [k, n] = Object.entries(R.out)[0], mx = CR.maxN(S, r), c = (qtyH(r, mx), qN[r]);
     const okIn = Object.entries(R.in).map(([q, v]) => `<span class="${CR.have(S, q) >= v ? '' : 'bad'}">${icOf(q)}${v}</span>`).join(' ');
-    return `<div class="crow ${mx ? '' : 'dim'}"><div class="ctop"><b class="wic">${icOf(k)}</b><div style="flex:1;text-align:left;min-width:0"><b>${nmOf(k)}</b> <small class="s">×${n} ต่อชิ้น · มี ${S.inv[k] || 0}</small><div class="s">ใช้ ${okIn} · ⏱ <span data-qt="${r}">${durTxt(R.sec * Math.max(1, c) / sp)}</span></div></div><div class="btn ${mx && !qfull ? '' : 'off'}" data-wr="${r}">ทำ</div></div>${qtyH(r, mx)}</div>` }).join('');
+    return `<div class="crow ${mx ? '' : 'dim'}"><div class="ctop"><b class="wic">${icOf(k)}</b><div style="flex:1;text-align:left;min-width:0"><b>${nmOf(k)}</b> <small class="s">×${n} ต่อชิ้น · มี ${S.inv[k] || 0}</small><div class="s">ใช้ ${okIn} · ⏱ <span data-qt="${r}">${durTxt(R.sec * Math.max(1, c) / sp)}</span></div></div></div>${qtyH(r, mx)}</div>` }).join('');
   const seg = fur ? '' /* v0.49 ไม่มีอีเต้อแล้ว (เหมือง = ส่งน้อง) */ : `<div class="seg gseg"><div class="${wbTab === 'mat' ? 'on' : ''}" data-wt="mat">🔨 แปรรูป</div><div class="${wbTab === 'bag' ? 'on' : ''}" data-wt="bag">🪵 วัตถุดิบในคลัง</div></div>`, lockMat = S.lv < (fur ? SM.SMELT.lv : CR.MAT_LV);
-  const body = !fur && tab === 'bag' ? gBar('shed') + upRowOf(o) + bagBody('shed') : lockMat ? `<div class="s" style="padding:30px 10px;text-align:center">🔒 ${fur ? 'หลอมแร่' : 'แปรรูป'}ปลดล็อกที่ Lv ${fur ? SM.SMELT.lv : CR.MAT_LV}<br>${fur ? 'แร่จากเหมือง → แท่งแร่ ใช้อัปเหมือง/ทำเครื่องประดับ' : 'ไม้แผ่น อิฐ เชือก ใช้สร้างของใหม่ในร้าน'}</div>` : `<div class="s" style="margin:6px 2px 0">คิว ${o.q.length}/${CR.WB_Q} · เลือกจำนวน − ＋ แล้วกด ทำ · ปิดเกมก็ทำต่อ</div>${staffRow(o)}<div class="wqs">${q}</div>
+  const body = !fur && tab === 'bag' ? gBar('shed') + upRowOf(o) + bagBody('shed') : lockMat ? `<div class="s" style="padding:30px 10px;text-align:center">🔒 ${fur ? 'หลอมแร่' : 'แปรรูป'}ปลดล็อกที่ Lv ${fur ? SM.SMELT.lv : CR.MAT_LV}<br>${fur ? 'แร่จากเหมือง → แท่งแร่ ใช้อัปเหมือง/ทำเครื่องประดับ' : 'ไม้แผ่น อิฐ เชือก ใช้สร้างของใหม่ในร้าน'}</div>` : `<div class="s" style="margin:6px 2px 0">คิว ${o.q.length}/${CR.WB_Q} · เลือกจำนวนได้หลายเมนู แล้วกด ทำ ด้านล่าง · ปิดเกมก็ทำต่อ</div>${staffRow(o)}<div class="wqs">${q}</div>
     <div style="display:flex;gap:6px;margin-top:6px"><div class="btn ${rd ? 'gold' : 'off'}" data-wget style="flex:1">${rd ? `เก็บของที่เสร็จ (${rd})` : 'ยังไม่มีของเสร็จ'}</div>${o.q.length > rd ? '<div class="btn sec" data-wcancel style="flex:none">ยกเลิกชิ้นท้าย</div>' : ''}</div>
     <div class="wrows">${rows}</div>`;
   const sc0 = modal.classList.contains('on') && modal.querySelector('.gbody') ? modal.querySelector('.gbody').scrollTop : 0;
-  pop(`<h2>${fur ? '🔥 เตาหลอม' : '🏭 โรงงานและคลัง'}</h2>${seg}<div class="gbody">${body}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+  pop(`<h2>${fur ? '🔥 เตาหลอม' : '🏭 โรงงานและคลัง'}</h2>${seg}<div class="gbody">${body}</div>${body.includes('class="qty"') ? goBtn() : ''}<div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
     if (e.target.closest('[data-stp]')) return stOpen(o, () => wbPop(id));
+    if (e.target.closest('[data-go]')) { goQueue(o, () => wbPop(id)) && wbPop(id); return }
     const sc = e.target.closest('[data-sell]'); if (sc) return sellItemPop(sc.dataset.sell, () => wbPop(id));
     const t = e.target.closest('[data-wt]'); if (t) { if (fur) fuTab = t.dataset.wt; else wbTab = t.dataset.wt; return wbPop(id) }
     if (e.target.closest('[data-wget]')) { const g = CR.collect(S, id); if (g && g.full) { delete g.full; fullToast('shed') } if (!g || !Object.keys(g).length) return; toast(Object.entries(g).map(([k, v]) => `+${v}${icOf(k)}`).join(' ')); after(); hud(); return wbPop(id) }
     if (e.target.closest('[data-wcancel]')) { if (CR.cancelLast(S, id)) { toast('ยกเลิกแล้ว คืนวัตถุดิบ'); after() } return wbPop(id) }
-    const w = e.target.closest('[data-wr]'); if (!w) return; const r = w.dataset.wr, R = CR.RECIPES[r], l = CR.recipeLock(S, r);
-    if (l) return toast(l.crop ? `🔒 ต้องปลูก${CROPS[l.crop].name}ได้ก่อน` : `🔒 ปลดล็อกที่ Lv ${l.lv}`); const n = qN[r] || 1, wy = CR.why(S, id, r, n); if (wy === 'pet') { noPetToast(o); return stOpen(o, () => wbPop(id)) } if (wy === 'q') return toast(`คิวเต็ม (${CR.WB_Q} ช่อง)`); if (wy || !CR.enqueue(S, id, r, Date.now(), n)) return toast('ของไม่พอ: ' + cost(R.in));
-    qN[r] = 1; after(); hud(); wbPop(id);
   });
   { const b = modal.querySelector('.gbody'); if (b && sc0) b.scrollTop = sc0 } curPop = 'wb:' + id;
   bindQty(r => CR.maxN(S, r), (r, c) => { const R = CR.RECIPES[r], q = modal.querySelector(`[data-qo="${r}"]`), t = modal.querySelector(`[data-qt="${r}"]`); if (q) q.textContent = '×' + c * Object.values(R.out)[0]; if (t) t.textContent = durTxt(R.sec * Math.max(1, c) / (JB.speed(S, JB.siteOfObj(o)) || 1)) });
@@ -1228,21 +1236,19 @@ function gemPop(id) {
   const need = (k, v) => `<span class="${(S.inv[k] || 0) >= v ? '' : 'bad'}">${ITEMS[k] && (ITEMS[k].cut || ITEMS[k].ore) ? jIcR(k) : icOf(k)}${S.inv[k] || 0}/${v}</span>`;
   const gsp = JB.speed(S, JB.siteOfObj(o)) || 1;
   const rows = GM.GEMS.map(g => { const r = gmTab === 'cut' ? GM.cutKey(g, gmQ) : GM.jKey(gmSl, g, gmQ), R = CR.RECIPES[r], mx = CR.maxN(S, r), c = (qtyH(r, mx), qN[r]);
-    return `<div class="crow ${mx ? '' : 'dim'}"><div class="ctop"><b class="wic">${jIc(r, 40)}</b><div style="flex:1;text-align:left;min-width:0"><b>${nmOf(r)}</b> <small>${gradeTag(gmQ)}</small><div class="s">${Object.entries(R.in).map(([k, v]) => need(k, v)).join(' + ')} · ⏱ <span data-qt="${r}">${durTxt(R.sec * Math.max(1, c) / gsp)}</span></div>${gmTab === 'jewel' ? `<div class="s" style="color:#3a8a3a">${GM.bonusTxt(GM.jewelBonus(r))}</div>` : ''}</div><div class="btn ${mx && o.q.length < CR.WB_Q ? '' : 'off'}" data-gr="${r}">ทำ</div></div>${qtyH(r, mx)}</div>` }).join('');
+    return `<div class="crow ${mx ? '' : 'dim'}"><div class="ctop"><b class="wic">${jIc(r, 40)}</b><div style="flex:1;text-align:left;min-width:0"><b>${nmOf(r)}</b> <small>${gradeTag(gmQ)}</small><div class="s">${Object.entries(R.in).map(([k, v]) => need(k, v)).join(' + ')} · ⏱ <span data-qt="${r}">${durTxt(R.sec * Math.max(1, c) / gsp)}</span></div>${gmTab === 'jewel' ? `<div class="s" style="color:#3a8a3a">${GM.bonusTxt(GM.jewelBonus(r))}</div>` : ''}</div></div>${qtyH(r, mx)}</div>` }).join('');
   const lock = !GM.isOpen(S), body = lock ? `<div class="s" style="padding:30px 10px;text-align:center">🔒 ปลดล็อกที่ Lv ${GM.GEM.lv}</div>` : `${staffRow(o)}<div class="wqs">${qs}</div>
     <div style="display:flex;gap:6px;margin-top:6px"><div class="btn ${rd ? 'gold' : 'off'}" data-wget style="flex:1">${rd ? `เก็บของที่เสร็จ (${rd})` : 'ยังไม่มีของเสร็จ'}</div>${o.q.length > rd ? '<div class="btn sec" data-wcancel style="flex:none">ยกเลิกชิ้นท้าย</div>' : ''}</div>
     ${slots}${grades}<div class="wrows">${rows}</div><div class="s" style="margin-top:6px;text-align:center">${gmTab === 'cut' ? 'พลอยดิบจากเหมือง ⛏️ · เกรดของพลอยติดไปถึงเครื่องประดับ' : 'ใส่ให้น้องที่ 🐾 สัตว์เลี้ยง → แตะช่องเครื่องประดับ · เกรดสูง = โบนัสมากขึ้น'}</div>`;
   const sc0 = modal.classList.contains('on') && modal.querySelector('.gbody') ? modal.querySelector('.gbody').scrollTop : 0;
-  pop(`<h2>💎 โต๊ะช่างอัญมณี</h2>${seg}<div class="gbody">${body}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+  pop(`<h2>💎 โต๊ะช่างอัญมณี</h2>${seg}<div class="gbody">${body}</div>${lock ? '' : goBtn()}<div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
     if (e.target.closest('[data-stp]')) return stOpen(o, () => gemPop(id));
+    if (e.target.closest('[data-go]')) { goQueue(o, () => gemPop(id)) && gemPop(id); return }
     const t = e.target.closest('[data-gt]'); if (t) { gmTab = t.dataset.gt; return gemPop(id) }
     const gq = e.target.closest('[data-gq]'); if (gq) { gmQ = +gq.dataset.gq; return gemPop(id) }
     const gs = e.target.closest('[data-gs]'); if (gs) { gmSl = gs.dataset.gs; return gemPop(id) }
     if (e.target.closest('[data-wget]')) { const g = CR.collect(S, id); if (g && g.full) { delete g.full; fullToast('shed') } if (!g || !Object.keys(g).length) return; toast(Object.entries(g).map(([k, v]) => `+${v} ${nmOf(k)}`).join(' ')); after(); hud(); return gemPop(id) }
     if (e.target.closest('[data-wcancel]')) { if (CR.cancelLast(S, id)) { toast('ยกเลิกแล้ว คืนของ'); after() } return gemPop(id) }
-    const w = e.target.closest('[data-gr]'); if (!w) return; const r = w.dataset.gr, R = CR.RECIPES[r];
-    const n = qN[r] || 1, wy = CR.why(S, id, r, n); if (wy === 'pet') { noPetToast(o); return stOpen(o, () => gemPop(id)) } if (wy === 'q') return toast(`คิวเต็ม (${CR.WB_Q} ช่อง)`); if (wy || !CR.enqueue(S, id, r, Date.now(), n)) return toast('ของไม่พอ (ต้องเกรดเดียวกัน): ' + Object.entries(R.in).map(([k, v]) => `${nmOf(k)} ${v}`).join(' + '));
-    qN[r] = 1; after(); hud(); gemPop(id);
   });
   { const b = modal.querySelector('.gbody'); if (b && sc0) b.scrollTop = sc0 } curPop = 'gem:' + id;
   bindQty(r => CR.maxN(S, r), (r, c) => { const R = CR.RECIPES[r], q = modal.querySelector(`[data-qo="${r}"]`), t = modal.querySelector(`[data-qt="${r}"]`); if (q) q.textContent = '×' + c; if (t) t.textContent = durTxt(R.sec * Math.max(1, c) / (JB.speed(S, JB.siteOfObj(o)) || 1)) });
@@ -1479,25 +1485,25 @@ function granaryPop(tab = gTab, inHome = false, id = gId) {
   const gsp = gq ? JB.speed(S, JB.siteOfObj(gq)) || 1 : 0;
   const list = CR.recipesOf('granary').filter(r => !CR.recipeLock(S, r)), rows = list.map(r => { const R = CR.RECIPES[r], [k, n] = Object.entries(R.out)[0], f = FOODS[k], mx = mxOf(r), c = (qtyH(r, mx), qN[r]);
     const ins = Object.entries(R.in).map(([q, v]) => `<span class="${CR.have(S, q) >= v ? '' : 'bad'}">${icOf(q)}${v}</span>`).join(' ');
-    return `<div class="crow ${mx ? '' : 'dim'}" data-cr="${r}"><div class="ctop"><b class="wic">${f.ic}</b><div style="flex:1;text-align:left;min-width:0"><b>${f.name}</b> <small class="s">×${n} ต่อชุด · มี ${S.food[k] || 0}</small><div class="s">ใช้ ${ins} · +${f.exp} EXP${gq ? ` · ⏱ <span data-qt="${r}">${durTxt(R.sec * Math.max(1, c) / gsp)}</span>` : ''}</div></div><div class="btn ${c ? 'gold' : 'off'}" data-cgo>ทำ</div></div>
+    return `<div class="crow ${mx ? '' : 'dim'}" data-cr="${r}"><div class="ctop"><b class="wic">${f.ic}</b><div style="flex:1;text-align:left;min-width:0"><b>${f.name}</b> <small class="s">×${n} ต่อชุด · มี ${S.food[k] || 0}</small><div class="s">ใช้ ${ins} · +${f.exp} EXP${gq ? ` · ⏱ <span data-qt="${r}">${durTxt(R.sec * Math.max(1, c) / gsp)}</span>` : ''}</div></div></div>
       ${qtyH(r, mx)}</div>` }).join('');
   const go = !inHome && F.granaries(S).find(q => q.id === gId), upRow = upRowOf(go);
   const now = Date.now(); if (gq) gq.q = gq.q || []; const rd = gq ? CR.ready(gq, now) : 0;
   const qH = gq ? `${staffRow(gq)}<div class="wqs">${Array.from({ length: CR.WB_Q }, (_, i) => gq.q[i]).map(j => wqH(j, now, icOf)).join('')}</div>
     <div style="display:flex;gap:6px;margin-top:6px"><div class="btn ${rd ? 'gold' : 'off'}" data-wget style="flex:1">${rd ? `เก็บของที่เสร็จ (${rd})` : 'ยังไม่มีของเสร็จ'}</div>${gq.q.length > rd ? '<div class="btn sec" data-wcancel style="flex:none">ยกเลิกชิ้นท้าย</div>' : ''}</div>` : '';
-  const body = cookT ? `${qH}<div class="s" style="margin:4px 2px 0">${gq ? 'เลือกจำนวน − ＋ แล้วกด ทำ = ต่อคิว (น้องทำให้ · ใช้เวลา)' : 'เลือกจำนวน − ＋ แล้วกด ทำ = ได้อาหารทันที'}</div>${rows || '<div class="s" style="padding:20px;text-align:center">ยังไม่มีเมนูที่ทำได้ · ปลูกผักให้ปลดล็อกก่อน</div>'}` : gBar('granary') + upRow + bagBody('granary');
-  pop(`<h2>${inHome ? '🍳 ครัว' : '🏚️ ยุ้ง'}</h2>${inHome ? '' : `<div class="seg gseg"><div class="${cookT ? 'on' : ''}" data-gt="cook">🍳 ทำอาหาร</div><div class="${cookT ? '' : 'on'}" data-gt="bag">🥕 ผักในยุ้ง</div></div>`}<div class="gbody">${body}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+  const body = cookT ? `${qH}<div class="s" style="margin:4px 2px 0">${gq ? 'เลือกจำนวนได้หลายเมนู แล้วกด ทำ ด้านล่าง = ต่อคิว (เมนูละ 1 ช่อง)' : 'เลือกจำนวนได้หลายเมนู แล้วกด ทำ ด้านล่าง = ได้อาหารทันที'}</div>${rows || '<div class="s" style="padding:20px;text-align:center">ยังไม่มีเมนูที่ทำได้ · ปลูกผักให้ปลดล็อกก่อน</div>'}` : gBar('granary') + upRow + bagBody('granary');
+  pop(`<h2>${inHome ? '🍳 ครัว' : '🏚️ ยุ้ง'}</h2>${inHome ? '' : `<div class="seg gseg"><div class="${cookT ? 'on' : ''}" data-gt="cook">🍳 ทำอาหาร</div><div class="${cookT ? '' : 'on'}" data-gt="bag">🥕 ผักในยุ้ง</div></div>`}<div class="gbody">${body}</div>${cookT && rows ? goBtn() : ''}<div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
     const t = e.target.closest('[data-gt]'); if (t) return granaryPop(t.dataset.gt);
+    if (e.target.closest('[data-go]')) { if (gq) { goQueue(gq, () => granaryPop('cook')) && granaryPop('cook'); return }
+      const list = picked(); if (!list.length) return toast('เลือกจำนวนก่อน'); const all = {}; for (const [r, n] of list) { const got = CR.cook(S, r, n); if (got) { qN[r] = 0; for (const [k, v] of Object.entries(got)) all[k] = (all[k] || 0) + v } }
+      if (!Object.keys(all).length) return toast('วัตถุดิบไม่พอ'); after(); toast('🍳 ได้ ' + Object.entries(all).map(([k, v]) => `${FOODS[k].name} ×${v}`).join(' ')); return granaryPop(gTab, inHome) }
     if (gq && e.target.closest('[data-stp]')) return stOpen(gq, () => granaryPop('cook'));
     if (gq && e.target.closest('[data-wget]')) { const g = CR.collect(S, gq.id); if (g && g.full) { delete g.full; fullToast('granary') } if (!g || !Object.keys(g).length) return; toast('🍳 ได้ ' + Object.entries(g).map(([k, v]) => `${icOf(k)}×${v}`).join(' ')); after(); hud(); return granaryPop('cook') }
     if (gq && e.target.closest('[data-wcancel]')) { if (CR.cancelLast(S, gq.id)) { toast('ยกเลิกแล้ว คืนวัตถุดิบ'); after() } return granaryPop('cook') }
     const sc = e.target.closest('[data-sell]'); if (sc) return sellItemPop(sc.dataset.sell, () => granaryPop('bag'));
-    const row = e.target.closest('[data-cr]'); if (!row) return; const r = row.dataset.cr, mx = mxOf(r);
-    if (e.target.closest('[data-cgo]')) { const n = qN[r] || 0; if (!n) return toast('วัตถุดิบไม่พอ'); if (gq) { const w = CR.why(S, gq.id, r, n); if (w === 'pet') { noPetToast(gq); return stOpen(gq, () => granaryPop('cook')) } if (w === 'q') return toast(`คิวเต็ม (${CR.WB_Q} ชิ้น)`); if (w || !CR.enqueue(S, gq.id, r, Date.now(), n)) return toast('วัตถุดิบไม่พอ'); qN[r] = 1; after(); toast('🍳 เข้าคิวแล้ว'); return granaryPop('cook') }
-      const got = CR.cook(S, r, n); if (!got) return toast('วัตถุดิบไม่พอ'); qN[r] = 1; after(); toast('🍳 ได้ ' + Object.entries(got).map(([k, v]) => `${FOODS[k].name} ×${v}`).join(' ')); return granaryPop(gTab, inHome) }
   });
   curPop = 'gr';
-  bindQty(mxOf, (r, c) => { const R = CR.RECIPES[r], row = modal.querySelector(`[data-cr="${r}"]`), q = modal.querySelector(`[data-qo="${r}"]`), t = modal.querySelector(`[data-qt="${r}"]`); if (q) q.textContent = '×' + c * Object.values(R.out)[0]; if (t && gq) t.textContent = durTxt(R.sec * Math.max(1, c) / (JB.speed(S, JB.siteOfObj(gq)) || 1)); const g = row && row.querySelector('[data-cgo]'); if (g) g.className = 'btn ' + (c ? 'gold' : 'off') });
+  bindQty(mxOf, (r, c) => { const R = CR.RECIPES[r], row = modal.querySelector(`[data-cr="${r}"]`), q = modal.querySelector(`[data-qo="${r}"]`), t = modal.querySelector(`[data-qt="${r}"]`); if (q) q.textContent = '×' + c * Object.values(R.out)[0]; if (t && gq) t.textContent = durTxt(R.sec * Math.max(1, c) / (JB.speed(S, JB.siteOfObj(gq)) || 1)); });
   clearTimeout(granaryPop.t); if (gq && cookT && gq.q.length) granaryPop.t = setTimeout(function tk() { if (qBusy()) { granaryPop.t = setTimeout(tk, 1000); return } if (modal.classList.contains('on') && curPop === 'gr' && modal.querySelector('.wqs') && gTab === 'cook') { const sc = modal.querySelector('.gbody') && modal.querySelector('.gbody').scrollTop; granaryPop('cook'); const b = modal.querySelector('.gbody'); if (b && sc) b.scrollTop = sc } }, 1000);
 }
 function bagBody(b) { /* b = 'granary' (อาหาร + ผัก) · 'cold' (ปลา) · 'shed' (วัตถุดิบ) · ไม่ระบุ = ทั้งหมด */
@@ -1801,6 +1807,7 @@ function bagFull(sel = -1) {
     if (e.target.closest('[data-bup]')) { if (!BG.upgrade(S)) return toast(`🪙 ไม่พอ (ใช้ ${fmt(nx.coin)})`); toast(`🎒 เป้ ${BG.ensure(S).n} ช่องแล้ว!`); after(); return bagFull(-1) }
   });
 }
+window.__kfGo = (r, n = 1) => { for (let i = 0; i < n; i++) modal.querySelector(`.qty[data-qr="${r}"] [data-cm="1"]`).click(); modal.querySelector('[data-go]').click() }; /* เทสต์: เลือก n แล้วกด ทำ */
 window.__kf = { AU, coldPop, bagSellPop, gemLogic: GM, gemPop, jewelPick, petInfo, bagLogic: BG, bagFull, qbar, smeltLogic: SM, mineLogic: MN, jobPop, jobLogic: JB, staffAll: () => { const sp = SPECIES.findIndex(q => q.el === 'wind'); S.objs.filter(o => JB.isSt(o.k + ':' + o.id)).forEach(o => { const k = o.k + ':' + o.id; if ((S.jobs || {})[k] && S.jobs[k].pets.length) return; const id = Math.max(0, ...S.pets.map(p => p.id)) + 1; S.pets.push({ id, sp, lv: 1, exp: 0, b: 0, st: 0 }); JB.assign(S, k, id) }) }, catchAsk, albumPop, catchLogic: CT, bookPop, beachEnter, beachLeave, beachTarget, bfixPop, beachLogic: BEL, get bch() { return bch }, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, bagPop, sellPop, granaryPop, cookN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
 Cloud.init(onUser).then(ok => { fbReady = ok; drawTitle() });
