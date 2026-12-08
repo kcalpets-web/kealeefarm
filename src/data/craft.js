@@ -3,7 +3,7 @@
 // อาหาร: ทำเองถูกกว่าซื้อ (ขนมเม็ด ×3 ≈ 90🪙 ใช้ผักขายได้ ~48🪙)
 export const WB_Q = 1; /* ผู้ออกแบบ 8 ธ.ค.: ทำทีละงาน ไม่มีคิว (เดิม 5) */
 // สถานี (ผู้ออกแบบ 6 ธ.ค.): อาหาร = 'cook' (🏚️ ยุ้ง / 🍳 ครัวในบ้าน · เสร็จทันที เลือกจำนวน · sec ไม่ใช้แล้ว) · วัตถุดิบ = 🔨 โต๊ะช่าง (ต่อคิว)
-export const STATION = { food: 'granary', mat: 'shed' }; /* v0.50 อาหาร = คิวที่ 🏚️ ยุ้ง (ต้องมีน้อง) · 🍳 ครัวในบ้านทำทันที (cook) */ export const MAT_LV = 4; /* แปรรูปปลดล็อก Lv 4 (เท่าโต๊ะช่างเดิม) */
+export const STATION = { food: 'granary', mat: 'shed', grow: 'field' }; /* v0.50 อาหาร = คิวที่ 🏚️ ยุ้ง (ต้องมีน้อง) · 🍳 ครัวในบ้านทำทันที (cook) */ export const MAT_LV = 4; /* แปรรูปปลดล็อก Lv 4 (เท่าโต๊ะช่างเดิม) */
 export const RECIPES = {
   plank: { cat: 'mat', in: { wood: 3 }, out: { plank: 1 }, sec: 120 },
   brick: { cat: 'mat', in: { stone: 3 }, out: { brick: 1 }, sec: 180 },
@@ -26,3 +26,7 @@ export const RECIPES = {
   bento: { cat: 'food', in: { f_octo: 1, f_shrimp: 2 }, out: { bento: 3 }, sec: 60 },
   sharkstew: { cat: 'food', in: { f_shark: 1, melon: 1 }, out: { sharkstew: 3 }, sec: 60 },
 };
+
+/* 🌱 v0.50 ปลูกผักที่แปลง (ผู้ออกแบบ 8 ธ.ค.): g_<ผัก> = เมล็ด 🪙 × 9 ต้น → ผัก 9 (เกรดสุ่มตอนเก็บ) · ไม่มีเลือกจำนวน */
+import { CROPS, BUILD } from './farm.js';
+for (const [k, c] of Object.entries(CROPS)) RECIPES['g_' + k] = { cat: 'grow', in: { coin: c.seed * (BUILD.field.n || 9) }, out: { [k]: BUILD.field.n || 9 }, sec: c.sec, crop: k };

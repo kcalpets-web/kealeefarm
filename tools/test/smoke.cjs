@@ -26,32 +26,24 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const st1 = await ev(() => ({ clear: __kf.S.stat.clear || 0, fiber: __kf.S.inv.fiber })); console.log('เคลียร์:', JSON.stringify(st1)); if (st1.clear < 2) errs.push('เคลียร์หญ้าไม่ได้');
   await shot('4-cleared');
   await p.click('#qCard'); await p.waitForTimeout(300);
-  // ปลูกแครอท (วาร์ปไปใกล้แปลงก่อน ให้อยู่ในจอ)
+  // 🌱 v0.50 แปลงผัก = ที่ผลิต: แตะแปลง → หน้าแปลง (น้องประจำ · การ์ดผัก) → ปลูก → โต → เก็บในหน้า
   await ev(() => __kf.view.teleport(-.5, 1.5)); await p.waitForTimeout(1200);
   const FC = `o => __kf.view.toScreen(o.x + 1.5, .1, o.z + 1.5)`;
-  const plot = await ev(f => eval(f)(__kf.S.objs.find(o => o.k === 'field' && !o.crop)), FC);
-  await tap(...plot); await p.waitForTimeout(3500); await shot('5-plant');
-  const pr = await p.$('[data-t="carrot"]'); if (pr) { await pr.click(); await p.waitForTimeout(300) } else errs.push('ไม่เห็นเมล็ดให้เลือก');
-  if (!(await ev(() => __kf.S.objs.some(o => o.crop && o.n === 9)))) errs.push('แตะเมล็ดแล้วไม่ปลูกทั้งแปลง 9 ต้น');
-  // เร่งเวลาให้โต แล้วเก็บ
-  await ev(() => { for (const o of __kf.S.objs) if (o.crop) o.at -= 3600e3; __kf.sync() }); await p.waitForTimeout(800); await shot('6-ready');
-  const plot2 = await ev(f => eval(f)(__kf.S.objs.find(o => o.k === 'field' && o.crop)), FC);
-  await tap(...plot2); await p.waitForTimeout(500); await shot('6b-sickle'); const sk = await p.$('[data-t="sickle"]'); if (sk) await sk.click(); else errs.push('ไม่เห็นเคียว'); await p.waitForTimeout(500);
-  if (await ev(() => Object.entries(__kf.S.inv).reduce((a, [k, v]) => a + (k.startsWith('carrot') ? v : 0), 0)) < 9) errs.push('แตะเคียว = เก็บทั้งแปลง 9 ไม่ได้');
-  // สร้างแปลงเพิ่ม 2 แปลง → ลากเมล็ดผ่าน 3 แปลง แล้วลากเคียวเก็บ
-  await ev(() => { const F = __kf.logic, S = __kf.S; S.inv.coin += 2000; for (const [x, z] of [[-5, 3], [-2, 3], [1, 3], [-8, 0], [-5, -3]]) if (F.canPlace(S, 'field', x, z, 0) && S.objs.filter(o => o.k === 'field').length < 3) F.place(S, 'field', x, z, 0); __kf.sync() }); await p.waitForTimeout(400);
-  for (let i = 0; i < 3; i++) { const x = await p.$('#modal.on [data-x]'); if (!x) break; await x.click(); await p.waitForTimeout(300) } await ev(() => __kf.view.teleport(-1.5, 2.5)); await p.waitForTimeout(1200);
-  const empt = await ev(f => __kf.S.objs.filter(o => o.k === 'field' && !o.crop).map(eval(f)), FC); console.log('แปลงว่าง', JSON.stringify(empt));
-  await tap(empt[0][0], empt[0][1]); await p.waitForTimeout(600); await shot('6c0-seed');
-  const seed = await p.$('[data-t="carrot"]'); const bb = await seed.boundingBox();
-  await p.mouse.move(bb.x + 25, bb.y + 25); await p.mouse.down(); for (const q of empt) await p.mouse.move(q[0], q[1], { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(300);
-  const planted = await ev(() => __kf.S.objs.filter(o => o.crop).length); console.log('ลากปลูก:', planted, '/', empt.length); if (planted < Math.min(3, empt.length)) errs.push('ลากเมล็ดปลูกหลายแปลงไม่ได้');
-  await ev(() => { for (const o of __kf.S.objs) if (o.crop) o.at -= 3600e3; __kf.sync() }); await p.waitForTimeout(600); await shot('6c-fields');
-  const full = await ev(f => __kf.S.objs.filter(o => o.crop).map(eval(f)), FC);
-  await tap(full[0][0], full[0][1]); await p.waitForTimeout(400); const sk2 = await (await p.$('[data-t="sickle"]')).boundingBox();
-  await p.mouse.move(sk2.x + 25, sk2.y + 25); await p.mouse.down(); for (const q of full) await p.mouse.move(q[0], q[1], { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(300);
-  const left = await ev(() => __kf.S.objs.filter(o => o.crop).length); console.log('ลากเคียว เหลือ:', left); if (left > 0) errs.push('ลากเคียวเก็บไม่ครบ');
-  const h = await ev(() => __kf.S.inv.carrot); console.log('แครอท:', h); if (h < 1) errs.push('เก็บผักไม่ได้');
+  await ev(() => { for (const o of __kf.S.objs) if (o.k === 'field') { o.q = []; delete o.crop; delete o.n; delete o.at } __kf.sync() });
+  const plot = await ev(f => eval(f)(__kf.S.objs.find(o => o.k === 'field')), FC);
+  await tap(...plot); await p.waitForTimeout(2500); await shot('5-plant');
+  if (!(await p.$('#modal.on .phead'))) errs.push('แตะแปลงต้องเปิดหน้าแปลงผัก (มีน้องประจำ)');
+  if (await p.$('#modal.on .pslide')) errs.push('แปลงผักต้องไม่มีแถบเลื่อน');
+  if (!(await ev(() => { const o = __kf.S.objs.find(o => o.k === 'field'); return !!(__kf.S.jobs['field:' + o.id] || {}).pets?.length }))) errs.push('แปลงแรกต้องมีน้องช่วยปลูก');
+  { const c = await p.$('#modal.on [data-pr="g_carrot"]'); if (c) await c.click(); else errs.push('ไม่เห็นการ์ดแครอท'); await p.waitForTimeout(200); const g = await p.$('#modal.on [data-pgo]'); if (g) await g.click(); else errs.push('ไม่เห็นปุ่มปลูก'); await p.waitForTimeout(400) }
+  if (!(await ev(() => __kf.S.objs.some(o => o.crop === 'carrot' && o.n === 9)))) errs.push('ปลูกแล้วต้องได้แครอท 9 ต้น');
+  await shot('5b-growing');
+  await ev(() => { for (const o of __kf.S.objs) if (o.crop && o.q && o.q[0]) o.q[0].end = Date.now() - 1; __kf.sync() }); await p.waitForTimeout(1500); await shot('6-ready');
+  { const g = await p.$('#modal.on [data-pget]'); if (g) await g.click(); else errs.push('ไม่เห็นปุ่มเก็บผัก'); await p.waitForTimeout(500) }
+  if (await ev(() => Object.entries(__kf.S.inv).reduce((a, [k, v]) => a + (k.startsWith('carrot') ? v : 0), 0)) < 9) errs.push('เก็บในหน้าแปลง = ได้แครอท 9 ไม่ได้');
+  if (await ev(() => __kf.S.objs.some(o => o.crop))) errs.push('เก็บแล้วแปลงต้องว่าง');
+  await shot('6b-harvested'); await closeAll();
+  const h = await ev(() => Object.entries(__kf.S.inv).reduce((a, [k, v]) => a + (k.startsWith('carrot') ? v : 0), 0)); console.log('แครอท:', h);
   // ขาย
   await closeAll();
   await ev(() => __kf.view.teleport(1.5, -1.5)); await p.waitForTimeout(1200);

@@ -3,14 +3,14 @@ import { RECIPES, WB_Q, STATION, MAT_LV } from '../data/craft.js';
 import { CROPS, ITEMS, QUAL, qKey } from '../data/farm.js';
 import '../data/beach.js'; import '../data/catch.js'; import { SMELT } from '../data/smelt.js'; import { GEM } from '../data/gem.js'; /* 💎 พลอย/เครื่องประดับ (cat gem/jewel → โต๊ะช่างอัญมณี · ตรงเกรด) */ /* 🔥 ลงทะเบียนแท่งแร่ (cat bar → เตาหลอม) */ /* 🐟 ลงทะเบียนปลาใน ITEMS (สูตรอาหารปลา) */
 import { FOODS } from '../data/pets.js';
-import { lockOf, canPay, pay, space, fits } from '../farm/logic.js';
+import { lockOf, canPay, pay, space, fits, harvest } from '../farm/logic.js';
 import { speed, siteOfObj, advance } from '../job/logic.js'; /* 🐾 v0.50 ที่ผลิตต้องมีน้อง (ความเร็ว = รวมความเหมาะ) */
 export { RECIPES, WB_Q, STATION, MAT_LV };
-export const isStation = o => !!o && (o.k === 'shed' || o.k === 'granary' || o.k === 'furnace' || o.k === 'gembench');
+export const isStation = o => !!o && (o.k === 'shed' || o.k === 'granary' || o.k === 'furnace' || o.k === 'gembench' || o.k === 'field'); /* 🌱 v0.50 แปลงผัก = ที่ผลิต */
 export const recipesOf = k => Object.keys(RECIPES).filter(r => STATION[RECIPES[r].cat] === k);
 export const isFood = k => !!FOODS[k];
 // สูตรล็อกถ้าอาหารที่ได้หรือผักที่ใช้ยังไม่ปลดล็อก
-export const recipeLock = (s, r) => { if (RECIPES[r].lv) { if (s.lv < RECIPES[r].lv) return { lv: RECIPES[r].lv } } else if (RECIPES[r].cat === 'mat' && s.lv < MAT_LV) return { lv: MAT_LV }; /* 🃏 การ์ดมี lv ของตัวเอง */ if (RECIPES[r].cat === 'bar' && s.lv < SMELT.lv) return { lv: SMELT.lv }; if ((RECIPES[r].cat === 'gem' || RECIPES[r].cat === 'jewel') && s.lv < GEM.lv) return { lv: GEM.lv }; for (const k of Object.keys(RECIPES[r].out)) if (FOODS[k]) { const l = lockOf(s, FOODS[k]); if (l) return l } for (const k of Object.keys(RECIPES[r].in)) if (CROPS[k]) { const l = lockOf(s, CROPS[k]); if (l) return { ...l, crop: k } } return null };
+export const recipeLock = (s, r) => { if (RECIPES[r].crop) return lockOf(s, CROPS[RECIPES[r].crop]); if (RECIPES[r].lv) { if (s.lv < RECIPES[r].lv) return { lv: RECIPES[r].lv } } else if (RECIPES[r].cat === 'mat' && s.lv < MAT_LV) return { lv: MAT_LV }; /* 🃏 การ์ดมี lv ของตัวเอง */ if (RECIPES[r].cat === 'bar' && s.lv < SMELT.lv) return { lv: SMELT.lv }; if ((RECIPES[r].cat === 'gem' || RECIPES[r].cat === 'jewel') && s.lv < GEM.lv) return { lv: GEM.lv }; for (const k of Object.keys(RECIPES[r].out)) if (FOODS[k]) { const l = lockOf(s, FOODS[k]); if (l) return l } for (const k of Object.keys(RECIPES[r].in)) if (CROPS[k]) { const l = lockOf(s, CROPS[k]); if (l) return { ...l, crop: k } } return null };
 const wb = (s, id) => { const o = s.objs.find(q => q.id === id && isStation(q)); if (o) o.q = o.q || []; return o };
 /* n = จำนวนชุด (อาหารที่ยุ้งเลือกได้ · อื่นๆ 1) · ไม่มีน้อง = null · คืน job { r, n, st, end, paid } */
 export const why = (s, id, r, n = 1) => { const o = wb(s, id), R = RECIPES[r]; if (!o || !R || STATION[R.cat] !== o.k) return 'bad'; if (recipeLock(s, r)) return 'lock'; if (!speed(s, siteOfObj(o))) return 'pet'; if (o.q.length >= WB_Q) return 'q';
@@ -18,7 +18,7 @@ export const why = (s, id, r, n = 1) => { const o = wb(s, id), R = RECIPES[r]; i
 export function enqueue(s, id, r, now = Date.now(), n = 1) {
   n = Math.max(1, Math.floor(n) || 1); { const o0 = wb(s, id); if (o0) advance(s, siteOfObj(o0), now) } /* 🍲 เดินเวลา/อาหารก่อน */ if (why(s, id, r, n)) return null; const o = wb(s, id), R = RECIPES[r], sp = speed(s, siteOfObj(o));
   const paid = {}; for (const [k, v] of Object.entries(R.in)) for (const [pk, pv] of Object.entries(R.exact ? (s.inv[k] -= v * n, { [k]: v * n }) : takeQ(s, k, v * n))) paid[pk] = (paid[pk] || 0) + pv;
-  const last = o.q[o.q.length - 1], start = Math.max(now, last && last.end || now), job = { r, n, st: start, end: start + R.sec * n * 1000 / sp, paid }; o.q.push(job); s.stat = s.stat || {}; s.stat.proc = (s.stat.proc || 0) + 1; if (R.cat === 'gem') s.stat.gemcut = (s.stat.gemcut || 0) + 1; if (R.cat === 'bar') s.stat.smelt = (s.stat.smelt || 0) + 1; return job;
+  const last = o.q[o.q.length - 1], start = Math.max(now, last && last.end || now), job = { r, n, st: start, end: start + R.sec * n * 1000 / sp, paid, tot: R.sec * n * 1000, sp }; o.q.push(job); if (R.crop) { o.crop = R.crop; o.n = R.out[R.crop] * n; delete o.at; s.stat = s.stat || {}; s.stat.plant = (s.stat.plant || 0) + 1 } /* 🌱 แปลง: ภาพผักโตตามงาน */ s.stat = s.stat || {}; s.stat.proc = (s.stat.proc || 0) + 1; if (R.cat === 'gem') s.stat.gemcut = (s.stat.gemcut || 0) + 1; if (R.cat === 'bar') s.stat.smelt = (s.stat.smelt || 0) + 1; return job;
 }
 /* ทำได้มากสุด = เท่าที่ของพอ (ไม่เกิน MAX_N = 20 ต่อครั้ง · ผู้ออกแบบ 8 ธ.ค.) */
 export const MAX_N = 20;
@@ -27,6 +27,7 @@ export const ready = (o, now = Date.now()) => (o.q || []).filter(j => j.end && j
 export const paused = o => (o.q || []).some(j => !j.end); /* เรียกน้องกลับหมด = คิวหยุดรอ */
 export function collect(s, id, now = Date.now()) {
   const o = wb(s, id); if (!o) return null; advance(s, siteOfObj(o), now); const got = {}; s.food = s.food || {};
+  if (o.k === 'field') { const j = o.q[0]; if (!j || !(j.end && j.end <= now)) return got; const r = harvest(s, id, now); if (!r) return got; if (r.full) got.full = 1; Object.assign(got, r.got || {}); if (r.up) got.up = r.up; if (!o.crop) o.q.shift(); return got } /* 🌱 เก็บผัก: สุ่มเกรด · คลังเต็ม = เหลือในแปลง */
   while (o.q.length && o.q[0].end && o.q[0].end <= now) { const n0 = o.q[0].n || 1, out = Object.fromEntries(Object.entries(RECIPES[o.q[0].r].out).filter(([k]) => !isFood(k)).map(([k, v]) => [k, v * n0])); if (!fits(s, out)) { got.full = 1; break } /* 🏚️ ยุ้งเต็ม = รอในโต๊ะ */
     const j = o.q.shift(), n = j.n || 1, R = RECIPES[j.r]; for (const [k, v] of Object.entries(R.out)) { if (isFood(k)) s.food[k] = (s.food[k] || 0) + v * n; else s.inv[k] = (s.inv[k] || 0) + v * n; got[k] = (got[k] || 0) + v * n }
     s.stat = s.stat || {}; s.stat.craft = (s.stat.craft || 0) + n; if (R.cat === 'food') { s.stat.cook = (s.stat.cook || 0) + n; if (Object.keys(R.in).some(k => (ITEMS[k] || {}).fish)) s.stat.fcook = (s.stat.fcook || 0) + n } }
@@ -53,6 +54,6 @@ export function cancelLast(s, id, now = Date.now()) {
 }
 // ผู้ออกแบบ 8 ธ.ค. ทำทีละงาน: ยกเลิกงานที่ยังไม่เสร็จ (เริ่มแล้วก็ได้) → คืนของทั้งหมด
 export function cancelRun(s, id, now = Date.now()) { const o = wb(s, id); if (!o || !o.q.length) return false; advance(s, siteOfObj(o), now); const j = o.q[o.q.length - 1]; if (j.end && j.end <= now) return false;
-  o.q.pop(); for (const [k, v] of Object.entries(j.paid || RECIPES[j.r].in)) s.inv[k] = (s.inv[k] || 0) + v; return true }
+  o.q.pop(); for (const [k, v] of Object.entries(j.paid || RECIPES[j.r].in)) s.inv[k] = (s.inv[k] || 0) + v; if (o.k === 'field') { delete o.crop; delete o.n } return true }
 // เก็บ/รื้อโต๊ะ → ของที่ทำเสร็จเข้ากระเป๋า · ที่ยังไม่เสร็จคืนวัตถุดิบ
 export function unload(s, o, now = Date.now()) { if (!isStation(o) || !o.q) return; s.food = s.food || {}; for (const j of o.q) { const R = RECIPES[j.r], done = j.end && j.end <= now, src = done ? R.out : j.paid || R.in, m = done ? j.n || 1 : 1; for (const [k, v] of Object.entries(src)) { if (done && isFood(k)) s.food[k] = (s.food[k] || 0) + v * m; else s.inv[k] = (s.inv[k] || 0) + v * m } } o.q = [] }

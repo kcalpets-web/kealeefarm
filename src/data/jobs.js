@@ -15,6 +15,7 @@ export const JOB = {
   shed: { name: 'โรงงานและคลัง', ic: '🏭', verb: 'แปรรูป', st: 1, suit: { earth: 1.5, fire: 1.2 }, lvs: ST_LVS() },
   granary: { name: 'โรงครัว', ic: '🏚️', verb: 'ทำอาหาร', st: 1, suit: { fire: 1.5, leaf: 1.2 }, lvs: ST_LVS() },
   furnace: { name: 'เตาหลอม', ic: '🔥', verb: 'หลอมแร่', st: 1, suit: { fire: 1.5, earth: 1.2 }, lvs: ST_LVS() },
+  field: { name: 'แปลงผัก', ic: '🌱', verb: 'ปลูกผัก', st: 1, suit: { leaf: 1.5, water: 1.2 }, lvs: ST_LVS() }, /* ผู้ออกแบบ 8 ธ.ค.: แปลง = ที่ผลิต ต้องมีน้อง */
   gembench: { name: 'โต๊ะช่างอัญมณี', ic: '💎', verb: 'เจียระไน', st: 1, suit: { earth: 1.5, water: 1.2 }, lvs: ST_LVS() },
 };
 export const PET_LV_BONUS = .02;

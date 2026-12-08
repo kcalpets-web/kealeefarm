@@ -21,9 +21,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     const tr = spot('woodtree', 1).map(([x, z]) => { const o = { id: ++S.seq, k: 'woodtree', x, z, r: 0, at: 0 }; S.objs.push(o); return o.id });
     const db = spot('plot', 2).map(([x, z]) => { const d = { id: ++S.seq, deb: 1, k: 'weed', x, z }; S.debris.push(d); return d.id }); __kf.view.sync(); return { pl, tr, db, c0: S.inv.carrot || 0 } } catch (e) { return e.stack } }); if (typeof ids === 'string') { console.log(ids); process.exit(1) }
   await shot('w1-start');
-  let done = false; for (let i = 0; i < 60 && !done; i++) { await p.waitForTimeout(500); done = await ev(ids => { const S = __kf.S; return !S.debris.length && ids.pl.every(id => !S.objs.find(o => o.id === id).crop) && !S.objs.some(o => ids.tr.includes(o.id) && __kf.logic.treeStage(o) >= 1) }, ids); if (i === 6) await shot('w2-working') }
-  if (!done) errs.push('ชาวสวนต้องเก็บผักแปลง 3×3 · เคลียร์หญ้า 2 กอ · ตัดต้นไม้เอง: ' + JSON.stringify(await ev(ids => [__kf.S.debris.length, ids.pl.map(id => __kf.S.objs.find(o => o.id === id).crop)], ids)));
-  if ((await ev(() => Object.entries(__kf.S.inv).filter(([k]) => k === 'carrot' || k.startsWith('carrot_q')).reduce((a, [, v]) => a + v, 0))) < ids.c0 + 9) errs.push('เก็บผักแล้วต้องได้แครอท 9');
+  let done = false; for (let i = 0; i < 60 && !done; i++) { await p.waitForTimeout(500); done = await ev(ids => { const S = __kf.S; return !S.debris.length && !S.objs.some(o => ids.tr.includes(o.id) && __kf.logic.treeStage(o) >= 1) }, ids); if (i === 6) await shot('w2-working') }
+  if (!done) errs.push('ชาวสวนต้องเคลียร์หญ้า 2 กอ · ตัดต้นไม้เอง: ' + JSON.stringify(await ev(ids => [__kf.S.debris.length, ids.pl.map(id => __kf.S.objs.find(o => o.id === id).crop)], ids)));
+  if (!(await ev(ids => ids.pl.every(id => __kf.S.objs.find(o => o.id === id).crop === 'carrot'), ids))) errs.push('v0.50 ชาวสวนไม่เก็บผักแล้ว (เก็บในหน้าแปลงเท่านั้น)');
   await shot('w3-done'); await ev(() => document.getElementById('modal').classList.remove('on')); /* เลเวลอัปจากผัก 9 หัว */
   // ไม่มีงาน = เดินเล่น
   { const a = await ev(() => __kf.view.farmerPos()); await p.waitForTimeout(8000); const b2 = await ev(() => __kf.view.farmerPos()); if (Math.hypot(a[0] - b2[0], a[1] - b2[1]) < .5) errs.push('ว่างแล้วต้องเดินเล่น') }

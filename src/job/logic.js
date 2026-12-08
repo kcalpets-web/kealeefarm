@@ -44,7 +44,7 @@ const objOf = (s, site) => (s.objs || []).find(o => o.id === +site.split(':')[1]
 export function retime(o, sp0, sp1, now = Date.now()) { if (!o || !o.q) return; let cur = now;
   for (const j of o.q) { if (j.end && j.end <= now) continue;
     const left = j.end ? (j.end - Math.max(now, j.st != null ? j.st : now)) * sp0 : j.left || 0;
-    if (sp1 > 0) { j.st = cur; j.end = cur + left / sp1; cur = j.end; delete j.left } else { j.left = left; delete j.end; delete j.st } } }
+    if (sp1 > 0) { j.st = cur; j.end = cur + left / sp1; j.sp = sp1; cur = j.end; delete j.left } else { j.left = left; delete j.end; delete j.st } } }
 export const full = (s, site) => has(s, site) && s.jobs[site].n >= cap(s, site);
 
 /* ---------- ผลิต ---------- */

@@ -107,6 +107,7 @@ const stJob = (s, o) => { if (s.jobs) delete s.jobs[o.k + ':' + o.id] }; /* 🐾
 // คอกสัตว์ถูกเก็บ/รื้อ → อาหารในรางคืนกระเป๋า · น้องออกจากคอก (ดู src/pen/logic.js)
 function unpen(s, o) {
   stJob(s, o);
+  if (o.k === 'field' && o.q && o.q.length) { const j = o.q[0], done = j.end && j.end <= Date.now(); if (done && o.crop) stash(s, { [o.crop]: o.n || 0 }); else for (const [k, v] of Object.entries(j.paid || {})) s.inv[k] = (s.inv[k] || 0) + v; o.q = []; delete o.crop; delete o.n; delete o.at; return } /* 🌱 เก็บ/รื้อแปลง: โตแล้ว = ผักเข้าคลัง · ยังไม่โต = คืนค่าเมล็ด */
   if (o.k === 'granary' && o.q) { o.k = 'shed'; unpen(s, o); o.k = 'granary'; return } /* 🏚️ v0.50 ยุ้งมีคิวอาหาร */
   if (o.k === 'mill' && s.jobs && s.jobs['mill:' + o.id]) { const j = s.jobs['mill:' + o.id]; delete s.jobs['mill:' + o.id]; stash(s, j.got || {}); return } /* 🪵 น้องกลับ · ไม้ที่ค้างเข้าคลัง */
   if ((o.k === 'workbench' || o.k === 'kitchen' || o.k === 'shed' || o.k === 'furnace' || o.k === 'gembench') && o.q) { /* โต๊ะช่าง: เสร็จแล้ว → ของเข้ากระเป๋า · ยังไม่เสร็จ → คืนวัตถุดิบ */ const now = Date.now(); s.food = s.food || {}; for (const j of o.q) { const R = RECIPES[j.r], done = j.end && j.end <= now, m = done ? j.n || 1 : 1; for (const [k, v] of Object.entries(done ? R.out : j.paid || R.in)) { if (done && !ITEMS[k]) s.food[k] = (s.food[k] || 0) + v * m; else s.inv[k] = (s.inv[k] || 0) + v * m } } delete o.q; stJob(s, o); return }
@@ -222,8 +223,10 @@ export function clearDebris(s, id, rnd = Math.random) {
 }
 
 // ---------- ปลูก / เก็บ / ขาย ----------
-export const stage = (o, now = Date.now()) => o.crop ? Math.min(1, (now - o.at) / (CROPS[o.crop].sec * 1000)) : 0;
-export const left = (o, now = Date.now()) => Math.max(0, CROPS[o.crop].sec - (now - o.at) / 1000);
+/* 🌱 v0.50 แปลง = ที่ผลิต (ผู้ออกแบบ 8 ธ.ค.): ปลูก = งานในคิว o.q[0] (น้องเร่ง · หมดแรง = หยุด) · tot = งานทั้งหมด (ms ที่ความเร็ว 1) · sp = ความเร็วล่าสุด */
+const gj = o => o.k === 'field' && o.q && o.q[0];
+export const stage = (o, now = Date.now()) => { const j = gj(o); if (j) { if (j.end && j.end <= now) return 1; const tot = j.tot || 1, rem = j.end ? (j.end - now) * (j.sp || 1) : j.left || tot; return Math.max(0, Math.min(1, 1 - rem / tot)) } return o.crop && o.at != null ? Math.min(1, (now - o.at) / (CROPS[o.crop].sec * 1000)) : 0 };
+export const left = (o, now = Date.now()) => { const j = gj(o); if (j) return j.end ? Math.max(0, (j.end - now) / 1000) : Infinity; return Math.max(0, CROPS[o.crop].sec - (now - o.at) / 1000) };
 export const isField = o => !!o && (o.k === 'plot' || o.k === 'field');
 export const plotN = o => BUILD[o.k].n || 1; /* ต้นต่อแปลง: 3×3 = 9 */
 export const seedCost = (o, crop) => CROPS[crop].seed * plotN(o);
