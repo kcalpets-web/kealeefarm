@@ -33,6 +33,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { __kf.S.pot.end = Date.now() - 1; __kf.potRun() }); await W(300);
   if (await ev(() => !!__kf.S.pot) || !(await ev(() => !!__kf.S.potLast))) errs.push('ครบ 1 ชม. ต้องหยุดต้ม');
   await ev(() => __kf.granaryPop()); await W(300); if (!(await vis('#modal [data-padd]'))) errs.push('ต้มเสร็จแล้วกลับเป็นหน้าเลือก'); await close();
+  /* v0.59 ไอคอนเหนือหัวน้องว่างงาน: 💤 ไม่มีงาน · 📦 เต็ม · 😫 หมดแรง · แตะ = หน้างาน */
+  { const r = await ev(() => { const S = __kf.S, fs = Object.keys(S.jobs).find(k => k.startsWith('field:')), o = S.objs.find(q => q.id === +fs.split(':')[1]); o.q = []; const a = __kf.petWhy(fs)[1];
+      __kf.craftLogic.enqueue(S, o.id, 'g_carrot'); const b = __kf.petWhy(fs); o.q[0].end = Date.now() - 1; const c = __kf.petWhy(fs)[1]; S.pets.find(p => p.id === S.jobs[fs].pets[0]).en = 0; delete o.q[0].end; o.q[0].left = 1e5; const d = __kf.petWhy(fs)[1]; return [a, b, c, d, fs].join() });
+    if (!r.startsWith('💤,,📦,😫')) errs.push('petWhy ' + r); await W(2500); await shot('pot6-why');
+    if (!(await ev(() => document.querySelectorAll('.pwhy').length >= 1))) errs.push('ต้องมีไอคอนเหนือหัวน้องว่างงาน');
+    await ev(() => document.querySelector('.pwhy').click()); await W(300); if (!(await ev(() => document.getElementById('modal').classList.contains('on')))) errs.push('แตะไอคอน = เปิดหน้างาน'); await close() }
   /* v0.56 เซฟเก่ามีเกรด → รวมเป็นชนิดเดียว */
   { const r = await ev(() => { const s = { inv: { carrot: 2, carrot_q1: 3, carrot_q4: 1, copper_q2: 5, cg_ruby_q3: 1 }, bag: { sl: [{ k: 'f_crab_q2', n: 4 }] }, pets: [{ id: 1, eq: { ring: 'j_ring_ruby_q2' } }], ord: { list: [{ lines: [{ k: 'carrot', n: 2, q: 1 }] }] }, objs: [] }; __kf.v56Mig(s);
       return [s.inv.carrot, s.inv.copper, s.inv.cg_ruby, Object.keys(s.inv).some(k => /_q\d$/.test(k)), s.bag.sl[0].k, s.pets[0].eq.ring, s.ord.list[0].lines[0].q === undefined].join() });
