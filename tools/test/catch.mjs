@@ -19,6 +19,8 @@ ok(JSON.stringify(CT.targets(u)) === JSON.stringify([B]), 'จับได้เ
 const r = CT.tryCatch(s, B, 'card1', () => .99); ok(r.ok && r.pet && s.inv.card1 === 2 && !s.team.includes(r.pet.id) && s.team.length === 1, 'ครั้งแรกสำเร็จ · การ์ดหาย 1 · น้องใหม่ไม่เข้าทีมเอง');
 ok(CT.odds(s, L, 'card1') === .05 && CT.odds(s, L, 'card2') === .12 && CT.odds(s, L, 'card3') === .25 && CT.odds(s, B, 'card1') === .6 && CT.odds(s, B, 'card2') === .8 && CT.odds(s, B, 'card3') === .95, 'โอกาสตามตาราง ระดับน้อง × เกรดการ์ด (ทั่วไป 60/80/95 · ตำนาน 5/12/25)');
 const m = CT.tryCatch(s, L, 'card1', () => .5); ok(m && !m.ok && s.inv.card1 === 1 && !PL.has(s, L), 'พลาด = การ์ดหาย ไม่ได้น้อง');
+{ const z = CT.zone('card1', .5), z3 = CT.zone('card3', .5); ok(CT.barBonus(z, .5) === .2 && CT.barBonus(z, .5 + z.g / 2 + .01) === .1 && CT.barBonus(z, .5 + z.w / 2 + .01) === 0 && z3.g > z.g && z3.w > z.w, 'แถบจังหวะ: ทอง +20 เขียว +10 · การ์ดดีโซนกว้าง');
+  ok(CT.oddsB(s, L, 'card1', .2) === .25 && CT.oddsB(s, B, 'card3', .2) === .95, 'โบนัสบวกโอกาส · เพดาน 95%'); }
 const d = CT.tryCatch(s, B, 'card1', () => 0); ok(d.ok && !d.pet && d.shard > 0 && s.inv.card1 === 0, 'จับตัวซ้ำ = เศษ');
 ok(CT.tryCatch(s, B, 'card1') === null, 'ไม่มีการ์ด = จับไม่ได้');
 ok(['k1', 'k2', 'k3', 'k4'].every(k => IL.mobSpots(k).filter(q => q.wild != null).length >= 3 && IL.mobSpots(k).every(q => q.wild == null || ['B', 'R'].includes(SPECIES[q.wild].rar))), 'ภูตป่าเดินบนเกาะ เกาะละ 3+ ตัว (ทั่วไป/หายาก)');

@@ -1,17 +1,21 @@
 // KEALEE FARM · 🃏 ตรรกะจับภูตป่าด้วยการ์ด + 📖 สมุดการ์ด (ไม่มีภาพ · ตัวเลข src/data/catch.js)
 // ชนะแล้ว → targets (ภูตป่าที่ล้ม ไม่ใช่ตัวคุม/บอส) → tryCatch (ใช้การ์ด 1 ใบ · ครั้งแรกสำเร็จแน่) → gain (ซ้ำ = เศษ · ไม่เข้าทีมเอง)
-import { CARDS, CAGES, OLD_CAGE, CATCH_P, CATCH_T, CATCH_MAX, FREE_CARDS, FREE_CAGES, ALBUM_GOAL } from '../data/catch.js';
+import { CATCH_BAR, CARDS, CAGES, OLD_CAGE, CATCH_P, CATCH_T, CATCH_MAX, FREE_CARDS, FREE_CAGES, ALBUM_GOAL } from '../data/catch.js';
 import { SPECIES } from '../data/pets.js';
 import { gain } from '../pets/logic.js';
-export { CARDS, CAGES, CATCH_P, FREE_CARDS, FREE_CAGES, ALBUM_GOAL };
+export { CATCH_BAR, CARDS, CAGES, CATCH_P, FREE_CARDS, FREE_CAGES, ALBUM_GOAL };
 export const cardList = s => Object.keys(CARDS).filter(k => (s.inv[k] || 0) > 0), cageList = cardList;
 export const first = s => !((s.stat || {}).caught);
 export const odds = (s, sp, card) => first(s) ? 1 : (CATCH_T[SPECIES[sp].rar] || CATCH_T.L)[Object.keys(CARDS).indexOf(card)] ?? .05;
 /* หน่วยศัตรูที่จับได้ (จากการต่อสู้ที่ชนะ) */
 export const targets = units => units.filter(u => u.side === 'f' && u.wild != null && !u.guardian && !u.big).map(u => u.wild);
-export function tryCatch(s, sp, card, rnd = Math.random) {
+/* 🎯 แถบจังหวะ: zone(card, c) โซนกลางที่ c · barBonus(z, x) = โบนัสเมื่อหยุดเข็มที่ x (0–1) */
+export const zone = (card, c = .5) => { const [g, w] = CATCH_BAR.w[card] || CATCH_BAR.w.card1; c = Math.max(w / 2, Math.min(1 - w / 2, c)); return { c, g, w } };
+export const barBonus = (z, x) => { const d = Math.abs(x - z.c); return d <= z.g / 2 ? CATCH_BAR.gold : d <= z.w / 2 ? CATCH_BAR.green : 0 };
+export const oddsB = (s, sp, card, bonus = 0) => first(s) ? 1 : Math.min(CATCH_MAX, odds(s, sp, card) + bonus);
+export function tryCatch(s, sp, card, rnd = Math.random, bonus = 0) {
   if (!CARDS[card] || !((s.inv[card] || 0) > 0) || !SPECIES[sp]) return null;
-  const p = odds(s, sp, card); s.inv[card]--; s.stat = s.stat || {};
+  const p = oddsB(s, sp, card, bonus); s.inv[card]--; s.stat = s.stat || {};
   if (rnd() >= p) { s.stat.catchMiss = (s.stat.catchMiss || 0) + 1; return { ok: false, p } }
   s.stat.caught = (s.stat.caught || 0) + 1; const r = gain(s, sp, false); dex(s); return { ok: true, p, ...r };
 }

@@ -730,18 +730,33 @@ function catchFlow() { const list = bat ? CT.targets(bat.units) : []; if (!list.
 function catchAsk(sp) { return new Promise(res => { const Q = SPECIES[sp], own = PL.has(S, sp);
   /* 🃏 v0.60 (ผู้ออกแบบ 8 ธ.ค.): การ์ดเป็นช่องเรียงแถวแบบเลือกวัตถุดิบ · แตะเลือก (ขอบทอง) → ปุ่ม 🃏 จับ ล่างสุด · ไม่มีการ์ด = ช่องจาง */
   let sel = Object.keys(CT.CARDS).find(k => S.inv[k] > 0);
+  /* 🎯 v0.60 แถบจังหวะ (ผู้ออกแบบ 8 ธ.ค.): แตะ 🃏 จับ → เข็มวิ่งไปมา · แตะตรงไหนก็ได้ = หยุด · ทอง +20% เขียว +10% · การ์ดดีโซนกว้าง · ไม่แตะ = หยุดเอง (CATCH_BAR.auto) */
+  let bar = null, pend = null; const B = CT.CATCH_BAR;
+  const barX = () => { const ph = ((performance.now() - bar.t0) / 1000 / B.sec) % 2; return ph < 1 ? ph : 2 - ph };
+  const barRun = k => { const z = CT.zone(k, .3 + Math.random() * .4), C = CT.CARDS[k], pc = v => (v * 100).toFixed(1) + '%';
+    bar = { k, z, t0: performance.now(), done: false };
+    popR(`<h2>${C.ic} จับ${Q.name}!</h2><div style="text-align:center;margin:4px 0">${pic(sp, 72)}</div>
+      <div class="s" style="text-align:center">แตะให้เข็มหยุดใน <b style="color:#c88a10">ทอง +${Math.round(B.gold * 100)}%</b> · <b style="color:#3a9a40">เขียว +${Math.round(B.green * 100)}%</b></div>
+      <div class="cbar" data-stop><i class="g2" style="left:${pc(z.c - z.w / 2)};width:${pc(z.w)}"></i><i class="g1" style="left:${pc(z.c - z.g / 2)};width:${pc(z.g)}"></i><i class="nd" id="cNd"></i></div>
+      <div class="cbres" id="cbRes">${CT.first(S) ? 'ครั้งแรกจับได้แน่!' : `โอกาส ${Math.round(CT.odds(S, sp, k) * 100)}%`}</div>
+      <div class="btn big" data-stop style="margin-top:8px">✋ หยุด!</div>`, hnd, res);
+    const loop = () => { if (!bar || bar.done) return; const nd = document.getElementById('cNd'); if (!nd) { bar = null; return } nd.style.left = (barX() * 100) + '%';
+      if (performance.now() - bar.t0 > B.auto * 1000) return barStop(); requestAnimationFrame(loop) }; requestAnimationFrame(loop) };
+  const barStop = () => { const x = barX(), b = CT.barBonus(bar.z, x), k = bar.k; bar.done = true; const nd = document.getElementById('cNd'); if (nd) nd.style.left = (x * 100) + '%';
+    const r = document.getElementById('cbRes'); if (r) { r.className = 'cbres ' + (b >= B.gold ? 'au' : b ? 'ok' : ''); r.textContent = b >= B.gold ? `✨ ทอง! +${Math.round(b * 100)}% → ${Math.round(CT.oddsB(S, sp, k, b) * 100)}%` : b ? `👍 เขียว +${Math.round(b * 100)}% → ${Math.round(CT.oddsB(S, sp, k, b) * 100)}%` : `พลาดโซน · โอกาส ${Math.round(CT.oddsB(S, sp, k, 0) * 100)}%` }
+    sfx(b ? 'coin' : 'tap'); setTimeout(() => { bar = null; pend = { b }; hnd({ target: { closest: q => q === '[data-cg]' ? { dataset: { cg: k } } : null } }) }, 700) };
   const draw = msg => { const cs = Object.keys(CT.CARDS); if (!(S.inv[sel] > 0)) sel = cs.find(k => S.inv[k] > 0) || sel;
     popR(`<h2>🃏 จับ${Q.name}?</h2><div style="text-align:center;margin:4px 0">${pic(sp, 72)}<div class="s">${rtag(sp)} ${RAR_TH[Q.rar] || ''} · ${ELEM[Q.el] || ''}${own ? ' · มีแล้ว (จับได้ = 🧩 เศษ)' : ' · 📖 การ์ดใหม่!'}</div></div>
       ${msg || ''}<div class="ctiles">${cs.map(k => { const C = CT.CARDS[k], n = S.inv[k] || 0; return `<div class="ctile tap ${k === sel ? 'on' : ''} ${n ? '' : 'off'}" data-cs="${k}"><b>${C.ic}</b><span>${C.name}</span><small>มี ${n} · ${Math.round(CT.odds(S, sp, k) * 100)}%</small></div>` }).join('')}</div>
       <div class="s" style="text-align:center;margin-top:6px">${CT.first(S) ? 'ครั้งแรกจับได้แน่! · ' : ''}พลาด = การ์ดหาย · ทำการ์ดเพิ่มที่ 🃏 โต๊ะทำการ์ด</div>
-      <div style="display:flex;gap:8px;margin-top:10px"><div class="btn big sec" data-cx style="flex:1">ปล่อยไป</div><div class="btn big ${S.inv[sel] > 0 ? '' : 'off'}" data-cg="${sel}" style="flex:2">🃏 จับ ${Math.round(CT.odds(S, sp, sel) * 100)}%</div></div>`,
-    e => { const t = e.target.closest('[data-cs]'); if (t) { if (!(S.inv[t.dataset.cs] > 0)) return toast(`ไม่มี${CT.CARDS[t.dataset.cs].name} · ทำที่ 🃏 โต๊ะทำการ์ด`); sel = t.dataset.cs; return draw(msg) }
+      <div style="display:flex;gap:8px;margin-top:10px"><div class="btn big sec" data-cx style="flex:1">ปล่อยไป</div><div class="btn big ${S.inv[sel] > 0 ? '' : 'off'}" data-cg="${sel}" style="flex:2">🃏 จับ ${Math.round(CT.odds(S, sp, sel) * 100)}%</div></div>`, hnd, res) };
+  const hnd = e => { if (bar) { if (!bar.done) barStop(); return } const t = e.target.closest('[data-cs]'); if (t) { if (!(S.inv[t.dataset.cs] > 0)) return toast(`ไม่มี${CT.CARDS[t.dataset.cs].name} · ทำที่ 🃏 โต๊ะทำการ์ด`); sel = t.dataset.cs; return draw(msg) }
       if (e.target.closest('[data-cx]')) { close(); return res() } const c = e.target.closest('[data-cg]'); if (!c) return; const k = c.dataset.cg; if (!(S.inv[k] > 0)) return toast(`ไม่มี${CT.CARDS[k].name} · ทำที่ 🏭`);
-      const r = CT.tryCatch(S, sp, k); if (!r) return; save(S); hud();
+      if (!pend) return barRun(k); const bonus = pend.b; pend = null; const r = CT.tryCatch(S, sp, k, Math.random, bonus); if (!r) return; save(S); hud();
       if (!r.ok) { sfx('lose'); return (S.inv[k] || Object.keys(CT.CARDS).some(q => S.inv[q] > 0)) ? draw(`<div class="row" style="background:#ffe8e8"><span class="ic">💨</span><b>หลุดจากการ์ด! ลองอีกครั้ง?</b></div>`) : (close(), toast(`💨 ${Q.name}หนีไปแล้ว · การ์ดหมด`), res()) }
       sfx('win'); after(); if (!r.pet) { close(); toast(`🧩 มี${Q.name}แล้ว → เศษ +${r.shard}`); return res() }
       popR(`<h2>🎉 จับ${Q.name}ได้!</h2><div class="cflip">${petCard(sp, { big: 1, p: r.pet })}</div><div class="s" style="text-align:center;margin:8px 0">📖 การ์ดเข้าสมุดแล้ว (${CT.count(S)}/${SPECIES.length}) · ส่งไปทำงานได้ที่ 🐾 สัตว์</div>
-        <div style="display:flex;gap:8px"><div class="btn big sec" data-alb style="flex:1">📖 สมุดการ์ด</div><div class="btn big" data-x style="flex:1">ตกลง</div></div>`, e2 => { if (e2.target.closest('[data-alb]')) { close(); res(); albumPop() } }, res) }, res) };
+        <div style="display:flex;gap:8px"><div class="btn big sec" data-alb style="flex:1">📖 สมุดการ์ด</div><div class="btn big" data-x style="flex:1">ตกลง</div></div>`, e2 => { if (e2.target.closest('[data-alb]')) { close(); res(); albumPop() } }, res) };
   if (!Object.keys(CT.CARDS).some(k => S.inv[k] > 0)) { toast(`🃏 เจอ${Q.name}! แต่ไม่มีการ์ด · ทำที่ 🃏 โต๊ะทำการ์ด`); return res() }
   draw() }) }
 /* 📖 สมุดการ์ด 60 ช่อง: 12 ใบต่อหน้า · มี = การ์ดจริง (แตะ = ดูน้อง) · ยังไม่มี = เงาดำ + ที่พบ · ครบตามขั้น = รับ 💎 */
