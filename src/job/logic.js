@@ -37,11 +37,13 @@ export const pets = (s, site) => has(s, site) ? s.jobs[site].pets.map(id => s.pe
 export const perHour = (s, site, list = pets(s, site)) => list.filter(fresh).reduce((a, p) => a + mulOf(site, p), 0) * 3600 / J(site).sec;
 /* 🏭 ที่ผลิต (JOB[k].st): site = '<ชนิด>:<id>' · ความเร็วคิว = รวมความเหมาะทุกตัว (0 = ไม่มีน้อง = ต่อคิวไม่ได้/หยุดรอ) */
 export const isSt = site => !!(J(site) || {}).st;
-export const siteOfObj = o => o.k + ':' + o.id;
+export const siteOfObj = o => o.land ? o.k : o.k + ':' + o.id;
+/* v0.53 ⛏️ เหมือง · 🎣 ท่าน้ำ = ที่ผลิตบนหาด (ไม่อยู่ใน s.objs) · ของเสมือน s.land[k] = { id: k, k, land: 1, q } */
+export const landObj = (s, k) => { s.land = s.land || {}; const o = s.land[k] || (s.land[k] = { id: k, k, land: 1, q: [] }); o.q = o.q || []; return o };
 export const speed = (s, site, list = pets(s, site)) => list.filter(fresh).reduce((a, p) => a + mulOf(site, p), 0) * (isSt(site) ? L(s, site).sp || 1 : 1);
 /* ผู้ออกแบบ 8 ธ.ค.: ที่ผลิตน้อง 1 ตัว · เซฟเก่าที่มีหลายตัว = เก็บตัวที่เหมาะสุด ที่เหลือว่าง (เรียกหลังโหลดเซฟ) */
 export function oneSt(s, now = Date.now()) { let n = 0; for (const [site, j] of Object.entries(s.jobs || {})) { if (!isSt(site) || j.pets.length <= 1) continue; advance(s, site, now); const sp0 = speed(s, site), best = pets(s, site).sort((a, b) => mulOf(site, b) - mulOf(site, a))[0]; j.pets = best ? [best.id] : []; retime(objOf(s, site), sp0, speed(s, site), now); n++ } return n }
-const objOf = (s, site) => (s.objs || []).find(o => o.id === +site.split(':')[1]);
+const objOf = (s, site) => site.includes(':') ? (s.objs || []).find(o => o.id === +site.split(':')[1]) : JOB[site] && JOB[site].st ? landObj(s, site) : null;
 /* น้องเปลี่ยน → เลื่อนเวลาเสร็จของคิวที่ยังไม่เสร็จ (ส่วนที่ทำไปแล้วเก็บไว้) · ความเร็ว 0 = หยุดรอ (j.left = งานที่เหลือ ms ที่ความเร็ว 1) */
 export function retime(o, sp0, sp1, now = Date.now()) { if (!o || !o.q) return; let cur = now;
   for (const j of o.q) { if (j.end && j.end <= now) continue;
@@ -61,8 +63,12 @@ export function rollFish(lv, rnd) {
   if (FISH[k].junk) return { k, q: 0 }; let v = rnd() * Math.max(.1, 1 - R.qb), q = 0; for (let j = QUAL.length - 1; j > 0; j--) { if (v < QUAL[j].p) { q = j; break } v -= QUAL[j].p } return { k, q };
 }
 /* 📖 สมุดปลา (s.beach.book/best) · ชนิดใหม่ = 💎 */
-function book(s, k, q) { s.beach = s.beach || { fix: [] }; const b = s.beach; b.book = b.book || {}; b.best = b.best || {}; const fresh = !b.book[k]; b.book[k] = (b.book[k] || 0) + 1; if (q > (b.best[k] || 0)) b.best[k] = q;
+export function book(s, k, q) { s.beach = s.beach || { fix: [] }; const b = s.beach; b.book = b.book || {}; b.best = b.best || {}; const fresh = !b.book[k]; b.book[k] = (b.book[k] || 0) + 1; if (q > (b.best[k] || 0)) b.best[k] = q;
   s.stat = s.stat || {}; s.stat.fish = (s.stat.fish || 0) + 1; if (FISH[k].rar && FISH[k].rar !== 'B') s.stat['fish' + FISH[k].rar] = (s.stat['fish' + FISH[k].rar] || 0) + 1; return fresh && FISH[k].rar ? BOOK_GEM[FISH[k].rar] : 0 }
+/* v0.53 ที่ผลิตบนหาด: สุ่มของ 1 ชิ้น (สมุดปลานับตอนเก็บ) */
+export function rollUnit(kind, lv, rnd = Math.random) { const o = {}, add = (k, n = 1) => { o[k] = (o[k] || 0) + n };
+  if (kind === 'mine') { add(rollMine(lv, rnd)); if (rnd() < MINE_JOB.gem(lv)) add('gem'); if (rnd() < MINE_JOB.spirit(lv)) add('spirit'); return o }
+  const f = rollFish(lv, rnd); add(qKey(f.k, f.q)); return o }
 function roll(s, site, j, rnd) {
   const kind = kindOf(site), add = (k, n = 1) => { j.got[k] = (j.got[k] || 0) + n };
   if (kind === 'mill') { add('wood'); return }

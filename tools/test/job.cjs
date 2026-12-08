@@ -50,12 +50,14 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { __kf.S.lv = 1; __kf.onLand('mine') }); await W(300); if (/เหมือง/.test(await modal()) && await ev(() => document.getElementById('modal').classList.contains('on'))) errs.push('Lv 1 เหมืองต้องล็อก');
   await ev(() => { __kf.S.lv = 6; __kf.sync(); __kf.onLand('mine'); document.querySelector('.omenu .gatebtn').click() }); await W(400); if (!/เหมือง/.test(await modal()) || !(await ev(() => !!document.querySelector('#modal [data-pswap]')))) errs.push('Lv 6 เปิดหน้าเหมือง');
   await ev(i => { document.querySelector('#modal [data-pswap]').click(); document.querySelector(`#modal [data-jp="${i}"]`).click() }, pids[1]); await W(300);
-  await ev(() => { const j = __kf.S.jobs.mine; j.t -= 3 * 3600e3; __kf.jobPop('mine') }); await W(300); await shot('j6-mine');
-  if (!(await ev(() => __kf.S.jobs.mine.n > 0))) errs.push('เหมือง 3 ชม. ต้องมีของ');
+  /* v0.53 เหมือง = ที่ผลิต: สั่ง → เสร็จ → เก็บ */
+  await ev(() => __kf.wbPop('mine')); await W(300); if ((await ev(() => { window.__kfGo('m_dig', 30); return __kf.S.land.mine.q[0] && __kf.S.land.mine.q[0].n })) !== 20) errs.push('เหมืองสั่ง 30 = ได้ 20 (ความจุ)'); await shot('j6-mine');
+  { const n0 = await ev(() => Object.values(__kf.S.inv).reduce((a, b) => a + b, 0)); await ev(() => { const j = __kf.S.land.mine.q[0]; j.end = Date.now() - 1; j.st = j.end - 1e3; __kf.wbPop('mine') }); await W(300); await ev(() => document.querySelector('#modal [data-pget]').click()); await W(300);
+    if (!((await ev(() => Object.values(__kf.S.inv).reduce((a, b) => a + b, 0))) >= n0 + 20) || (await ev(() => __kf.S.land.mine.q.length))) errs.push('เก็บของจากเหมือง') }
   /* 🍲 พลังงานน้อง: เร่งจนหมด → 😫 หยุดทำงาน → ให้อาหาร → ทำต่อ */
-  await ev(i => { const p = __kf.S.pets.find(q => q.id === i); p.en = 0; __kf.S.food = { kibble: 200 }; for (const k of Object.keys(__kf.S.inv)) if (/^(carrot|wheat|cabbage|pumpkin|morning|tomato|corn|melon|sunflower|eggplant|blueberry|grape)/.test(k)) delete __kf.S.inv[k]; __kf.jobPop('mine') }, pids[1]); await W(300);
+  await ev(i => { const p = __kf.S.pets.find(q => q.id === i); p.en = 0; __kf.S.food = { kibble: 200 }; for (const k of Object.keys(__kf.S.inv)) if (/^(carrot|wheat|cabbage|pumpkin|morning|tomato|corn|melon|sunflower|eggplant|blueberry|grape)/.test(k)) delete __kf.S.inv[k]; __kf.wbPop('mine') }, pids[1]); await W(300);
   if (!/เหนื่อย/.test(await modal())) errs.push('น้องพลังงาน 0 ต้องขึ้นเหนื่อย');
-  if (await ev(() => __kf.jobLogic.perHour(__kf.S, 'mine')) > 0) errs.push('น้องเหนื่อยต้องหยุดผลิต'); await shot('j7-tired');
+  if (await ev(() => __kf.jobLogic.speed(__kf.S, 'mine')) > 0) errs.push('น้องเหนื่อยต้องหยุดผลิต'); await shot('j7-tired');
   await ev(() => document.querySelector('#modal [data-sfeed]').click()); await W(300);
   if (!/ให้อาหารน้อง/.test(await modal())) errs.push('ปุ่มให้อาหารต้องเปิดหน้าให้อาหาร');
   await ev(() => document.querySelector('#modal [data-cm="max"]').click()); await W(200); await shot('j8-feed');
@@ -63,7 +65,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => document.querySelector('#modal [data-go]').click()); await W(300);
   const en1 = await ev(i => __kf.S.pets.find(q => q.id === i).en, pids[1]), f1 = await ev(() => Object.values(__kf.S.food).reduce((a, b) => a + b, 0));
   if (!(en1 > 0) || Math.min(100, (f0 - f1) * 2) !== Math.round(en1)) errs.push(`ขนมเม็ด ⚡2: พลังงานต้องขึ้น 2 ต่อชิ้น (en ${en1} ใช้ ${f0 - f1})`);
-  if (!(await ev(() => __kf.jobLogic.perHour(__kf.S, 'mine')) > 0)) errs.push('ให้อาหารแล้วต้องผลิตต่อ'); await shot('j9-fed');
+  if (!(await ev(() => __kf.jobLogic.speed(__kf.S, 'mine')) > 0)) errs.push('ให้อาหารแล้วต้องผลิตต่อ'); await shot('j9-fed');
   await ev(() => document.querySelector('#modal [data-wfb]').click()); await W(300); if (!/เหมือง/.test(await modal())) errs.push('กลับจากให้อาหาร → หน้าเหมือง');
   /* 🏭 ที่ผลิต: ปุ่ม จัดน้อง + ให้อาหาร คู่กัน */
   await ev(() => { __kf.staffAll(); const o = __kf.S.objs.find(o => o.k === 'shed'); __kf.wbPop(o.id) }); await W(300); await shot('j10-shed');

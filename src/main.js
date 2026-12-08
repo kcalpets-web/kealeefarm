@@ -69,7 +69,9 @@ const recipeMig = s => { for (const o of s.objs || []) if (o.q && o.q.some(j => 
 /* v0.52 🪵 โรงไม้เป็นที่ผลิต: ไม้ที่ค้างเข้าคลัง · 🃏 โต๊ะทำการ์ดฟรี 1 ตัว (ผู้เล่นเดิม Lv 3 ขึ้นไป · วางเองจากร้าน) */
 const v52Mig = s => { if (s.v52 || !s.objs) return; s.v52 = 1; for (const o of s.objs) { const j = (s.jobs || {})['mill:' + o.id]; if (o.k !== 'mill' || !j) continue; for (const [k, v] of Object.entries(j.got || {})) s.inv[k] = (s.inv[k] || 0) + v; j.got = {}; j.n = 0; j.acc = 0; j.lv = Math.min(j.lv || 0, 2) }
   if ((s.lv || 1) >= 3 && !s.objs.some(o => o.k === 'cardbench')) { s.store = s.store || {}; s.store.cardbench = (s.store.cardbench || 0) + 1; s.cardFree = 1 } };
-const mig = s => { if (!s) return s; recipeMig(s); v52Mig(s); PL.migrate(F.migrate(s)); if (F.migKitchen(s)) { const h = H.ensure(s); h.store.kitchen = (h.store.kitchen || 0) + 1; s.kitv = 1 } if (s.objs && F.migStores(s)) s.stMsg = 1; if (s.objs && F.migField(s)) s.fldMsg = 1; if (s.objs && JB.migrate(s, BAIT, PICKS, bandOf)) s.jobMsg = 1; /* 🏚️ โต๊ะครัว → ยุ้ง + ชุดครัวในบ้านฟรี (v0.27.7) */ if (s.objs && F.migPen(s)) s.penMsg = 1; if (s.inv && CT.migrate(s)) s.cageMsg = 1; if (s.jobs) JB.oneSt(s); /* ที่ผลิตน้อง 1 ตัว */ if (fieldMig(s)) s.fldpMsg = 1; return s }; /* v0.50 เอาคอกออก · 🪤 กรงไม้ฟรี */
+/* v0.53 เหมือง/ท่าน้ำเป็นที่ผลิต: ของที่ค้างเข้าคลัง · น้องทำงานต่อ (ขั้นเดิม) */
+const v53Mig = s => { if (s.v53) return; s.v53 = 1; for (const k of ['mine', 'fish']) { const j = (s.jobs || {})[k]; if (!j) continue; s.inv = s.inv || {}; for (const [i, v] of Object.entries(j.got || {})) s.inv[i] = (s.inv[i] || 0) + v; j.got = {}; j.n = 0; j.acc = 0 } };
+const mig = s => { if (!s) return s; recipeMig(s); v52Mig(s); v53Mig(s); PL.migrate(F.migrate(s)); if (F.migKitchen(s)) { const h = H.ensure(s); h.store.kitchen = (h.store.kitchen || 0) + 1; s.kitv = 1 } if (s.objs && F.migStores(s)) s.stMsg = 1; if (s.objs && F.migField(s)) s.fldMsg = 1; if (s.objs && JB.migrate(s, BAIT, PICKS, bandOf)) s.jobMsg = 1; /* 🏚️ โต๊ะครัว → ยุ้ง + ชุดครัวในบ้านฟรี (v0.27.7) */ if (s.objs && F.migPen(s)) s.penMsg = 1; if (s.inv && CT.migrate(s)) s.cageMsg = 1; if (s.jobs) JB.oneSt(s); /* ที่ผลิตน้อง 1 ตัว */ if (fieldMig(s)) s.fldpMsg = 1; return s }; /* v0.50 เอาคอกออก · 🪤 กรงไม้ฟรี */
 let S = mig(load()), user = null, cloudOk = false, mode = 'title', view = null, low = localStorage.getItem('kealeefarm_low') === '1';
 /* 🎵 เสียง (ผู้ออกแบบ 7 ธ.ค.): เพลงตามที่ (ฟาร์ม เกาะ ต่อสู้ เหมือง หาด) · เสียงเอฟเฟกต์ · ระดับเสียงเก็บในเครื่องนี้ (kealeefarm_vol) · เปิดเสียงหลังแตะจอครั้งแรก */
 const MUS = { island: 'island', explore: 'island', battle: 'battle', mine: 'mine', beach: 'beach', boat: 'beach' };
@@ -1260,7 +1262,7 @@ const hms = sec => { sec = Math.max(0, Math.ceil(sec)); return [Math.floor(sec /
 /* P = { mx(r), ic(r), nm(r), own(r), have(k), inIc(k) } · o = ที่ผลิต (null = ครัวในบ้าน ทำทันที) */
 const prodP = (extra = {}) => ({ mx: (r, o) => CR.maxN(S, r, o), ic: r => icOf(Object.keys(CR.RECIPES[r].out)[0]), nm: r => nmOf(Object.keys(CR.RECIPES[r].out)[0]), own: r => { const k = Object.keys(CR.RECIPES[r].out)[0]; return (FOODS[k] ? S.food[k] : S.inv[k]) || 0 }, have: k => CR.have(S, k), inIc: k => icOf(k), ...extra });
 const itIc = k => { const b = k.replace(/_q\d$/, ''); return CROPS[b] ? CROPS[b].ic + (k !== b ? QUAL[+k.slice(-1)].ic : '') : icOf(k) }, itNm = k => { const b = k.replace(/_q\d$/, ''); return CROPS[b] ? CROPS[b].name : nmOf(k) };
-const outN = r => Object.values(CR.RECIPES[r].out)[0];
+const outN = r => Object.values(CR.RECIPES[r].out)[0] || 1;
 const fieldTxt = (o, now) => { const j = o.q[0], d = CR.doneN(o, now), FC = CR.FIELD_CAP; if (d >= FC) return '🈵 เต็มแล้ว · เก็บเพื่อผลิตต่อ'; if (!j.end) return '⏸ หยุดรอ · ' + (JB.pets(S, JB.siteOfObj(o)).length ? 'น้องเหนื่อย ให้อาหาร' : 'ส่งน้องก่อน'); const per = CR.RECIPES[j.r].sec * 1000 / (j.sp || 1), nx = (j.end - now) % per || per; return `⏱ ต้นต่อไป ${hms(nx / 1000)} · เต็มใน ${hms((j.end - now) / 1000)}` };
 /* 🐾 หัวหน้าที่ผลิต/งานน้อง (แบบเดียวกันทุกที่ · ผู้ออกแบบ 8 ธ.ค.): ⬆ ขั้น ซ้าย · วงน้อง ⟳ กลาง · 🍲 ให้อาหาร ขวา */
 function petHead(site) { const J = JOB[JB.kindOf(site)], p = JB.pets(S, site)[0], sp = JB.speed(S, site), E = p ? JB.enOf(p) : 0;
@@ -1277,9 +1279,9 @@ function prodH(o, list, P) {
   const p = o && JB.pets(S, site)[0], sp = o ? JB.speed(S, site) : 0, J = o && JOB[o.k], E = p ? JB.enOf(p) : 0;
   const head = o ? petHead(site) : '';
   const dup = q => list.some(x => x !== q && P.nm(x) === P.nm(q)) /* สูตรอื่นที่ได้ของเดียวกัน (เช่น ไม้แผ่นจากไม้เนื้อแข็ง) → บอกวัตถุดิบ */;
-  const cards = list.map(q => `<div class="pcd ${q === r ? 'on' : ''} ${P.mx(q) ? '' : 'dim'}" data-pr="${q}"><b>${P.ic(q)}</b><span>${P.nm(q)}</span><small>มี ${fmt(P.own(q))}</small>${dup(q) ? `<i class="pfrom">${Object.keys(CR.RECIPES[q].in).map(P.inIc).join('')}</i>` : ''}</div>`).join('');
+  const cards = list.map(q => `<div class="pcd ${q === r ? 'on' : ''} ${P.mx(q) ? '' : 'dim'}" data-pr="${q}"><b>${P.ic(q)}</b><span>${P.nm(q)}</span><small>${P.sub ? P.sub(q) : 'มี ' + fmt(P.own(q))}</small>${dup(q) ? `<i class="pfrom">${Object.keys(CR.RECIPES[q].in).map(P.inIc).join('')}</i>` : ''}</div>`).join('');
   const ins = R ? Object.entries(R.in).map(([k, v]) => `<span class="${P.have(k) >= v * Math.max(1, n) ? '' : 'bad'}">${P.inIc(k)}<i data-pin="${v}">${v * Math.max(1, n)}</i></span>`).join(' ') : '';
-  const det = R ? `<div class="pdet"><b>${P.ic(r)} ${P.nm(r)} <em data-pnv>×${outN(r) * Math.max(1, n)}</em></b><div class="s">${ins ? `ใช้ ${ins}` : '🆓 ไม่ใช้วัตถุดิบ'}${mx ? '' : ' · <b class="bad">ของไม่พอ</b>'}${capC ? ` · 📦 ความจุต่อรอบ ${capC}` : ''}</div></div>
+  const det = R ? `<div class="pdet"><b>${P.ic(r)} ${P.nm(r)} <em data-pnv>×${outN(r) * Math.max(1, n)}</em></b><div class="s">${ins ? `ใช้ ${ins}` : '🆓 ไม่ใช้วัตถุดิบ'}${mx ? '' : ' · <b class="bad">ของไม่พอ</b>'}${capC ? ` · 📦 ความจุต่อรอบ ${capC}` : ''}</div>${P.note ? `<div class="s">${P.note(r)}</div>` : ''}</div>
     ${P.noN ? '' : `<div class="pslide ${mx ? '' : 'off'}"><div class="btn sec cm" data-pm="-1">−</div><small>1</small><input type="range" min="1" max="${Math.max(1, mx)}" value="${Math.max(1, n)}" data-pn ${mx > 1 ? '' : 'disabled'}><small>${mx}</small><div class="btn sec cm" data-pm="1">＋</div></div>`}` : '';
   const j = o && o.q[0]; let st = '', btn;
   if (P.field) { const FC = CR.FIELD_CAP; /* 🌱 ผลิตต่อเนื่อง ทีละต้น · ค้างในแปลงสูงสุด 100 */
@@ -1327,8 +1329,9 @@ function prodBind(o, P, again) {
     if (j.end) { if (t) t.textContent = '⏱ ' + hms((j.end - now) / 1000); if (b && j.st != null) b.style.width = Math.min(100, (now - j.st) / (j.end - j.st) * 100) + '%' } prodBind.t = setTimeout(tk, 1000) }, 1000);
 }
 function wbPop(id) {
-  const o = S.objs.find(q => q.id === id); if (!o) return close(); JB.tick(S, JB.siteOfObj(o)); o.q = o.q || [];
-  const fur = o.k === 'furnace', gen = o.k === 'mill' || o.k === 'cardbench', P = prodP(), again = () => wbPop(id);
+  const o = typeof id === 'string' ? JB.landObj(S, id) : S.objs.find(q => q.id === id); if (!o) return close(); JB.tick(S, JB.siteOfObj(o)); o.q = o.q || [];
+  const fur = o.k === 'furnace', gen = o.k === 'mill' || o.k === 'cardbench' || o.land, again = () => wbPop(id);
+  const P = o.land ? prodP({ ic: r => CR.RECIPES[r].ic, nm: r => CR.RECIPES[r].nm, sub: () => 'ของสุ่ม', note: r => CR.RECIPES[r].note + (o.k === 'fish' ? ` · 📖 สมุดปลา ${BEL.bookN(S)} ชนิด` : '') }) : prodP(); /* v0.53 ⛏️ เหมือง · 🎣 ท่าน้ำ */
   const list = CR.recipesOf(o.k).filter(r => !CR.recipeLock(S, r) && !CR.stLock(S, o, r)) /* ผู้ออกแบบ 6 ธ.ค.: เมนูที่ยังไม่ปลดล็อกไม่ต้องแสดง */;
   const seg = '' /* ผู้ออกแบบ 8 ธ.ค.: ไม่มีแท็บวัตถุดิบในคลัง (การ์ดบอกจำนวนแล้ว · ดูทั้งหมดที่ 📦 คลัง) */, lockMat = !gen && S.lv < (fur ? SM.SMELT.lv : CR.MAT_LV); /* v0.52 🪵 โรงไม้ · 🃏 โต๊ะทำการ์ด ใช้หน้านี้ด้วย */
   const body = lockMat ? `<div class="s" style="padding:30px 10px;text-align:center">🔒 ${fur ? 'หลอมแร่' : 'แปรรูป'}ปลดล็อกที่ Lv ${fur ? SM.SMELT.lv : CR.MAT_LV}<br>${fur ? 'แร่จากเหมือง → แท่งแร่ ใช้อัปเหมือง/ทำเครื่องประดับ' : 'ไม้แผ่น อิฐ เชือก ใช้สร้างของใหม่ในร้าน'}</div>` : prodH(o, list, P);
@@ -1475,34 +1478,27 @@ function qArrowTick() {
 }
 /* 📦 ผู้ออกแบบ 8 ธ.ค.: ทุกที่ผลิต (แปลง โรงงาน โรงครัว เตาหลอม โต๊ะอัญมณี โรงผลิตไม้) มีไอคอนกลมเหนือหัว · ตัวเลขห้อย = ผลิตได้แล้ว · แตะ = เก็บทั้งฟาร์ม */
 const madeIc = m => { const k = Object.keys(m).sort((a, b) => m[b] - m[a])[0]; return k ? itIc(k) : '' }, madeN = m => Object.values(m).reduce((a, b) => a + b, 0);
-let millT = 0; const millGot = {};
 /* 🏝️ v0.51 ไอคอนกลมเหนือเหมือง/ท่าน้ำบนหาด (งานน้อง site 'mine' · 'fish') · วง = ความจุ */
-const LSITES = [['mine', 'mine'], ['fish', 'pier']], lsOn = site => JB.has(S, site) && (site !== 'mine' || MN.isOpen(S)) && (site !== 'fish' || BEL.canFish(S));
+const LSITES = [['mine', 'mine'], ['fish', 'pier']], lsOn = site => (site !== 'mine' || MN.isOpen(S)) && (site !== 'fish' || BEL.canFish(S));
+/* v0.53 เหมือง/ท่าน้ำ = ที่ผลิต (ของเสมือน S.land) · ใช้ไอคอนกลม/เก็บทั้งฟาร์มแบบเดียวกับที่ผลิตอื่น */
+const lsObjs = () => LSITES.filter(([site]) => lsOn(site)).map(([site]) => JB.landObj(S, site)), LAND_OF = Object.fromEntries(LSITES), stObjs = () => [...S.objs, ...lsObjs()];
 function collectAll() { const now = Date.now(), got = {}; let full = 0, up = null;
-  for (const o of S.objs) { if (CR.isStation(o) && o.q && o.q.length && madeN(CR.madeOf(o, now))) { const g = CR.collectDone(S, o.id, now) || {}; if (g.full) full = 1; if (g.up) up = g.up; for (const [k, v] of Object.entries(g)) if (typeof v === 'number' && k !== 'full') got[k] = (got[k] || 0) + v }
+  for (const o of stObjs()) { if (CR.isStation(o) && o.q && o.q.length && madeN(CR.madeOf(o, now))) { const g = CR.collectDone(S, o.id, now) || {}; if (g.full) full = 1; if (g.up) up = g.up; for (const [k, v] of Object.entries(g)) if (typeof v === 'number' && k !== 'full') got[k] = (got[k] || 0) + v }
   }
-  for (const [site] of LSITES) if (lsOn(site)) { JB.tick(S, site, now); if (!madeN(S.jobs[site].got || {})) continue; const g = JB.collect(S, site, now); if (g && g.full) full = 1; for (const [k, v] of Object.entries((g && g.got) || {})) got[k] = (got[k] || 0) + v; millGot['L:' + site] = {} }
   const t = Object.entries(got).filter(([, v]) => v > 0); if (!t.length) return toast(full ? '📦 คลังเต็ม · ขายของหรือใช้ก่อน' : 'ยังไม่มีของให้เก็บ');
   sfx('harvest'); toast('📦 เก็บทั้งฟาร์ม ' + t.map(([k, v]) => `+${v}${itIc(k)}`).join(' ') + (full ? ' · คลังเต็มบางส่วน' : '')); if (up) lvUp(up); after(); view.sync && view.sync() }
 function tmrTick() {
   const now = Date.now(), seen = new Set(), off = build || lay || !S;
-  if (!off && now - millT > 1000) { millT = now; 
-    for (const [site] of LSITES) if (lsOn(site)) { JB.tick(S, site, now); millGot['L:' + site] = { ...S.jobs[site].got } } }
   /* ⏱ ผู้ออกแบบ 8 ธ.ค.: ไม่ขึ้นเวลา · วงหมุนรอบไอคอนแบบนาฬิกาจับเวลา (--p = ชุดที่กำลังทำ · แปลง = ทั้งแปลง) · ⏸ = หยุด (ไม่มีน้อง/เหนื่อย) */
-  if (!off) for (const o of S.objs) { const st = CR.isStation(o) && o.q && o.q.length; if (!st) continue; seen.add(o.id);
+  if (!off) for (const o of stObjs()) { const st = CR.isStation(o) && o.q && o.q.length; if (!st) continue; seen.add(o.id);
     const m = CR.madeOf(o, now), mn = madeN(m), j = st ? o.q[0] : null, R = j && CR.RECIPES[j.r];
-    const ps = !j || j.end ? '' : JB.pets(S, JB.siteOfObj(o)).length ? '😫' : '🐾', ic = mn ? madeIc(m) : R ? (R.crop ? itIc(R.crop) : icOf(Object.keys(R.out)[0])) : '';
+    const ps = !j || j.end ? '' : JB.pets(S, JB.siteOfObj(o)).length ? '😫' : '🐾', ic = mn ? madeIc(Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'gem'))) || madeIc(m) : R ? (R.crop ? itIc(R.crop) : R.ic || icOf(Object.keys(R.out)[0])) : '';
     let pc = 1; if (j && j.end && j.end > now) { if (o.k === 'field') { const d = CR.doneN(o, now); pc = d ? d / CR.FIELD_CAP : F.stage(o, now) } else { const per = R.sec * 1000 / (j.sp || 1), rem = (j.end - now) % per; pc = rem ? 1 - rem / per : 1 } } else if (j && !j.end) pc = o.k === 'field' ? CR.doneN(o, now) / CR.FIELD_CAP : 0; else if (o.k === 'field' && j) pc = 1; /* 🌱 แปลง: วง = ค้างในแปลง x/100 */
     const html = `<div class="pbub ${mn ? 'has' : ''} ${ps ? 'stop' : ''}" ${mn ? 'data-call' : ''}><i><span>${ic}</span></i>${mn ? `<em>${fmt(mn)}</em>` : ''}${ps ? `<b class="pst">${ps}</b>` : ''}</div>`;
     let el = tmrEl[o.id]; if (!el) { el = tmrEl[o.id] = document.createElement('div'); el.className = 'tmrw'; el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { e.stopPropagation(); if (e.target.closest('[data-call]')) return collectAll(); o.k === 'granary' ? granaryPop('cook', false, o.id) : o.k === 'gembench' ? gemPop(o.id) : o.k === 'field' ? fieldPop(o.id) : wbPop(o.id) }; $('ov').appendChild(el) }
+    if (o.land) { const p = view.landPos(LAND_OF[o.k]); if (!p) continue; const [x, y] = view.toScreen(p[0], p[1] + .6, p[2]); if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html } el.firstChild && el.firstChild.style.setProperty('--p', Math.round(pc * 1000) / 10 + '%'); el.style.left = x + 'px'; el.style.top = y + 'px'; continue }
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html } { const pb = el.firstChild, v = Math.round(pc * 1000) / 10 + '%'; if (pb && pb.style.getPropertyValue('--p') !== v) pb.style.setProperty('--p', v) }
     const [cx, cz] = view.nodePos(o), [x, y] = view.toScreen(cx, 2.3, cz); el.style.left = x + 'px'; el.style.top = y + 'px' }
-  if (!off) for (const [site, lid] of LSITES) { const m = millGot['L:' + site], p = view.landPos(lid); if (!m || !lsOn(site) || !p) continue; const mn = madeN(m), ps = JB.pets(S, site).length ? '' : '🐾'; if (!mn && ps) continue;
-    const id = 'L:' + site; seen.add(id); const ic = mn ? madeIc(Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'gem' && k !== 'coin'))) || madeIc(m) : site === 'mine' ? '⛏️' : '🎣', cap = JB.cap(S, site) || 1, pc = Math.min(1, (S.jobs[site].n || 0) / cap);
-    const html = `<div class="pbub ${mn ? 'has' : ''} ${ps ? 'stop' : ''}" ${mn ? 'data-call' : ''}><i><span>${ic}</span></i>${mn ? `<em>${fmt(mn)}</em>` : ''}${ps ? `<b class="pst">${ps}</b>` : ''}</div>`;
-    let el = tmrEl[id]; if (!el) { el = tmrEl[id] = document.createElement('div'); el.className = 'tmrw'; el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { e.stopPropagation(); if (e.target.closest('[data-call]')) return collectAll(); jobPop(site) }; $('ov').appendChild(el) }
-    if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html } { const pb = el.firstChild, v = Math.round(pc * 1000) / 10 + '%'; if (pb && pb.style.getPropertyValue('--p') !== v) pb.style.setProperty('--p', v) }
-    const [x, y] = view.toScreen(p[0], p[1] + .6, p[2]); el.style.left = x + 'px'; el.style.top = y + 'px' }
   for (const id in tmrEl) if (!seen.has(id) && !seen.has(+id)) { tmrEl[id].remove(); delete tmrEl[id] }
 }
 function closePetMenu() { if (!pmEl) return; pmEl.remove(); pmEl = null; cancelAnimationFrame(pmRaf); view.holdPet(pmId, false); pmId = null }
@@ -1802,9 +1798,9 @@ $('homeHud').addEventListener('click', e => {
 /* 🏝️ v0.51 ท่าน้ำ เรือ กระท่อม เหมือง อยู่บนหาดรอบเกาะฟาร์ม (ผู้ออกแบบ 8 ธ.ค. · เลิกใช้ฉากหาดแยก + ปุ่มเมนูล่าง) · แตะ = ไอคอนกลมเหนือของ (gate menu เดียวกับของในฟาร์ม · gateId 'L:<id>') */
 const LAND_BTN = {
   boat: () => [{ ic: '🗺️', t: 'ผจญภัย', go: () => nav('adv') }, { ic: '🌍', t: 'แผนที่โลก', go: () => S.boat ? openWorld() : boatIntro() }],
-  pier: () => BEL.isFixed(S, 'pier') ? [{ ic: '🎣', t: 'ส่งน้อง', go: () => jobPop('fish') }, { ic: '📖', t: 'สมุดปลา', go: bookPop }] : [{ ic: '🔨', t: 'ซ่อม', go: () => bfixPop('pier') }],
-  hut: () => !BEL.isFixed(S, 'pier') ? (toast('🔨 ซ่อมท่าน้ำก่อน'), []) : BEL.isFixed(S, 'hut') ? [{ ic: '🎣', t: 'ท่าน้ำ', go: () => jobPop('fish') }, { ic: '📖', t: 'สมุดปลา', go: bookPop }] : [{ ic: '🔨', t: 'ซ่อม', go: () => bfixPop('hut') }],
-  mine: () => MN.isOpen(S) ? [{ ic: '⛏️', t: 'เหมือง', go: () => jobPop('mine') }] : (toast(`⛏️ หินถล่มปิดทาง · เหมืองเปิดที่ชาวสวน Lv ${MINE.lv}`), []),
+  pier: () => BEL.isFixed(S, 'pier') ? [{ ic: '🎣', t: 'ส่งน้อง', go: () => wbPop('fish') }, { ic: '📖', t: 'สมุดปลา', go: bookPop }] : [{ ic: '🔨', t: 'ซ่อม', go: () => bfixPop('pier') }],
+  hut: () => !BEL.isFixed(S, 'pier') ? (toast('🔨 ซ่อมท่าน้ำก่อน'), []) : BEL.isFixed(S, 'hut') ? [{ ic: '🎣', t: 'ท่าน้ำ', go: () => wbPop('fish') }, { ic: '📖', t: 'สมุดปลา', go: bookPop }] : [{ ic: '🔨', t: 'ซ่อม', go: () => bfixPop('hut') }],
+  mine: () => MN.isOpen(S) ? [{ ic: '⛏️', t: 'เหมือง', go: () => wbPop('mine') }] : (toast(`⛏️ หินถล่มปิดทาง · เหมืองเปิดที่ชาวสวน Lv ${MINE.lv}`), []),
 };
 function onLand(id) { wk.by = null; const k = 'L:' + id; if (gateId === k) return gateHide(); gateHide();
   if (id !== 'mine') { S.stat.beach = (S.stat.beach || 0) + 1; BEL.ensure(S).seen = 1 } /* เควส 'beach' = แตะของริมหาด */
@@ -1814,7 +1810,7 @@ function bfixPop(id) {
   const f = BFIX[id], c = BEL.canFix(S, id), have = Object.entries(f.cost).map(([k, v]) => { const n = S.inv[k] || 0; return `<span class="${n >= v ? '' : 'bad'}">${ITEMS[k].ic} ${fmt(n)}/${fmt(v)}</span>` }).join(' · ');
   pop(`<h2>🔨 ซ่อม${f.name}</h2><div style="font-size:44px;text-align:center">${f.ic}</div><div class="s" style="text-align:center">${f.gives}</div><div class="s bcost" style="text-align:center;margin-top:8px;font-weight:800">${have}</div>
     <div class="btn big ${c.ok ? '' : 'off'}" data-bfix style="margin-top:10px">🔨 ซ่อมเลย</div><div class="btn big sec" data-x style="margin-top:6px">ปิด</div>`, e => {
-    if (!e.target.closest('[data-bfix]')) return; if (!BEL.repair(S, id)) return toast(c.why || 'ของไม่พอ'); close(); after(); view.sync(); toast(`✨ ซ่อม${f.name}แล้ว! ${f.gives}`); if (id === 'pier') setTimeout(() => jobPop('fish'), 600) });
+    if (!e.target.closest('[data-bfix]')) return; if (!BEL.repair(S, id)) return toast(c.why || 'ของไม่พอ'); close(); after(); view.sync(); toast(`✨ ซ่อม${f.name}แล้ว! ${f.gives}`); if (id === 'pier') setTimeout(() => wbPop('fish'), 600) });
 }
 /* 📖 สมุดปลา: จับได้ = เห็นชื่อ จำนวน เกรดดีสุด · ยังไม่เคย = ❔ · จับครั้งแรก = 💎 */
 function bookPop() {

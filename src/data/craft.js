@@ -3,7 +3,7 @@
 // อาหาร: ทำเองถูกกว่าซื้อ (ขนมเม็ด ×3 ≈ 90🪙 ใช้ผักขายได้ ~48🪙)
 export const WB_Q = 1; /* ผู้ออกแบบ 8 ธ.ค.: ทำทีละงาน ไม่มีคิว (เดิม 5) */
 // สถานี (ผู้ออกแบบ 6 ธ.ค.): อาหาร = 'cook' (🏚️ ยุ้ง / 🍳 ครัวในบ้าน · เสร็จทันที เลือกจำนวน · sec ไม่ใช้แล้ว) · วัตถุดิบ = 🔨 โต๊ะช่าง (ต่อคิว)
-export const STATION = { food: 'granary', mat: 'shed', grow: 'field', wood: 'mill', card: 'cardbench' }; /* v0.52 🪵 โรงไม้ · 🃏 โต๊ะทำการ์ด */ /* v0.50 อาหาร = คิวที่ 🏚️ ยุ้ง (ต้องมีน้อง) · 🍳 ครัวในบ้านทำทันที (cook) */ export const MAT_LV = 4; /* แปรรูปปลดล็อก Lv 4 (เท่าโต๊ะช่างเดิม) */
+export const STATION = { food: 'granary', mat: 'shed', grow: 'field', wood: 'mill', card: 'cardbench', dig: 'mine', cast: 'fish' }; /* v0.53 ⛏️ เหมือง · 🎣 ท่าน้ำ = ที่ผลิตบนหาด (ของสุ่ม rnd) */ /* v0.52 🪵 โรงไม้ · 🃏 โต๊ะทำการ์ด */ /* v0.50 อาหาร = คิวที่ 🏚️ ยุ้ง (ต้องมีน้อง) · 🍳 ครัวในบ้านทำทันที (cook) */ export const MAT_LV = 4; /* แปรรูปปลดล็อก Lv 4 (เท่าโต๊ะช่างเดิม) */
 export const RECIPES = {
   plank: { cat: 'mat', in: { wood: 3 }, out: { plank: 1 }, sec: 120 },
   brick: { cat: 'mat', in: { stone: 3 }, out: { brick: 1 }, sec: 180 },
@@ -38,3 +38,5 @@ for (const [k, f] of Object.entries(FOODS)) { const R = Object.values(RECIPES).f
 
 /* 🪵 v0.52 โรงผลิตไม้ = ที่ผลิต: ไม้ 1 ชิ้น/2 นาที (หารความเร็วน้อง) · ไม่ใช้วัตถุดิบ */
 RECIPES.w_wood = { cat: 'wood', in: {}, out: { wood: 1 }, sec: 120 };
+RECIPES.m_dig = { cat: 'dig', in: {}, out: {}, sec: 180, rnd: 'mine', ic: '⛏️', nm: 'ขุดแร่', note: 'ได้หิน/ถ่าน/แร่สุ่ม (ขั้นสูง = แร่ลึกขึ้น) · ลุ้น 💎 💠' };
+RECIPES.f_cast = { cat: 'cast', in: {}, out: {}, sec: 240, rnd: 'fish', ic: '🎣', nm: 'ตกปลา', note: 'ได้ปลาสุ่ม (ขั้นสูง = ปลาหายากขึ้น) · ชนิดใหม่ได้ 💎' };

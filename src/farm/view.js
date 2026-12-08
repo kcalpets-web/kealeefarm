@@ -81,7 +81,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   /* 🏝️ v0.51 จุดพิเศษบนหาดรอบเกาะ (ผู้ออกแบบ 8 ธ.ค.): 🎣 ท่าน้ำ + ⛵ เรือ ด้านบน (ทะเลเหนือ) · 🛖 กระท่อมชาวประมงข้างท่า · ⛏️ ปากถ้ำเหมืองด้านซ้าย · ขยับตามขอบเกาะเมื่อขยาย */
   const LAND = bd => { const cz = (bd.z0 + bd.z1) / 2; return { pier: [bd.x1 - 3.5, bd.z0 - .2], boat: [bd.x1 - 1.3, bd.z0 - 5.6], hut: [bd.x1 - 7.6, bd.z0 - 1.9], mine: [bd.x0 - 1.9, bd.z0 - 1.6] } };
   const landPts = bd => { const L = LAND(bd); return [[L.hut[0], L.hut[1] - .3, 2.2, 1.6], [L.mine[0] - .8, L.mine[1] - .8, 2.8, 2.8]] };
-  const land = new THREE.Group(); scene.add(land); let landKey = '', boat = null, landAt = {};
+  const land = new THREE.Group(); scene.add(land); let landKey = '', boat = null, landAt = {}, workAt = {};
   function buildLand() {
     const s = S(), bd = F.bounds(s), L = LAND(bd), fix = id => ((s.beach && s.beach.fix) || []).includes(id), mOpen = (s.lv || 1) >= 6;
     const key = [bd.x0, bd.x1, bd.z0, bd.z1, fix('pier'), fix('hut'), mOpen].join(); if (key === landKey) return; landKey = key; land.clear();
@@ -91,6 +91,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     boat = put('l_boat', boatParts, L.boat[0], .05, L.boat[1], Math.PI / 2);
     put('l_hut' + +fix('hut'), fix('hut') ? hutArt : hutBroken, L.hut[0], -.22, L.hut[1]);
     put('l_mine' + +mOpen, () => mineCave(mOpen), L.mine[0], -.05, L.mine[1], -Math.PI / 4);
+    workAt = { fish: [px + .3, .36, pz - 2.3, Math.PI * .6], mine: [L.mine[0] + 2.5, 0, L.mine[1] + 1.1, Math.PI * 1.35] }; /* v0.53 น้องทำงาน: ปลายท่าน้ำ · หน้าถ้ำ */
     landAt = { pier: [px, .9, pz - 3.5], boat: [L.boat[0], 1.6, L.boat[1]], hut: [L.hut[0], 2.2, L.hut[1]], mine: [L.mine[0] + .3, 2.6, L.mine[1] + .3] };
   }
   function landHit(cx, cy) { const r = overlay.getBoundingClientRect(); let best = null, bd = 60; for (const [id, p] of Object.entries(landAt)) { const [x, y] = toScreen(...p), d = Math.hypot(x + r.left - cx, y + r.top - cy); if (d < bd) { bd = d; best = id } } return best }
@@ -132,18 +133,28 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   function syncPets() {
     const s = S(), busy = new Set([...Object.values(s.jobs || {}).flatMap(j => j.pets), ...Object.values(s.expe || {}).flatMap(e => e.pets || [])]), team = s.team || [];
     const list = (s.pets || []).filter(p => !busy.has(p.id)).sort((a, b) => (team.includes(b.id) - team.includes(a.id)) || b.lv - a.lv).slice(0, PET_SHOW);
-    const k = list.map(p => p.id + ':' + p.sp).join() + '|' + JSON.stringify(s.chunks);
+    /* v0.53 น้องที่ทำงาน = ไปยืนทำงานที่จุดงาน (ท่าน้ำ เหมือง หน้าที่ผลิต) · ออกสำรวจ = ไม่อยู่ */
+    const work = []; for (const [site, j] of Object.entries(s.jobs || {})) { const id = (j.pets || [])[0], p = id != null && (s.pets || []).find(q => q.id === id); if (!p) continue; let w = null;
+      if (!site.includes(':')) w = workAt[site] && [...workAt[site]]; else { const o = (s.objs || []).find(q => q.id === +site.split(':')[1]); if (o && !o.deb) { const [cx, cz] = center(o), [w0, d0] = F.dims(o.k, 0), th = -(o.r || 0) * Math.PI / 2, lx = w0 / 2 - .35, lz = d0 / 2 + .4; w = [cx + lx * Math.cos(th) + lz * Math.sin(th), 0, cz - lx * Math.sin(th) + lz * Math.cos(th), th + Math.PI * .8] } }
+      if (w) work.push({ p, site, w }) }
+    const k = list.map(p => p.id + ':' + p.sp).join() + '|' + work.map(q => q.p.id + ':' + q.p.sp + '@' + q.w.map(v => v.toFixed(2)).join('/')).join() + '|' + JSON.stringify(s.chunks);
     if (k === petKey) return; petKey = k; const old = new Map(petObjs.map(q => [q.id, q])); petObjs.forEach(p => scene.remove(p.o)); petObjs = [];
     list.forEach((p, i) => {
       const o = make(THREE, 'pet' + p.sp, PETS[p.sp][2], { shadow: .24 }); o.scale.setScalar(SZ);
       let ps = old.get(p.id) && old.get(p.id).p; if (!ps) { for (let t = 0; t < 30 && !ps; t++) { const x = Math.floor(pos.x + (Math.random() - .5) * 10), z = Math.floor(pos.y + (Math.random() - .5) * 10); if (petFree(x, z)) ps = new THREE.Vector2(x + .5, z + .5) } ps = ps || new THREE.Vector2(pos.x + .8, pos.y + .8) }
       o.position.set(ps.x, 0, ps.y); scene.add(o); petObjs.push({ o, p: ps, tgt: null, wait: Math.random() * 2, i, id: p.id });
     });
+    work.forEach(({ p, site, w }, i) => { const o = make(THREE, 'pet' + p.sp, PETS[p.sp][2], { shadow: .24 }); o.scale.setScalar(SZ); o.position.set(w[0], w[1], w[2]); o.rotation.y = w[3]; scene.add(o);
+      petObjs.push({ o, p: new THREE.Vector2(w[0], w[2]), tgt: null, wait: 0, i: i + 50, id: p.id, work: { site, y: w[1], ry: w[3] } }) });
   }
   /* น้องยืน/เดินไปได้เฉพาะช่องว่าง (ไม่ทับแปลง/สิ่งก่อสร้าง → แตะของได้ไม่โดนน้องบัง) */
   const petFree = (x, z) => { const s = S(); if (!occCache.m || occCache.t !== syncN) { occCache.m = F.occupancy(s); occCache.t = syncN } return F.walkable(s, x, z, occCache.m) && !occCache.m.get(x + ',' + z) };
   function updPets(dt, T) {
+    const s = S(), now = Date.now();
     for (const q of petObjs) {
+      if (q.work) { /* ทำงาน: ขยับตัวเป็นจังหวะตอนมีงาน (คิวยังไม่เสร็จ) · ว่าง = ยืนนิ่ง */ const W = q.work, o = W.site.includes(':') ? (s.objs || []).find(x => x.id === +W.site.split(':')[1]) : (s.land || {})[W.site], j = o && o.q && o.q[0], on = !!(j && j.end && j.end > now), ph = T * (W.site === 'fish' ? 2.2 : 6) + q.i;
+        if (q.hop > 0) { q.hop -= dt; q.o.position.y = W.y + Math.abs(Math.sin(q.hop * 12)) * .25; continue }
+        q.o.position.y = W.y + (on ? Math.abs(Math.sin(ph)) * (W.site === 'fish' ? .04 : .12) : 0); q.o.rotation.z = on && W.site !== 'fish' ? Math.sin(ph) * .12 : 0; q.o.rotation.x = on && W.site === 'fish' ? -.12 + Math.sin(ph * .5) * .05 : 0; continue }
       if (q.hop > 0) { q.hop -= dt; q.o.position.y = Math.abs(Math.sin(q.hop * 12)) * .25 }
       if (q.hold) { q.tgt = null; if (!(q.hop > 0)) q.o.position.y = 0; continue } /* เมนูอาหารเปิดอยู่ = ยืนรอ */
       if (q.wait > 0) { q.wait -= dt; if (!(q.hop > 0)) q.o.position.y = 0; continue }
@@ -157,7 +168,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     }
   }
   // แตะน้อง (≤ 44px บนจอ) · คืน id
-  function petAt(cx, cy) { const r = overlay.getBoundingClientRect(); let best = null, bd = 44; for (const q of petObjs) { const [x, y] = toScreen(q.p.x, .35, q.p.y), d = Math.hypot(x + r.left - cx, y + r.top - cy) ; if (d < bd) { bd = d; best = q } } return best } /* น้องในคอกที่ปิด = ต้องแตะตรงตัว (ผู้ออกแบบ 6 ธ.ค.: แตะรั้ว/มุมคอก = ไอคอนคอก) */
+  function petAt(cx, cy) { const r = overlay.getBoundingClientRect(); let best = null, bd = 44; for (const q of petObjs) { if (q.work) continue; /* น้องทำงาน = แตะผ่านไปโดนตึก */ const [x, y] = toScreen(q.p.x, .35, q.p.y), d = Math.hypot(x + r.left - cx, y + r.top - cy) ; if (d < bd) { bd = d; best = q } } return best } /* น้องในคอกที่ปิด = ต้องแตะตรงตัว (ผู้ออกแบบ 6 ธ.ค.: แตะรั้ว/มุมคอก = ไอคอนคอก) */
 
   // ---------- จอ ↔ พื้น ----------
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();

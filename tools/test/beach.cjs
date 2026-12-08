@@ -40,13 +40,15 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!/เหมาะมาก/.test(await modal())) errs.push('รายชื่อน้องต้องบอกความเหมาะ (น้ำ = เหมาะมาก)');
   await ev(() => document.querySelector('#modal [data-jp="9001"]').click()); await W(300);
   if ((await ev(() => ((__kf.S.jobs || {}).fish || { pets: [] }).pets.join())) !== '9001') errs.push('ส่งน้องตกปลาไม่สำเร็จ');
-  await ev(() => { __kf.S.jobs.fish.t -= 99 * 3600e3; __kf.jobPop('fish') }); await W(300); await shot('b8-full');
-  if (!/30\/30/.test(await modal())) errs.push('ผ่านไปนาน = ปลาเต็มเพดาน 30');
+  /* v0.53 ท่าน้ำ = ที่ผลิต: สั่ง (ความจุ 20) → เสร็จ → เก็บ */
+  if ((await ev(() => { window.__kfGo('f_cast', 30); return __kf.S.land.fish.q[0] && __kf.S.land.fish.q[0].n })) !== 20) errs.push('ตกปลาสั่ง 30 = ได้ 20 (ความจุต่อรอบ)'); await shot('b8-run');
+  await ev(() => { const j = __kf.S.land.fish.q[0]; j.end = Date.now() - 1; j.st = j.end - 1e3; __kf.wbPop('fish') }); await W(300); await shot('b8-full');
+  if (!/เก็บ/.test(await modal())) errs.push('ตกปลาเสร็จต้องมีปุ่มเก็บ');
   /* v0.51 ไอคอนกลมเหนือท่าน้ำ (ปลารอเก็บ) */ await ev(() => document.querySelector('#modal [data-x]').click()); await ev(() => { const [x, z] = __kf.view.landPos('pier'); __kf.view.lookAt(x, z - 3, 1) }); await W(1600); await shot('b8b-bubble');
-  if (!(await ev(() => +([...document.querySelectorAll('.tmrw .pbub.has em')].map(e => e.innerText)[0] || 0) >= 30))) errs.push('เหนือท่าน้ำต้องมีไอคอนกลม + จำนวนปลา');
-  await ev(() => __kf.jobPop('fish')); await W(300);
-  await ev(() => document.querySelector('#modal [data-jc]').click()); await W(300);
-  if ((await ev(() => __kf.S.stat.fish)) < 30 || !(await ev(() => Object.keys(__kf.S.inv).some(k => k.startsWith('f_') && __kf.S.inv[k] > 0)))) errs.push('แตะเก็บ = ปลาเข้าห้องเย็น · นับในสมุด');
+  if (!(await ev(() => +([...document.querySelectorAll('.tmrw .pbub.has em')].map(e => e.innerText)[0] || 0) >= 20))) errs.push('เหนือท่าน้ำต้องมีไอคอนกลม + จำนวนปลา');
+  await ev(() => __kf.wbPop('fish')); await W(300);
+  await ev(() => document.querySelector('#modal [data-pget]').click()); await W(300);
+  if ((await ev(() => __kf.S.stat.fish)) < 20 || !(await ev(() => Object.keys(__kf.S.inv).some(k => k.startsWith('f_') && __kf.S.inv[k] > 0)))) errs.push('แตะเก็บ = ปลาเข้าห้องเย็น · นับในสมุด');
   if (await vis('.bFish')) errs.push('ต้องไม่มีปุ่มตกปลาเอง');
   await ev(() => document.querySelector('#modal [data-x]') && document.querySelector('#modal [data-x]').click()); await W(200);
   /* ซ่อมกระท่อม → อัปท่าน้ำได้ */
