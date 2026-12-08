@@ -1255,7 +1255,7 @@ function prodH(o, list, P) {
   const dup = q => list.some(x => x !== q && P.nm(x) === P.nm(q)) /* สูตรอื่นที่ได้ของเดียวกัน (เช่น ไม้แผ่นจากไม้เนื้อแข็ง) → บอกวัตถุดิบ */;
   const cards = list.map(q => `<div class="pcd ${q === r ? 'on' : ''} ${P.mx(q) ? '' : 'dim'}" data-pr="${q}"><b>${P.ic(q)}</b><span>${P.nm(q)}</span><small>มี ${fmt(P.own(q))}</small>${dup(q) ? `<i class="pfrom">${Object.keys(CR.RECIPES[q].in).map(P.inIc).join('')}</i>` : ''}</div>`).join('');
   const ins = R ? Object.entries(R.in).map(([k, v]) => `<span class="${P.have(k) >= v * Math.max(1, n) ? '' : 'bad'}">${P.inIc(k)}<i data-pin="${v}">${v * Math.max(1, n)}</i></span>`).join(' ') : '';
-  const det = R ? `<div class="pdet"><b>${P.ic(r)} ${P.nm(r)} <em data-pnv>×${outN(r) * Math.max(1, n)}</em></b><div class="s">ใช้ ${ins}${mx ? '' : ' · <b class="bad">ของไม่พอ</b>'}</div></div>
+  const det = R ? `<div class="pdet"><b>${P.ic(r)} ${P.nm(r)} <em data-pnv>×${outN(r) * Math.max(1, n)}</em></b><div class="s">${ins ? `ใช้ ${ins}` : '🆓 ไม่ใช้วัตถุดิบ'}${mx ? '' : ' · <b class="bad">ของไม่พอ</b>'}</div></div>
     ${P.noN ? '' : `<div class="pslide ${mx ? '' : 'off'}"><div class="btn sec cm" data-pm="-1">−</div><small>1</small><input type="range" min="1" max="${Math.max(1, mx)}" value="${Math.max(1, n)}" data-pn ${mx > 1 ? '' : 'disabled'}><small>${mx}</small><div class="btn sec cm" data-pm="1">＋</div></div>`}` : '';
   const j = o && o.q[0]; let st = '', btn;
   if (j) { const done = j.end && j.end <= now, tot = j.end && j.st != null ? (j.end - j.st) / 1000 : 1, left = j.end ? (j.end - now) / 1000 : 0;
