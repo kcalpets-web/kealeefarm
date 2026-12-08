@@ -78,7 +78,7 @@ src/intro/boat.js     ⛵ คัตซีนผจญภัยครั้งแ
 📜 เควส: QUESTS ใน src/data/farm.js ตาม id (s.qd ทำแล้ว · s.qa ถึงคิว · auto = ถึงคิวแล้วเคยทำ → ข้าม (เฉพาะเซฟเก่า · ผู้เล่นใหม่ s.qv2 = ขึ้นรับรางวัล) · go.cat/sel ชี้แท็บในร้าน · skip · wk = ปลดล็อกชาวสวนทำงานเอง s.wk) · เควสอัปเดตระบบใหม่ = ต่อท้ายรายการ (ห้ามเปลี่ยน id) · go = ลูกศรชี้เป้า (deb/obj/nav/card) → main.js qTarget/qArrowTick (.qArrow) · questMig ย้ายเซฟเก่า (s.q เลข → QUEST_OLD)
 src/main.js           (คนงาน: wkTick/wkJobs/wkDo · wkOn = S.wk && !S.noAuto · wkIntro · แตะของ: onObjTap/OBJ_BTN · ป้ายเวลาโรงงาน: tmrTick · 📦 ไอคอนกลม .pbub (วงหมุน --p แทนเวลา) ผลิตได้แล้ว → collectAll เก็บทั้งฟาร์ม)
 src/main.js           หน้าจอ · HUD · เมนู · ป๊อปอัป · วนลูป
-🎓 v0.61 สอนเล่น (main.js ส่วน 🎓): S.tut {s ขั้น f ep} · TUT [{id t tg ok go}] · tutTick (กล่อง #tutB + ลูกศร .tutA ทุกเฟรม) · tutNew ฟาร์มใหม่ (ไม่มีแปลง/หม้อ) · tutMobs ภูต t1 t3 มอนสเตอร์ t2 · tutBat/tutHold (หยุดรอแตะสกิล/โล่) · tutEgg · tutSkip · F.TUT_OPEN ปลดล็อกชั่วคราว · เทสต์อื่นตั้ง window.__kfNoTut · tools/test/tut.cjs
+🎓 v0.61 สอนเล่น (main.js ส่วน 🎓): S.tut {s ขั้น f ep} · TUT [{id t tg ok go}] · tutTick (กล่อง #tutB + ลูกศร .tutA ทุกเฟรม) · tutNew ฟาร์มใหม่ (ไม่มีแปลง/หม้อ) · tutMobs ภูต t1 t3 มอนสเตอร์ t2 · tutBat/tutHold (หยุดรอแตะสกิล/โล่) · tutEgg (น้องจากไข่ไม่เข้าทีมเอง) · ขั้น egg2/back2/team สอนจัดทีม (v0.62) · tutSkip (ไข่ฟรี 2 ใบ) · F.TUT_OPEN ปลดล็อกชั่วคราว · เทสต์อื่นตั้ง window.__kfNoTut · tools/test/tut.cjs
 tools/test/farm.mjs   ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
 tools/test/smoke.cjs  เล่นจริงในเบราว์เซอร์ + ภาพหน้าจอ
 tools/test/cloud.cjs  ทดสอบเข้าสู่ระบบ/เซฟคลาวด์ด้วย Firebase จำลอง

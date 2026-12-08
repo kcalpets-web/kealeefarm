@@ -1192,7 +1192,7 @@ function fullAsk(go, left) { if (left == null && PL.room(S) > 0) return go();
     <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">ยกเลิก</div><div class="btn big" data-ok style="flex:1">เปิดต่อ</div></div>`, e => { if (e.target.closest('[data-ok]')) { close(); go() } }) }
 /* 🎓 สอนเล่น: ไข่ใบแรกได้น้องชนิดใหม่แน่ (ลองสุ่มในสำเนาก่อน) */
 const rngOf = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
-function tutEgg(k) { for (let sd = 1; sd < 80; sd++) { const c = JSON.parse(JSON.stringify(S)), x = PL.openEgg(c, k, rngOf(sd)); if (!x) return null; if (x.pet) { const r = PL.openEgg(S, k, rngOf(sd)); if (r && r.pet) S.tut.ep = r.pet.id; return r } } return PL.openEgg(S, k) }
+function tutEgg(k) { for (let sd = 1; sd < 80; sd++) { const c = JSON.parse(JSON.stringify(S)), x = PL.openEgg(c, k, rngOf(sd)); if (!x) return null; if (x.pet) { const r = PL.openEgg(S, k, rngOf(sd)); if (r && r.pet) { S.tut.ep = r.pet.id; if (S.team.length > 1) S.team = S.team.filter(id => id !== r.pet.id) } /* สอนเล่น: น้องจากไข่ไม่เข้าทีมเอง (ขั้น team ให้จัดเอง) */ return r } } return PL.openEgg(S, k) }
 function eggOpen(k, ok) {
   if (!ok) return fullAsk(() => eggOpen(k, 1));
   const r = S.tut ? tutEgg(k) : PL.openEgg(S, k); if (!r) return toast(EGGS[k].coin ? '🪙 เหรียญไม่พอ' : '💎 เพชรไม่พอ · ได้จาก 🏆 ความสำเร็จ'); after(); view.sync();
@@ -2037,6 +2037,9 @@ const TUT = [
   { id: 'mget', t: '🪵 เร่งเวลาให้แล้ว ได้ไม้! แตะ เก็บ', go: () => { S.tut.w0 = S.inv.wood || 0; tFast('mill', 5) }, tg: () => tEl('#modal [data-pget]') || tWorld('mill'), ok: () => (S.inv.wood || 0) > S.tut.w0 },
   { id: 'pot', t: '🍲 สร้างหม้อยักษ์ ต้มอาหารให้น้องที่ทำงาน · 🛒 ร้าน', go: () => tGive(F.costOf('granary', 'coin')), tg: tShop('farm', '[data-b="granary"]'), ok: () => !!tObj('granary') },
   { id: 'cook', t: () => mOn() ? '🍲 แตะ ＋ เลือกผัก → ทำอาหาร' : '🍲 แตะหม้อยักษ์', tg: () => tEl('#modal [data-pgo]:not(.off)') || tEl('#modal [data-pk]') || tEl('#modal [data-padd]') || tEl('.omenu [data-ob="0"]') || tNavBack() || tWorld('granary'), ok: () => !!S.pot },
+  { id: 'egg2', t: '🎁 แถมไข่ฟรีอีกใบ! ได้น้องไว้เข้าทีมสู้ · 🛒 ร้าน → 🥚 ไข่ → เปิด', go: () => tGive(EGGS.egg.gem ? { gem: EGGS.egg.gem } : {}), tg: tShop('egg', '[data-e1="egg"]'), ok: () => (S.stat.egg || 0) >= 2 },
+  { id: 'back2', t: () => hOn() ? '🎉 ได้น้องใหม่! แตะ เยี่ยม!' : '🏡 กลับฟาร์ม · แตะ ◀ กลับ', tg: () => hOn() ? tEl('#hOk') : tNavBack(), ok: () => mode === 'game' && !build && !hOn() },
+  { id: 'team', t: () => tEl(`#modal [data-tm="${tEp()}"]`) ? '＋ แตะ เข้าทีม · ทีมสู้ได้ 3 ตัว (น้องในทีมไม่ไปทำงานในฟาร์ม)' : tEl(`#modal [data-pi="${tEp()}"]`) ? '🐾 แตะน้องตัวใหม่' : '⚔️ จัดทีมสู้ · แตะ 🐾 สัตว์', tg: () => tEl(`#modal [data-tm="${tEp()}"]`) || tEl(`#modal [data-pi="${tEp()}"]`) || tNav('pets'), ok: () => S.team.includes(tEp()) },
 ];
 const tEp = () => S.tut.ep || Math.max(...S.pets.map(p => p.id));
 const TUT_AT = { field: [-5, 0], granary: [0, 1], cardbench: [4, 1], mill: [-4, 5] }; /* ที่วางเริ่มต้นในสอนเล่น */
@@ -2083,12 +2086,12 @@ function tutEnd(skip) {
     <div class="s" style="text-align:center;line-height:1.6">ทีนี้ผจญภัยเองได้เลย · จับภูตเพิ่มด้วย 🃏 การ์ด · ส่งน้องทำงานที่ฟาร์ม · ทำตาม 📜 เควสด้านบนได้รางวัลเพิ่ม</div>
     <div class="row" style="background:#fff3c8;margin-top:8px"><span class="ic">💎</span><b>รางวัลจบสอนเล่น 💎20</b></div><div class="btn big" data-x style="margin-top:10px">ไปผจญภัย!</div>`), 600) }
 }
-function tutSkipAsk() { pop(`<h2>⏭ ข้ามสอนเล่น?</h2><div class="s" style="text-align:center;margin:6px 0 12px">ได้ของครบเหมือนเล่นจบ: ภูต 2 ตัว · ไข่ฟรี 1 ใบ · แปลงผัก โต๊ะทำการ์ด โรงไม้ หม้อยักษ์</div>
+function tutSkipAsk() { pop(`<h2>⏭ ข้ามสอนเล่น?</h2><div class="s" style="text-align:center;margin:6px 0 12px">ได้ของครบเหมือนเล่นจบ: ภูต 2 ตัว · ไข่ฟรี 2 ใบ · แปลงผัก โต๊ะทำการ์ด โรงไม้ หม้อยักษ์</div>
   <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">เล่นต่อ</div><div class="btn big" data-tsk style="flex:1">ข้ามเลย</div></div>`, e => { if (e.target.closest('[data-tsk]')) { close(); tutSkip() } }) }
 function tutSkip() {
-  for (const sp of TUT_W) if (!PL.has(S, sp)) PL.gain(S, sp, false); if (!(S.stat.egg >= 1)) { S.eggs = S.eggs || {}; S.eggs.egg = (S.eggs.egg || 0) + 1 }
+  for (const sp of TUT_W) if (!PL.has(S, sp)) PL.gain(S, sp, false); const ne = 2 - (S.stat.egg || 0); if (ne > 0) { S.eggs = S.eggs || {}; S.eggs.egg = (S.eggs.egg || 0) + ne }
   for (const k of ['field', 'cardbench', 'mill', 'granary']) if (!tObj(k)) F.addFree(S, k, k === 'field' ? -5 : 4, k === 'field' ? 0 : 2);
-  tutEnd(true); view.sync(); toast('⏭ ข้ามสอนเล่น · ได้ภูต 2 ตัว 🥚 ไข่ฟรี 1 ใบ และสิ่งก่อสร้างครบ');
+  tutEnd(true); view.sync(); toast('⏭ ข้ามสอนเล่น · ได้ภูต 2 ตัว 🥚 ไข่ฟรี 2 ใบ และสิ่งก่อสร้างครบ');
 }
 window.__kf = { TUT, tutTick, tutSkip, tutNew, tutId: () => tId(),  petWhy, openSite, v56Mig, potPop, potLogic: POT, potRun, collectAll, fieldPop, fieldMig, AU, coldPop, bagSellPop, gemLogic: GM, gemPop, jewelPick, petInfo, bagLogic: BG, bagFull, qbar, smeltLogic: SM, mineLogic: MN, jobPop, jobLogic: JB, staffAll: () => { const sp = SPECIES.findIndex(q => q.el === 'wind'); S.objs.filter(o => JB.isSt(o.k + ':' + o.id)).forEach(o => { const k = o.k + ':' + o.id; if ((S.jobs || {})[k] && S.jobs[k].pets.length) return; const id = Math.max(0, ...S.pets.map(p => p.id)) + 1; S.pets.push({ id, sp, lv: 1, exp: 0, b: 0, st: 0 }); JB.assign(S, k, id) }) }, catchAsk, albumPop, catchLogic: CT, bookPop, onLand, bfixPop, beachLogic: BEL, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, bagPop, sellPop, granaryPop, cookN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };
 icoWatch(); toTitle(); requestAnimationFrame(loop); window.__kfReady = true; $('boot') && $('boot').remove(); /* เอาหน้าโหลดออก */
