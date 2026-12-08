@@ -667,7 +667,7 @@ function statRows(u, nx) {
 }
 const skillRows = u => `<div class="psk">${u.skills.map(k => `<div><span>${k.ic}</span><b>${k.n}</b><small>พลัง ${k.pow} · ตีครบ ${k.need} ครั้ง</small></div>`).join('')}<div><span>🛡️</span><b>โล่</b><small>ตีครบ ${SHIELD_NEED} ครั้ง · กันสกิลศัตรู 1 ครั้ง</small></div></div>`;
 const teamPets = () => S.team.map(id => S.pets.find(p => p.id === id)).filter(Boolean), teamPow = () => teamPets().reduce((a, p) => a + BL.petPower(p), 0);
-const recPow = (kid, n) => [0, 1, 2].reduce((a, sp) => a + BL.petPower({ sp, rar: 'B', lv: REC_LV[kid][n - 1] }), 0); /* ทีม 3 ตัวระดับ B ที่เลเวลแนะนำ */
+const recPow = (kid, n) => [0, 1, 2].slice(0, Math.min(3, SL.foes(kid, n).length)).reduce((a, sp) => a + BL.petPower({ sp, rar: 'B', lv: REC_LV[kid][n - 1] }), 0); /* v0.61.2: น้องระดับ B ที่เลเวลแนะนำ · จำนวนตัว = จำนวนศัตรู (สูงสุด 3) */
 const powTag = v => `<span class="pow">⚡${v}</span>`;
 function statPop(q) {
   const fo = bat && BL.active(bat, q.side === 'a' ? 'f' : 'a');
