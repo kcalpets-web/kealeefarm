@@ -406,13 +406,13 @@ function jobPop(site, pickMode = false, back = null) {
       const c2 = e.target.closest('[data-jp]'); if (!c2) return; if (stBack) for (const p of JB.pets(S, site)) JB.unassign(S, site, p.id); /* ที่ผลิตน้อง 1 ตัว: เลือกใหม่ = เปลี่ยนตัว */ const why = JB.can(S, site, +c2.dataset.jp); if (why) return toast(why);
       JB.assign(S, site, +c2.dataset.jp); after(); view.sync && view.sync(); if (stBack) { close(); toast('🐾 ส่งน้องแล้ว'); return back() } again() }) }
   const slotsH = Array.from({ length: sl }, (_, i) => { const p = ps[i]; return p ? `<div class="xit on ${JB.fresh(p) ? '' : 'tired'}" data-jr="${p.id}">${pic(p.sp, 36)}${enTag(p)}<b>Lv ${p.lv}</b><small>${SUIT_TXT[JB.suitTag(site, p)]} · แตะเพื่อเรียกกลับ</small></div>` : `<div class="xit" data-jadd><b style="font-size:26px">＋</b><small>ส่งน้อง</small></div>` }).join('');
-  const tiredN = JB.tired(S, site).length, r = c ? j.n / c : 0, gotN = Object.keys(j.got).length, st = JB.isSt(site), spd = JB.speed(S, site);
+  const L0 = JB.L(S, site), tiredN = JB.tired(S, site).length, r = c ? j.n / c : 0, gotN = Object.keys(j.got).length, st = JB.isSt(site), spd = JB.speed(S, site);
   pop(`<h2>${J.ic} ${J.name} <span class="s">ขั้น ${j.lv + 1}/${J.lvs.length}</span></h2>
-    ${st ? `<div class="gcap ${spd ? '' : 'full'}"><b>${spd ? `ความเร็ว ×${spd.toFixed(2)}` : 'ยังไม่มีน้อง'}</b><small>${spd ? `ของเสร็จเร็วขึ้นตามน้องที่ส่ง · ${J.verb}` : `ส่งน้องก่อนถึงจะ${J.verb}ได้ · เรียกกลับหมด = คิวหยุดรอ`}</small></div>` : `<div class="gcap ${r >= 1 ? 'full' : r >= .9 ? 'warn' : ''}"><b>รอเก็บ ${fmt(j.n)}/${fmt(c)}</b><small>${r >= 1 ? 'เต็ม! หยุดผลิต · แตะเก็บ' : ph ? `${fmt(Math.round(ph))} ชิ้น/ชม.${nx != null ? ` · ชิ้นต่อไป ${Math.ceil(nx)} วิ` : ''}` : 'ยังไม่มีน้องทำงาน'}</small><i class="tbar"><i style="width:${Math.min(100, r * 100)}%"></i></i></div>
+    ${st ? `<div class="gcap ${spd ? '' : 'full'}"><b>${spd ? (L0.cap ? `📦 ความจุต่อรอบ ${L0.cap} · เร็ว ×${spd.toFixed(2)}` : `ความเร็ว ×${spd.toFixed(2)}`) : 'ยังไม่มีน้อง'}</b><small>${spd ? `ของเสร็จเร็วขึ้นตามน้องที่ส่ง · ${J.verb}` : `ส่งน้องก่อนถึงจะ${J.verb}ได้ · เรียกกลับหมด = คิวหยุดรอ`}</small></div>` : `<div class="gcap ${r >= 1 ? 'full' : r >= .9 ? 'warn' : ''}"><b>ความจุ ${fmt(j.n)}/${fmt(c)}</b><small>${r >= 1 ? 'เต็ม! หยุดผลิต · แตะเก็บ' : ph ? `${fmt(Math.round(ph))} ชิ้น/ชม.${nx != null ? ` · ชิ้นต่อไป ${Math.ceil(nx)} วิ` : ''}` : 'ยังไม่มีน้องทำงาน'}</small><i class="tbar"><i style="width:${Math.min(100, r * 100)}%"></i></i></div>
     <div class="row" style="margin-top:6px"><span class="ic">📦</span><div style="flex:1;text-align:left"><b>${gotN ? itemsTxt(j.got) : 'ยังไม่มีของ'}</b>${JB.kindOf(site) === 'fish' ? `<div class="s">📖 สมุดปลา ${BEL.bookN(S)} ชนิด · ชนิดใหม่ได้ 💎</div>` : ''}</div><div class="btn ${gotN ? 'gold' : 'off'}" data-jc>เก็บ</div></div>`}
     <div class="s" style="margin:8px 2px 2px">🐾 น้องทำงาน ${ps.length}/${sl}${tiredN ? ` · <b style="color:#d04a3a">😫 เหนื่อย ${tiredN} ตัว หยุดทำงาน</b>` : ''}</div><div class="xgrid">${slotsH}</div>
     ${ps.length ? `<div class="stbtns"><div class="btn ${tiredN ? 'gold' : 'sec'}" data-jfeed>🍲 ให้อาหาร <small>${tiredN ? 'น้องเหนื่อย' : `ทำต่อได้ ~${hlTxt(JB.hoursLeft(S, site))}`}</small></div></div>` : ''}
-    ${nl ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขั้น ${j.lv + 2}: ${nl.crop ? `ปลด ${CROPS[nl.crop].ic} ${CROPS[nl.crop].name}` : st ? `เร็วขึ้น ×${nl.sp}` : `น้อง ${nl.pets} ตัว · เก็บได้ ${fmt(nl.cap)}`}${JB.kindOf(site) === 'mine' ? ' · แร่ลึกขึ้น' : JB.kindOf(site) === 'fish' ? ' · ปลาดีขึ้น' : ''}</b><div class="s">${cost(uc)}</div></div><div class="btn ${JB.canUp(S, site) ? 'gold' : 'off'}" data-ju>อัป</div></div>` : '<div class="s" style="text-align:center;margin-top:6px">⭐ ขั้นสูงสุดแล้ว</div>'}
+    ${nl ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขั้น ${j.lv + 2}: ${nl.crop ? `ปลด ${CROPS[nl.crop].ic} ${CROPS[nl.crop].name}` : st ? `ความจุต่อรอบ ${nl.cap}` : `น้อง ${nl.pets} ตัว · เก็บได้ ${fmt(nl.cap)}`}${JB.kindOf(site) === 'mine' ? ' · แร่ลึกขึ้น' : JB.kindOf(site) === 'fish' ? ' · ปลาดีขึ้น' : ''}</b><div class="s">${cost(uc)}</div></div><div class="btn ${JB.canUp(S, site) ? 'gold' : 'off'}" data-ju>อัป</div></div>` : '<div class="s" style="text-align:center;margin-top:6px">⭐ ขั้นสูงสุดแล้ว</div>'}
     <div class="btn big sec" data-${back ? 'jb' : 'x'} style="margin-top:8px">${back ? 'กลับ' : 'ปิด'}</div>`, e => {
     if (e.target.closest('[data-jb]')) { close(); return back() }
     if (e.target.closest('[data-jadd]')) return again(true);
@@ -1249,7 +1249,8 @@ function prodH(o, list, P) {
   const key = o ? o.id : 'home', site = o && JB.siteOfObj(o), now = Date.now(); if (o) o.q = o.q || [];
   list = list.map((r, i) => [r, i, P.mx(r) > 0]).sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(x => x[0]); /* ผู้ออกแบบ 8 ธ.ค.: ทำได้ตอนนี้ก่อน · ของไม่พอไว้ท้าย */
   if (!list.includes(pSel[key])) pSel[key] = list.find(r => P.mx(r) > 0) || list[0];
-  const r = pSel[key], R = r && CR.RECIPES[r], mx = r ? P.mx(r) : 0, n = pNum[key] = Math.max(mx ? 1 : 0, Math.min(mx, pNum[key] || 1));
+  const capC = o && !P.field ? CR.capOf(S, o) : 0, pmx = q => o && !P.field ? Math.min(P.mx(q), CR.capN(S, o, q)) : P.mx(q); /* 📦 ความจุต่อรอบ */
+  const r = pSel[key], R = r && CR.RECIPES[r], mx = r ? pmx(r) : 0, n = pNum[key] = Math.max(mx ? 1 : 0, Math.min(mx, pNum[key] || 1));
   const p = o && JB.pets(S, site)[0], sp = o ? JB.speed(S, site) : 0, J = o && JOB[o.k], E = p ? JB.enOf(p) : 0;
   const head = o ? `<div class="phead"><div class="pcirc ${p ? JB.fresh(p) ? '' : 'tired' : 'empty'}" data-pswap>${p ? pic(p.sp, 64) : '<b>＋</b>'}<i class="pswap">⟳</i></div>
     <div class="pen ${!p ? '' : E <= 0 ? 'out' : E < 20 ? 'low' : ''}">${p ? E > 0 ? `${Math.ceil(E)}/${JB.PET_EN.max}` : '😫 0/' + JB.PET_EN.max : `ส่งน้องมา${J.verb}`}</div>
@@ -1258,7 +1259,7 @@ function prodH(o, list, P) {
   const dup = q => list.some(x => x !== q && P.nm(x) === P.nm(q)) /* สูตรอื่นที่ได้ของเดียวกัน (เช่น ไม้แผ่นจากไม้เนื้อแข็ง) → บอกวัตถุดิบ */;
   const cards = list.map(q => `<div class="pcd ${q === r ? 'on' : ''} ${P.mx(q) ? '' : 'dim'}" data-pr="${q}"><b>${P.ic(q)}</b><span>${P.nm(q)}</span><small>มี ${fmt(P.own(q))}</small>${dup(q) ? `<i class="pfrom">${Object.keys(CR.RECIPES[q].in).map(P.inIc).join('')}</i>` : ''}</div>`).join('');
   const ins = R ? Object.entries(R.in).map(([k, v]) => `<span class="${P.have(k) >= v * Math.max(1, n) ? '' : 'bad'}">${P.inIc(k)}<i data-pin="${v}">${v * Math.max(1, n)}</i></span>`).join(' ') : '';
-  const det = R ? `<div class="pdet"><b>${P.ic(r)} ${P.nm(r)} <em data-pnv>×${outN(r) * Math.max(1, n)}</em></b><div class="s">${ins ? `ใช้ ${ins}` : '🆓 ไม่ใช้วัตถุดิบ'}${mx ? '' : ' · <b class="bad">ของไม่พอ</b>'}</div></div>
+  const det = R ? `<div class="pdet"><b>${P.ic(r)} ${P.nm(r)} <em data-pnv>×${outN(r) * Math.max(1, n)}</em></b><div class="s">${ins ? `ใช้ ${ins}` : '🆓 ไม่ใช้วัตถุดิบ'}${mx ? '' : ' · <b class="bad">ของไม่พอ</b>'}${capC ? ` · 📦 ความจุต่อรอบ ${capC}` : ''}</div></div>
     ${P.noN ? '' : `<div class="pslide ${mx ? '' : 'off'}"><div class="btn sec cm" data-pm="-1">−</div><small>1</small><input type="range" min="1" max="${Math.max(1, mx)}" value="${Math.max(1, n)}" data-pn ${mx > 1 ? '' : 'disabled'}><small>${mx}</small><div class="btn sec cm" data-pm="1">＋</div></div>`}` : '';
   const j = o && o.q[0]; let st = '', btn;
   if (P.field) { const FC = CR.FIELD_CAP; /* 🌱 ผลิตต่อเนื่อง ทีละต้น · ค้างในแปลงสูงสุด 100 */
@@ -1268,7 +1269,7 @@ function prodH(o, list, P) {
     const fdet = R ? `<div class="pdet"><b>${P.ic(r)} ${P.nm(r)} <em>ผลิตเรื่อยๆ สูงสุด ${FC}</em></b><div class="s">🆓 ปลูกฟรี · ค้างในแปลงครบ ${FC} = หยุด · เก็บแล้วผลิตต่อ</div></div>` : '';
     return `${head}<div class="pcards">${cards || '<div class="s" style="padding:16px;text-align:center">ยังไม่มีผักที่ปลูกได้</div>'}</div><div class="pfoot">${j ? '' : fdet}${st}${btn}</div>` }
   if (j) { const done = j.end && j.end <= now, tot = j.end && j.st != null ? (j.end - j.st) / 1000 : 1, left = j.end ? (j.end - now) / 1000 : 0;
-    st = `<div class="prun ${done ? 'done' : ''}"><b>${P.ic(j.r)} ${P.nm(j.r)} ×${outN(j.r) * (j.n || 1)}</b><small data-ptm>${done ? '✓ เสร็จแล้ว' : j.end ? '⏱ ' + hms(left) : '⏸ หยุดรอ · ' + (p ? 'น้องเหนื่อย ให้อาหาร' : 'ส่งน้องก่อน')}</small><i class="tbar"><i data-pbar style="width:${done ? 100 : j.end ? Math.min(100, (1 - left / tot) * 100) : 0}%"></i></i>${done ? '' : '<span class="plink" data-pcancel>ยกเลิก คืนของ</span>'}</div>`;
+    const mdN = madeN(CR.madeOf(o, now)); st = `<div class="prun ${done ? 'done' : ''}"><b>${capC ? `ความจุ <span data-cmade>${mdN}</span>/${capC}` : `${P.ic(j.r)} ${P.nm(j.r)} ×${outN(j.r) * (j.n || 1)}`}</b><small data-ptm>${done ? '✓ เสร็จแล้ว' : j.end ? '⏱ ' + hms(left) : '⏸ หยุดรอ · ' + (p ? 'น้องเหนื่อย ให้อาหาร' : 'ส่งน้องก่อน')}</small><i class="tbar"><i data-pbar style="width:${done ? 100 : j.end ? Math.min(100, (1 - left / tot) * 100) : 0}%"></i></i>${done ? '' : '<span class="plink" data-pcancel>ยกเลิก คืนของ</span>'}</div>`;
     btn = done ? `<div class="btn big gold" data-pget>เก็บ ${P.ic(j.r)} ×${outN(j.r) * (j.n || 1)}</div>` : `<div class="btn big off" data-pbusy>${P.busy || 'กำลังทำ…'}</div>` }
   else { if (R && o) st = `<div class="ptm">⏱ <span data-ptm>${hms(R.sec * Math.max(1, n) / (sp || 1))}</span></div>`; btn = `<div class="btn big ${mx && (!o || sp) ? 'gold' : 'off'}" data-pgo>${P.go || 'ทำ'}</div>` }
   return `${head}<div class="pcards">${cards || '<div class="s" style="grid-column:1/-1;padding:16px;text-align:center">ยังไม่มีของที่ทำได้</div>'}</div><div class="pfoot">${j ? '' : det}${st}${btn}</div>` /* กำลังทำ = ซ่อนแถบเลือกจำนวน (ทำทีละงาน) */;
@@ -1277,7 +1278,7 @@ function prodH(o, list, P) {
 function prodClick(e, o, P, again) {
   const key = o ? o.id : 'home', site = o && JB.siteOfObj(o);
   const c = e.target.closest('[data-pr]'); if (c) { pSel[key] = c.dataset.pr; again(); return true }
-  const m = e.target.closest('[data-pm]'); if (m) { const mx = P.mx(pSel[key]); if (!mx) { toast('ของไม่พอ'); return true } pNum[key] = Math.max(1, Math.min(mx, (pNum[key] || 1) + +m.dataset.pm)); again(); return true }
+  const m = e.target.closest('[data-pm]'); if (m) { const mx = o && !P.field ? Math.min(P.mx(pSel[key]), CR.capN(S, o, pSel[key])) : P.mx(pSel[key]); if (!mx) { toast('ของไม่พอ'); return true } pNum[key] = Math.max(1, Math.min(mx, (pNum[key] || 1) + +m.dataset.pm)); again(); return true }
   if (o && e.target.closest('[data-pup]')) { stOpen(o, again); return true }
   if (o && e.target.closest('[data-pswap]')) { jobPop(site, true, again); return true }
   if (o && e.target.closest('[data-sfeed]')) { if (!JB.pets(S, site).length) { toast(`🐾 ส่งน้องมา${JOB[o.k].verb}ก่อน`); jobPop(site, true, again); return true } workFeedPop(site, again); return true }
@@ -1302,6 +1303,7 @@ function prodBind(o, P, again) {
       const m = modal.querySelector('[data-fmade]'), t = modal.querySelector('.prun [data-ptm]'), b = modal.querySelector('[data-pbar]'), g = modal.querySelector('[data-pget]'); if (m) m.textContent = d; if (t) t.textContent = fieldTxt(o, now); if (b) b.style.width = d / CR.FIELD_CAP * 100 + '%'; if (g) g.innerHTML = `เก็บ ${P.ic(o.q[0].r)} ×${d}`; prodBind.t = setTimeout(ft, 500) }, 500); return }
   prodBind.t = setTimeout(function tk() { if (!modal.classList.contains('on') || curPop !== tok) return; const j = o.q[0], now = Date.now(); if (!j) return; if (pDrag) { prodBind.t = setTimeout(tk, 500); return }
     if (j.end && j.end <= now) return again(); const t = modal.querySelector('.prun [data-ptm]'), b = modal.querySelector('[data-pbar]');
+    { const cm = modal.querySelector('[data-cmade]'); if (cm) cm.textContent = madeN(CR.madeOf(o, now)) }
     if (j.end) { if (t) t.textContent = '⏱ ' + hms((j.end - now) / 1000); if (b && j.st != null) b.style.width = Math.min(100, (now - j.st) / (j.end - j.st) * 100) + '%' } prodBind.t = setTimeout(tk, 1000) }, 1000);
 }
 function wbPop(id) {

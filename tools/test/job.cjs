@@ -27,7 +27,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(id => __kf.onObjTap(__kf.S.objs.find(o => o.id === id)), id); await W(300);
   await ev(() => { const b = document.querySelector('.omenu [data-ob="0"]'); b && b.click() }); await W(400);
   if (!/โรงผลิตไม้/.test(await modal())) { await ev(id => __kf.jobPop('mill:' + id), id); await W(300) }
-  if (!/รอเก็บ/.test(await modal())) errs.push('หน้าโรงผลิตไม้ต้องมีรอเก็บ'); await shot('j2-mill');
+  if (!/ความจุ \d+\/\d+/.test(await modal())) errs.push('หน้าโรงผลิตไม้ต้องมีความจุ x/…'); await shot('j2-mill');
   /* เพิ่มน้อง → เลือก */
   await ev(() => document.querySelector('#modal [data-jadd]').click()); await W(300); await shot('j3-pick');
   if (await ev(t => !!document.querySelector(`#modal [data-jp="${t}"]`), await ev(() => __kf.S.team[0]))) errs.push('น้องในทีมต้องไม่อยู่ในรายการ');
