@@ -8,7 +8,7 @@ export const RECIPES = {
   plank: { cat: 'mat', in: { wood: 3 }, out: { plank: 1 }, sec: 120 },
   brick: { cat: 'mat', in: { stone: 3 }, out: { brick: 1 }, sec: 180 },
   rope: { cat: 'mat', in: { fiber: 3 }, out: { rope: 1 }, sec: 120 },
-  brick2: { cat: 'mat', in: { clay: 2 }, out: { brick: 1 }, sec: 90 }, rope2: { cat: 'mat', in: { reed: 2 }, out: { rope: 1 }, sec: 60 }, plank2: { cat: 'mat', in: { hardwood: 1 }, out: { plank: 2 }, sec: 90 }, /* อาณาจักร 3: ไม้เนื้อแข็ง 1 = ไม้แผ่น 2 */ /* อาณาจักร 2: ดินเหนียว/ป่านกก ทำเร็วกว่า */
+  /* v0.51.2 (ผู้ออกแบบ 8 ธ.ค.): ของแปรรูปสูตรเดียว · ตัด brick2 (ดินเหนียว) rope2 (กก) plank2 (ไม้เนื้อแข็ง) · คิวเซฟเก่า = คืนวัตถุดิบ (main.js mig) */
   kibble: { cat: 'food', in: { wheat: 1, carrot: 1 }, out: { kibble: 3 }, sec: 180 },
   fruit: { cat: 'food', in: { carrot: 2, cabbage: 1 }, out: { fruit: 2 }, sec: 300 },
   cake: { cat: 'food', in: { pumpkin: 1, wheat: 2 }, out: { cake: 2 }, sec: 600 },
