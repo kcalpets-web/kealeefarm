@@ -1262,7 +1262,7 @@ function prodH(o, list, P) {
     ${P.noN ? '' : `<div class="pslide ${mx ? '' : 'off'}"><div class="btn sec cm" data-pm="-1">−</div><small>1</small><input type="range" min="1" max="${Math.max(1, mx)}" value="${Math.max(1, n)}" data-pn ${mx > 1 ? '' : 'disabled'}><small>${mx}</small><div class="btn sec cm" data-pm="1">＋</div></div>`}` : '';
   const j = o && o.q[0]; let st = '', btn;
   if (P.field) { const FC = CR.FIELD_CAP; /* 🌱 ผลิตต่อเนื่อง ทีละต้น · ค้างในแปลงสูงสุด 100 */
-    if (j) { const d = CR.doneN(o, now); st = `<div class="prun ${d >= FC ? 'done' : ''}"><b>${P.ic(j.r)} ${P.nm(j.r)} <span data-fmade>${d}</span>/${FC}</b><small data-ptm>${fieldTxt(o, now)}</small><i class="tbar"><i data-pbar style="width:${d / FC * 100}%"></i></i><span class="plink" data-pcancel>หยุดปลูก / เปลี่ยนผัก</span></div>`;
+    if (j) { const d = CR.doneN(o, now); st = `<div class="prun ${d >= FC ? 'done' : ''}"><b>ความจุ <span data-fmade>${d}</span>/${FC}</b><small data-ptm>${fieldTxt(o, now)}</small><i class="tbar"><i data-pbar style="width:${d / FC * 100}%"></i></i><span class="plink" data-pcancel>หยุดปลูก / เปลี่ยนผัก</span></div>`;
       btn = d ? `<div class="btn big gold" data-pget>เก็บ ${P.ic(j.r)} ×${d}</div>` : `<div class="btn big off" data-pbusy>${P.busy || 'กำลังโต…'}</div>` }
     else if (R) { st = `<div class="ptm">⏱ ต้นละ ${hms(R.sec / (sp || 1))} · เต็ม ${FC} ใน ${hms(R.sec * FC / (sp || 1))}</div>`; btn = `<div class="btn big ${mx && sp ? 'gold' : 'off'}" data-pgo>${P.go || 'ทำ'}</div>` }
     const fdet = R ? `<div class="pdet"><b>${P.ic(r)} ${P.nm(r)} <em>ผลิตเรื่อยๆ สูงสุด ${FC}</em></b><div class="s">🆓 ปลูกฟรี · ค้างในแปลงครบ ${FC} = หยุด · เก็บแล้วผลิตต่อ</div></div>` : '';
