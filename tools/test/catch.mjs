@@ -17,7 +17,7 @@ ok(CT.odds(s, L, 'card1') === 1, 'จับครั้งแรก = สำเ�
 const u = [{ side: 'f', wild: B }, { side: 'f', wild: L, guardian: true }, { side: 'f', k: 'shroom' }, { side: 'a', wild: 3 }];
 ok(JSON.stringify(CT.targets(u)) === JSON.stringify([B]), 'จับได้เฉพาะภูตป่าที่ไม่ใช่ตัวคุม/บอส · มอนสเตอร์อื่นไม่ได้');
 const r = CT.tryCatch(s, B, 'card1', () => .99); ok(r.ok && r.pet && s.inv.card1 === 2 && !s.team.includes(r.pet.id) && s.team.length === 1, 'ครั้งแรกสำเร็จ · การ์ดหาย 1 · น้องใหม่ไม่เข้าทีมเอง');
-ok(Math.abs(CT.odds(s, L, 'card1') - .05) < 1e-9 && Math.abs(CT.odds(s, L, 'card3') - .11) < 1e-9 && CT.odds(s, B, 'card3') === .95, 'โอกาส: ตำนาน 5% · การ์ดทอง ×2.2 · สูงสุด 95%');
+ok(CT.odds(s, L, 'card1') === .05 && CT.odds(s, L, 'card2') === .12 && CT.odds(s, L, 'card3') === .25 && CT.odds(s, B, 'card1') === .6 && CT.odds(s, B, 'card2') === .8 && CT.odds(s, B, 'card3') === .95, 'โอกาสตามตาราง ระดับน้อง × เกรดการ์ด (ทั่วไป 60/80/95 · ตำนาน 5/12/25)');
 const m = CT.tryCatch(s, L, 'card1', () => .5); ok(m && !m.ok && s.inv.card1 === 1 && !PL.has(s, L), 'พลาด = การ์ดหาย ไม่ได้น้อง');
 const d = CT.tryCatch(s, B, 'card1', () => 0); ok(d.ok && !d.pet && d.shard > 0 && s.inv.card1 === 0, 'จับตัวซ้ำ = เศษ');
 ok(CT.tryCatch(s, B, 'card1') === null, 'ไม่มีการ์ด = จับไม่ได้');

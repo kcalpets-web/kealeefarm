@@ -10,7 +10,9 @@ export const CARDS = {
 };
 export const CAGES = CARDS; /* ชื่อเดิม (ร่างแรกเป็นกรง) */
 export const OLD_CAGE = { cage1: 'card1', cage2: 'card2', cage3: 'card3' };
-export const CATCH_P = { B: .7, R: .4, E: .15, L: .05 }; /* ทั่วไป หายาก มหากาพย์ ตำนาน */
+export const CATCH_P = { B: .6, R: .35, E: .15, L: .05 }; /* ทั่วไป หายาก มหากาพย์ ตำนาน (การ์ดธรรมดา) */
+/* v0.60 (ผู้ออกแบบ 8 ธ.ค.): โอกาสจับ = ตาราง ระดับน้อง × เกรดการ์ด [ธรรมดา เงิน ทอง] · ครั้งแรก (สอนเล่น) = 100% */
+export const CATCH_T = { B: [.6, .8, .95], R: [.35, .55, .75], E: [.15, .3, .5], L: [.05, .12, .25] };
 export const CATCH_MAX = .95, FREE_CARDS = 3, FREE_CAGES = FREE_CARDS;
 /* 📖 สะสมครบ n ใบ → 💎 */
 export const ALBUM_GOAL = [[10, 10], [20, 20], [30, 30], [40, 50], [50, 80], [60, 150]];
