@@ -756,13 +756,27 @@ function catchAsk(sp) { return new Promise(res0 => { let got = false; const res 
       <div style="display:flex;gap:8px;margin-top:10px">${S.tut ? '' : '<div class="btn big sec" data-cx style="flex:1">ปล่อยไป</div>'}<div class="btn big ${S.inv[sel] > 0 ? '' : 'off'}" data-cg="${sel}" style="flex:2">🃏 จับ ${Math.round(CT.odds(S, sp, sel) * 100)}%</div></div>`, hnd, res) };
   const hnd = e => { if (bar) { if (!bar.done) barStop(); return } const t = e.target.closest('[data-cs]'); if (t) { if (!(S.inv[t.dataset.cs] > 0)) return toast(`ไม่มี${CT.CARDS[t.dataset.cs].name} · ทำที่ 🃏 โต๊ะทำการ์ด`); sel = t.dataset.cs; return draw(msg) }
       if (e.target.closest('[data-cx]')) { close(); return res() } const c = e.target.closest('[data-cg]'); if (!c) return; const k = c.dataset.cg; if (!(S.inv[k] > 0)) return toast(`ไม่มี${CT.CARDS[k].name} · ทำที่ 🏭`);
-      if (!pend) return barRun(k); const bonus = pend.b; pend = null; const r = CT.tryCatch(S, sp, k, S.tut ? () => 0 : Math.random, bonus); if (!r) return; save(S); hud();
+      if (!pend) return barRun(k); const bonus = pend.b; pend = null; const od = CT.first(S) || S.tut ? 1 : CT.oddsB(S, sp, k, bonus), r = CT.tryCatch(S, sp, k, S.tut ? () => 0 : Math.random, bonus); if (!r) return; save(S); hud();
+      return catchAnim(sp, k, od, r.ok, () => { /* 🎬 v0.61.1 ลุ้นการ์ดสั่นก่อนออกผล */
       if (!r.ok) { sfx('lose'); return (S.inv[k] || Object.keys(CT.CARDS).some(q => S.inv[q] > 0)) ? draw(`<div class="row" style="background:#ffe8e8"><span class="ic">💨</span><b>หลุดจากการ์ด! ลองอีกครั้ง?</b></div>`) : (close(), toast(`💨 ${Q.name}หนีไปแล้ว · การ์ดหมด`), res()) }
       got = true; sfx('win'); after(); if (!r.pet) { close(); toast(`🧩 มี${Q.name}แล้ว → เศษ +${r.shard}`); return res() }
       popR(`<h2>🎉 จับ${Q.name}ได้!</h2><div class="cflip">${petCard(sp, { big: 1, p: r.pet })}</div><div class="s" style="text-align:center;margin:8px 0">📖 การ์ดเข้าสมุดแล้ว (${CT.count(S)}/${SPECIES.length}) · ส่งไปทำงานได้ที่ 🐾 สัตว์</div>
-        <div style="display:flex;gap:8px"><div class="btn big sec" data-alb style="flex:1">📖 สมุดการ์ด</div><div class="btn big" data-x style="flex:1">ตกลง</div></div>`, e2 => { if (e2.target.closest('[data-alb]')) { close(); res(); albumPop() } }, res) };
+        <div style="display:flex;gap:8px"><div class="btn big sec" data-alb style="flex:1">📖 สมุดการ์ด</div><div class="btn big" data-x style="flex:1">ตกลง</div></div>`, e2 => { if (e2.target.closest('[data-alb]')) { close(); res(); albumPop() } }, res) }) };
   if (!Object.keys(CT.CARDS).some(k => S.inv[k] > 0)) { toast(`🃏 เจอ${Q.name}! แต่ไม่มีการ์ด · ทำที่ 🃏 โต๊ะทำการ์ด`); return res() }
   draw() }) }
+/* 🎬 v0.61.1 ลุ้นจับ (ภาพร่างผู้ออกแบบ 8 ธ.ค.): อัตราจับบนสุด · การ์ดเงาน้องสั่น 3 ครั้ง → สำเร็จ = น้องโผล่เป็นสี + แสงหมุน · ล้มเหลว = การ์ดแตกร้าว · แตะ = ข้ามไปผล */
+const CRACK = 'M64 0 L58 30 L70 52 L50 84 L62 112 L44 150 L52 176 M58 30 L30 40 L18 26 M70 52 L104 60 L122 44 M50 84 L22 100 L8 96 M62 112 L96 122 L112 150 M44 150 L18 160 M96 122 L102 176';
+function catchAnim(sp, k, od, ok, then) { const C = CT.CARDS[k], Q = SPECIES[sp]; let st = 0, tm = [];
+  pop(`<h2>${C.ic} จับ${Q.name}</h2><div class="canim"><div class="crt">อัตราจับ<b>${Math.round(od * 100)}%</b></div>
+    <div class="cstage" id="cStg"><i class="crays"></i><div class="ccard" id="cCd"><span class="cic">${C.ic}</span><span class="csil">${pic(sp, 96)}</span><svg class="ccrk" viewBox="0 0 130 176" preserveAspectRatio="none"><path d="${CRACK}"/></svg></div></div>
+    <div class="cres2" id="cRs">กำลังจับ</div><div class="s" style="text-align:center">แตะเพื่อข้าม</div></div>`); modal.onclick = () => skip();
+  const cd = () => document.getElementById('cCd');
+  const wob = i => { const c = cd(); if (!c || st > 1) return; c.classList.remove('wob'); void c.offsetWidth; c.classList.add('wob'); sfx('tap'); const r = document.getElementById('cRs'); if (r) r.textContent = 'กำลังจับ' + ' .'.repeat(i + 1) };
+  const show = () => { if (st > 1) return; st = 2; tm.forEach(clearTimeout); const c = cd(), g = document.getElementById('cStg'), r = document.getElementById('cRs'); if (!c) return fin();
+    c.classList.remove('wob'); c.classList.add(ok ? 'ok' : 'bad'); g.classList.add(ok ? 'ok' : 'bad'); r.className = 'cres2 ' + (ok ? 'ok' : 'bad'); r.textContent = ok ? '✨ จับสำเร็จ!' : '💥 หลุดแล้ว!'; sfx(ok ? 'win' : 'lose'); tm = [setTimeout(fin, 1500)] };
+  const fin = () => { if (st > 2) return; st = 3; tm.forEach(clearTimeout); then() };
+  const skip = () => st < 2 ? show() : fin();
+  tm = [0, 750, 1500].map((t, i) => setTimeout(() => wob(i), t + 250)); tm.push(setTimeout(show, 2350)) }
 /* 📖 สมุดการ์ด 60 ช่อง: 12 ใบต่อหน้า · มี = การ์ดจริง (แตะ = ดูน้อง) · ยังไม่มี = เงาดำ + ที่พบ · ครบตามขั้น = รับ 💎 */
 let albPage = 0;
 const wildAt = sp => { const k = KINGDOMS.find(K => IL.wildPool(K.id).includes(sp)); return k ? `${k.ic} ภูตป่า${k.name}` : '🥚 ไข่' };
