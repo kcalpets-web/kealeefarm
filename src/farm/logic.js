@@ -164,6 +164,9 @@ export function useLay(s, n, extra = []) { /* extra = ของที่ยก�
 }
 // ---------- 🏚️ ยุ้ง: ความจุ (ผู้ออกแบบ 6 ธ.ค.) ----------
 export const counted = k => k !== 'coin' && k !== 'gem' && !!ITEMS[k];
+/* 🥕 ผู้ออกแบบ 8 ธ.ค.: ผักขายไม่ได้แล้ว (ผัก = พลังงานน้อง/ทำอาหาร) */
+export const isVeg = k => !!(CROPS[k] || CROPS[(ITEMS[k] || {}).base]);
+export const canSell = k => counted(k) && !isVeg(k) && valOf(k) > 0;
 export const isCrop = k => !!(CROPS[k] || (ITEMS[k] && (ITEMS[k].base || ITEMS[k].fish))); /* ราคาขายแบบผัก (ปลาด้วย) */
 export const isCold = k => !!(ITEMS[k] && (ITEMS[k].fish || ITEMS[k].meat)); /* ❄️ ปลา/เนื้อสัตว์ → ห้องเย็น (ผู้ออกแบบ 7 ธ.ค.) */
 export const binOf = k => isCold(k) ? 'cold' : isCrop(k) ? 'granary' : 'shed'; /* ผัก → ยุ้ง · ปลา → ห้องเย็น · อื่นๆ → โรงงานและคลัง */
@@ -250,7 +253,7 @@ export function migField(s) { if (s.fldv) return 0; s.fldv = 1; let n = 0; const
   stash(s, items); if (!addFree(s, 'field', -5, 0)) { s.store = s.store || {}; s.store.field = (s.store.field || 0) + 1 } return n || 1 }
 export function sellAll(s) {
   let coin = 0, n = 0;
-  for (const k of Object.keys(s.inv)) { const q = s.inv[k] || 0; if (q && isCrop(k)) { coin += q * valOf(k); n += q; s.inv[k] = 0 } }
+  for (const k of Object.keys(s.inv)) { const q = s.inv[k] || 0; if (q && isCrop(k) && !isVeg(k)) { coin += q * valOf(k); n += q; s.inv[k] = 0 } }
   if (n) { give(s, { coin }); stat(s, 'sold', n) } return { coin, n };
 }
 export const readyCount = (s, now = Date.now()) => s.objs.filter(o => o.crop && stage(o, now) >= 1).reduce((a, o) => a + (o.n || 1), 0);

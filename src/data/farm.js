@@ -151,7 +151,7 @@ export const QUESTS = [
   { id: 'weed', t: 'เคลียร์หญ้ารก 3 ก้อน', tip: 'แตะหญ้ารกที่ลูกศรชี้', ok: s => n(s, 'clear') >= 3, give: { coin: 20 }, go: { deb: ['weed'] } },
   { id: 'plant', t: 'ปลูกแครอทในแปลงผัก', tip: 'แตะแปลงผักว่าง แล้วเลือกเมล็ด', ok: s => n(s, 'plant') >= 1, give: { coin: 10 }, go: { obj: 'field', empty: 1 } },
   { id: 'harvest', t: 'เก็บแครอท', tip: 'รอผักโต แล้วแตะแปลงเพื่อเก็บ', ok: s => n(s, 'harvest') >= 1, give: { coin: 20 }, go: { obj: 'field', crop: 1 } },
-  { id: 'sell', t: 'ขายผักที่กล่องขายของ', tip: 'แตะกล่องขายของ', ok: s => n(s, 'sold') >= 1, give: { coin: 30 }, go: { obj: 'sellbox' } },
+  { id: 'sell', t: 'ขายของที่กล่องขายของ', tip: 'แตะกล่องขายของ → เลือกของ (เช่น ใยพืชจากการถางหญ้า) · ผักขายไม่ได้', ok: s => n(s, 'sold') >= 1, give: { coin: 30 }, go: { obj: 'sellbox' } },
   { id: 'rock', t: 'ทุบหินหรือตอไม้ 5 ชิ้น', tip: 'แตะก้อนหินหรือตอไม้', ok: s => n(s, 'clearHard') >= 5, give: { coin: 50 }, go: { deb: ['rock', 'stump', 'bigRock'] } },
   { id: 'helper', t: '🧑‍🌾 ปลดล็อก: ชาวสวนทำงานเอง', tip: 'แตะรับรางวัล', ok: () => true, give: { coin: 30 }, wk: 1, auto: 1, skip: s => !!s.wk },
   { id: 'boat', t: '⛵ ผจญภัยครั้งแรก', tip: 'แตะ 🗺️ ผจญภัย', ok: s => !!s.boat, give: { gem: 20 }, go: { nav: 'adv' }, auto: 1 },

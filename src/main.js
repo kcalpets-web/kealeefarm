@@ -1509,14 +1509,11 @@ let curPop = ''; /* ป๊อปที่เปิดอยู่ (ตัวจ�
 function pop(html, onClick) { curPop = ''; modal.innerHTML = `<div class="card">${html}</div>`; modal.classList.add('on'); modal.onclick = e => { if (e.target === modal || e.target.closest('[data-x]')) close(); else onClick && onClick(e) } }
 function close() { modal.classList.remove('on'); modal.innerHTML = ''; if (mode === 'island' && iv) iv.grace(1.5) /* ปิดป๊อปอัปบนเกาะ = มอนสเตอร์รอแป๊บ ไม่ชนทันที */ }
 function toast(t) { const d = document.createElement('div'); d.textContent = t; $('toast').appendChild(d); setTimeout(() => d.remove(), 2200); while ($('toast').children.length > 3) $('toast').firstChild.remove() }
-function sellPop() {
-  const have = cropKeys().map(k => [k, ITEMS[k]]), total = have.reduce((a, [k]) => a + S.inv[k] * F.valOf(k), 0);
-  pop(`<h2>📦 กล่องขายของ</h2>${have.length ? `<div class="list">${have.map(([k, c]) => `<div class="row tap${c.q ? ' q' + c.q : ''}" data-sell="${k}"><span class="ic">${c.ic}</span><div style="flex:1"><b>${c.name}${qTag(k)} ×${S.inv[k]}</b><div class="s">ชิ้นละ 🪙${F.valOf(k)}</div></div><b>🪙 ${fmt(S.inv[k] * F.valOf(k))}</b><span class="s" style="margin-left:6px">›</span></div>`).join('')}</div>
-    <div class="s" style="text-align:center;margin-top:6px">แตะผักเพื่อเลือกจำนวนที่จะขาย</div>
-    <div class="btn big" data-s style="margin-top:12px">ขายทั้งหมด 🪙 ${fmt(total)}</div>` : '<div class="s" style="text-align:center;margin:14px 0">ยังไม่มีผักให้ขาย · ปลูกที่แปลงผักก่อนนะ</div><div class="btn big" data-x>ปิด</div>'}`, e => {
-    const sl = e.target.closest('[data-sell]'); if (sl) return sellItemPop(sl.dataset.sell, sellPop);
-    if (!e.target.closest('[data-s]')) return; const r = F.sellAll(S); close(); toast(`🪙 +${fmt(r.coin)}`); after();
-  });
+function sellPop() { /* 📦 ผู้ออกแบบ 8 ธ.ค.: ผักขายไม่ได้แล้ว · กล่องขายของ = ขายของอื่นในคลัง (ปลา วัตถุดิบ แร่ ฯลฯ) ทีละอย่าง */
+  const have = Object.keys(S.inv).filter(k => S.inv[k] > 0 && F.canSell(k)).sort((a, b) => S.inv[b] * F.valOf(b) - S.inv[a] * F.valOf(a)).map(k => [k, ITEMS[k]]);
+  pop(`<h2>📦 กล่องขายของ</h2>${have.length ? `<div class="list" style="max-height:56vh;overflow:auto">${have.map(([k, c]) => `<div class="row tap${c.q ? ' q' + c.q : ''}" data-sell="${k}"><span class="ic">${c.ic}</span><div style="flex:1"><b>${c.name}${qTag(k)} ×${fmt(S.inv[k])}</b><div class="s">ชิ้นละ 🪙${F.valOf(k)}</div></div><b>›</b></div>`).join('')}</div>
+    <div class="s" style="text-align:center;margin-top:6px">แตะของเพื่อเลือกจำนวนที่จะขาย · 🥕 ผักขายไม่ได้ (ใช้ป้อนน้อง/ทำอาหาร)</div>` : '<div class="s" style="text-align:center;margin:14px 0">ยังไม่มีของให้ขาย · 🥕 ผักขายไม่ได้ (ใช้ป้อนน้อง/ทำอาหาร)</div>'}<div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, e => {
+    const sl = e.target.closest('[data-sell]'); if (sl) return sellItemPop(sl.dataset.sell, sellPop) });
 }
 function housePop() {
   const n = F.expandCost(S);
@@ -1673,6 +1670,7 @@ const qTag = k => { const q = (ITEMS[k] || {}).q; return q ? ` <span class="qtag
 const qToast = r => { if (r && r.q >= 2) toast(`${QUAL[r.q].ic} ได้${CROPS[r.crop].name}${QUAL[r.q].name}! ขายได้ ${F.valOf(r.key)}🪙`) };
 function sellItemPop(k, back) {
   const it = ITEMS[k], have = S.inv[k] || 0, val = F.valOf(k); if (!have) return back(); let n = 0;
+  if (!F.canSell(k)) return pop(`<h2>${it.ic} ${it.name}${qTag(k)}</h2><div class="s" style="text-align:center;margin:10px 0">มี ${fmt(have)} · 🥕 ผักขายไม่ได้แล้ว<br>ใช้ป้อนน้องเป็นพลังงาน (⚡${(cropOf(k) || {}).en || 1}) หรือทำอาหารที่ 🏚️ โรงครัว</div><div class="btn sec" data-tobag>🎒 หยิบใส่เป้ (ทั้งหมด)</div><div class="btn big sec" data-back style="margin-top:10px">กลับ</div>`, e => { if (e.target.closest('[data-back]')) return back(); if (e.target.closest('[data-tobag]')) { const g = BG.fromStore(S, k, have); if (!g) return toast('🎒 เป้เต็ม'); after(); toast(`🎒 ใส่เป้ ${fmt(g)}${it.ic}`); return back() } });
   pop(`<h2>💰 ขาย${it.name}${qTag(k)}</h2><div class="crow${it.q ? ' q' + it.q : ''}" style="margin-top:10px"><div class="ctop"><b class="wic">${it.ic}</b><div style="flex:1;text-align:left"><b>${it.name}${qTag(k)}</b> <small class="s">มี ${fmt(have)} · ชิ้นละ ${val}🪙</small></div><div class="btn off" data-sgo>ขาย <b data-sout>+0🪙</b></div></div>
     <div class="cbar"><div class="btn sec cm" data-cm="-1">−</div><small>0</small><input type="range" min="0" max="${have}" value="0" step="1" data-cs><small>${fmt(have)}</small><div class="btn sec cm" data-cm="1">＋</div><b class="cn" data-cn>0</b></div></div>
     <div class="btn sec" data-tobag style="margin-top:8px">🎒 หยิบใส่เป้ <b data-bout>(ทั้งหมด)</b></div>
@@ -1680,7 +1678,7 @@ function sellItemPop(k, back) {
     if (e.target.closest('[data-back]')) return back();
     if (e.target.closest('[data-tobag]')) { const g = BG.fromStore(S, k, n || have); if (!g) return toast('🎒 เป้เต็ม'); after(); toast(`🎒 ใส่เป้ ${fmt(g)}${it.ic}`); return back() }
     const m = e.target.closest('[data-cm]'); if (m) return set(n + +m.dataset.cm);
-    if (e.target.closest('[data-sgo]')) { if (!n) return toast('เลื่อนเลือกจำนวนก่อน'); S.inv[k] -= n; S.inv.coin += n * val; sfx('coin'); after(); toast(`💰 ขาย${it.name} ${n} ชิ้น +${fmt(n * val)}🪙`); return back() }
+    if (e.target.closest('[data-sgo]')) { if (!n) return toast('เลื่อนเลือกจำนวนก่อน'); S.inv[k] -= n; S.inv.coin += n * val; S.stat = S.stat || {}; S.stat.sold = (S.stat.sold || 0) + n; sfx('coin'); after(); toast(`💰 ขาย${it.name} ${n} ชิ้น +${fmt(n * val)}🪙`); return back() }
   });
   const set = v => { n = Math.max(0, Math.min(have, v | 0)); modal.querySelector('[data-cs]').value = n; modal.querySelector('[data-cn]').textContent = n; modal.querySelector('[data-sout]').textContent = '+' + fmt(n * val) + '🪙'; modal.querySelector('[data-bout]').textContent = n ? `(${fmt(n)})` : '(ทั้งหมด)'; modal.querySelector('[data-sgo]').className = 'btn ' + (n ? 'gold' : 'off') };
   modal.querySelector('[data-cs]').oninput = e => set(+e.target.value);

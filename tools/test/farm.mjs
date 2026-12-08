@@ -14,7 +14,7 @@ ok(F.plant(s, plot.id, 'carrot', t0) && plot.n === 9 && s.inv.coin === cc - CROP
 ok(F.lockOf(s, CROPS.pumpkin), 'ฟักทองยังล็อก (Lv5)');
 ok(F.claimQuest(s), 'เควส 2 ปลูก');
 ok(!F.harvest(s, plot.id, t0 + 30e3), 'ยังไม่โต เก็บไม่ได้'); { const h = F.harvest(s, plot.id, t0 + 60e3, () => .9); ok(h && h.n === 9 && s.inv.carrot === 9 && !plot.crop && !plot.n && !h.full, 'โตแล้ว เก็บทีเดียว 9 ต้น (เกรดปกติ)') }
-ok(F.claimQuest(s), 'เควส 3 เก็บ'); const c0 = s.inv.coin; ok(F.sellAll(s).coin === CROPS.carrot.sell * 9 && s.inv.coin === c0 + 108, 'ขายได้ 108');
+ok(F.claimQuest(s), 'เควส 3 เก็บ'); const c0 = s.inv.coin; ok(F.sellAll(s).coin === 0 && s.inv.coin === c0 && s.inv.carrot === 9 && !F.canSell('carrot') && F.canSell('fiber'), '🥕 8 ธ.ค. ผักขายไม่ได้ · ของอื่นขายได้'); s.stat.sold = 1; /* ขายของอื่นที่กล่อง */
 ok(F.claimQuest(s), 'เควส 4 ขาย');
 // สร้าง
 s.inv.coin += 100; const r = F.place(s, 'field', ...F.nearFree(s, 'field', 2, 2, 0), 0); ok(r, 'สร้างแปลงผัก 3×3');
@@ -116,7 +116,7 @@ console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚�
   ok(H(.001).key === 'carrot_q4' && H(.01).key === 'carrot_q3' && H(.05).key === 'carrot_q2' && H(.2).key === 'carrot_q1' && H(.5).key === 'carrot', 'สุ่ม: ม่วง < 0.5% · ทอง < 3% · เงิน < 10% · ทองแดง < 30% · ที่เหลือปกติ');
   const c = {}; for (let i = 0; i < 40000; i++) { const q = F.rollQ(); c[q] = (c[q] || 0) + 1 } ok(Math.abs(c[0] / 400 - 70) < 1.5 && Math.abs(c[1] / 400 - 20) < 1.2 && Math.abs(c[4] / 400 - .5) < .3, `สัดส่วน ${[0, 1, 2, 3, 4].map(q => (c[q] / 400).toFixed(1) + '%').join(' ')}`);
   const before = F.storedIn(g, 'granary'); ok(before === 5, 'ยุ้งนับทุกเกรดรวมกัน (5)');
-  const coin = g.inv.coin, r = F.sellAll(g); ok(r.n === 5 && g.inv.coin - coin === 12 + 14 + 16 + 18 + 20 && !g.inv.carrot_q4, 'ขายทั้งหมดรวมทุกเกรด = 80') }
+  const coin = g.inv.coin, r = F.sellAll(g); ok(r.n === 0 && g.inv.coin === coin && g.inv.carrot_q4 === 1 && !F.canSell('carrot_q4'), 'ผักทุกเกรดขายไม่ได้') }
 { const ph = c => (c.sell - c.seed) * 3600 / c.sec, L = Object.values(CROPS).sort((a, b) => a.lv - b.lv);
   ok(CROPS.grape.sell === 3552 && CROPS.cabbage.seed === 100, 'ราคาใหม่: องุ่นขาย 3,552 · กะหล่ำเมล็ด 100');
   ok(L.every((c, i) => !i || ph(c) >= ph(L[i - 1]) - 3), 'ผักเลเวลสูงได้กำไรต่อชั่วโมงไม่น้อยกว่าผักเลเวลต่ำ');
