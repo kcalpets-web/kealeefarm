@@ -71,9 +71,10 @@ ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.
 { /* 📜 เควสตาม id (ผู้ออกแบบ 7 ธ.ค.): ผู้เล่นใหม่ปลดล็อกชาวสวนทำงานเองด้วยเควส · เควสอัปเดตที่เคยทำแล้ว = ข้าม · เซฟเก่า (s.q เลข) ย้ายได้ */
   const n = F.newFarm('ค', {}, rnd); ok(n.wk === 0 && F.quest(n).id === 'weed', 'ผู้เล่นใหม่: ทำงานเองปิด · เควสแรกเคลียร์หญ้า');
   n.qd.push('weed', 'plant', 'harvest', 'sell', 'rock'); ok(F.quest(n).id === 'helper' && F.claimQuest(n) && n.wk === 1, 'เควสปลดล็อกชาวสวนทำงานเอง');
-  ok(F.quest(n).id === 'boat' && !F.claimQuest(n), 'เควสผจญภัยครั้งแรก (ยังไม่เจอเรือ = รับไม่ได้)'); n.boat = 1; ok(F.claimQuest(n) && F.quest(n).id === 'plot', 'เจอเรือ → รับได้');
-  n.stat.feed = 3; n.qd.push('plot', 'path'); ok(F.quest(n).id === 'catch', 'เคยป้อนอาหารแล้ว → ข้ามเควสป้อน (ถัดไป 🪤 จับ)'); n.qd.push('catch', 'staff'); F.quest(n);
+  ok(F.quest(n).id === 'boat' && !F.claimQuest(n), 'เควสผจญภัยครั้งแรก (ยังไม่เจอเรือ = รับไม่ได้)'); n.boat = 1; ok(F.claimQuest(n) && F.quest(n).id === 'catch', 'เจอเรือ → รับได้ · ถัดไป 🃏 จับ (เรียงใหม่ v0.60.1)');
+  n.stat.feed = 3; n.qd.push('catch', 'staff', 'proc'); F.quest(n);
   n.stat.cook = 1; ok(F.quest(n).id === 'cook' && F.claimQuest(n), 'ทำระหว่างเควส = ได้รางวัล (ไม่ข้าม)');
+  ok(F.quest(n).id === 'plot', 'เคยป้อนอาหารแล้ว → ข้ามเควสป้อน (ถัดไป แปลงผัก)');
   const o = F.newFarm('เก่า', {}, rnd); delete o.qd; delete o.wk; o.q = 4; o.isl = { k1: { fix: [] } };
   ok(F.quest(o).id === 'rock' && o.wk === 1 && o.boat === 1 && o.qd.join() === 'weed,plant,harvest,sell', 'เซฟเก่า: ย้ายเควส · มีชาวสวนทำงานเอง · เคยผจญภัย = ไม่ต้องดูเรือ');
   const ids = QUESTS.map(q => q.id); ok(new Set(ids).size === ids.length, 'id เควสไม่ซ้ำ') }
