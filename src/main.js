@@ -1452,10 +1452,11 @@ function tmrTick() {
 }
 function closePetMenu() { if (!pmEl) return; pmEl.remove(); pmEl = null; cancelAnimationFrame(pmRaf); view.holdPet(pmId, false); pmId = null }
 const cropOf = k => CROPS[k] || CROPS[(ITEMS[k] || {}).base];
-const QMAX = 4, qOf = k => FOODS[k] ? { k, f: FOODS[k], n: S.food[k] || 0 } : cropOf(k) ? { k, f: cropOf(k), n: S.inv[k] || 0, raw: 1, q: (ITEMS[k] || {}).q || 0 } : null;
-const qPins = () => (S.qfeed || []).filter(k => FOODS[k] || cropOf(k));
+/* ⭐ ผู้ออกแบบ 8 ธ.ค.: EXP น้องได้ 2 ทาง = ต่อสู้/ผจญภัย + อาหารปรุงแล้ว · ผักดิบไม่ให้ EXP (ผัก = พลังงานทำงาน) */
+const QMAX = 4, qOf = k => FOODS[k] ? { k, f: FOODS[k], n: S.food[k] || 0 } : null;
+const qPins = () => (S.qfeed || []).filter(k => FOODS[k]);
 function quickFoods() { const pins = qPins(); if (pins.length) return pins.map(qOf);
-  return [...Object.keys(FOODS).map(qOf).filter(q => q.n > 0).sort((a, b) => b.f.exp - a.f.exp), ...cropKeys().map(qOf).filter(q => q.n > 0).sort((a, b) => b.f.exp - a.f.exp || a.q - b.q)].slice(0, QMAX) }
+  return [...Object.keys(FOODS).map(qOf).filter(q => q.n > 0).sort((a, b) => b.f.exp - a.f.exp)].slice(0, QMAX) }
 function petMenu(id) {
   closePetMenu(); const p = S.pets.find(q => q.id === id); if (!p) return;
   const items = quickFoods(); /* ผู้ออกแบบ 6 ธ.ค.: ผู้เล่นเลือกปุ่มลัด 4 อย่างเอง (★ ในหน้าป้อน) · ยังไม่เลือก = 4 อย่างที่ EXP มากสุด */
@@ -1476,14 +1477,14 @@ function petMenu(id) {
     if (r.up) toast(`⭐ ${petName(q)} Lv ${r.lv}!`); if (r.pup) lvUp(r.pup); draw() };
 }
 addEventListener('pointerdown', e => { if (pmEl && !pmEl.contains(e.target)) closePetMenu() }, true);
-function feedPop(id, back) { /* ป้อนจากคลัง: อาหารปรุงแล้ว + ผักดิบ (EXP น้อยกว่า) · back = กลับไปหน้าไหน (ไม่ระบุ = ข้อมูลน้อง · null = ปิด) */
+function feedPop(id, back) { /* ป้อนจากคลัง: อาหารปรุงแล้วเท่านั้น (ผักดิบไม่ให้ EXP · ผู้ออกแบบ 8 ธ.ค.) · back = กลับไปหน้าไหน (ไม่ระบุ = ข้อมูลน้อง · null = ปิด) */
   const p = S.pets.find(q => q.id === id); if (!p) return close(); const goBack = back === undefined ? () => petInfo(id) : back;
-  const pins = qPins(), food = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0 || pins.includes(k)), raw = [...new Set([...cropKeys(), ...pins.filter(k => cropOf(k))])].map(k => [k, cropOf(k)]), full = PL.isFull(p);
+  const pins = qPins(), food = Object.entries(FOODS).filter(([k]) => (S.food[k] || 0) > 0 || pins.includes(k)), raw = [], full = PL.isFull(p);
   const row = ([k, f], n) => `<div class="row ${n ? '' : 'dim'} ${(ITEMS[k] || {}).q ? 'q' + ITEMS[k].q : ''}" data-food="${k}"><span class="qpin ${pins.includes(k) ? 'on' : ''}" data-qpin="${k}">${pins.includes(k) ? '★' : '☆'}</span><span class="ic">${f.ic}</span><div style="flex:1"><b>${f.name}${qTag(k)} ×${n}</b><div class="s">+${f.exp} EXP</div></div><div class="btn ${full || !n ? 'off' : ''}">ป้อน</div></div>`;
   pop(`<h2>🍽️ ป้อน${petName(p)} · Lv ${p.lv}</h2><div class="bar" style="width:100%;margin:4px 0 8px"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div><div class="s qhint">★ = ปุ่มลัดเหนือหัวน้อง เลือกได้ ${QMAX} อย่าง (${pins.length}/${QMAX})${pins.length ? '' : ' · ยังไม่เลือก = ขึ้นอาหาร EXP มากสุดเอง'}</div>${full ? `<div class="s" style="text-align:center;color:#d0702a">เลเวลLv 30 สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง</div>` : ''}
     <div style="max-height:52vh;overflow:auto">${food.length ? `<div class="s" style="margin:2px">🍳 อาหาร (EXP มาก)</div><div class="list">${food.map(f => row(f, S.food[f[0]])).join('')}</div>` : ''}
     ${raw.length ? `<div class="s" style="margin:8px 2px 2px">🥕 ผักดิบ (EXP น้อย · ทำอาหารที่ 🏚️ โรงครัว ได้ EXP มากกว่า)</div><div class="list">${raw.map(c => row(c, S.inv[c[0]])).join('')}</div>` : ''}
-    ${food.length || raw.length ? '' : '<div class="s" style="text-align:center;margin:12px 0">ไม่มีอาหารในคลัง · ปลูกผัก ทำที่ 🏚️ โรงครัว หรือซื้อที่ 🛒 ร้าน</div>'}</div>
+    ${food.length || raw.length ? '' : '<div class="s" style="text-align:center;margin:12px 0">ไม่มีอาหารปรุงแล้ว · ทำที่ 🏚️ โรงครัว หรือซื้อที่ 🛒 ร้าน<br>(ผักดิบไม่ให้ EXP · ใช้ป้อนเป็นพลังงานทำงาน)</div>'}</div>
     <div class="btn big sec" data-back style="margin-top:10px">${back === null ? 'ปิด' : 'กลับ'}</div>`, e => {
     if (e.target.closest('[data-back]')) return back === null ? close() : goBack();
     const qp = e.target.closest('[data-qpin]'); if (qp) { const k = qp.dataset.qpin, l = qPins(); if (l.includes(k)) S.qfeed = l.filter(q => q !== k); else { if (l.length >= QMAX) return toast(`ปุ่มลัดเลือกได้ ${QMAX} อย่าง · แตะ ★ เพื่อเอาออกก่อน`); S.qfeed = [...l, k] } after(); return feedPop(id, back) }

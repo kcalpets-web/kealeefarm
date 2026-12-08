@@ -81,7 +81,7 @@ export function setTeam(s, petId, on) {
 export function gainExp(s, petId, n) { const p = ensure(s).pets.find(q => q.id === petId); if (!p || isFull(p)) return 0; p.exp += n; return levelUp(p) }
 // ป้อน: อาหาร (s.food) หรือผักดิบจากคลัง (s.inv · EXP น้อยกว่า)
 export function feed(s, petId, k) {
-  ensure(s); const p = s.pets.find(q => q.id === petId), f = FOODS[k] || CROPS[k] || CROPS[(ITEMS[k] || {}).base], bag = FOODS[k] ? s.food : s.inv; if (!p || !f || !(bag[k] > 0) || isFull(p) || away(s, petId)) return null;
+  ensure(s); const p = s.pets.find(q => q.id === petId), f = FOODS[k], bag = s.food; /* ⭐ ผู้ออกแบบ 8 ธ.ค.: EXP จากอาหารปรุงแล้ว (+ ต่อสู้) เท่านั้น · ผักดิบ = พลังงานทำงาน */ if (!p || !f || !(bag[k] > 0) || isFull(p) || away(s, petId)) return null;
   bag[k]--; p.exp += f.exp; const up = levelUp(p); s.stat.feed = (s.stat.feed || 0) + 1; return { up, lv: p.lv, pup: gainXp(s, FEED_XP) };
 }
 export { BUILD };
