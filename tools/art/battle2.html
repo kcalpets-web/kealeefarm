@@ -27,7 +27,8 @@ canvas{position:absolute;inset:0}
 .tag{position:absolute;transform:translate(-50%,-100%);text-align:center;font-size:12px;font-weight:700;text-shadow:0 1px 0 #fff}
 .tag .hp{width:110px;height:10px;border-radius:6px;background:#3a2a1a;padding:2px;margin-top:2px}.tag .hp i{display:block;height:100%;border-radius:4px;background:#58b040}
 .tag.f .hp i{background:#e04030}
-.skill{position:absolute;width:86px;height:86px;border-radius:50%;background:#fffaf0;box-shadow:0 0 0 4px #f0a020,0 0 18px 6px rgba(255,200,60,.8);display:flex;align-items:center;justify-content:center}
+.skill{position:absolute;right:14px;width:86px;height:86px;border-radius:50%;background:#fffaf0;box-shadow:0 0 0 4px #f0a020,0 0 18px 6px rgba(255,200,60,.8);display:flex;align-items:center;justify-content:center}
+.skill.off{box-shadow:0 0 0 4px #8a7a6a;filter:grayscale(1) brightness(.75)}.skill.off .cnt{background:#bbb}
 .skill img{width:70px;height:70px;border-radius:50%}
 .skill .cnt{position:absolute;top:-8px;right:-6px;width:32px;height:32px;border-radius:50%;background:radial-gradient(#fff6c0,#f0a020);display:flex;align-items:center;justify-content:center;font-weight:800;box-shadow:0 0 0 3px #3a2a1a}
 .skill .dmg{position:absolute;bottom:-6px;right:-4px;background:#e04030;color:#fff;border-radius:14px;padding:1px 8px;font-weight:800;font-size:16px;box-shadow:0 0 0 3px #fff}
@@ -48,7 +49,7 @@ const S = new THREE.Scene(); S.background = new THREE.Color(0x9ad6ea); S.add(new
 const g = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: 0x7abc4e })); g.rotation.x = -Math.PI / 2; S.add(g);
 const plat = (x, z, rx, rz, c) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.05, .18, 40), new THREE.MeshLambertMaterial({ color: c })); m.scale.set(rx, 1, rz); m.position.set(x, .06, z); S.add(m) };
 const P = [-1.1, 1.9], E = [1.5, -3.2];
-plat(P[0], P[1], 1.9, 1.15, 0xd8e8a0); plat(E[0], E[1], 1.5, .9, 0xe8d8a8);
+const shd = (x, z, r) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .22 })); m.rotation.x = -Math.PI / 2; m.scale.y = .6; m.position.set(x, .02, z); S.add(m) }; shd(P[0], P[1], .75); shd(E[0], E[1], .7);
 for (let i = 0; i < 12; i++) { const a = -Math.PI * .95 + i / 11 * Math.PI * .9, r = 9 + (i % 3) * 1.5; const t = new THREE.Mesh(new THREE.ConeGeometry(.7, 1.8, 7), new THREE.MeshLambertMaterial({ color: 0x4a8a50 })); t.position.set(Math.cos(a) * r, .9, Math.sin(a) * r - 2); S.add(t) }
 const pet = make(THREE, 'pet7', PETS[7][2], { shadow: .3 }); pet.scale.setScalar(1.0); pet.position.set(P[0], .15, P[1]); pet.rotation.y = Math.atan2(E[0] - P[0], E[1] - P[1]); S.add(pet);
 const mob = model(THREE, MOBS.shroom(), { shadow: .3 }); mob.scale.setScalar(1.0); mob.position.set(E[0], .15, E[1]); mob.rotation.y = Math.atan2(P[0] - E[0], P[1] - E[1]); S.add(mob);
@@ -68,7 +69,7 @@ document.getElementById('ui').innerHTML = `
 <div class="tag f" style="left:${et}px;top:${etY}px">🍄 เห็ดหัวร้อน Lv 3<div class="hp"><i style="width:64%"></i></div></div>
 <div class="tag a" style="left:${pt}px;top:${ptY}px">🌱 แครอทจิ๊บ Lv 5<div class="hp"><i style="width:82%"></i></div></div>
 <div class="pop" style="left:${hx - 30}px;top:${hy - 20}px">-12</div><div class="pop sk" style="left:${hx + 30}px;top:${hy + 26}px">-20!</div>
-<div class="skill" style="left:${sx - 43}px;top:${sy - 43}px"><img src="${fPet}"><span class="cnt">3</span><span class="dmg">20</span><span class="nm">🥕 แครอทพุ่ง</span></div>
+<div class="skill off" style="bottom:300px"><img src="${fPet}"><span class="cnt">3</span><span class="dmg">20</span><span class="nm">ยังไม่พร้อม</span></div><div class="skill" style="bottom:170px"><img src="${fPet}"><span class="cnt">3</span><span class="dmg">20</span><span class="nm">🥕 แครอทพุ่ง</span></div><span class="lbl" style="right:110px;bottom:340px">ก่อนครบ</span><span class="lbl" style="right:110px;bottom:210px">ครบ 3 = สว่าง</span>
 <div class="bench"><div class="card"><img src="${fB1}"><div class="hp"><i style="width:100%"></i></div><small>ถ่านแดง</small></div><div class="card"><img src="${fB2}"><div class="hp"><i style="width:100%"></i></div><small>หยดใส</small></div></div>
 <div class="gauge a"><div class="boom">💥</div><div class="bar">${seg(8, 3, 3)}</div></div>
 <div class="shield">🛡️</div><span class="sc">4</span>`;
