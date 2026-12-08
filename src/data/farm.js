@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.55.0';
+export const VER = '0.56.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -44,7 +44,9 @@ export const ITEMS = {
 };
 /* ⭐ คุณภาพผัก (ผู้ออกแบบ 6 ธ.ค.): สุ่มตอนเก็บ · ราคาขาย = เมล็ด × (1.2 + 0.2 × ขั้น) · ปกติ 70% · 🥉 20% · 🥈 7% · 🥇 2.5% · 💜 0.5%
    ในคลังแยกเป็นของคนละชิ้น: แครอท (ปกติ) · carrot_q1 … carrot_q4 · ทำอาหาร/ป้อนน้องใช้เฉพาะเกรดปกติ */
-export const QUAL = [{ name: 'ปกติ', ic: '', col: '' }, { name: 'ดาวทองแดง', ic: '🥉', col: '#c8783a', p: .2 }, { name: 'ดาวเงิน', ic: '🥈', col: '#8a9aac', p: .07 }, { name: 'ดาวทอง', ic: '🥇', col: '#e8a810', p: .025 }, { name: 'ดาวม่วง', ic: '💜', col: '#9a4ae0', p: .005 }];
+/* v0.56 ผู้ออกแบบ 8 ธ.ค.: เอาเกรดออกทั้งหมด (ผัก ปลา แร่ พลอย เครื่องประดับ) · เหลือ 'ปกติ' อย่างเดียว · ของเกรดในเซฟเก่ารวมเป็นชนิดเดียว (main.js v56Mig) */
+const QUAL_OLD = [{ name: 'ปกติ', ic: '', col: '' }, { name: 'ดาวทองแดง', ic: '🥉', col: '#c8783a', p: .2 }, { name: 'ดาวเงิน', ic: '🥈', col: '#8a9aac', p: .07 }, { name: 'ดาวทอง', ic: '🥇', col: '#e8a810', p: .025 }, { name: 'ดาวม่วง', ic: '💜', col: '#9a4ae0', p: .005 }];
+export const QUAL = QUAL_OLD.slice(0, 1);
 export const qKey = (k, q) => q ? `${k}_q${q}` : k;
 for (const [k, c] of Object.entries(CROPS)) for (let q = 1; q < QUAL.length; q++) ITEMS[qKey(k, q)] = { name: c.name, ic: c.ic, crop: 1, base: k, q, sell: Math.round(c.seed * (marginOf(c) + .2 * q)) };
 

@@ -63,7 +63,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   /* คลังมีหมวดปลา */
   await ev(() => __kf.bagLogic.dump(__kf.S)); /* v0.45 ปลาอยู่ในเป้ → เทเข้าห้องเย็นก่อน */ await ev(() => __kf.bagPop() /* v0.46 ปุ่ม 🎒 บนหาด = เป้ · หมวดปลาอยู่ใน 📦 คลัง */); await W(300); if (!/เนื้อสัตว์/.test(await modal())) errs.push('คลังต้องมีหมวดปลา'); await shot('b13-bag'); await ev(() => document.querySelector('#modal [data-x]').click());
   /* 🍢 ทำอาหารจากปลาที่ 🍳 ครัวในบ้าน (v0.54 โรงครัวในฟาร์ม = หม้อยักษ์) */
-  await ev(() => { __kf.S.inv.f_minnow_q1 = 3; __kf.S.food = __kf.S.food || {}; __kf.S.food.grill = 0; __kf.S.stat.fcook = 0; __kf.granaryPop('cook', true) }); await W(300);
+  await ev(() => { __kf.S.inv.f_minnow = 3; __kf.S.food = __kf.S.food || {}; __kf.S.food.grill = 0; __kf.S.stat.fcook = 0; __kf.granaryPop('cook', true) }); await W(300);
   if (!/ปลาย่าง/.test(await modal())) errs.push('ครัวต้องมีเมนูปลาย่าง');
   await ev(() => { __kfGo('grill', 1) }); await W(300); await shot('b13b-cook');
   { const r = await ev(() => [__kf.S.food.grill, __kf.S.stat.fcook]); if (!(r[0] > 0) || !(r[1] > 0)) errs.push('ทำปลาย่างที่ครัวไม่สำเร็จ ' + JSON.stringify(r)) }

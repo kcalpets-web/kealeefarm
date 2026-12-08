@@ -57,7 +57,7 @@ ok(JB.upgrade(s, site) && JB.L(s, site).sp === 1.5 && !JB.upCost(s, site) && !JB
 // 🎣 ท่าน้ำ: สมุดปลา · ชนิดใหม่ 💎
 { const f = F.newFarm('ปลา', {}, rnd); f.pets = [mk('water')]; f.team = []; const p = f.pets[0]; f.beach = { fix: [] }; ok(JB.can(f, 'fish', p.id) === 'ซ่อมท่าน้ำที่ชายหาดก่อน' && CR.why(f, 'fish', 'f_cast') === 'lock', 'ยังไม่ซ่อมท่าน้ำ = ส่งไม่ได้/ตกไม่ได้'); f.beach = { fix: ['pier'] };
   ok(JB.assign(f, 'fish', p.id, T) && JB.suitTag('fish', p) === 2, 'ส่งน้องน้ำตกปลา'); ok(CR.enqueue(f, 'fish', 'f_cast', T, 99).n === 100, 'ตกปลาต่อเนื่อง ค้างได้ 100'); const c = CR.collect(f, 'fish', T + 99 * 3600e3), fk = Object.keys(c).filter(k => k !== 'gem');
-  ok(fk.reduce((a, k) => a + c[k], 0) === 100 && Object.keys(f.beach.book).length > 2 && c.gem > 0 && fk.every(k => F.binOf(k) === 'cold'), `ปลา 100 ตัวเข้าห้องเย็น · สมุด ${Object.keys(f.beach.book).length} ชนิด · 💎 ${c.gem}`);
+  ok(fk.reduce((a, k) => a + c[k], 0) > 50 && fk.reduce((a, k) => a + c[k], 0) < 100 && Object.keys(f.beach.book).length > 2 && c.gem > 0 && fk.every(k => F.binOf(k) === 'cold'), `อิ่ม 100 ตกได้ ~80 ตัวแล้วหมดแรง · เข้าห้องเย็น · สมุด ${Object.keys(f.beach.book).length} ชนิด · 💎 ${c.gem}`);
   f.inv.coin = 1e5; f.inv.wood = 999; f.inv.rope = 99; ok(!JB.canUp(f, 'fish') && !JB.upgrade(f, 'fish') && JB.upLock(f, 'fish'), 'อัปท่าน้ำต้องซ่อมกระท่อม'); f.beach.fix.push('hut'); ok(JB.upgrade(f, 'fish') && JB.lvOf(f, 'fish') === 1 && JB.L(f, 'fish').sp === 1.25, 'ซ่อมกระท่อมแล้วอัปได้ (ค่าอัป = เบ็ดเดิม) · เร็ว ×1.25') }
 // เซฟเก่า
 { const o = F.newFarm('เก่า', {}, rnd); o.inv.coin = 0; o.beach = { fix: ['pier', 'hut'], rod: 3, bait: { worm: 4, glow: 2 }, use: 1 }; o.mine = { deep: 45, best: 45, pick: 2 };
@@ -90,10 +90,10 @@ ok(JOB.mill.sec === 120 && JOB.shed.lvs.map(l => l.cap).join() === '20,40,60', '
   const a = mk3('wind'); ok(JB.enOf(a) === 100 && JB.room(a) === 0, 'น้องเริ่มถังเต็ม 100');
   a.en = 0; ok(JB.feed(t, a.id, 500, T0) === 100 && a.en === 100, 'ให้อาหารได้สูงสุด 100');
   /* 🏭 ที่ผลิต: หมดแรงกลางคิว = หยุดรอ · ให้อาหาร = ทำต่อ */
-  const sh = F.stores(t, 'shed')[0], st = 'shed:' + sh.id, b = mk3('wind'); t.inv.wood = 30; JB.assign(t, st, b.id, T0); b.en = .5; /* 5 นาที */
+  const sh = F.stores(t, 'shed')[0], st = 'shed:' + sh.id, b = mk3('wind'); t.inv.wood = 30; JB.assign(t, st, b.id, T0); b.en = 300e3 / JB.PET_EN.ms; /* 5 นาที */
   const q = CR.enqueue(t, sh.id, 'plank', T0, 5); /* 10 นาที */ ok(q && q.end === T0 + 600e3, 'ไม้แผ่น 5 = 10 นาที');
   JB.advance(t, st, T0 + 1200e3); ok(b.en === 0 && !q.end && Math.abs(q.left - 300e3) < 1 && CR.paused(sh), 'อาหารหมดที่ 5 นาที = คิวหยุด (เหลือ 5 นาที)');
-  JB.feed(t, b.id, 3, T0 + 1500e3); ok(b.en === 3 && q.end === T0 + 1800e3, 'ให้อาหาร = ทำต่ออีก 5 นาที');
-  JB.advance(t, st, T0 + 9e6); ok(Math.abs(b.en - 2.5) < 1e-6, 'คิวเสร็จแล้ว = หยุดกิน (กินแค่ 5 นาที = .5)');
+  JB.feed(t, b.id, 3, T0 + 1500e3); ok(b.en === 3 && q.end === T0 + 1800e3, 'ให้อาหาร = ทำต่อที่เหลือ 5 นาที');
+  JB.advance(t, st, T0 + 9e6); ok(Math.abs(b.en - (3 - 300e3 / JB.PET_EN.ms)) < 1e-6 && JB.PET_EN.ms === 120e3, 'คิวเสร็จแล้ว = หยุดกิน (5 นาที = 2.5 · 1 หน่วยทุก 2 นาที)');
   ok(CR.collect(t, sh.id, T0 + 9e6).plank === 5, 'เก็บไม้แผ่น 5'); }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

@@ -42,6 +42,6 @@ BG.dump(s); { const sold = F.sellAll(s); ok(sold.n >= 3 && !Object.keys(s.inv).s
   ok(B.bookN(t) === Object.keys(t.beach.book).filter(k => !FISH[k].junk).length && Object.keys(t.beach.best).every(k => t.beach.best[k] >= 1), 'สมุดปลานับชนิด + เกรดดีสุด');
   const O = await import('../../src/order/logic.js'); t.lv = 10; let fishLine = null; for (let i = 0; i < 60 && !fishLine; i++) fishLine = O.make(t, rnd).lines.find(L => FISH[L.k]);
   ok(fishLine && t.beach.book[fishLine.k] && FISH[fishLine.k].rar !== 'L', 'ออเดอร์ขอปลาที่เคยจับได้ (ไม่ขอ Legendary)');
-  const fk = fishLine.k; for (const k of Object.keys(t.inv)) if (k.startsWith(fk)) t.inv[k] = 0; t.inv[fk + '_q3'] = fishLine.n;
-  ok(O.haveN(t, fishLine) === fishLine.n, 'ปลาทุกเกรดส่งออเดอร์ได้') }
+  const fk = fishLine.k; for (const k of Object.keys(t.inv)) if (k.startsWith(fk)) t.inv[k] = 0; t.inv[fk] = fishLine.n;
+  ok(O.haveN(t, fishLine) === fishLine.n, 'มีปลาพอ = ส่งออเดอร์ได้') }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

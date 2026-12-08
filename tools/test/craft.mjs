@@ -35,10 +35,10 @@ C.enqueue(s, w.id, 'rope', t0 + 200e3);
   const o2 = t.objs.find(q => q.k === 'windmill'); ok(F.remove(t, o2.id) && t.inv.coin === p && t.inv.plank === 8, 'รื้อของจากร้าน = คืนเหรียญ ไม่ได้วัตถุดิบฟรี') }
 { const t = { lv: 15 }; ok(!C.recipeLock(t, 'salad') && C.recipeLock(t, 'soup').lv === 16 && C.recipeLock({ lv: 11 }, 'salad').lv === 12, 'สลัด Lv 12 · ซุป Lv 16 (ล็อกตามอาหาร)') }
 // 🐟 อาหารจากปลา: ล็อกจนซ่อมท่าน้ำ · ปลาทุกเกรดใช้ได้ (หักเกรดต่ำก่อน) · นับ fcook
-{ const t = F.newFarm('ปลา', {}, Math.random); t.lv = 3; t.inv.f_minnow = 1; t.inv.f_minnow_q2 = 2; t.inv.f_minnow_q1 = 1; t.food = {};
+{ const t = F.newFarm('ปลา', {}, Math.random); t.lv = 3; t.inv.f_minnow = 4; t.food = {};
   ok(C.recipeLock(t, 'grill') && C.recipeLock(t, 'grill').fix === 'beach:pier' && C.maxCook(t, 'grill') === 0, 'ยังไม่ซ่อมท่าน้ำ = ทำอาหารปลาไม่ได้');
-  t.beach = { fix: ['pier'] }; ok(!C.recipeLock(t, 'grill') && C.have(t, 'f_minnow') === 4 && C.maxCook(t, 'grill') === 2, 'ซ่อมแล้ว · ปลารวมทุกเกรด 4 ตัว = 2 ชุด');
-  const g = C.cook(t, 'grill', 1); ok(g.grill === 2 && t.inv.f_minnow === 0 && t.inv.f_minnow_q1 === 0 && t.inv.f_minnow_q2 === 2 && t.stat.fcook === 1, 'หักเกรดต่ำก่อน · นับทำอาหารปลา');
+  t.beach = { fix: ['pier'] }; ok(!C.recipeLock(t, 'grill') && C.have(t, 'f_minnow') === 4 && C.maxCook(t, 'grill') === 2, 'ซ่อมแล้ว · ปลา 4 ตัว = 2 ชุด');
+  const g = C.cook(t, 'grill', 1); ok(g.grill === 2 && t.inv.f_minnow === 2 && t.stat.fcook === 1, 'หักปลา 2 · นับทำอาหารปลา');
   ok(C.recipeLock(t, 'sushi').lv === 6, 'ซูชิ Lv 6') }
 // 🌱 ผู้ออกแบบ 8 ธ.ค.: แปลงขั้น 1 = แครอท · อัปแปลง = ปลดผักถัดไป (ไม่ล็อกเลเวลผู้เล่น · ไม่เร็วขึ้น) · ผักขั้นสูงให้พลังงานมากกว่า
 { const JB = await import('../../src/job/logic.js'); const { CROPS } = await import('../../src/data/farm.js'); const { FOODS } = await import('../../src/data/pets.js');

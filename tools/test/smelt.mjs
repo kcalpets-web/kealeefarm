@@ -21,8 +21,8 @@ ok(CR.enqueue(s, 999, 'bar_cu', 0, 2) && s.inv.copper === 1 && s.inv.coal === 1,
 ok(CR.ready(o, 119e3) === 0 && CR.ready(o, 120e3) === 1, 'แท่งละ 60 วิ × 2');
 const g = CR.collect(s, 999, 120e3); ok(g.bar_cu === 2 && s.inv.bar_cu === 2, 'เก็บแท่งทองแดง 2 เข้าคลัง');
 /* แร่มีเกรด: หลอมใช้ทุกเกรด หักเกรดต่ำก่อน · ยกเลิก = คืนเกรดเดิม */
-s.inv.copper = 1; s.inv.copper_q2 = 5; s.inv.coal = 2; CR.enqueue(s, 999, 'bar_cu', 0); ok(s.inv.copper === 0 && s.inv.copper_q2 === 3, 'หลอมใช้แร่ทุกเกรด หักเกรดปกติก่อน');
-ok(CR.cancelRun(s, 999, 0) && s.inv.copper === 1 && s.inv.copper_q2 === 5, 'ยกเลิก = คืนแร่เกรดเดิม'); o.q = []; s.inv.copper_q2 = 0; s.inv.coal = 0;
+s.inv.copper = 6; s.inv.coal = 2; CR.enqueue(s, 999, 'bar_cu', 0); ok(s.inv.copper === 3, 'หลอมหักแร่ 3');
+ok(CR.cancelRun(s, 999, 0) && s.inv.copper === 6, 'ยกเลิก = คืนแร่'); o.q = []; s.inv.copper = 0; s.inv.coal = 0;
 /* v0.49 อีเต้อเลิกใช้ */
 ok(!SM.pickUp && !SM.nextPick && SM.PICKS.length === 6, 'ไม่มีอัปอีเต้อแล้ว (PICKS เหลือไว้คืนของเซฟเก่า)');
 /* 💠 แลกเศษ */

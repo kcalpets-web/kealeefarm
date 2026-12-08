@@ -26,7 +26,7 @@ function line(s, rnd, used) {
   if (fishes.length && rnd() < .2) { const k = pick(rnd, fishes), r0 = FISH[k].rar; return { k, n: r0 === 'B' ? ri(rnd, 2, 4) : r0 === 'R' ? ri(rnd, 1, 2) : 1 } }
   const r = rnd(), kind = r < .5 && crops.length ? 'crop' : r < .75 && foods.length ? 'food' : mats.length ? 'mat' : 'crop';
   if (kind === 'crop' && crops.length) { const [k, c] = pick(rnd, crops), [, a, b] = ORD_CROP_N.find(q => c.sec <= q[0]);
-    if (c.sec <= 900 && rnd() < .25) return { k, n: ri(rnd, 2, 4), q: s.lv >= 10 && rnd() < .3 ? 2 : 1 }; /* ⭐ ขอเกรดดาว */
+    /* v0.56 ไม่มีเกรดแล้ว */
     return { k, n: ri(rnd, a, b) } }
   if (kind === 'food') return { k: pick(rnd, foods), n: ri(rnd, 2, 5) };
   const k = pick(rnd, mats); return { k, n: ORD_MADE.includes(k) ? ri(rnd, 2, 5) : ORD_RAW.includes(k) ? ri(rnd, 10, 25) : ri(rnd, 6, 15) };

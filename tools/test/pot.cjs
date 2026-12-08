@@ -33,5 +33,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { __kf.S.pot.end = Date.now() - 1; __kf.potRun() }); await W(300);
   if (await ev(() => !!__kf.S.pot) || !(await ev(() => !!__kf.S.potLast))) errs.push('ครบ 1 ชม. ต้องหยุดต้ม');
   await ev(() => __kf.granaryPop()); await W(300); if (!(await vis('#modal [data-padd]'))) errs.push('ต้มเสร็จแล้วกลับเป็นหน้าเลือก'); await close();
+  /* v0.56 เซฟเก่ามีเกรด → รวมเป็นชนิดเดียว */
+  { const r = await ev(() => { const s = { inv: { carrot: 2, carrot_q1: 3, carrot_q4: 1, copper_q2: 5, cg_ruby_q3: 1 }, bag: { sl: [{ k: 'f_crab_q2', n: 4 }] }, pets: [{ id: 1, eq: { ring: 'j_ring_ruby_q2' } }], ord: { list: [{ lines: [{ k: 'carrot', n: 2, q: 1 }] }] }, objs: [] }; __kf.v56Mig(s);
+      return [s.inv.carrot, s.inv.copper, s.inv.cg_ruby, Object.keys(s.inv).some(k => /_q\d$/.test(k)), s.bag.sl[0].k, s.pets[0].eq.ring, s.ord.list[0].lines[0].q === undefined].join() });
+    if (r !== '6,5,1,false,f_crab,j_ring_ruby,true') errs.push('ย้ายเซฟเกรด → ชนิดเดียว ' + r) }
   console.log(errs.length ? '❌ ' + errs.join('\n') : '✅ ผ่าน'); await b.close(); process.exit(errs.length ? 1 : 0);
 })();

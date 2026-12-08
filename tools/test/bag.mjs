@@ -7,7 +7,7 @@ const s = F.newFarm('เป้', {}, () => .5);
 ok(B.ensure(s).n === 120 && B.ensure(s).sl.length === 120 && B.used(s) === 0, 'เริ่ม 120 ช่อง ว่าง'); const old = { bag: { n: 10, sl: [] } }; ok(B.ensure(old).n === 120 && old.bag.sl.length === 120, 'เซฟเก่า 10 ช่อง → 120');
 ok(B.add(s, 'stone', 1200) === 1200 && s.bag.sl[0].n === 999 && s.bag.sl[1].n === 201, 'ช่องละไม่เกิน 999 · เกินไปช่องถัดไป');
 B.add(s, 'stone', 5); ok(s.bag.sl[1].n === 206 && B.used(s) === 2, 'ชนิดเดิมรวมกองก่อน');
-B.add(s, 'copper', 3); B.add(s, 'copper_q1', 2); ok(B.used(s) === 4, 'เกรดต่างกัน = คนละช่อง');
+B.add(s, 'copper', 3); B.add(s, 'fiber', 2); ok(B.used(s) === 4, 'ชนิดต่างกัน = คนละช่อง');
 ok(B.swap(s, 2, 9) && s.bag.sl[9].k === 'copper' && !s.bag.sl[2], 'สลับช่อง (จัดแถบด่วนเอง)');
 B.add(s, 'coal', 4); const ci = s.bag.sl.findIndex(q => q && q.k === 'coal'); s.bag.sl[8] = { k: 'coal', n: 2 }; ok(B.swap(s, 8, ci) && s.bag.sl[ci].n === 6 && !s.bag.sl[8], 'ลากชนิดเดียวกันทับ = รวมกอง');
 /* เป้ → คลัง */
@@ -38,6 +38,6 @@ s.inv.coin = 1e6; ok(!B.nextUp(s) && !B.upgrade(s) && s.inv.coin === 1e6, '120 �
   const r = B.sell(t, i, 4); ok(r && r.n === 4 && t.inv.coin === c0 + 4 * v && t.bag.sl[i].n === 6, 'ขายจากเป้ 4 ชิ้น = เหรียญตามราคาคลัง');
   ok(B.sell(t, i).n === 6 && !t.bag.sl[i], 'ขายทั้งกอง = ช่องว่าง'); t.bag.sl[0] = { k: 'kibble', n: 2 }; ok(!B.sell(t, 0, 1) && !B.sellable('kibble'), 'อาหารน้องขายจากเป้ไม่ได้') }
 /* 🗂️ หมวดในเป้ */
-ok(B.catOf('kibble') === 'food' && B.catOf('carrot_q1') === 'crop' && B.catOf('wood') === 'mat' && B.catOf('copper') === 'ore', 'หมวด: อาหาร ผัก วัตถุดิบ แร่');
+ok(B.catOf('kibble') === 'food' && B.catOf('carrot') === 'crop' && B.catOf('wood') === 'mat' && B.catOf('copper') === 'ore', 'หมวด: อาหาร ผัก วัตถุดิบ แร่');
 { const t = F.newFarm('หมวด', {}); B.add(t, 'wood', 3); B.add(t, 'carrot', 2); ok(B.catN(t, 'all') === 2 && B.catN(t, 'crop') === 1 && B.catN(t, 'fish') === 0, 'นับช่องตามหมวด') }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่านทั้งหมด'); process.exit(fail ? 1 : 0);

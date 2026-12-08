@@ -1,6 +1,6 @@
 // ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
 import * as F from '../../src/farm/logic.js';
-import { CROPS, QUESTS, BUILD } from '../../src/data/farm.js';
+import { CROPS, QUESTS, BUILD, ITEMS } from '../../src/data/farm.js';
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('ทดสอบ', { skin: 0, hair: 0, outfit: 0 }, rnd);
@@ -108,15 +108,13 @@ console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚�
   for (const [x, z, c] of [[-3, 0, 'carrot'], [-2, 0, 0], [-3, 1, 'carrot']]) o.objs.push({ id: ++o.seq, k: 'plot', x, z, r: 0, ...(c ? { crop: c, at: 0 } : {}) }); o.store = { plot: 2 };
   ok(F.migField(o) === 5 && o.inv.coin === 50 && o.inv.carrot === 2 && !o.objs.some(q => q.k === 'plot') && !o.store.plot && o.objs.filter(q => q.k === 'field').length === 1 && F.migField(o) === 0, 'เซฟเก่า: แปลง 1×1 คืน 🪙10 · ผักที่ปลูกเข้ายุ้ง · ได้แปลง 3×3 ฟรี · ครั้งเดียว');
   ok(!Object.entries(BUILD).some(([k, b]) => k === 'plot' && !b.hide), 'ร้านไม่ขายแปลง 1×1') }
-// ⭐ คุณภาพผัก (ผู้ออกแบบ 6 ธ.ค.): สุ่มตอนเก็บ · แครอท 12/14/16/18/20 · แยกในคลัง · นับยุ้งรวม · ขายทั้งหมดรวมทุกเกรด
-{ const g = F.newFarm('คุณภาพ', {}, Math.random), p = g.objs.find(o => o.k === 'field');
-  ok(['carrot', 'carrot_q1', 'carrot_q2', 'carrot_q3', 'carrot_q4'].map(F.valOf).join() === '12,14,16,18,20', 'แครอท ปกติ 12 · ทองแดง 14 · เงิน 16 · ทอง 18 · ม่วง 20');
-  ok(F.binOf('grape_q4') === 'field' && F.counted('grape_q4'), 'ผักเกรดดีเก็บที่แปลง');
+// v0.56 ไม่มีเกรดแล้ว: เก็บผัก = ชนิดเดียว · ชนิดละ 999 ที่แปลง · ผักขายไม่ได้
+{ const g = F.newFarm('ไม่มีเกรด', {}, Math.random), p = g.objs.find(o => o.k === 'field');
+  ok(!ITEMS.carrot_q1 && F.rollQ() === 0, 'ไม่มีผักเกรดดาว');
   const H = u => { p.crop = 'carrot'; p.at = 0; return F.harvest(g, p.id, Date.now(), () => u) };
-  ok(H(.001).key === 'carrot_q4' && H(.01).key === 'carrot_q3' && H(.05).key === 'carrot_q2' && H(.2).key === 'carrot_q1' && H(.5).key === 'carrot', 'สุ่ม: ม่วง < 0.5% · ทอง < 3% · เงิน < 10% · ทองแดง < 30% · ที่เหลือปกติ');
-  const c = {}; for (let i = 0; i < 40000; i++) { const q = F.rollQ(); c[q] = (c[q] || 0) + 1 } ok(Math.abs(c[0] / 400 - 70) < 1.5 && Math.abs(c[1] / 400 - 20) < 1.2 && Math.abs(c[4] / 400 - .5) < .3, `สัดส่วน ${[0, 1, 2, 3, 4].map(q => (c[q] / 400).toFixed(1) + '%').join(' ')}`);
-  ok(F.space(g, 'field', 'carrot_q4') === 998, 'ผักชนิดละ 999 (แยกเกรด)');
-  const coin = g.inv.coin, r = F.sellAll(g); ok(r.n === 0 && g.inv.coin === coin && g.inv.carrot_q4 === 1 && !F.canSell('carrot_q4'), 'ผักทุกเกรดขายไม่ได้') }
+  ok([.001, .01, .2, .9].every(u => H(u).key === 'carrot') && g.inv.carrot === 4, 'เก็บผักได้ชนิดเดียวเสมอ');
+  ok(F.binOf('carrot') === 'field' && F.space(g, 'field', 'carrot') === 995, 'ผักชนิดละ 999 ที่แปลง');
+  const coin = g.inv.coin, r = F.sellAll(g); ok(r.n === 0 && g.inv.coin === coin && !F.canSell('carrot'), 'ผักขายไม่ได้') }
 { const ph = c => (c.sell - c.seed) * 3600 / c.sec, L = Object.values(CROPS).sort((a, b) => a.lv - b.lv);
   ok(CROPS.grape.sell === 3552 && CROPS.cabbage.seed === 100, 'ราคาใหม่: องุ่นขาย 3,552 · กะหล่ำเมล็ด 100');
   ok(L.every((c, i) => !i || ph(c) >= ph(L[i - 1]) - 3), 'ผักเลเวลสูงได้กำไรต่อชั่วโมงไม่น้อยกว่าผักเลเวลต่ำ');
