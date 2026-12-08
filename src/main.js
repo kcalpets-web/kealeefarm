@@ -355,7 +355,7 @@ function boatIntro() {
 function islCfg(kid) {
   const g = IL.grid(kid);
   return { grid: g, look: advL(), pos: IL.entry(S, kid), pet: (teamPets().find(p => IL.hp(S, p.id) > 0) || teamPets()[0] || {}).sp,
-    seen: i => IL.seenI(S, kid, i), seenAt: (x, z) => IL.seen(S, kid, x, z), camp: n => { const st = STAGES[kid][n - 1], f = SL.foes(kid, n)[0]; return { boss: !!st.boss, g: !!st.g, lead: () => f.wild != null ? PETS[f.wild][2]() : (MOBS[f.k] || MOBS.shroom)() } }, mobs: isl ? IL.mobSpots(kid).filter(m => !isl.dead.has(m.id)) : [], walkAt: (x, z) => { const i = g.at(x, z); return i >= 0 && !isl.blk[i] }, isOpen: id => IL.isOpen(S, kid, id), chestOpen: id => IL.ensure(S, kid).chest.includes(id), fixed: id => (IL.ensure(S, kid).fix || []).includes(id), finDone: () => IL.finDone(S, kid),
+    seen: i => IL.seenI(S, kid, i), seenAt: (x, z) => IL.seen(S, kid, x, z), camp: n => { const st = STAGES[kid][n - 1], f = SL.foes(kid, n)[0]; return { boss: !!st.boss, g: !!st.g, lead: () => f.wild != null ? PETS[f.wild][2]() : (MOBS[f.k] || MOBS.shroom)() } }, mobs: isl ? (isl.mobs || IL.mobSpots(kid)).filter(m => !isl.dead.has(m.id)) : [], walkAt: (x, z) => { const i = g.at(x, z); return i >= 0 && !isl.blk[i] }, isOpen: id => IL.isOpen(S, kid, id), chestOpen: id => IL.ensure(S, kid).chest.includes(id), fixed: id => (IL.ensure(S, kid).fix || []).includes(id), finDone: () => IL.finDone(S, kid),
     fixReady: id => IL.canFix(S, kid, id).ok, route: (a, b) => IL.route(S, kid, a, b), near: (p, from) => IL.near(S, kid, p, from), los: (a, b) => IL.los(kid, isl.blk, a, b),
     nodeState: n => { const gone = IL.campGone(S, kid, n), b = SL.best(S, kid, n), can = IL.reachable(S, kid, ISLANDS[kid].nodes[n], iv ? iv.pos : IL.entry(S, kid)); return { gone, cls: b ? 'done' : can ? 'cur' : 'dim', html: `${n === 10 ? '👑' : n}${b ? `<i>${islStars(b)}</i>` : ''}` } } };
 }
@@ -488,7 +488,7 @@ function islEnter(kid) {
   if (!S.team.some(id => S.pets.find(p => p.id === id))) return toast('ยังไม่มีสัตว์ในทีม');
   IL.ensure(S, kid); closeStages(); stg = null; $('stgUi').className = ''; if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
   if (!iv) iv = createIslandView({ renderer: R, canvas: cv, overlay: ov, hooks: { onStep: islStep, onArrive: islArrive, onMob: islMob, onCamp: n => islFight(n), onCine: on => { const h = $('islHud'); h.style.transition = 'opacity .4s'; h.style.opacity = on ? 0 : ''; h.style.pointerEvents = on ? 'none' : '' }, onFar: () => toast('🌫️ ยังไปทางนั้นไม่ได้') } });
-  isl = { kid, blk: IL.blocked(S, kid), saveT: 0, dead: new Set() }; const p = IL.entry(S, kid); IL.reveal(S, kid, ...p); iv.start(kid, islCfg(kid)); iv.fogSync();
+  isl = { kid, blk: IL.blocked(S, kid), saveT: 0, dead: new Set(), mobs: IL.rollMobs(kid, Math.random, CT.first(S)) }; const p = IL.entry(S, kid); IL.reveal(S, kid, ...p); iv.start(kid, islCfg(kid)); iv.fogSync();
   mode = 'island'; iv.setActive(true); resize(); $('islHud').classList.add('on'); $('islHud').innerHTML = ''; islHud(); save(S);
   toast(`🏝️ ${ISLANDS[kid].name} · แตะพื้นเพื่อเดิน แตะ ⭕ จุดด่านเพื่อสู้`);
   if (IL.finDue(S, kid)) setTimeout(() => { if (isl && isl.kid === kid && mode === 'island' && !iv.cine) islFinale(kid) }, 900); /* เซฟเก่าชนะบอสแล้วแต่ยังไม่เห็นฉากจบ */
@@ -588,9 +588,11 @@ function islFight(n) {
   startBattle(SL.foes(kid, n), { kind: 'lead', island: 1, kid, n, guard: !!st.g, label: st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : `⭐ ด่าน ${SL.gNum(kid, n)}` }, `⛺ ${st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : 'หัวหน้าแคมป์'}ด่าน ${SL.gNum(kid, n)} ออกมาแล้ว! ชนะภายใน ${batSec(!!st.g) / 60} นาที`);
 }
 // จบการต่อสู้บนเกาะ: เลือดค้าง · ชนะ = ดาว (ชนะ · รอดทุกตัว · ภายใน N เทิร์น) + ของ/เศษแผนที่ครั้งแรก · ทีมล้มหมด = กลับฟาร์ม
-function islBattleEnd(r, c) {
+function islBattleEnd(r, c, cg = []) {
   const { kid, n } = c, st = STAGES[kid][n - 1], bat0capped = bat.capped, allies = bat.units.filter(u => u.side === 'a'), secs = Math.ceil(bat.t), fast = secs <= STAR_SEC(st);
   let html = '';
+  const wm = c.kind === 'mob' && (isl.mobs || []).find(m => m.id === c.mob && m.wild != null);
+  if (wm && !(r === 'win' && cg.some(([sp, g]) => sp === wm.wild && g))) { if (r !== 'win') { isl.dead.add(c.mob); iv.removeMob(c.mob) } setTimeout(() => toast(`💨 ${SPECIES[wm.wild].name}หนีไปแล้ว · อาจโผล่อีกตอนมาเกาะครั้งหน้า`), r === 'win' ? 1600 : 400) } /* 💨 v0.60.3 ภูตป่าหนี */
   if (r === 'win' && c.kind === 'mob') { const sp = spoils(), got = { coin: sp.coin }; for (const [k, v] of Object.entries((FOES[c.mk] || {}).drop || {})) got[k] = (got[k] || 0) + v;
     islLoot(got); isl.dead.add(c.mob); iv.removeMob(c.mob); toast(`🏆 ชนะ! +${sp.exp} EXP · ` + Object.entries(got).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); if (sp.ups.length) toast('⬆️ เลเวลอัป! ' + sp.ups.join(' · ')) }
   else if (r === 'win') { const sp = spoils(), stars = 1 + (allies.every(u => u.hp > 0) ? 1 : 0) + (fast ? 1 : 0), rec = SL.record(S, kid, n, stars), got = { coin: sp.coin }; let extra = '';
@@ -726,8 +728,8 @@ function petCard(sp, { own = true, big = false, p = null } = {}) { const Q = SPE
     <b class="pcp">${pic(sp, big ? 96 : 52)}</b><div class="pcm">${own ? Q.name : '???'}</div><small>${own ? `${E[0]} ${ELEM[Q.el] || ''}${p ? ' ' + starTxt(p) : ''}` : '&nbsp;'}</small></div>` }
 /* ป๊อปที่ต้องแจ้งตอนปิด (กดพื้นหลัง/ปิด = ไปต่อ · ไม่ค้าง) */
 const popR = (html, onClick, res) => { pop(html, onClick); modal.onclick = e => { if (e.target === modal || e.target.closest('[data-x]')) { close(); res() } else onClick(e) } };
-function catchFlow() { const list = bat ? CT.targets(bat.units) : []; if (!list.length) return Promise.resolve(); return list.reduce((p, sp) => p.then(() => catchAsk(sp)), Promise.resolve()) }
-function catchAsk(sp) { return new Promise(res => { const Q = SPECIES[sp], own = PL.has(S, sp);
+function catchFlow() { const list = bat ? CT.targets(bat.units) : []; return list.reduce((p, sp) => p.then(a => catchAsk(sp).then(g => (a.push([sp, g]), a))), Promise.resolve([])) } /* → [[sp, จับได้?]] */
+function catchAsk(sp) { return new Promise(res0 => { let got = false; const res = () => res0(got), Q = SPECIES[sp], own = PL.has(S, sp);
   /* 🃏 v0.60 (ผู้ออกแบบ 8 ธ.ค.): การ์ดเป็นช่องเรียงแถวแบบเลือกวัตถุดิบ · แตะเลือก (ขอบทอง) → ปุ่ม 🃏 จับ ล่างสุด · ไม่มีการ์ด = ช่องจาง */
   let sel = Object.keys(CT.CARDS).find(k => S.inv[k] > 0);
   /* 🎯 v0.60 แถบจังหวะ (ผู้ออกแบบ 8 ธ.ค.): แตะ 🃏 จับ → เข็มวิ่งไปมา · แตะตรงไหนก็ได้ = หยุด · ทอง +20% เขียว +10% · การ์ดดีโซนกว้าง · ไม่แตะ = หยุดเอง (CATCH_BAR.auto) */
@@ -754,7 +756,7 @@ function catchAsk(sp) { return new Promise(res => { const Q = SPECIES[sp], own =
       if (e.target.closest('[data-cx]')) { close(); return res() } const c = e.target.closest('[data-cg]'); if (!c) return; const k = c.dataset.cg; if (!(S.inv[k] > 0)) return toast(`ไม่มี${CT.CARDS[k].name} · ทำที่ 🏭`);
       if (!pend) return barRun(k); const bonus = pend.b; pend = null; const r = CT.tryCatch(S, sp, k, Math.random, bonus); if (!r) return; save(S); hud();
       if (!r.ok) { sfx('lose'); return (S.inv[k] || Object.keys(CT.CARDS).some(q => S.inv[q] > 0)) ? draw(`<div class="row" style="background:#ffe8e8"><span class="ic">💨</span><b>หลุดจากการ์ด! ลองอีกครั้ง?</b></div>`) : (close(), toast(`💨 ${Q.name}หนีไปแล้ว · การ์ดหมด`), res()) }
-      sfx('win'); after(); if (!r.pet) { close(); toast(`🧩 มี${Q.name}แล้ว → เศษ +${r.shard}`); return res() }
+      got = true; sfx('win'); after(); if (!r.pet) { close(); toast(`🧩 มี${Q.name}แล้ว → เศษ +${r.shard}`); return res() }
       popR(`<h2>🎉 จับ${Q.name}ได้!</h2><div class="cflip">${petCard(sp, { big: 1, p: r.pet })}</div><div class="s" style="text-align:center;margin:8px 0">📖 การ์ดเข้าสมุดแล้ว (${CT.count(S)}/${SPECIES.length}) · ส่งไปทำงานได้ที่ 🐾 สัตว์</div>
         <div style="display:flex;gap:8px"><div class="btn big sec" data-alb style="flex:1">📖 สมุดการ์ด</div><div class="btn big" data-x style="flex:1">ตกลง</div></div>`, e2 => { if (e2.target.closest('[data-alb]')) { close(); res(); albumPop() } }, res) };
   if (!Object.keys(CT.CARDS).some(k => S.inv[k] > 0)) { toast(`🃏 เจอ${Q.name}! แต่ไม่มีการ์ด · ทำที่ 🃏 โต๊ะทำการ์ด`); return res() }
@@ -775,7 +777,7 @@ function albumPop(pg = albPage) { const n = CT.count(S), PG = 12, pages = Math.c
     const c = e.target.closest('.pcard:not(.off)[data-ac2]'); if (c) { const p = S.pets.filter(q => q.sp === +c.dataset.ac2).sort((a, b) => b.lv - a.lv)[0]; if (p) petInfo(p.id) } }) }
 async function endBattle() {
   const r = bat.over, c = bctx, capped = bat.capped; sfx(r === 'win' ? 'win' : 'lose');
-  if (c.island) { if (r === 'win') await catchFlow(); return islBattleEnd(r, c) }
+  if (c.island) { const cg = r === 'win' ? await catchFlow() : []; return islBattleEnd(r, c, cg) }
   if (run && bat.units.some(u => u.side === 'a' && u.hp <= 0) && EL.ko(run)) toast('💔 มีน้องล้ม · ดาว 🛡️ รอดทุกตัว หลุดแล้ว');
   if (r === 'win') { const lv0 = Object.fromEntries(S.pets.map(p => [p.id, p.lv])), sp = spoils(), was = run.q.map(EL.done); EL.win(run, c.kind === 'lead', sp.coin); if (c.kind === 'lead') ex.leadDown(); else ex.remove(c.id); exQuestToast(was);
     toast(`🏆 ชนะ! +${sp.exp} EXP · +${sp.coin}🪙`); if (sp.ups.length) toast('⬆️ เลเวลอัป! ' + sp.ups.join(' · ')); save(S); await catchFlow();

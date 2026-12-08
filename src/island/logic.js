@@ -143,6 +143,12 @@ export function mobSpots(kid) {
   return (MS[kid] = (ISLANDS[kid].mobs || []).map(([x, z, n], i) => { const st = STAGES[kid][n - 1], ks = mobKinds(st), m = { id: 'm' + i, x, z, n, ...mobOf(st, ks[i % ks.length]), tier: SL.tierOf(kid) };
     if (i % 2) { const pool = wildPool(kid); if (pool.length) { m.wild = pool[(i * 7 + n) % pool.length]; m.k = 'pet' } } /* 🪤 v0.50 ภูตป่าเดินบนเกาะ (ทุกตัวที่ 2) */ return m }));
 }
+// 💨 v0.60.3 ภูตป่าหนีได้ (ผู้ออกแบบ 8 ธ.ค.): แพ้/จับไม่ได้/ปล่อย = หายจากแผนที่ · สุ่มใหม่ทุกครั้งที่เข้าเกาะตามระดับ (WILD_P) · ไม่ออก = มอนสเตอร์ธรรมดาแทน · keep = ยังไม่เคยจับ (สอนเล่น) โผล่ครบทุกจุด
+export const WILD_P = { B: .6, R: .3, E: .12, L: .04 };
+export function rollMobs(kid, rnd = Math.random, keep = false) {
+  return mobSpots(kid).map((m, i) => { if (m.wild == null || keep || rnd() < (WILD_P[SPECIES[m.wild].rar] ?? .3)) return m;
+    const st = STAGES[kid][m.n - 1], ks = mobKinds(st), q = { ...m, ...mobOf(st, ks[i % ks.length]) }; delete q.wild; return q });
+}
 
 // 🏘️ ซ่อมหมู่บ้าน (ผู้ออกแบบ 7 ธ.ค.): จุดซ่อม → จ่ายของ (main.js) → fix · ซ่อมครบ = รางวัล village.done
 export const spot = (kid, id) => ((ISLANDS[kid].village || {}).spots || []).find(q => q.id === id);

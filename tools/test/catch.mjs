@@ -6,6 +6,7 @@ import * as PL from '../../src/pets/logic.js';
 import * as IL from '../../src/island/logic.js';
 import { SPECIES } from '../../src/data/pets.js';
 import { ITEMS, BUILD } from '../../src/data/farm.js';
+import { FOES } from '../../src/data/battle.js';
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const s = F.newFarm('จับ', {}, rnd); s.pets = []; s.team = []; PL.starter(s, 0);
@@ -32,4 +33,10 @@ ok(CT.count(s) === 2 && CT.has(s, B) && !CT.has(s, L), '📖 สมุดกา�
 /* เซฟเก่า: คอกหายพร้อมคืนของ */
 { const o = F.newFarm('เก่า', {}, rnd); delete o.penx; o.objs.push({ id: 900, k: 'pen', x: 8, z: 8, r: 0, lv: 1, food: { kibble: 4 } }, { id: 901, k: 'pen', x: -8, z: 8, r: 0 }); o.food = {}; const w0 = o.inv.wood || 0, c0 = o.inv.coin;
   ok(F.migPen(o) === 2 && !o.objs.some(q => q.k === 'pen') && o.food.kibble === 4 && o.inv.wood === w0 + 25 + 60 && o.inv.coin === c0 + 100 + 800 && !F.migPen(o), 'เซฟเก่า: คอกหาย · อาหารคืน · คืนค่าคอกที่ 2 + ค่าขยาย'); }
+{ /* 💨 v0.60.3 ภูตป่าสุ่มโผล่ตามระดับ · ไม่ออก = มอนสเตอร์ธรรมดา · keep (สอนเล่น) = ครบ */
+  const all = IL.mobSpots('k1'), w0 = all.filter(m => m.wild != null).length;
+  ok(IL.rollMobs('k1', () => .99).filter(m => m.wild != null).length === 0 && IL.rollMobs('k1', () => .99).every(m => m.k !== 'pet' && FOES[m.k]), 'ไม่ออก = มอนสเตอร์ธรรมดา');
+  ok(IL.rollMobs('k1', () => .99, true).filter(m => m.wild != null).length === w0, 'สอนเล่นต้องครบ');
+  ok(IL.rollMobs('k1', () => .1).filter(m => m.wild != null).length === w0 && IL.rollMobs('k1').length === all.length, 'สุ่มได้ = อยู่ครบ');
+  ok(IL.WILD_P.B === .6 && IL.WILD_P.L === .04, 'WILD_P'); }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);
