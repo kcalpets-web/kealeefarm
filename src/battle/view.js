@@ -1,4 +1,4 @@
-// KEALEE FARM · ฉาก 3D ต่อสู้ 1 ต่อ 1: ลานหญ้า · เราซ้าย ศัตรูขวา หันหน้าเข้าหากัน · ป้ายชื่อ/HP · พุ่งตี · ตัวเลขดาเมจ · ล้ม · เปลี่ยนตัว
+// KEALEE FARM · ⚔️ ฉาก 3D ต่อสู้เรียลไทม์ (v0.60 ผู้ออกแบบ 8 ธ.ค.): กล้องเฉียง · น้องเรามุมล่างซ้าย (เห็นหลัง) · ศัตรูมุมบนขวา · พื้นยืน = เงา · ป้าย HP · พุ่งตี · ตัวเลขดาเมจ · ฟองโล่ · เปลี่ยนตัว
 import * as THREE from '../../lib/three.module.min.js';
 import { make, model, EDGE_PARTS, SWAMP_PARTS, NODE_PARTS } from '../art/models.js';
 import { PETS, MOBS } from '../art/creatures.js';
@@ -36,58 +36,66 @@ export function createBattleView({ renderer, canvas, overlay, hooks }) {
     if (lava) [[-4.4, -2.8, 'obsidian', 1.4], [4.2, -3, 'obsidian', 1.2], [-5.4, .8, 'fireCrystal', 1], [5.2, 1, 'vent', 1.2], [-2.4, -4.6, 'lavaPool', 1.3], [2.6, -4.8, 'fireCrystal', 1.2], [-4.8, 2.8, 'vent', 1], [4.6, 2.8, 'obsidian', .9], [-6.5, -1.5, 'obsidian', 1.6], [6.6, -1.2, 'obsidian', 1.5]].forEach(([x, z, k, sc]) => { const o = make(THREE, 'bt4_' + k, K4_DECO[k], { shadow: 0 }); o.position.set(x, 0, z); o.scale.setScalar(sc); edge.add(o) });
   }
   setTheme('k1');
-  const ring = new THREE.Mesh(new THREE.RingGeometry(.55, .72, 24), new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: .9 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .03; scene.add(ring);
+  /* เงาใต้ตัว (แทนแท่น · ผู้ออกแบบ 8 ธ.ค.) */
+  const shadowM = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .22, depthWrite: false });
+  const shd = r => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 32), shadowM); m.rotation.x = -Math.PI / 2; m.scale.y = .6; m.position.y = .02; scene.add(m); return m };
+  /* 🛡️ ฟองโล่รอบน้องเรา */
+  const bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), new THREE.MeshBasicMaterial({ color: 0x80d0ff, transparent: true, opacity: .25, depthWrite: false })); bubble.visible = false; scene.add(bubble);
   let B = null, U = new Map(), active = false, tw = [];
-  // 1 ต่อ 1 (ผู้ออกแบบ 5 ธ.ค.): ลงสนามข้างละตัว · ตัวอื่นรออยู่นอกฉาก
-  const slot = side => [side === 'a' ? -1.2 : 1.2, .3];
-  const onField = u => (u.side === 'a' ? B.units.filter(q => q.side === 'a')[B.ai] : B.units.filter(q => q.side === 'f')[B.fi]) === u;
+  // ข้างละตัว: เราใกล้กล้อง (ล่างซ้าย) · ศัตรูไกล (บนขวา)
+  const POS = { a: [-1.1, 1.9], f: [1.5, -3.2] }, SH = { a: shd(.75), f: shd(.8) };
+  for (const s of ['a', 'f']) SH[s].position.set(POS[s][0], .02, POS[s][1]);
+  const faceTo = s => { const [x, z] = POS[s], [x2, z2] = POS[s === 'a' ? 'f' : 'a']; return Math.atan2(x2 - x, z2 - z) };
+  const onField = u => !!B && (u.side === 'a' ? B.units.filter(q => q.side === 'a')[B.ai] : B.units.filter(q => q.side === 'f')[B.fi]) === u;
   function start(b, th) {
-    setTheme(th);
+    setTheme(th); pebbles.visible = false;
     for (const u of U.values()) { scene.remove(u.o); u.tag.remove() } U.clear(); B = b; tw = []; efx.clear();
-    for (const side of ['a', 'f']) { const list = B.units.filter(u => u.side === side); list.forEach((u, i) => {
-      const o = side === 'a' || u.wild != null ? make(THREE, 'pet' + (u.sp ?? u.wild), PETS[u.sp ?? u.wild][2], { shadow: .3 }).clone() : model(THREE, MOBS[u.k](), { shadow: .3 });
-      const s = SZ * (side === 'f' && u.wild == null ? 1.25 : 1) * (u.big ? 1.3 : 1); o.scale.setScalar(s); const [x, z] = slot(side); o.position.set(x, 0, z); o.rotation.y = side === 'a' ? Math.PI / 2 : -Math.PI / 2; scene.add(o);
+    for (const side of ['a', 'f']) B.units.filter(u => u.side === side).forEach(u => {
+      const o = side === 'a' || u.wild != null ? make(THREE, 'pet' + (u.sp ?? u.wild), PETS[u.sp ?? u.wild][2], { shadow: 0 }).clone() : model(THREE, MOBS[u.k](), { shadow: 0 });
+      const s = SZ * (side === 'f' && u.wild == null ? 1.15 : 1) * (u.big ? 1.3 : 1); o.scale.setScalar(s); const [x, z] = POS[side]; o.position.set(x, 0, z); o.rotation.y = faceTo(side); scene.add(o);
       const tag = document.createElement('div'); tag.className = 'bTag ' + side; tag.dataset.tg = u.id; overlay.appendChild(tag);
-      const vis = i === 0 && !(side === 'a' && B.need); /* ฝั่งเรายังไม่เลือกตัว = ยังไม่ออกสนาม */ U.set(u.id, { u, o, home: new THREE.Vector3(x, 0, z), s, tag, h: new THREE.Box3().setFromObject(o).max.y, vis }); o.visible = vis }) }
+      const vis = onField(u); U.set(u.id, { u, o, home: new THREE.Vector3(x, 0, z), s, tag, h: new THREE.Box3().setFromObject(o).max.y, vis, busy: 0 }); o.visible = vis });
     refresh();
   }
-  function refresh() { for (const v of U.values()) { const u = v.u; v.tag.innerHTML = `<b>${u.ic} ${u.name} Lv${u.lv}</b><i class="hp"><i style="width:${u.hp / u.max * 100}%"></i></i>`; v.tag.classList.toggle('dead', u.hp <= 0); v.tag.classList.toggle('guard', !!u.guard) } }
+  function refresh() { for (const v of U.values()) { const u = v.u; v.tag.innerHTML = `<b>${u.ic} ${u.name} Lv ${u.lv}</b><i class="hp"><i style="width:${u.hp / u.max * 100}%"></i></i>`; v.tag.classList.toggle('dead', u.hp <= 0) } }
   function toScreen(x, y, z) { const v = new THREE.Vector3(x, y, z).project(cam), r = canvas.getBoundingClientRect(), o = overlay.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width + r.left - o.left, (1 - v.y) / 2 * r.height + r.top - o.top] }
   const tween = (sec, f) => new Promise(res => tw.push({ t: 0, sec, f, res }));
   const wait = sec => tween(sec, () => {});
-  function float(id, txt, cls = '') { const v = U.get(id); if (!v) return; const [a, b] = toScreen(v.o.position.x, v.h * .8, v.o.position.z), d = document.createElement('div'); d.className = 'bPop ' + cls; d.innerHTML = txt; d.style.left = a + 'px'; d.style.top = b + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1200) }
-  function banner(id, sk) { float(id, `${sk.ic} ${sk.n}`, 'sk') }
-  async function lunge(a, d) { const va = U.get(a), vd = U.get(d), from = va.home.clone(), to = from.clone().lerp(vd.o.position, .55);
-    await tween(.2, k => va.o.position.lerpVectors(from, to, k * k)); }
-  async function back(a) { const va = U.get(a), from = va.o.position.clone(); await tween(.22, k => va.o.position.lerpVectors(from, va.home, k)) }
-  function hurt(h, el) { const v = U.get(h.d); efx.play('hit', new THREE.Vector3(v.o.position.x, v.h * .55, v.o.position.z + .3), el, h.mul > 1); if (h.ko) wait(.3).then(() => efx.play('ko', new THREE.Vector3(v.home.x, v.h * .5, v.home.z + .2))); float(h.d, `-${h.dmg}`, 'dmg'); if (h.mul > 1) float(h.d, '🔥 ชนะทาง ×1.5', 'adv'); else if (h.mul < 1) float(h.d, 'แพ้ทาง', 'weak');
-    const x0 = v.home.x; tween(.3, k => { v.o.position.x = x0 + Math.sin(k * 30) * .08 * (1 - k) }).then(() => { if (h.ko) { const r0 = v.o.rotation.z; tween(.4, k => { v.o.rotation.z = r0 + k * 1.4; v.o.position.y = -k * .15; v.o.scale.setScalar(v.s * (1 - k * .3)) }) } }) }
-  // เปลี่ยนตัว: ตัวเดิมหดหายเข้ากระเป๋า · ตัวใหม่เด้งออกมา
-  async function leave(id) { const v = U.get(id); await tween(.25, k => v.o.scale.setScalar(v.s * (1 - k))); v.o.visible = false; v.vis = false }
-  async function enter(side, id) { for (const v of U.values()) if (v.u.side === side && v.u.id !== id && v.vis) { v.o.visible = false; v.vis = false }
-    const v = U.get(id); v.o.visible = true; v.vis = true; v.o.position.copy(v.home); v.o.rotation.z = 0; float(id, side === 'a' ? `${v.u.ic} ไปเลย!` : `${v.u.ic} ออกมาแล้ว!`, 'sk'); await tween(.35, k => v.o.scale.setScalar(v.s * (k < .7 ? k / .7 * 1.12 : 1.12 - (k - .7) / .3 * .12))); refresh(); await wait(.25) }
-  // เล่นเหตุการณ์จาก logic.act ทีละอัน
-  async function play(evs) {
+  function float(id, txt, cls = '', dx = 0) { const v = U.get(id); if (!v) return; const [a, b] = toScreen(v.o.position.x, v.h * .8, v.o.position.z), d = document.createElement('div'); d.className = 'bPop ' + cls; d.innerHTML = txt; d.style.left = a + dx + (Math.random() - .5) * 30 + 'px'; d.style.top = b + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1200) }
+  /* พุ่งเข้าหาแล้วกลับ (ไม่รอ · ตัวที่กำลังพุ่งอยู่ข้าม) */
+  function lunge(a, d, far) { const va = U.get(a), vd = U.get(d); if (!va || !vd || va.busy) return; va.busy = 1; const from = va.home.clone(), to = from.clone().lerp(vd.home, far ? .45 : .2);
+    tween(.12, k => va.o.position.lerpVectors(from, to, k * k)).then(() => tween(.18, k => va.o.position.lerpVectors(to, from, k))).then(() => { va.busy = 0 }) }
+  function hurt(h, el, sk) { const v = U.get(h.d); if (!v) return; efx.play('hit', new THREE.Vector3(v.o.position.x, v.h * .55, v.o.position.z + .3), el, h.mul > 1 || !!sk);
+    if (h.ko) wait(.3).then(() => efx.play('ko', new THREE.Vector3(v.home.x, v.h * .5, v.home.z + .2)));
+    float(h.d, `-${h.dmg}${sk ? '!' : ''}`, sk ? 'dmg sk2' : 'dmg'); if (sk && h.mul > 1) float(h.d, '🔥 ชนะทาง ×1.5', 'adv'); else if (sk && h.mul < 1) float(h.d, 'แพ้ทาง', 'weak');
+    if (!v.busy) { const x0 = v.home.x; v.busy = 1; tween(.25, k => { v.o.position.x = x0 + Math.sin(k * 30) * .06 * (1 - k) }).then(() => { v.busy = 0; v.o.position.x = x0 }) }
+    if (h.ko) { v.busy = 1; const r0 = v.o.rotation.z; tween(.4, k => { v.o.rotation.z = r0 + k * 1.4; v.o.position.y = -k * .15; v.o.scale.setScalar(v.s * (1 - k * .3)) }) } }
+  function hide(id) { const v = U.get(id); if (v) { v.o.visible = false; v.vis = false } }
+  function enter(side, id) { for (const v of U.values()) if (v.u.side === side && v.u.id !== id && v.vis) hide(v.u.id);
+    const v = U.get(id); if (!v) return; v.o.visible = true; v.vis = true; v.busy = 1; v.o.position.copy(v.home); v.o.rotation.z = 0; float(id, side === 'a' ? `${v.u.ic} ไปเลย!` : `${v.u.ic} ออกมาแล้ว!`, 'sk');
+    tween(.35, k => v.o.scale.setScalar(v.s * (k < .7 ? k / .7 * 1.12 : 1.12 - (k - .7) / .3 * .12))).then(() => { v.busy = 0 }); refresh() }
+  // เล่นเหตุการณ์จาก logic.tick / useSkill / swap ทันที (ไม่รอกัน)
+  function play(evs) {
     for (const e of evs) {
-      if (e.t === 'hit') { banner(e.a, e.sk); const single = e.hits.length === 1; if (single) await lunge(e.a, e.hits[0].d); else await tween(.25, k => { U.get(e.a).o.position.y = Math.sin(k * Math.PI) * .5 });
-        { const el = U.get(e.a).u.el; e.hits.forEach(h => hurt(h, el)) } refresh(); hooks.onHit && hooks.onHit(); if (single) await back(e.a); await wait(.45) }
-      if (e.t === 'guard') { banner(e.a, e.sk); float(e.a, '🛡️ ป้องกัน', 'heal'); refresh(); await wait(.6) }
-      if (e.t === 'leave') { await leave(e.id) }
-      if (e.t === 'enter') { await wait(.3); await enter(e.side, e.id) }
-      if (e.t === 'flee') { float(e.a, e.ok ? '🏃 หนีสำเร็จ' : '🏃 หนีไม่สำเร็จ', 'sk'); await wait(.7) }
+      if (e.t === 'hit') { const va = U.get(e.a); if (e.sk) float(e.a, `${e.sk.ic} ${e.sk.n}`, 'sk'); lunge(e.a, e.hits[0].d, !!e.sk); const el = va ? va.u.el : ''; e.hits.forEach(h => hurt(h, el, e.sk)); hooks.onHit && hooks.onHit(!!e.sk) }
+      if (e.t === 'block') { if (e.sk) float(e.a, `${e.sk.ic} ${e.sk.n}`, 'sk'); lunge(e.a, e.d, true); float(e.d, '🛡️ กันได้!', 'heal'); hooks.onBlock && hooks.onBlock() }
+      if (e.t === 'shield') float(e.id, '🛡️ โล่!', 'heal');
+      if (e.t === 'leave') hide(e.id);
+      if (e.t === 'enter') { if (e.ko) wait(.45).then(() => enter(e.side, e.id)); else enter(e.side, e.id) }
+      if (e.t === 'flee') float(e.a, '🏃 หนี', 'sk');
     }
     refresh();
   }
   function update(dt) {
     const T = performance.now() / 1000;
     for (let i = tw.length - 1; i >= 0; i--) { const t = tw[i]; t.t += dt; const k = Math.min(1, t.t / t.sec); t.f(k); if (k >= 1) { tw.splice(i, 1); t.res() } }
-    const cs = B && (B.need ? 'a' : B.queue[0]), cu = cs && [...U.values()].find(v => v.u.side === cs && onField(v.u)); ring.visible = !!cu && !B.over; if (cu) { ring.position.x = cu.home.x; ring.position.z = cu.home.z; ring.scale.setScalar(cu.s / SZ * (1 + Math.sin(T * 5) * .04)) }
-    for (const v of U.values()) { if (v.u.hp > 0 && !tw.length) v.o.position.y = Math.abs(Math.sin(T * 3 + v.home.x)) * .04; const [a, b] = toScreen(v.o.position.x, 0, v.o.position.z + .45); v.tag.style.left = a + 'px'; v.tag.style.top = b + 'px'; v.tag.style.display = active && v.vis ? '' : 'none' }
-    { const f = cam.aspect < .7 ? 1.15 : 1; cam.position.set(0, 4.6 * f, 8.2 * f); cam.lookAt(0, .5, -.6) }
+    for (const v of U.values()) { if (v.u.hp > 0 && !v.busy) v.o.position.y = Math.abs(Math.sin(T * 3 + v.home.x)) * .04; const [a, b] = toScreen(v.o.position.x, v.h + .25, v.o.position.z); v.tag.style.left = a + 'px'; v.tag.style.top = b - 30 + 'px'; v.tag.style.display = active && v.vis ? '' : 'none' }
+    { const a = B && B.units.filter(q => q.side === 'a')[B.ai], v = a && U.get(a.id); bubble.visible = !!(B && B.shOn && v && v.vis && !B.over); if (bubble.visible) { bubble.position.set(v.o.position.x, v.h * .5, v.o.position.z); bubble.scale.setScalar(Math.max(.75, v.h * .75) * (1 + Math.sin(T * 4) * .03)) } }
+    { const w = cam.aspect > 1 ? .85 : 1; cam.position.set(-2.2 * w, 4.6, 9.6 * w); cam.lookAt(.4, .3, -1.0) }
     efx.update(dt, cam);
   }
   /* เลเวลอัปน้อง (ตอนชนะ) · คืน promise รอจบเอฟเฟกต์ */
   function levelUp(id) { const v = U.get(id); if (!v) return wait(0); efx.play('levelUp', v.home.clone(), v.s); return wait(1.4) }
-  return { start, play, update, refresh, levelUp, render: () => renderer.render(scene, cam), resize: (w, h) => { cam.aspect = w / h; cam.updateProjectionMatrix() },
+  return { start, play, update, refresh, levelUp, render: () => renderer.render(scene, cam), resize: (w, h) => { cam.aspect = w / h; cam.fov = w / h > 1 ? 40 : 46; cam.updateProjectionMatrix() },
     setActive: b => { active = b; if (!b) for (const v of U.values()) v.tag.style.display = 'none' }, toScreen, shown: () => [...U.values()].filter(v => v.vis).map(v => v.u.id), unitPos: id => { const v = U.get(id); return v ? [v.o.position.x, v.h * .5, v.o.position.z] : null } };
 }

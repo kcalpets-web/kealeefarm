@@ -27,31 +27,39 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     if (await ev(id => __kf.ex.items().some(i => i.id === id), it.id)) errs.push('เก็บแล้ววัตถุดิบยังอยู่') }
   // 2) ชนมอนสเตอร์ → ฉากสู้ 1 ต่อ 1 (นาฬิกาหยุด · จำกัดเทิร์น) · 🎒 เปลี่ยนตัว · ชนะ → กลับแผนที่
   await ev(() => { const m = __kf.ex.items().find(i => i.t === 'mob'); __kf.ex.tp(m.x, m.z) }); await p.waitForTimeout(1200); await shot('b2-battle');
-  /* เริ่มสู้ = เลือกน้องก่อนเสมอ 1 ใน 3 (ผู้ออกแบบ 5 ธ.ค.) */
-  if (!(await ev(() => !!__kf.bat && __kf.bat.pick && __kf.bv.shown().length === 1 && document.querySelectorAll('#batHud [data-sw]').length === 3 && /เลือกน้องที่จะออกสู้/.test(document.getElementById('batHud').innerText)))) errs.push('เข้าฉากสู้แล้วไม่ให้เลือกน้องก่อน (ต้องมีให้เลือก 3 ตัว · ยังไม่มีน้องในสนาม)');
-  { const t0 = await ev(() => __kf.bctx.left); await p.waitForTimeout(1000); if (!(await ev(t => __kf.bctx.left === t, t0))) errs.push('หน้าเลือกน้องแล้วนาฬิกาสู้ยังเดิน') }
-  await shot('b2a-pick'); await p.click('#batHud [data-sw="1"]'); await p.waitForTimeout(1200);
-  if (!(await ev(() => __kf.bat && __kf.bat.ai === 1 && !__kf.bat.pick && __kf.bv.shown().length === 2))) errs.push('เลือกน้องตัวที่ 2 แล้วไม่ออกสนาม');
-  /* ⏸️ หยุดพัก: เวลาสู้หยุด · เล่นต่อแล้วเดินต่อ (ผู้ออกแบบ 6 ธ.ค.) */
-  { await p.click('#batHud [data-bt="pause"]'); await p.waitForTimeout(200); const t0 = await ev(() => __kf.bctx.left); await p.waitForTimeout(1200); if (!(await ev(t => document.querySelector('#modal.on') && /หยุดพัก/.test(document.getElementById('modal').innerText) && __kf.bctx.left === t, t0))) errs.push('กดหยุดพักแล้วเวลาสู้ยังเดิน');
-    await p.click('#modal [data-x]'); await p.waitForTimeout(600); if (!(await ev(t => __kf.bctx.left < t, t0))) errs.push('เล่นต่อแล้วเวลาสู้ไม่เดิน') }
-  if (!(await ev(() => !!__kf.bat && __kf.bv.shown().length === 2 && __kf.bctx.left > 100 && /[0-9]:[0-9][0-9]/.test(document.getElementById('batTime').textContent)))) errs.push('ชนมอนสเตอร์แล้วไม่เข้าฉากสู้ 1 ต่อ 1 (มีเพดานเทิร์น)');
+  /* ⚔️ v0.60 เรียลไทม์: เข้าฉาก = ข้างละตัว · HUD ตามภาพร่าง · ตีเอง · แถบ/สกิล/โล่/เปลี่ยนตัว */
+  for (let i = 0; i < 20 && !(await ev(() => !!__kf.bat && __kf.bat.t > 0)); i++) await p.waitForTimeout(150);
+  await ev(() => { for (const u of __kf.bat.units) if (u.side === 'f') { u.hp = u.max = 5000 } __kf.bv.refresh() }); /* ให้ศัตรูอึดไว้ทดสอบ */
+  if (!(await ev(() => !!__kf.bat && __kf.bv.shown().length === 2 && document.querySelectorAll('#batHud [data-sw]').length === 2 && document.querySelector('#batHud .bgauge.a .bsegs').children.length === 10 && document.querySelector('#batHud .bgauge.f .bsegs').children.length === 10 && document.querySelector('#batHud [data-bt="shield"]') && document.querySelector('#batHud [data-sk="0"]') && /[0-9]:[0-9][0-9]/.test(document.getElementById('batTime').textContent))))
+    errs.push('ฉากสู้ไม่ครบ (ข้างละตัว · สำรอง 2 · แถบ 10 ช่อง 2 แถบ · โล่ · สกิล · เวลา)');
+  if (!(await ev(() => __kf.bat.lim === 180))) errs.push('มอนสเตอร์ธรรมดาต้อง 3 นาที');
+  { const g0 = await ev(() => __kf.bat.units.find(u => u.side === 'f').hp); await p.waitForTimeout(2500); if (!(await ev(g => __kf.bat.units.find(u => u.side === 'f').hp < g && __kf.bat.t > 1, g0))) errs.push('ไม่ตีเอง (เรียลไทม์)') }
+  await shot('b2a-real');
+  /* ⏸️ หยุดพัก: เวลาหยุด · เล่นต่อแล้วเดินต่อ */
+  { await p.click('#batHud [data-bt="pause"]'); await p.waitForTimeout(200); const t0 = await ev(() => __kf.bat.t); await p.waitForTimeout(1000); if (!(await ev(t => document.querySelector('#modal.on') && /หยุดพัก/.test(document.getElementById('modal').innerText) && __kf.bat.t === t, t0))) errs.push('กดหยุดพักแล้วเวลาสู้ยังเดิน');
+    await p.click('#modal [data-x]'); await p.waitForTimeout(600); if (!(await ev(t => __kf.bat.t > t, t0))) errs.push('เล่นต่อแล้วเวลาสู้ไม่เดิน') }
   const left0 = await ev(() => __kf.run.left);
-  for (let i = 0; i < 20 && !(await ev(() => !!document.querySelector('[data-bt="bag"]:not(.dim)'))); i++) await p.waitForTimeout(300);
-  await p.click('[data-bt="bag"]'); await p.waitForTimeout(300); await shot('b2b-bag');
-  if (!(await ev(() => document.querySelectorAll('#batHud [data-sw]').length === 2))) errs.push('กระเป๋าไม่แสดงตัวที่เปลี่ยนได้ 2 ตัว');
-  const r0 = await ev(() => __kf.bat.round); await p.click('#batHud [data-sw]'); await p.waitForTimeout(2000);
-  if (!(await ev(() => !__kf.bat || __kf.bat.ai !== 1 || __kf.bat.over))) errs.push('เปลี่ยนตัวไม่ได้');
-  if (!(await ev(r => !__kf.bat || __kf.bat.round > r || __kf.bat.over, r0))) errs.push('เปลี่ยนตัวแล้วไม่เสียเทิร์น');
-  for (let i = 0; i < 40 && await ev(() => !!__kf.bat && !__kf.bat.over); i++) { if (await ev(() => !!document.querySelector('#batHud [data-sk="0"]:not(.off)'))) await p.click('#batHud [data-sk="0"]'); else if (await ev(() => !!document.querySelector('#batHud [data-sw]'))) await p.click('#batHud [data-sw]'); await p.waitForTimeout(700) }
+  /* สกิล: มืดก่อนครบ · ครบแล้วสว่าง · กด = ดาเมจ แถบนับใหม่ */
+  await ev(() => { const u = __kf.battleLogic.active(__kf.bat, 'a'); u.g = 0 }); await p.waitForTimeout(100);
+  if (!(await ev(() => document.querySelector('#batHud [data-sk="0"]').classList.contains('off')))) errs.push('สกิลยังไม่ครบแต่ไม่มืด');
+  await ev(() => { const u = __kf.battleLogic.active(__kf.bat, 'a'); u.g = u.skills[0].need; __kf.bat.sh = 4 }); await p.waitForTimeout(150); await shot('b2b-ready');
+  if (!(await ev(() => !document.querySelector('#batHud [data-sk="0"]').classList.contains('off') && !document.querySelector('#batHud [data-bt="shield"]').classList.contains('off')))) errs.push('สกิล/โล่ครบแล้วไม่สว่าง');
+  { const h0 = await ev(() => __kf.bat.units.find(u => u.side === 'f').hp); await p.click('#batHud [data-sk="0"]'); await p.waitForTimeout(100);
+    if (!(await ev(h => __kf.bat.units.find(u => u.side === 'f').hp < h - 1 && __kf.battleLogic.active(__kf.bat, 'a').g <= 1, h0))) errs.push('กดสกิลแล้วไม่ตี/แถบไม่นับใหม่') }
+  await p.click('#batHud [data-bt="shield"]'); await p.waitForTimeout(150); if (!(await ev(() => __kf.bat.shOn && document.querySelector('#batHud [data-bt="shield"]').classList.contains('act')))) errs.push('กดโล่แล้วไม่ทำงาน');
+  await ev(() => { const f = __kf.bat.units.find(u => u.side === 'f'); f.g = f.skills[0].need; f.t = 0 }); await p.waitForTimeout(400); await shot('b2c-block');
+  if (!(await ev(() => !__kf.bat.shOn && __kf.bat.units.find(u => u.side === 'f').g === 0))) errs.push('โล่ไม่กันสกิลศัตรู');
+  /* เปลี่ยนตัว: แตะการ์ดสำรอง · คูลดาวน์ 3 วิ */
+  { const a0 = await ev(() => __kf.bat.ai); await p.click('#batHud [data-sw]'); await p.waitForTimeout(400); await shot('b2d-swap');
+    if (!(await ev(a => __kf.bat.ai !== a && __kf.bat.swapCd > 2 && document.querySelector('#batHud [data-sw]').classList.contains('off'), a0))) errs.push('แตะการ์ดสำรองแล้วไม่เปลี่ยนตัว/ไม่มีคูลดาวน์') }
+  await ev(() => { for (const u of __kf.bat.units) if (u.side === 'f') u.hp = 3 }); for (let i = 0; i < 30 && await ev(() => !!__kf.bat); i++) await p.waitForTimeout(200);
   await p.waitForTimeout(1000); await shot('b3-back');
   if (!(await ev(l => !__kf.bat && document.querySelector('#exHud.on') && __kf.run.wins === 1 && __kf.run.q[1].k === 'safe' && Math.abs(__kf.run.left - l) < 2, left0))) errs.push('ชนะมอนสเตอร์แล้วไม่กลับแผนที่/ไม่นับเควส/นาฬิกาไม่หยุดตอนสู้ ' + await ev(() => JSON.stringify(__kf.run && { w: __kf.run.wins, q: __kf.run.q, l: __kf.run.left })));
-  // 2b) ตัวที่ล้มต้องเลือกตัวต่อไป (ไม่เสียเทิร์น) · ครบเพดานเทิร์น = แพ้
-  { const r = await ev(() => { const BL = __kf.battleLogic, S = __kf.S, team = S.team.map(id => S.pets.find(q => q.id === id)); const B = BL.create(team.map((q, i) => BL.petUnit(q, i)), [BL.foeUnit('stump', 30, 0)]); let g = 0; while (!B.need && !B.over && g++ < 50) BL.act(B, BL.curSide(B) === 'a' ? { t: 'skill', i: 0 } : BL.ai(B));
-      const need = B.need; BL.act(B, { t: 'switch', to: 1 }); const C = BL.create(team.map((q, i) => BL.petUnit(q, i)), [BL.foeUnit('stump', 1, 0, { gm: { hp: 50, pow: 1 } })], { cap: 3 }); g = 0; while (!C.over && g++ < 50) BL.act(C, BL.ai(C));
-      return { need, ai: B.ai, bad: BL.act(B, { t: 'switch', to: 0 }).length, cap: C.over, capped: C.capped, round: C.round } });
-    if (r.need !== 'switch' || r.ai !== 1 || r.bad) errs.push('ล้มแล้วเลือกตัวต่อไปไม่ถูก ' + JSON.stringify(r));
-    if (r.cap !== 'lose' || !r.capped || r.round !== 3) errs.push('เพดานเทิร์นไม่ทำงาน ' + JSON.stringify(r)) }
+  // 2b) ล้ม = ตัวถัดไปออกเอง · หมดเวลา = แพ้
+  { const r = await ev(() => { const BL = __kf.battleLogic, S = __kf.S, team = S.team.map(id => S.pets.find(q => q.id === id)); const B = BL.create(team.map((q, i) => BL.petUnit(q, i)), [BL.foeUnit('stump', 30, 0)], { lim: 600 }); const a0 = B.ai; let g = 0; while (B.units[a0].hp > 0 && !B.over && g++ < 9999) BL.tick(B, .1);
+      const C = BL.create(team.map((q, i) => BL.petUnit(q, i)), [BL.foeUnit('stump', 1, 0, { gm: { hp: 50, pow: .1 } })], { lim: 5 }); BL.simulate(C); return { ai: B.ai, a0, over: B.over, cap: C.over, capped: C.capped } });
+    if (r.ai === r.a0 && r.over !== 'lose') errs.push('ล้มแล้วตัวต่อไปไม่ออก ' + JSON.stringify(r));
+    if (r.cap !== 'lose' || !r.capped) errs.push('หมดเวลาไม่แพ้ ' + JSON.stringify(r)) }
   // 3) ชนะหัวหน้า → จบด่านอัตโนมัติ → หน้าสรุป · ได้ดาว + ของครบ · 🔁 เปิดด่านเดิม
   const inv0 = await ev(() => ({ ...__kf.S.inv })), bag0 = await ev(() => ({ ...__kf.run.bag }));
   await toLead(); await p.waitForTimeout(900); await autoFight(); await p.waitForTimeout(500); await shot('b4-lead-won');
@@ -93,10 +101,10 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!(await ev(() => document.querySelector('#modal.on') && /แพ้|ไม่ผ่าน/.test(document.querySelector('#modal').innerText)))) errs.push('ไม่มีหน้าแพ้');
   await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(600);
   if (!(await ev(() => document.querySelector('#stgUi.on') && !__kf.stageLogic.best(__kf.S, 'k1', 10)))) errs.push('แพ้ด่านแล้วไม่กลับแผนที่/ได้ดาว');
-  // 6b) ต่อสู้หมดเวลา 2 นาที = แพ้ (ผู้ออกแบบ 4 ธ.ค.: จำกัดเวลาแทนเทิร์น)
+  // 6b) ต่อสู้หมดเวลา = แพ้ · บอส/ตัวคุม 4 นาที (v0.60)
   await ev(() => { __kf.closeStages(); __kf.S.pets.forEach(q => q.lv = 20); __kf.startStage('k1', 10) }); await p.waitForTimeout(500); await toLead(); await p.waitForTimeout(900);
-  { const t = await ev(() => document.getElementById('batTime') && document.getElementById('batTime').textContent); if (!/^(⏱\uFE0F? )?(2:00|1:59)$/u.test((t || '').trim())) errs.push('นาฬิกาต่อสู้ไม่เริ่มที่ 2:00 ' + t) }
-  await ev(() => { __kf.bctx.left = .3 }); await p.waitForTimeout(2500); await shot('b9b-battle-time');
+  { const t = await ev(() => document.getElementById('batTime') && document.getElementById('batTime').textContent); if (!/^(⏱\uFE0F? )?(4:00|3:59)$/u.test((t || '').trim())) errs.push('นาฬิกาบอสไม่เริ่มที่ 4:00 ' + t) }
+  await ev(() => { __kf.bat.t = __kf.bat.lim - .3 }); await p.waitForTimeout(2500); await shot('b9b-battle-time');
   if (!(await ev(() => !__kf.bat && document.querySelector('#modal.on') && /แพ้|ไม่ผ่าน/.test(document.querySelector('#modal').innerText)))) errs.push('ต่อสู้หมดเวลาแล้วไม่แพ้');
   await ev(() => document.querySelector('#modal [data-x]').click()); await p.waitForTimeout(600);
   // 6c) 🤖 ออโต้ทั้งด่าน: เดินเก็บของ/ตีมอนสเตอร์เอง · หัวหน้าซ่อน · ครบเวลา → ดึงเข้าสู้หัวหน้าทันที → ชนะ = ผ่าน

@@ -50,17 +50,12 @@ ok(IL.check(s3, K, 'vine').ok, 'เซฟเก่า: ใช้คบไฟต�
 let s4 = { stat: {}, inv: {}, stg: { best: Object.fromEntries([...Array(10)].map((_, i) => ['k1-' + (i + 1), 1])), v: 2 } };
 ok(IL.ensure(s4, K).frag === FRAG_NEED && IL.reachable(s4, K, I.nodes[10]) && IL.islandOpen(s4, 'k2'), 'เซฟเก่าผ่านเกาะ 1 แล้ว → เกาะ 2 เปิด');
 // เลือดค้าง · ฟื้นในฟาร์ม · ทีมล้มหมด
-const s5 = { stat: {}, inv: {} }; ok(IL.hp(s5, 1) === 1, 'เลือดเริ่มเต็ม');
-IL.setHp(s5, 1, .3); IL.setHp(s5, 2, 0); ok(IL.hp(s5, 1) === .3 && IL.teamDown(s5, [2]) && !IL.teamDown(s5, [1, 2]), 'เลือดค้าง/ล้มหมด');
-IL.healTick(s5, HEAL_SEC / 2); ok(Math.abs(IL.hp(s5, 1) - .8) < 1e-3 && Math.abs(IL.hp(s5, 2) - .5) < 1e-3, 'ฟื้นในฟาร์ม');
-IL.healTick(s5, HEAL_SEC); ok(IL.hp(s5, 1) === 1 && !Object.keys(s5.hpf).length, 'ฟื้นเต็ม');
+// ⚔️ v0.60 ไม่มีเลือดค้าง: hp = 1 เสมอ · setHp ไม่มีผล · เซฟเก่าล้าง hpf
+const s5 = { stat: {}, inv: {}, hpf: { 1: .3 } }; ok(IL.hp(s5, 1) === 1 && !Object.keys(s5.hpf).length, 'เลือดเต็มเสมอ · ล้างเลือดค้างเก่า'); IL.setHp(s5, 2, 0); ok(IL.hp(s5, 2) === 1 && !IL.teamDown(s5, [2]), 'ไม่มีหมดแรงค้าง');
 IL.savePos(s5, K, [1.234, 2]); ok(IL.entry(s5, K)[0] === 1.23, 'จำตำแหน่ง'); IL.lose(s5, K); ok(IL.entry(s5, K) === I.start, 'แพ้ = เริ่มท่าเรือ');
 // 👾 มอนสเตอร์เดินในทาง: อยู่บนทางเดิน · ห่างจุดด่าน · เลเวลตามด่าน
 const MS = IL.mobSpots(K), gm = IL.grid(K); ok(MS.length >= 6 && MS.every(m => gm.walk[gm.at(m.x, m.z)]), 'มอนสเตอร์อยู่นอกทาง');
 ok(MS.every(m => Object.values(I.nodes).every(q => Math.hypot(q[0] - m.x, q[1] - m.z) > 2)) && MS.every(m => m.lv >= 1 && m.lv <= 10 && m.k), 'มอนสเตอร์ใกล้จุดด่าน/ข้อมูลผิด');
-// 🍲 ป้อนอาหารฟื้นเลือด
-const s6 = { stat: {}, inv: {}, food: { kibble: 1, stew: 1 } }; ok(!IL.eat(s6, 1, 'kibble'), 'เลือดเต็มไม่ต้องกิน'); IL.setHp(s6, 1, 0);
-ok(Math.abs(IL.eat(s6, 1, 'kibble').hp - .25) < 1e-6 && s6.food.kibble === 0 && !IL.eat(s6, 1, 'kibble'), 'ขนมเม็ด +25% · หมดแล้วกินไม่ได้'); ok(IL.eat(s6, 1, 'stew').hp === 1 && !IL.eat(s6, 1, 'nope'), 'สตูว์ฟื้นเต็ม');
 // ⛺ แคมป์ 3★ + รับเศษสัปดาห์นี้แล้ว = หาย · สัปดาห์หน้ากลับมา
 { const sc = { stat: {}, inv: {}, stg: { best: { 'k1-1': 3, 'k1-2': 2 }, v: 2 } }, t0 = new Date(2026, 11, 9).getTime(); ok(!IL.campGone(sc, K, 1, t0), '3★ ยังไม่รับรางวัลสัปดาห์นี้ = ยังอยู่');
   SL.claimShard(sc, K, 1, t0); ok(!IL.campGone(sc, K, 1, t0), '3★ รับเศษ 1 ครั้ง ยังอยู่ (สัปดาห์ละ 3)'); SL.claimShard(sc, K, 1, t0); SL.claimShard(sc, K, 1, t0); ok(!SL.claimShard(sc, K, 1, t0), 'ครั้งที่ 4 ไม่ได้เศษ'); SL.claimShard(sc, K, 2, t0); ok(IL.campGone(sc, K, 1, t0) && !IL.campGone(sc, K, 2, t0), '3★ รับแล้ว = หาย · 2★ ยังอยู่');
@@ -101,9 +96,6 @@ for (const [K, first, deco] of [['k1', 'house', 'pumpkinHouse'], ['k2', 'lotusA'
   ok(IL.islandOpen({ stat: {}, inv: {}, isl: { k2: { fog: '', used: [], chest: [], frag: 4, pos: null, got: [] } }, stg: { best: {}, v: 2 } }, 'k3'), 'เศษแผนที่เกาะ 2 ครบ → เปิดเกาะ 3');
 ok(JSON.stringify(s3).length < 4000, 'เซฟไม่ใหญ่เกิน');
 /* 🎒 แถบด่วนบนเกาะ (v0.45): อาหารในเป้ → ฟื้นน้องที่เลือดน้อยสุด */
-{ const t = { stat: {}, inv: {}, bag: { n: 20, sl: [{ k: 'kibble', n: 2 }, { k: 'wood', n: 1 }] } }; IL.setHp(t, 'a', .9); IL.setHp(t, 'b', .2);
-  const r = IL.healBag(t, ['a', 'b', 'c'], 0); ok(r && r.id === 'b' && Math.abs(IL.hp(t, 'b') - .45) < 1e-6 && t.bag.sl[0].n === 1, 'อาหารในเป้ฟื้นตัวที่เลือดน้อยสุด');
-  ok(IL.healBag(t, ['a'], 1).why === 'no', 'ของที่ไม่ใช่อาหารฟื้นเลือดไม่ได้'); ok(IL.healBag(t, ['c'], 0).why === 'full' && t.bag.sl[0].n === 1, 'เลือดเต็มทุกตัว = ไม่เสียอาหาร') }
 console.log(errs.length ? '❌ ' + errs.join('\n❌ ') : '✅ เกาะผจญภัย ผ่าน'); if (errs.length) process.exit(1);
 
 // ⛩️ ฉากจบเกาะ 2: ยังไม่ชนะบอส = ไม่ due · ชนะแล้ว = due ครั้งเดียว · เกาะ 1 ไม่มีฉากจบ

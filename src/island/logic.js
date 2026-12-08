@@ -107,8 +107,9 @@ export function islandOpen(s, kid) {
 export const entry = (s, kid) => ensure(s, kid).pos || ISLANDS[kid].start;
 export const savePos = (s, kid, p) => { ensure(s, kid).pos = p ? [+p[0].toFixed(2), +p[1].toFixed(2)] : null };
 // ---------- เลือดค้าง ----------
-export const hp = (s, id) => { const v = ensure(s) && s.hpf[id]; return v == null ? 1 : v };
-export function setHp(s, id, f) { ensure(s); f = Math.max(0, Math.min(1, f)); if (f >= 1) delete s.hpf[id]; else s.hpf[id] = Math.round(f * 1e6) / 1e6 }
+/* v0.60 (ผู้ออกแบบ 8 ธ.ค.): เลือดเต็มทุกครั้งที่เริ่มสู้ · ไม่มีเลือดค้าง/ฟื้นด้วยอาหารแล้ว → hp = 1 เสมอ · ล้าง s.hpf เก่า */
+export const hp = (s, id) => { if (ensure(s) && s.hpf && Object.keys(s.hpf).length) s.hpf = {}; return 1 };
+export function setHp(s, id, f) { ensure(s); return; /* v0.60 ไม่มีเลือดค้าง */ f = Math.max(0, Math.min(1, f)); if (f >= 1) delete s.hpf[id]; else s.hpf[id] = Math.round(f * 1e6) / 1e6 }
 // อยู่ฟาร์ม dt วินาที → ฟื้นทุกตัว
 export function healTick(s, dt) { ensure(s); for (const id of Object.keys(s.hpf)) setHp(s, id, s.hpf[id] + dt / HEAL_SEC) }
 export const heal = (s, id, f) => setHp(s, id, hp(s, id) + f);

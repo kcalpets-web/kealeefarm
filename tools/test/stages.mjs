@@ -30,13 +30,21 @@ for (const [kid, L] of Object.entries(STAGES)) L.forEach((st, i) => { ok(st.q &&
   r.bag = { wood: 30, coin: 25 }; const res = EL.result(r, () => .99); ok(!res.ok && res.stars === 0 && res.got.wood === 3 && res.got.coin === 2, 'ไม่ผ่าน = 10% ' + JSON.stringify(res.got));
   ok(EL.result(r, () => 0).got.coin === 3, 'เศษสุ่มปัดขึ้น'); ok(!Object.keys(EL.pick(r, { t: 'chest' })).length, 'จบรอบแล้วเก็บไม่ได้') }
 { const r = EL.newRun('k1', 1, 1); EL.tick(r, 200); EL.win(r, true, 0); ok(!EL.bossTime(r), 'ชนะหัวหน้าแล้วไม่ดึงซ้ำ'); EL.tick(r, 0); ok(r.over === 'time' && EL.result(r).ok, 'ชนะหัวหน้าตอนครบเวลา = จบรอบ ผ่าน') }
-// เพดานเทิร์น: ครบแล้วยังไม่ชนะ = แพ้
-{ const B = BL.create([BL.petUnit({ id: 1, sp: 1, rar: 'B', lv: 1 }, 0)], [BL.foeUnit('stump', 1, 0, { gm: { hp: 12, pow: .2 } })], { cap: 4 }); let g = 0; while (!B.over && g++ < 99) BL.act(B, BL.ai(B)); ok(B.over === 'lose' && B.capped && B.round === 4, 'ครบเพดานเทิร์น = แพ้') }
-{ const B = BL.create([BL.petUnit({ id: 1, sp: 1, rar: 'B', lv: 15 }, 0)], SL.foes('k1', 1).map((e, i) => BL.foeUnit(e.k, e.lv, i, e)), { cap: LEAD_CAP(STAGES.k1[0]) }); let g = 0; while (!B.over && g++ < 99) BL.act(B, BL.ai(B)); ok(B.over === 'win' && !B.capped, 'ชนะก่อนครบเทิร์น') }
-// คูลดาวน์ (ไม่มี MP): ใช้ท่าแรงแล้วต้องรอ cd เทิร์นของตัวเอง · ท่าพื้นฐานใช้ได้ทุกเทิร์น
-{ const B = BL.create([BL.petUnit({ id: 1, sp: 1, rar: 'B', lv: 15 }, 0)], [BL.foeUnit('stump', 1, 0, { gm: { hp: 60, pow: .2 } })]), u = B.units[0], k = u.skills[3], my = () => { while (!B.over && BL.curSide(B) !== 'a') BL.act(B, BL.ai(B)) };
-  ok(u.mp === undefined && BL.ready(u, 3) && k.cd > 0, 'ไม่มี MP · ท่าแรงพร้อมตั้งแต่ต้น'); my(); BL.act(B, { t: 'skill', i: 3 }); my(); ok(!BL.ready(u, 3) && u.cd[3] === k.cd && BL.ready(u, 0), 'ใช้แล้วติดคูลดาวน์ ' + u.cd);
-  const r = B.round; BL.act(B, { t: 'skill', i: 3 }); ok(B.round > r || B.over || BL.curSide(B) !== 'a', 'กดท่าที่ติดคูลดาวน์ = ใช้ท่าพื้นฐานแทน'); for (let i = 1; i < k.cd; i++) { my(); BL.act(B, { t: 'skill', i: 0 }) } my(); ok(BL.ready(u, 3), 'ครบคูลดาวน์ใช้ได้อีก') }
+// ⚔️ v0.60 เรียลไทม์: หมดเวลา = แพ้ · ชนะก่อนหมดเวลา · แถบ/สกิล/โล่/เปลี่ยนตัว
+{ const B = BL.create([BL.petUnit({ id: 1, sp: 1, rar: 'B', lv: 1 }, 0)], [BL.foeUnit('stump', 1, 0, { gm: { hp: 40, pow: .2 } })], { lim: 20 }); BL.simulate(B); ok(B.over === 'lose' && B.capped && B.t >= 20, 'หมดเวลา = แพ้') }
+{ const B = BL.create([BL.petUnit({ id: 1, sp: 1, rar: 'B', lv: 15 }, 0)], SL.foes('k1', 1).map((e, i) => BL.foeUnit(e.k, e.lv, i, e)), { lim: 180 }); BL.simulate(B); ok(B.over === 'win' && !B.capped && B.t < 60, 'ชนะก่อนหมดเวลา ' + B.t.toFixed(1)) }
+{ const B = BL.create([0, 1, 2].map((sp, i) => BL.petUnit({ id: i + 1, sp, rar: 'B', lv: 10 }, i)), [BL.foeUnit('stump', 1, 0, { gm: { hp: 99, pow: 1 } })], { lim: 999 }), rnd = () => .5, u = BL.active(B, 'a'), f = BL.active(B, 'f'), k = u.skills[0];
+  ok(u.skills.length === 1 && [3, 5, 8].includes(k.need) && u.gap >= 1 && u.gap <= 2, 'น้อง 1 ท่า · ตีทุก 1–2 วิ ' + k.need + ' ' + u.gap.toFixed(2));
+  ok(!BL.ready(u, 0) && !BL.useSkill(B, 0, rnd).length, 'แถบไม่ครบ = ใช้สกิลไม่ได้');
+  while (u.g < k.need) BL.tick(B, .05, rnd); ok(BL.ready(u, 0) && B.sh === Math.min(4, u.g), 'ตีครบ = สกิลพร้อม · โล่นับด้วย');
+  const hp0 = f.hp, ev = BL.useSkill(B, 0, rnd); ok(ev[0].t === 'hit' && ev[0].sk && f.hp < hp0 && u.g === 0, 'ใช้สกิล = ดาเมจ + แถบนับใหม่');
+  while (B.sh < 4) BL.tick(B, .05, rnd); ok(BL.shieldReady(B) && BL.useShield(B).length && B.shOn, '🛡️ ตีครบ 4 = เปิดโล่');
+  const hpA = u.hp; f.g = f.skills[0].need; let blk = null; for (let i = 0; i < 400 && !blk; i++) blk = BL.tick(B, .05, rnd).find(e => e.t === 'block'); ok(blk && u.hp === hpA && !B.shOn && B.sh <= 1 && f.g === 0, 'โล่กันสกิลศัตรู 100% แล้วนับใหม่');
+  const o = B.ai, to = [0, 1, 2].find(i => i !== o); u.g = 3; ok(BL.swap(B, to).length === 2 && B.ai === to && B.swapCd === 3 && !BL.swap(B, o).length, 'เปลี่ยนตัวได้ · คูลดาวน์ 3 วิ');
+  BL.tick(B, 3.1, rnd); ok(BL.swap(B, o).length && BL.active(B, 'a').g === 3, 'ครบ 3 วิเปลี่ยนกลับได้ · แถบของใครของมัน');
+  BL.active(B, 'a').hp = 1; f.t = 0; f.g = 0; BL.tick(B, .01, rnd); ok(B.ai !== o && BL.active(B, 'a').hp > 0 && !B.over, 'ล้ม = ตัวถัดไปออกเอง') }
+{ const L = SPECIES.findIndex(q => q.rar === 'L'); ok(L < 0 || BL.petUnit({ id: 1, sp: L, lv: 1 }, 0).skills.length === 2, 'ตำนาน 2 ท่า') }
+{ const B = BL.create([BL.petUnit({ id: 1, sp: 0, rar: 'B', lv: 30 }, 0)], [BL.foeUnit('shroom', 1, 0), BL.foeUnit('stump', 1, 1)], { lim: 240 }); BL.simulate(B); ok(B.over === 'win' && B.units.filter(u => u.side === 'f').every(u => u.hp <= 0), 'ศัตรูหลายตัวออกมาทีละตัว') }
 // เศษน้องจากด่าน: ชนะหัวหน้า = 4 ชิ้น · ด่านละครั้งต่อสัปดาห์ (จันทร์) · 1–10 เม็ดจุ๋ม · 11–20 ถ่านแดง · 21–30 หยดใส
 { const s = {}, mon = new Date(2026, 11, 7, 9).getTime(), sun = new Date(2026, 11, 13, 23).getTime(), nmon = new Date(2026, 11, 14, 0, 1).getTime();
   ok(SL.weekKey(mon) === SL.weekKey(sun) && SL.weekKey(nmon) !== SL.weekKey(sun), 'สัปดาห์เริ่มวันจันทร์');
