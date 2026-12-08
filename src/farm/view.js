@@ -131,11 +131,15 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
 
   // ---------- 🐾 น้องเดินอิสระในฟาร์ม (v0.50 เอาคอกออก · ผู้ออกแบบ 7 ธ.ค.): โชว์ไม่เกิน PET_SHOW ตัว (ทีมก่อน แล้วเลเวลสูง) · ไม่โชว์ตัวที่ทำงาน/สำรวจ · แตะ = ป้อน ----------
   const PET_SHOW = 8; let petKey = '', petObjs = [];
+  let petSyncT = 0;
   function syncPets() {
     const s = S(), busy = new Set([...Object.values(s.jobs || {}).flatMap(j => j.pets), ...Object.values(s.expe || {}).flatMap(e => e.pets || [])]), team = s.team || [];
-    const list = (s.pets || []).filter(p => !busy.has(p.id)).sort((a, b) => (team.includes(b.id) - team.includes(a.id)) || b.lv - a.lv).slice(0, PET_SHOW);
+    /* v0.58 ผู้ออกแบบ 8 ธ.ค.: ในฟาร์มมีแค่น้องที่ส่งไปทำงาน · กำลังผลิต = ยืนที่จุดงาน · ว่างงาน (ไม่มีคิว/เต็ม/หยุดรอ) = เดินเล่น · น้องที่ไม่ได้ทำงานอยู่ในหน้าสัตว์เลี้ยง (ฟาร์มโล่ง) */
+    const now = Date.now(), objOf = site => site.includes(':') ? (s.objs || []).find(q => q.id === +site.split(':')[1]) : (s.land || {})[site], runs = site => { const o = objOf(site), j = o && o.q && o.q[0]; return !!(j && j.end && j.end > now) };
+    const idle = new Set(Object.entries(s.jobs || {}).filter(([site]) => !runs(site)).flatMap(([, j]) => j.pets || [])); void busy; void team;
+    const list = (s.pets || []).filter(p => idle.has(p.id)).sort((a, b) => b.lv - a.lv).slice(0, PET_SHOW);
     /* v0.53 น้องที่ทำงาน = ไปยืนทำงานที่จุดงาน (ท่าน้ำ เหมือง หน้าที่ผลิต) · ออกสำรวจ = ไม่อยู่ */
-    const work = []; for (const [site, j] of Object.entries(s.jobs || {})) { const id = (j.pets || [])[0], p = id != null && (s.pets || []).find(q => q.id === id); if (!p) continue; let w = null;
+    const work = []; for (const [site, j] of Object.entries(s.jobs || {})) { if (!runs(site)) continue; const id = (j.pets || [])[0], p = id != null && (s.pets || []).find(q => q.id === id); if (!p) continue; let w = null;
       if (!site.includes(':')) w = workAt[site] && [...workAt[site]]; else { const o = (s.objs || []).find(q => q.id === +site.split(':')[1]); if (o && !o.deb) { const [cx, cz] = center(o), [w0, d0] = F.dims(o.k, 0), th = -(o.r || 0) * Math.PI / 2, lx = w0 / 2 - .35, lz = d0 / 2 + .4; w = [cx + lx * Math.cos(th) + lz * Math.sin(th), 0, cz - lx * Math.sin(th) + lz * Math.cos(th), th + Math.PI * .8] } }
       if (w) work.push({ p, site, w }) }
     const k = list.map(p => p.id + ':' + p.sp).join() + '|' + work.map(q => q.p.id + ':' + q.p.sp + '@' + q.w.map(v => v.toFixed(2)).join('/')).join() + '|' + JSON.stringify(s.chunks);
@@ -377,7 +381,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     if (!buildOn && !free && !expandOn) camT.lerp(new THREE.Vector3(pos.x, 0, pos.y), Math.min(1, dt * 5));
     const mul = expandOn ? 4.4 : zoom * bz, off = new THREE.Vector3(0, 15.5, 12).multiplyScalar(mul * (cam.aspect < .7 ? 1.08 : 1)); cam.position.copy(camT).add(off); cam.lookAt(camT.x, 0, camT.z - .3);
     for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; f.m.scale.setScalar(1 + f.t * 4); f.m.material.opacity = 1 - f.t / .4; if (f.t > .4) { scene.remove(f.m); fx.splice(i, 1) } }
-    updPets(dt, T);
+    updPets(dt, T); if ((petSyncT = (petSyncT || 0) + dt) > 1) { petSyncT = 0; syncPets() } /* v0.58 เริ่ม/หยุดงาน = น้องเดินเล่น ↔ ไปทำงาน */
     if (seaP) { for (let i = 0; i < seaP.count; i++) seaP.setZ(i, Math.sin(T * 1.3 + sph[i]) * .04); seaP.needsUpdate = true } if (boat) { boat.position.y = .05 + Math.sin(T * 1.5) * .04; boat.rotation.z = Math.sin(T * 1.1) * .02 } /* 🌊 คลื่น */
     if ((cropT -= dt) <= 0) { cropT = .5; sync() }
     placeTools();
