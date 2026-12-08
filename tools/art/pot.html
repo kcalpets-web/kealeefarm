@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>pot</title>
+<style>body{margin:0;background:#2a2420;font-family:'Noto Sans Thai',sans-serif;color:#f4ecd8;padding:14px;width:760px}h3{margin:12px 0 6px;font-size:16px}.r{display:flex;gap:10px;flex-wrap:wrap}.r div{text-align:center;font-size:13px}img{display:block;border-radius:10px}</style></head><body>
+<!-- 🍲 หม้อยักษ์ (ภาพตัวอย่าง · ผู้ออกแบบตรวจก่อนขึ้นเกม) -->
+<h3>🍲 หม้อยักษ์ (2×2) · ซ้าย = กำลังต้ม (ไฟ + ไอ) · ขวา = ว่าง</h3><div class="r" id="k"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { giantPot } from '../../src/art/pot.js';
+import { farmerRig, animFarmer } from '../../src/art/rig.js';
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1);
+const cam = new THREE.PerspectiveCamera(40, 1, .1, 100);
+for (const on of [1, 0]) { const s = new THREE.Scene(); s.background = new THREE.Color(0xa8d878); s.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const d = new THREE.DirectionalLight(0xfff0d8, 1.8); d.position.set(3, 6, 4); s.add(d);
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshLambertMaterial({ color: 0x8ac860 })); g.rotation.x = -Math.PI / 2; s.add(g); s.add(model(THREE, giantPot(on), { shadow: .3 }));
+  if (on) { const f = farmerRig(THREE, { skin: 0, hair: 0, outfit: 0 }, { scale: .8 }); f.root.position.set(-1.1, 0, 1.0); f.yaw = f.yawT = Math.PI * .8; animFarmer(f, 0, .3, {}); s.add(f.root) }
+  const w = 360, h = 400; R.setSize(w, h); setLineRes(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); cam.position.set(3, 3.4, 4.2); cam.lookAt(0, .9, 0); R.render(s, cam);
+  document.getElementById('k').insertAdjacentHTML('beforeend', `<div><img src="${R.domElement.toDataURL()}" style="width:340px">${on ? 'กำลังต้ม' : 'ว่าง'}</div>`) }
+document.title = 'ready';
+</script></body></html>
