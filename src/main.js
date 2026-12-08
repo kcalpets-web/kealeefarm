@@ -1236,20 +1236,27 @@ const fdBase = k => CROPS[k] ? k : (ITEMS[k] || {}).base;
 const fdKeys = () => [...Object.keys(FOODS).filter(k => S.food[k] > 0), ...Object.keys(S.inv).filter(k => S.inv[k] > 0 && CROPS[fdBase(k)])].sort((a, b) => fdEn(a) - fdEn(b));
 const fdHave = k => (FOODS[k] ? S.food[k] : S.inv[k]) || 0, fdEn = k => FOODS[k] ? FOODS[k].en || 1 : CROPS[fdBase(k)].en || 1;
 function fdTake(k, n) { const b = FOODS[k] ? S.food : S.inv; b[k] = (b[k] || 0) - n; if (b[k] <= 0) delete b[k] }
-function workFeedPop(site, back) { JB.tick(S, site); const ps = JB.pets(S, site), J = JOB[JB.kindOf(site)], again = () => workFeedPop(site, back);
-  S.food = S.food || {}; const ks = fdKeys(); if (!ks.includes(wfK)) wfK = ks[0] || null;
-  const have = () => wfK ? fdHave(wfK) : 0, en = () => wfK ? fdEn(wfK) : 1, mx = id => { const p = S.pets.find(q => q.id === id); return p ? Math.min(Math.ceil(JB.room(p) / en()), have()) : 0 };
-  for (const p of ps) if (qN['f' + p.id] == null) qN['f' + p.id] = mx(p.id);
-  const rows = ps.map(p => { const e = JB.enOf(p), r = JB.room(p); return `<div class="crow ${r ? '' : 'dim'}"><div class="ctop"><b class="wic">${pic(p.sp, 34)}</b><div style="flex:1;text-align:left;min-width:0"><b>${petName(p)}</b> <small class="s">Lv ${p.lv}</small>
-      <div class="enbar ${e <= 0 ? 'out' : e < 20 ? 'low' : ''}"><i style="width:${e}%"></i><span>${e > 0 ? `🍲 ${Math.ceil(e)}/${JB.PET_EN.max}` : '😫 เหนื่อย · หยุดทำงาน'}</span></div><div class="s">${e > 0 ? `ทำต่อได้ ~${Math.floor(e * JB.PET_EN.ms / 3600e3)} ชม. ${Math.round(e * JB.PET_EN.ms / 60e3) % 60} นาที` : 'ให้อาหารแล้วทำงานต่อทันที'}</div></div></div>${qtyH('f' + p.id, mx(p.id))}</div>` }).join('');
-  pop(`<h2>🍲 ให้อาหารน้อง${J.verb}</h2><div class="s" style="text-align:center">🥕 ผัก/อาหาร ให้พลังงานตามชนิด (ผักขั้นสูง = มากกว่า) · ถังละ ${JB.PET_EN.max} · ทำงาน ${JB.PET_EN.ms / 60e3} นาทีกิน 1 · หมด = เหนื่อย หยุดทำงาน</div>
-    <div class="fks">${ks.length ? ks.map(k => `<div class="btn ${k === wfK ? 'gold' : 'sec'}" data-fk="${k}"><b class="fic">${itIc(k)}</b><small>${itNm(k)} ${fmt(fdHave(k))}</small><small class="fen">⚡${fdEn(k)}</small></div>`).join('') : '<div class="s" style="padding:10px">ไม่มีผัก/อาหาร · ปลูกที่ 🌱 แปลงผัก · ทำอาหารที่ 🏚️ โรงครัว</div>'}</div>
-    <div class="gbody">${rows || '<div class="s" style="padding:16px;text-align:center">ยังไม่มีน้องทำงานที่นี่</div>'}</div>${ps.length && ks.length ? goBtn('ให้อาหาร') : ''}<div class="btn big sec" data-wfb style="margin-top:8px">${back ? 'กลับ' : 'ปิด'}</div>`, e => {
+/* 🍲 ให้อาหารน้อง (ผู้ออกแบบ 8 ธ.ค.: ภาพร่าง): วงน้อง ⟳ + พลังงาน · แถบ − ━ ＋ Max · การ์ดอาหาร (จำนวน) · ให้อาหาร · ✕ */
+let wfN = null;
+function workFeedPop(site, back) { JB.tick(S, site); const p = JB.pets(S, site)[0], J = JOB[JB.kindOf(site)], again = () => workFeedPop(site, back);
+  S.food = S.food || {}; const ks = fdKeys(); if (!ks.includes(wfK)) { wfK = ks[0] || null; wfN = null }
+  const have = () => wfK ? fdHave(wfK) : 0, en = () => wfK ? fdEn(wfK) : 1, mx = () => p ? Math.min(Math.ceil(JB.room(p) / en()), have()) : 0;
+  const m = mx(); wfN = Math.max(m ? 1 : 0, Math.min(m, wfN == null ? m : wfN)); const E = p ? JB.enOf(p) : 0;
+  const gainTxt = n => p && wfK ? `${itIc(wfK)} ×${n} · ⚡+${Math.min(JB.room(p), n * en())} → ${Math.min(JB.PET_EN.max, Math.ceil(E + n * en()))}/${JB.PET_EN.max}` : '';
+  const head = `<div class="phead wfh"><div class="pcirc ${p ? JB.fresh(p) ? '' : 'tired' : 'empty'}" data-pswap>${p ? pic(p.sp, 64) : '<b>＋</b>'}<i class="pswap">⟳</i></div>
+    <div class="pen ${!p ? '' : E <= 0 ? 'out' : E < 20 ? 'low' : ''}">${p ? (E > 0 ? '' : '😫 ') + `${Math.ceil(E)}/${JB.PET_EN.max}` : `ส่งน้องมา${J.verb}`}</div>
+    <div class="s">${p ? `${petName(p)} Lv ${p.lv} · ${E > 0 ? `ทำต่อได้ ~${hlTxt(JB.hoursLeft(S, site))}` : 'เหนื่อย หยุดทำงาน'}` : 'แตะวงเพื่อส่งน้อง'}</div></div>`;
+  const slide = `<div class="pslide wfs ${m ? '' : 'off'}"><div class="btn sec cm" data-wm="-1">−</div><input type="range" min="${m ? 1 : 0}" max="${Math.max(1, m)}" value="${wfN}" data-wn ${m > 1 ? '' : 'disabled'}><div class="btn sec cm" data-wm="1">＋</div><div class="btn sec wfmax ${m > 1 ? '' : 'off'}" data-cm="max">Max</div></div><div class="s wfg" data-wg>${m ? gainTxt(wfN) : p && !JB.room(p) ? 'พลังงานเต็มแล้ว' : ''}</div>`;
+  const cards = ks.length ? `<div class="pcards">${ks.map(k => `<div class="pcd ${k === wfK ? 'on' : ''}" data-fk="${k}"><b>${itIc(k)}</b><span>${fmt(fdHave(k))}</span><small>⚡${fdEn(k)}</small></div>`).join('')}</div>` : '<div class="s" style="padding:16px;text-align:center">ไม่มีผัก/อาหาร · ปลูกที่ 🌱 แปลงผัก · ทำอาหารที่ 🏚️ โรงครัว</div>';
+  pop(`<h2>🍲 ให้อาหารน้อง${J.verb}</h2><div class="pbody">${head}${slide}${cards}</div><div class="btn big ${p && m ? 'gold' : 'off'}" data-go style="margin-top:8px">ให้อาหาร</div><div class="wfx" data-wfb>✕</div>`, e => {
     if (e.target.closest('[data-wfb]')) { close(); return back && back() }
-    const fk = e.target.closest('[data-fk]'); if (fk) { wfK = fk.dataset.fk; for (const p of ps) delete qN['f' + p.id]; return again() }
-    if (e.target.closest('[data-go]')) { let n = 0; for (const p of ps) { const want = Math.min(qN['f' + p.id] || 0, have()); if (want <= 0) continue; const g = JB.feed(S, p.id, want * en()), used = Math.min(want, Math.ceil(g / en())); fdTake(wfK, used); n += used; delete qN['f' + p.id] }
-      if (!n) return toast('เลือกจำนวนก่อน'); sfx('harvest'); toast(`🍲 ให้${itNm(wfK)} ${n} ชิ้น`); after(); return again() } });
-  curPop = 'wf'; bindQty(r => mx(+r.slice(1))) }
+    if (e.target.closest('[data-pswap]')) return jobPop(site, true, again);
+    const fk = e.target.closest('[data-fk]'); if (fk) { wfK = fk.dataset.fk; wfN = null; return again() }
+    const wm = e.target.closest('[data-wm]'); if (wm) { if (!m) return; wfN = Math.max(1, Math.min(m, wfN + +wm.dataset.wm)); return again() }
+    if (e.target.closest('[data-cm="max"]')) { wfN = m; return again() }
+    if (e.target.closest('[data-go]')) { if (!p) { toast(`🐾 ส่งน้องมา${J.verb}ก่อน`); return jobPop(site, true, again) } if (!wfK) return toast('ไม่มีผัก/อาหาร'); if (!m) return toast(JB.room(p) ? 'อาหารไม่พอ' : 'พลังงานเต็มแล้ว');
+      const g = JB.feed(S, p.id, wfN * en()), used = Math.min(wfN, Math.ceil(g / en())); if (!used) return toast('พลังงานเต็มแล้ว'); fdTake(wfK, used); sfx('harvest'); toast(`🍲 ให้${itNm(wfK)} ${used} ชิ้น · ⚡+${g}`); wfN = null; after(); return again() } });
+  curPop = 'wf'; const sl = modal.querySelector('[data-wn]'); if (sl) { sl.onclick = e => e.stopPropagation(); sl.oninput = () => { wfN = +sl.value; const g = modal.querySelector('[data-wg]'); if (g) g.textContent = gainTxt(wfN) } } }
 const stOpen = (o, back) => jobPop(JB.siteOfObj(o), false, back);
 function wqH(j, now, ic) { if (!j) return `<div class="wq empty">ว่าง</div>`; const R = CR.RECIPES[j.r], k = Object.keys(R.out)[0], n = j.n || 1;
   if (!j.end) return `<div class="wq"><b>${ic(k)}</b><small>⏸ หยุดรอ</small></div>`;
