@@ -7,7 +7,9 @@ import { FOODS } from '../data/pets.js';
 import { lockOf, canPay, pay, space, fits, harvest, harvestN, fieldDone } from '../farm/logic.js';
 import { speed, siteOfObj, advance, lvOf, L } from '../job/logic.js'; /* 🐾 v0.50 ที่ผลิตต้องมีน้อง (ความเร็ว = รวมความเหมาะ) */
 export { RECIPES, WB_Q, STATION, MAT_LV };
-export const isStation = o => !!o && (o.k === 'shed' || o.k === 'granary' || o.k === 'furnace' || o.k === 'gembench' || o.k === 'field'); /* 🌱 v0.50 แปลงผัก = ที่ผลิต */
+export const isStation = o => !!o && (o.k === 'shed' || o.k === 'granary' || o.k === 'furnace' || o.k === 'gembench' || o.k === 'field' || o.k === 'mill' || o.k === 'cardbench'); /* v0.52 🪵 โรงไม้ · 🃏 โต๊ะทำการ์ด */
+/* 🃏 สูตรที่ต้องอัปที่ผลิตก่อน (slv = ขั้น) */
+export const stLock = (s, o, r) => { const R = RECIPES[r]; return !!(R && R.slv && o && lvOf(s, siteOfObj(o)) < R.slv) }; /* 🌱 v0.50 แปลงผัก = ที่ผลิต */
 export const recipesOf = k => Object.keys(RECIPES).filter(r => STATION[RECIPES[r].cat] === k);
 export const isFood = k => !!FOODS[k];
 // สูตรล็อกถ้าอาหารที่ได้หรือผักที่ใช้ยังไม่ปลดล็อก
@@ -17,7 +19,7 @@ export const cropIdx = k => Object.keys(CROPS).indexOf(k);
 export const cropOk = (s, o, k) => cropIdx(k) <= lvOf(s, 'field:' + o.id);
 const wb = (s, id) => { const o = s.objs.find(q => q.id === id && isStation(q)); if (o) o.q = o.q || []; return o };
 /* n = จำนวนชุด (อาหารที่ยุ้งเลือกได้ · อื่นๆ 1) · ไม่มีน้อง = null · คืน job { r, n, st, end, paid } */
-export const why = (s, id, r, n = 1) => { const o = wb(s, id), R = RECIPES[r]; if (!o || !R || STATION[R.cat] !== o.k) return 'bad'; if (recipeLock(s, r) || (R.crop && !cropOk(s, o, R.crop))) return 'lock'; if (!speed(s, siteOfObj(o))) return 'pet'; if (o.q.length >= WB_Q) return 'q';
+export const why = (s, id, r, n = 1) => { const o = wb(s, id), R = RECIPES[r]; if (!o || !R || STATION[R.cat] !== o.k) return 'bad'; if (recipeLock(s, r) || (R.crop && !cropOk(s, o, R.crop)) || stLock(s, o, r)) return 'lock'; if (!speed(s, siteOfObj(o))) return 'pet'; if (o.q.length >= WB_Q) return 'q';
   if (!R.in || !Object.entries(R.in).every(([k, v]) => (R.exact ? s.inv[k] || 0 : have(s, k)) >= v * n)) return 'mat'; return null };
 export function enqueue(s, id, r, now = Date.now(), n = 1) {
   n = RECIPES[r] && RECIPES[r].crop ? FIELD_CAP : Math.max(1, Math.min(Math.floor(n) || 1, (() => { const o0 = wb(s, id); return o0 && RECIPES[r] ? capN(s, o0, r) : MAX_N })())); /* 🌱 แปลง = ผลิตจนเต็ม 100 */ { const o0 = wb(s, id); if (o0) advance(s, siteOfObj(o0), now) } /* 🍲 เดินเวลา/อาหารก่อน */ if (why(s, id, r, n)) return null; const o = wb(s, id), R = RECIPES[r], sp = speed(s, siteOfObj(o));
@@ -29,7 +31,7 @@ export const MAX_N = 20;
 /* 📦 ความจุต่อรอบ (ผู้ออกแบบ 8 ธ.ค.): ชิ้นที่ได้ต่อการสั่ง 1 ครั้ง ≤ ความจุขั้นที่ผลิต → จำนวนชุดสูงสุด */
 export const capOf = (s, o) => o && o.k !== 'field' ? (L(s, siteOfObj(o)).cap || 0) : 0;
 export const capN = (s, o, r) => { const c = capOf(s, o), out = Object.values(RECIPES[r].out)[0] || 1; return c ? Math.max(1, Math.floor(c / out)) : MAX_N };
-export const maxN = (s, r, o) => { const R = RECIPES[r]; if (!R || recipeLock(s, r)) return 0; return Math.min(MAX_N, o ? capN(s, o, r) : MAX_N, ...Object.entries(R.in).map(([k, v]) => Math.floor((R.exact ? s.inv[k] || 0 : have(s, k)) / v))) };
+export const maxN = (s, r, o) => { const R = RECIPES[r]; if (!R || recipeLock(s, r) || stLock(s, o, r)) return 0; return Math.min(o ? capN(s, o, r) : MAX_N, ...Object.entries(R.in).map(([k, v]) => Math.floor((R.exact ? s.inv[k] || 0 : have(s, k)) / v))) };
 export const ready = (o, now = Date.now()) => (o.q || []).filter(j => j.end && j.end <= now).length;
 export const paused = o => (o.q || []).some(j => !j.end); /* เรียกน้องกลับหมด = คิวหยุดรอ */
 export function collect(s, id, now = Date.now()) {

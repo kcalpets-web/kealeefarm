@@ -69,6 +69,6 @@ C.enqueue(s, w.id, 'rope', t0 + 200e3);
   const st = C.cancelRun(t, fd.id, tf + per * 5.5); ok(st && !fd.q.length && !fd.crop, 'หยุดปลูก = เก็บที่โตแล้วก่อน · แปลงว่าง') }
 // 📦 ความจุต่อรอบ (ผู้ออกแบบ 8 ธ.ค.): ขั้น 1 = 10 ชิ้น · สั่งเกินได้แค่เท่าความจุ
 { const t = F.newFarm('จุ', {}, Math.random); t.debris.splice(0); Object.assign(t.inv, { wood: 300 }); t.lv = 5; const sh = F.stores(t, 'shed')[0]; staff(t, sh);
-  ok(C.capOf(t, sh) === 10 && C.capN(t, sh, 'plank') === 10 && C.maxN(t, 'plank', sh) === 10, 'โรงงานขั้น 1 ความจุ 10 ไม้แผ่น');
-  ok(C.enqueue(t, sh.id, 'plank', Date.now(), 20) && sh.q[0].n === 10 && t.inv.wood === 300 - 30, 'สั่ง 20 = ได้แค่ 10 (ใช้ไม้ 30)') }
+  ok(C.capOf(t, sh) === 20 && C.capN(t, sh, 'plank') === 20 && C.maxN(t, 'plank', sh) === 20, 'โรงงานขั้น 1 ความจุ 20 ไม้แผ่น');
+  ok(C.enqueue(t, sh.id, 'plank', Date.now(), 30) && sh.q[0].n === 20 && t.inv.wood === 300 - 60, 'สั่ง 30 = ได้แค่ 20 (ใช้ไม้ 60)') }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

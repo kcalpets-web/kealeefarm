@@ -10,6 +10,8 @@ import { part as P } from '../art/kit.js';
 import { palm, pier as pierArt, fishSpot, fishSpotBroken, hut as hutArt, hutBroken } from '../art/beach.js';
 import { boatParts } from '../intro/boat.js';
 import { mineCave } from '../art/mine.js';
+import { cardBench } from '../art/cards.js';
+import { doneN } from '../craft/logic.js';
 
 import { farmerRig, animFarmer, ease, makeDust } from '../art/rig.js';
 import { restMul, restPose, restSeat } from '../energy/logic.js';
@@ -98,11 +100,12 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   const center = o => { if (o.deb) return [o.x + .5, o.z + .5]; const [w, d] = F.dims(o.k, o.r); return [o.x + w / 2, o.z + d / 2] };
   function cropKey(o, now) { if (!o.crop) return 'none'; const st = F.stage(o, now); return o.crop + ':' + (st >= 1 ? 2 : st >= .5 ? 1 : 0) }
   const treeKey = (o, now) => { const st = F.treeStage(o, now); return st >= 1 ? 2 : st >= .4 ? 1 : 0 };
-  const pileOf = o => { const j = (S().jobs || {})['mill:' + o.id]; if (!j || !j.n) return 0; const c = JOB.mill.lvs[j.lv || 0].cap, r = j.n / c; return r >= 1 ? 3 : r >= .4 ? 2 : 1 };
+  const stLv = o => ((S().jobs || {})[o.k + ':' + o.id] || {}).lv || 0;
+  const pileOf = o => { const d = o.q && o.q.length ? doneN(o) : 0; if (!d) return 0; const r = d / (JOB.mill.lvs[stLv(o)].cap || 20); return r >= 1 ? 3 : r >= .4 ? 2 : 1 }; /* v0.52 ไม้ที่ทำเสร็จรอเก็บ */
   function nodeFor(o, now) {
     if (o.deb) return make(THREE, 'deb_' + o.k, DEBRIS_PARTS[o.k], { shadow: .32 });
     if (BUILD[o.k].grow) { const st = treeKey(o, now); return make(THREE, 'wt' + st, WOODTREE_PARTS[st], { shadow: st ? .35 : 0 }) }
-    const g = o.k === 'pen' ? make(THREE, 'b_pen' + (o.lv || 0) + (o.open ? 'o' : 'c'), () => penParts(o.lv || 0, !!o.open), { shadow: .66 }) : make(THREE, 'b_' + o.k, BUILD_PARTS[o.k], { shadow: F.isField(o) || o.k === 'path' ? 0 : .3 + BUILD[o.k].w * .12 });
+    const g = o.k === 'cardbench' ? make(THREE, 'b_cardbench' + stLv(o), () => cardBench(stLv(o) + 1, 1), { shadow: .54 }) : o.k === 'pen' ? make(THREE, 'b_pen' + (o.lv || 0) + (o.open ? 'o' : 'c'), () => penParts(o.lv || 0, !!o.open), { shadow: .66 }) : make(THREE, 'b_' + o.k, BUILD_PARTS[o.k], { shadow: F.isField(o) || o.k === 'path' ? 0 : .3 + BUILD[o.k].w * .12 });
     if (o.k === 'pen' && Object.values(o.food || {}).some(v => v > 0)) g.add(make(THREE, 'penFood', () => [P('box', [.6, .08, .26], [.7, .21, -.9], 0xd89a50), ...[[.5, 0xe8403a], [.68, 0xf0a030], [.86, 0x8ad04a]].map(([x, c]) => P('sphere', [.12, .1, .12], [x, .27, -.9], c))], { shadow: 0 }));
     if (o.k === 'mill' && pileOf(o)) g.add(make(THREE, 'mpile' + pileOf(o), () => millPile(pileOf(o)), { shadow: 0 }));
     if (o.k === 'field' && o.crop) { const [c, st] = cropKey(o, now).split(':'), n = o.n || 9; g.add(make(THREE, 'fcrop_' + c + st + '_' + n, () => fieldCrop(c, +st, n), { shadow: 0 })) }
@@ -113,7 +116,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     const s = S(), now = Date.now(); if (JSON.stringify(s.chunks) !== builtSize) buildWorld(); buildLand();
     const live = new Set();
     for (const o of [...s.objs, ...s.debris]) {
-      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (F.isField(o) ? cropKey(o, now) + (o.n || '') : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : o.k === 'mill' ? 'p' + pileOf(o) : o.k === 'pen' ? 'f' + +Object.values(o.food || {}).some(v => v > 0) + (o.lv || 0) + (o.open ? 'o' : 'c') : '');
+      live.add(o.id); const key = o.k + o.x + ',' + o.z + ',' + o.r + (F.isField(o) ? cropKey(o, now) + (o.n || '') : BUILD[o.k] && BUILD[o.k].grow ? 't' + treeKey(o, now) : o.k === 'mill' ? 'p' + pileOf(o) : o.k === 'cardbench' ? 'c' + stLv(o) : o.k === 'pen' ? 'f' + +Object.values(o.food || {}).some(v => v > 0) + (o.lv || 0) + (o.open ? 'o' : 'c') : '');
       let n = nodes.get(o.id); if (n && n.key === key) continue;
       if (n) objs.remove(n.g); const g = nodeFor(o, now), [cx, cz] = center(o); g.position.set(cx, 0, cz); g.rotation.y = -(o.r || 0) * Math.PI / 2;
       objs.add(g); nodes.set(o.id, { g, key, o });

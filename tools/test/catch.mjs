@@ -11,7 +11,7 @@ let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const s = F.newFarm('จับ', {}, rnd); s.pets = []; s.team = []; PL.starter(s, 0);
 ok(!s.objs.some(o => o.k === 'pen') && BUILD.pen.hide && PL.room(s) === Infinity, 'ไม่มีคอก · น้องไม่จำกัด');
 ok(CT.migrate(s) === 3 && s.inv.card1 === 3 && !CT.migrate(s), 'การ์ดธรรมดาฟรี 3 อัน (ครั้งเดียว)');
-ok(ITEMS.card1 && F.binOf('card1') === 'shed' && CR.RECIPES.card1.cat === 'mat' && !CR.recipeLock(s, 'card1') && CR.recipeLock(s, 'card2').lv === 6, 'การ์ด = ของใน 🏭 · การ์ดธรรมดาทำได้ Lv 1 · การ์ดเงิน Lv 6');
+ok(ITEMS.card1 && F.binOf('card1') === 'shed' && CR.RECIPES.card1.cat === 'card' && CR.STATION.card === 'cardbench' && !CR.recipeLock(s, 'card1') && CR.RECIPES.card2.slv === 1 && CR.RECIPES.card3.slv === 2, 'การ์ด = ของใน 🏭 · ทำที่ 🃏 โต๊ะทำการ์ด · ขั้นโต๊ะปลดการ์ดเงิน/ทอง');
 const B = SPECIES.findIndex(q => q.rar === 'B' && q.el === 'water'), L = SPECIES.findIndex(q => q.rar === 'L');
 ok(CT.odds(s, L, 'card1') === 1, 'จับครั้งแรก = สำเร็จแน่');
 const u = [{ side: 'f', wild: B }, { side: 'f', wild: L, guardian: true }, { side: 'f', k: 'shroom' }, { side: 'a', wild: 3 }];

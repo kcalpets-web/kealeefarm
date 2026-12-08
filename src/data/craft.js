@@ -3,7 +3,7 @@
 // อาหาร: ทำเองถูกกว่าซื้อ (ขนมเม็ด ×3 ≈ 90🪙 ใช้ผักขายได้ ~48🪙)
 export const WB_Q = 1; /* ผู้ออกแบบ 8 ธ.ค.: ทำทีละงาน ไม่มีคิว (เดิม 5) */
 // สถานี (ผู้ออกแบบ 6 ธ.ค.): อาหาร = 'cook' (🏚️ ยุ้ง / 🍳 ครัวในบ้าน · เสร็จทันที เลือกจำนวน · sec ไม่ใช้แล้ว) · วัตถุดิบ = 🔨 โต๊ะช่าง (ต่อคิว)
-export const STATION = { food: 'granary', mat: 'shed', grow: 'field' }; /* v0.50 อาหาร = คิวที่ 🏚️ ยุ้ง (ต้องมีน้อง) · 🍳 ครัวในบ้านทำทันที (cook) */ export const MAT_LV = 4; /* แปรรูปปลดล็อก Lv 4 (เท่าโต๊ะช่างเดิม) */
+export const STATION = { food: 'granary', mat: 'shed', grow: 'field', wood: 'mill', card: 'cardbench' }; /* v0.52 🪵 โรงไม้ · 🃏 โต๊ะทำการ์ด */ /* v0.50 อาหาร = คิวที่ 🏚️ ยุ้ง (ต้องมีน้อง) · 🍳 ครัวในบ้านทำทันที (cook) */ export const MAT_LV = 4; /* แปรรูปปลดล็อก Lv 4 (เท่าโต๊ะช่างเดิม) */
 export const RECIPES = {
   plank: { cat: 'mat', in: { wood: 3 }, out: { plank: 1 }, sec: 120 },
   brick: { cat: 'mat', in: { stone: 3 }, out: { brick: 1 }, sec: 180 },
@@ -35,3 +35,6 @@ export const FIELD_CAP = 100;
 /* 🍲 พลังงานอาหารปรุง (ผู้ออกแบบ 8 ธ.ค. · ผัก = พลังงานน้อง): (พลังงานผักที่ใส่ × 1.5) ÷ จำนวนที่ได้ ปัดขึ้น · อาหารไม่มีผัก (ปลา) = EXP ÷ 40 */
 import { FOODS } from './pets.js';
 for (const [k, f] of Object.entries(FOODS)) { const R = Object.values(RECIPES).find(r => r.cat === 'food' && r.out[k]); const e = R ? Object.entries(R.in).reduce((a, [i, v]) => a + ((CROPS[i] || {}).en || 0) * v, 0) : 0; f.en = e ? Math.max(1, Math.ceil(e * 1.5 / R.out[k])) : Math.min(20, Math.max(1, Math.round(f.exp / 40))) }
+
+/* 🪵 v0.52 โรงผลิตไม้ = ที่ผลิต: ไม้ 1 ชิ้น/2 นาที (หารความเร็วน้อง) · ไม่ใช้วัตถุดิบ */
+RECIPES.w_wood = { cat: 'wood', in: {}, out: { wood: 1 }, sec: 120 };

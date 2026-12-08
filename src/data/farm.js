@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.51.2';
+export const VER = '0.52.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -118,6 +118,7 @@ export const BUILD = {
   shed: { name: 'โรงงานและคลัง', ic: '🏭', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 1, cat: 'farm', max: 1 }, /* 🏭 เก็บวัตถุดิบ + แปรรูป (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะช่าง) */
   granary: { name: 'โรงครัว', /* ผู้ออกแบบ 8 ธ.ค.: เดิมยุ้ง → ทำอาหาร + เก็บอาหาร */ ic: '🏚️', w: 2, d: 2, cost: { wood: 12, stone: 6 }, lv: 2, cat: 'farm', max: 1 }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */
   cold: { name: 'ห้องเย็น', ic: '❄️', w: 2, d: 2, cost: { wood: 15, stone: 10, coin: 300 }, lv: 1, cat: 'farm', max: 1 }, /* ❄️ เก็บปลา/เนื้อสัตว์ · หลังแรกฟรี (ผู้ออกแบบ 7 ธ.ค.) */
+  cardbench: { name: 'โต๊ะทำการ์ด', ic: '🃏', w: 2, d: 2, cost: { wood: 20, stone: 10, plank: 4, coin: 400 }, lv: 3, cat: 'farm', max: 1 }, /* 🃏 v0.52 ทำการ์ดจับน้อง (ผู้ออกแบบ 8 ธ.ค.) · อัปขั้น = การ์ดเงิน/ทอง · ภาพ src/art/cards.js cardBench */
   mill: { name: 'โรงผลิตไม้', ic: '🪵', w: 2, d: 2, cost: { wood: 20, stone: 10, coin: 200 }, lv: 1, cat: 'farm', max: [[1, 1], [10, 2], [20, 3]] }, /* 🪵 ส่งน้องตัดไม้ (ผู้ออกแบบ 7 ธ.ค. · src/job/logic.js) · สร้างได้ Lv 1 = 1 · Lv 10 = 2 · Lv 20 = 3 */
   furnace: { name: 'เตาหลอม', ic: '🔥', w: 2, d: 2, cost: { stone: 30, brick: 10, coin: 800 }, lv: 6, cat: 'farm' }, /* 🔥 หลอมแร่จากเหมือง + อัปอีเต้อ (src/data/smelt.js · ผู้ออกแบบ 8 ธ.ค.) */
   pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { wood: 25, stone: 10, coin: 100 }, lv: 1, cat: 'farm', hide: 1 }, /* v0.50 เลิกใช้ (น้องเดินอิสระ) */ /* คอกแรกฟรีตอนเริ่มเกม */
@@ -182,7 +183,9 @@ export const QUESTS = [
   /* 💎 เหมืองขั้น 4 (ผู้ออกแบบ 7 ธ.ค.) */
   { id: 'gembench', t: '💎 สร้างโต๊ะช่างอัญมณี', tip: 'แตะ 🛒 ร้าน → โต๊ะช่างอัญมณี (Lv 7)', ok: s => n(s, 'built_gembench') >= 1 || s.objs.some(o => o.k === 'gembench'), give: { coin: 300 }, go: { nav: 'build', card: 'gembench' }, auto: 1 },
   { id: 'gemcut', t: '💮 เจียระไนพลอย 1 ชิ้น', tip: 'แตะ 💎 โต๊ะช่างอัญมณี → พลอยดิบ 2 ก้อน (เกรดเดียวกัน)', ok: s => n(s, 'gemcut') >= 1, give: { coin: 200 }, go: { obj: 'gembench' }, auto: 1 },
-  { id: 'equip', t: '💍 ใส่เครื่องประดับให้น้อง', tip: 'ทำแหวนที่ 💎 โต๊ะช่าง → 🐾 น้อง → แตะช่องเครื่องประดับ', ok: s => n(s, 'equip') >= 1, give: { gem: 10 }, go: { nav: 'pets' }, auto: 1 },
+  { id: 'equip', t: '💍 ใส่เครื่องประดับให้น้อง', tip: 'ทำแหวนที่ 💎 โต๊ะช่าง → 🐾 น้อง → แตะช่องเครื่องประดับ', ok: s => n(s, 'equip') >= 1, give: { gem: 10 }, go: { nav: 'pets' }, auto: 1 },,
+  /* 🃏 v0.52 โต๊ะทำการ์ด */
+  { id: 'cardbench', t: '🃏 สร้างโต๊ะทำการ์ด', tip: 'แตะ 🛒 ร้าน → โต๊ะทำการ์ด (Lv 3)', ok: s => s.objs.some(o => o.k === 'cardbench'), give: { coin: 100 }, go: { nav: 'build', card: 'cardbench' }, auto: 1 }
 ];
 export const QUEST_OLD = ['weed', 'plant', 'harvest', 'sell', 'plot', 'rock', 'path', 'lv3', 'expand']; /* ลำดับเดิม (s.q เป็นเลข) → ย้ายเซฟ */
 export const LOOK = {
