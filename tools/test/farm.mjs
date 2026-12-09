@@ -1,11 +1,12 @@
 // ทดสอบตรรกะฟาร์ม: node tools/test/farm.mjs
 import * as F from '../../src/farm/logic.js';
 import { CROPS, QUESTS, BUILD, ITEMS } from '../../src/data/farm.js';
+import '../../src/data/beach.js'; /* ลงทะเบียนปลาใน ITEMS */
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('ทดสอบ', { skin: 0, hair: 0, outfit: 0 }, rnd);
-ok(s.objs.length === 6 && s.objs.filter(o => o.k === 'field').length === 1 && !s.objs.some(o => o.k === 'plot') && s.objs.some(o => o.k === 'cold') && !s.objs.some(o => o.k === 'pen') && s.objs.some(o => o.k === 'granary') && s.objs.some(o => o.k === 'shed') && s.debris.length === 22, 'เริ่ม: บ้าน กล่องขาย แปลง 3×3 (ไม่มีคอก v0.50) ยุ้ง โรงงาน ห้องเย็น ฟรี · สิ่งกีดขวาง 22');
-const occ = F.occupancy(s); ok(occ.size === 9 + 1 + 9 + 4 + 4 + 4 + 22, 'ไม่มีของซ้อนกัน');
+ok(s.objs.length === 5 && s.objs.filter(o => o.k === 'field').length === 1 && !s.objs.some(o => o.k === 'plot') && !s.objs.some(o => o.k === 'cold') && !s.objs.some(o => o.k === 'pen') && s.objs.some(o => o.k === 'granary') && s.objs.some(o => o.k === 'shed') && s.debris.length === 22, 'เริ่ม: บ้าน กล่องขาย แปลง 3×3 (ไม่มีคอก v0.50) ยุ้ง โรงงาน ห้องเย็น ฟรี · สิ่งกีดขวาง 22');
+const occ = F.occupancy(s); ok(occ.size === 9 + 1 + 9 + 4 + 4 + 22, 'ไม่มีของซ้อนกัน');
 // เคลียร์หญ้า 3
 for (const d of s.debris.filter(d => d.k === 'weed').slice(0, 3)) F.clearDebris(s, d.id);
 ok(F.claimQuest(s), 'เควส 1 เคลียร์หญ้า');
@@ -87,12 +88,16 @@ console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚�
   g.inv.carrot = 999; const p = g.objs.find(o => o.k === 'field'); p.crop = 'carrot'; p.at = 0; const hv = F.harvest(g, p.id, Date.now(), () => .99); ok(hv.full === 'field' && p.crop === 'carrot' && !(g.bag && g.bag.sl.some(Boolean)), 'ผักชนิดนี้เต็ม 999 = ค้างในแปลง (ไม่เข้าเป้)'); delete p.crop;
   ok(!F.storeUpCost(H) && !F.storeUpgrade(g, H.id), 'v0.49 ไม่มีขยายที่เก็บ');
   ok(!F.remove(g, G.id) && !F.store(g, G.id) && !F.remove(g, H.id), 'ยุ้ง/โรงงานหลังสุดท้ายเก็บ/รื้อไม่ได้');
-  g.inv.wood = 99; g.inv.stone = 99; g.inv.coin = 999; ok(F.atMax(g, 'shed') && F.atMax(g, 'cold') && !F.place(g, 'shed', 0, 3, 0) && F.maxOf(g, 'plot') === Infinity, 'v0.49 ยุ้ง/โรงงาน/ห้องเย็น สร้างได้หลังเดียว');
+  g.inv.wood = 99; g.inv.stone = 99; g.inv.coin = 999; ok(F.atMax(g, 'shed') && !F.place(g, 'shed', 0, 3, 0) && F.maxOf(g, 'plot') === Infinity, 'v0.49 ยุ้ง/โรงงาน/ห้องเย็น สร้างได้หลังเดียว');
   const o = F.newFarm('เก่า', {}); o.objs = o.objs.filter(q => q.k !== 'granary' && q.k !== 'shed'); delete o.granv; delete o.shedv; o.debris.splice(0);
   o.objs.push({ id: ++o.seq, k: 'workbench', x: -5, z: 3, r: 0, q: [{ r: 'plank', end: 5 }] }); o.store = { workbench: 1 }; const w0 = o.inv.coin;
   ok(F.migStores(o) && F.granaries(o).length === 1 && F.stores(o, 'shed').length === 1 && F.stores(o, 'shed')[0].q.length === 1 && !o.store.shed && o.inv.coin === w0 + F.costOf('shed').coin && !o.objs.some(q => q.k === 'workbench') && F.migStores(o) === 0, 'เซฟเก่า: ยุ้งฟรี · โต๊ะช่าง → โรงงาน (คิวไม่หาย) · เกิน 1 หลัง = คืนค่าสร้าง · ครั้งเดียว');
-  const m = F.newFarm('เกิน', {}); m.objs.push({ id: ++m.seq, k: 'granary', x: 0, z: 3, r: 0 }); m.store = { cold: 2 }; const c0 = m.inv.coin; delete m.limv;
-  ok(F.migLimit(m) === 3 && F.granaries(m).length === 1 && !m.store.cold && m.inv.coin === c0 + F.costOf('granary').coin + 2 * F.costOf('cold').coin, 'เซฟเก่า: ยุ้ง/ห้องเย็นเกิน → คืนของ') }
+  const m = F.newFarm('เกิน', {}); m.objs.push({ id: ++m.seq, k: 'granary', x: 0, z: 3, r: 0 }); const c0 = m.inv.coin; delete m.limv;
+  ok(F.migLimit(m) === 1 && F.granaries(m).length === 1 && m.inv.coin === c0 + F.costOf('granary').coin, 'เซฟเก่า: ยุ้งเกิน → คืนของ');
+  /* ❄️ v0.67 เอาห้องเย็นออก: คืน 🪙 ทุกหลัง (ฟาร์ม + คลังร้าน) · ปลาเก็บที่ท่าน้ำ ชนิดละ 999 ไม่กินช่อง · ครั้งเดียว */
+  const k = F.newFarm('เย็น', {}); delete k.coldx; k.objs.push({ id: ++k.seq, k: 'cold', x: 4, z: 4, r: 0 }); k.store = { cold: 1 }; k.inv.f_crab = 5; const k0 = k.inv.coin;
+  ok(F.migCold(k) === 2 && !k.objs.some(q => q.k === 'cold') && !k.store.cold && k.inv.coin === k0 + 1000 && k.inv.f_crab === 5 && F.migCold(k) === 0, 'v0.67 ห้องเย็นออก · คืน 🪙500 ต่อหลัง');
+  ok(F.binOf('f_crab') === 'pier' && F.roomFor(k, 'f_crab') === 994 && F.storedIn(k, 'shed') === 0 && F.fits(k, { f_crab: 994 }) && !F.fits(k, { f_crab: 995 }), 'v0.67 ปลาเก็บที่ท่าน้ำ ชนิดละ 999') }
 // 🍀 โชคจากการเคลียร์: rnd ต่ำ = ได้ 🪙 + 💎 · rnd สูง = ไม่ได้ · ใหญ่ได้ 💎 ได้ถึง 2 · จำลองงอกเอง 1 วัน ≈ 💎 ไม่เกิน 3
 { const s = F.newFarm('โชค', {}), c0 = s.inv.coin, g0 = s.inv.gem || 0; const d = s.debris.find(q => q.k === 'weed'), r = F.clearDebris(s, d.id, () => 0);
   ok(r.luck && r.luck.coin >= 3 && r.luck.gem === 1 && s.inv.coin === c0 + r.luck.coin && (s.inv.gem || 0) === g0 + 1 && r.give.fiber === 1, 'โชคไม่ได้ 🪙/💎');

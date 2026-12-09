@@ -38,7 +38,7 @@ export function newFarm(name, look, rnd = Math.random) {
   };
   add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0);
   add(s, 'field', -5, 0, 0); s.fldv = 1; /* 🌱 แปลงผัก 3×3 ฟรี 1 แปลง */
-  s.penx = 1; /* v0.50 ไม่มีคอก (น้องเดินอิสระ) */ addFree(s, 'granary', 3, -5); addFree(s, 'shed', -5, -5); addFree(s, 'cold', 4, 4); s.granv = s.shedv = s.coldv = 1; /* 🏚️ ยุ้ง + 🏭 โรงงานและคลัง ฟรี */
+  s.penx = 1; /* v0.50 ไม่มีคอก (น้องเดินอิสระ) */ addFree(s, 'granary', 3, -5); addFree(s, 'shed', -5, -5); s.granv = s.shedv = s.coldv = 1; s.coldx = 1; /* 🏚️ ยุ้ง + 🏭 โรงงานและคลัง ฟรี */
   spawnDebris(s, 0, 0, 22, rnd, true);
   return s;
 }
@@ -169,8 +169,8 @@ export const counted = k => k !== 'coin' && k !== 'gem' && !!ITEMS[k];
 export const isVeg = k => !!(CROPS[k] || CROPS[(ITEMS[k] || {}).base]);
 export const canSell = k => counted(k) && !isVeg(k) && valOf(k) > 0;
 export const isCrop = k => !!(CROPS[k] || (ITEMS[k] && (ITEMS[k].base || ITEMS[k].fish))); /* ราคาขายแบบผัก (ปลาด้วย) */
-export const isCold = k => !!(ITEMS[k] && (ITEMS[k].fish || ITEMS[k].meat)); /* ❄️ ปลา/เนื้อสัตว์ → ห้องเย็น (ผู้ออกแบบ 7 ธ.ค.) */
-export const binOf = k => isCold(k) ? 'cold' : isCrop(k) ? 'field' : 'shed'; /* v0.54 ผัก → นับที่ 🌱 แปลง ชนิดละ 999 (ผู้ออกแบบ 8 ธ.ค. · ไม่กินช่อง) · ปลา → ห้องเย็น · อื่นๆ → โรงงานและคลัง */
+export const isCold = k => !!(ITEMS[k] && (ITEMS[k].fish || ITEMS[k].meat)); /* 🐟 ปลา · v0.67 เก็บที่ 🎣 ท่าน้ำ ชนิดละ 999 ไม่กินช่อง (ไม่มีห้องเย็นแล้ว) */
+export const binOf = k => isCold(k) ? 'pier' : isCrop(k) ? 'field' : 'shed'; /* v0.54 ผัก → นับที่ 🌱 แปลง ชนิดละ 999 (ผู้ออกแบบ 8 ธ.ค. · ไม่กินช่อง) · ปลา → ห้องเย็น · อื่นๆ → โรงงานและคลัง */
 export const stores = (s, b) => s.objs.filter(o => o.k === b);
 export const granaries = s => stores(s, 'granary');
 /* v0.49 ที่เก็บแบบเป้: 120 ช่อง · ช่องละ 999 ชิ้น (ของชนิด/เกรดเดียวกัน) · capacity/storedIn นับเป็นช่อง */
@@ -178,10 +178,10 @@ const slotsOf = v => Math.ceil(Math.max(0, v || 0) / SLOT_MAX);
 export const capacity = (s, b) => stores(s, b).length ? storeCap({ k: b }) : 0;
 export const storedIn = (s, b, inv = s.inv) => Object.entries(inv).reduce((a, [k, v]) => a + (counted(k) && binOf(k) === b ? slotsOf(v) : 0), 0);
 /* ใส่ของ k ได้อีกกี่ชิ้น (ไม่ใส่ k = ช่องว่าง × 999) */
-export const space = (s, b, k) => { if (b === 'field') return k ? Math.max(0, SLOT_MAX - (s.inv[k] || 0)) : SLOT_MAX; const free = Math.max(0, capacity(s, b) - storedIn(s, b)) * SLOT_MAX, v = k ? s.inv[k] || 0 : 0; return free + (v % SLOT_MAX ? SLOT_MAX - v % SLOT_MAX : 0) };
+export const space = (s, b, k) => { if (b === 'field' || b === 'pier') return k ? Math.max(0, SLOT_MAX - (s.inv[k] || 0)) : SLOT_MAX; const free = Math.max(0, capacity(s, b) - storedIn(s, b)) * SLOT_MAX, v = k ? s.inv[k] || 0 : 0; return free + (v % SLOT_MAX ? SLOT_MAX - v % SLOT_MAX : 0) };
 export const roomFor = (s, k) => counted(k) ? space(s, binOf(k), k) : Infinity;
 /* ของทั้งชุดเข้าคลังได้หมดไหม */
-export const fits = (s, items = {}) => { const inv = { ...s.inv }; for (const [k, v] of Object.entries(items)) if (counted(k)) inv[k] = (inv[k] || 0) + v; return Object.keys(items).every(k => !counted(k) || binOf(k) !== 'field' || inv[k] <= SLOT_MAX || inv[k] <= (s.inv[k] || 0)) && ['shed', 'cold'].every(b => storedIn(s, b, inv) <= capacity(s, b) || storedIn(s, b, inv) <= storedIn(s, b)) };
+export const fits = (s, items = {}) => { const inv = { ...s.inv }; for (const [k, v] of Object.entries(items)) if (counted(k)) inv[k] = (inv[k] || 0) + v; return Object.keys(items).every(k => !counted(k) || !['field', 'pier'].includes(binOf(k)) || inv[k] <= SLOT_MAX || inv[k] <= (s.inv[k] || 0)) && ['shed'].every(b => storedIn(s, b, inv) <= capacity(s, b) || storedIn(s, b, inv) <= storedIn(s, b)) };
 export const valOf = k => CROPS[k] ? CROPS[k].sell : ITEMS[k] && (ITEMS[k].base || ITEMS[k].fish) ? ITEMS[k].sell : MAT_VAL[k] || 1;
 /* ⭐ สุ่มคุณภาพตอนเก็บ: คืนขั้น 0–4 */
 export const rollQ = (rnd = Math.random) => { let u = rnd(); for (let q = QUAL.length - 1; q > 0; q--) { if (u < QUAL[q].p) return q; u -= QUAL[q].p } return 0 };
@@ -201,9 +201,14 @@ export function migStores(s) {
   let n = 0; for (const o of s.objs.filter(q => q.k === 'workbench')) { o.k = 'shed'; const at = canPlace(s, 'shed', o.x, o.z, 0, o) ? [o.x, o.z] : nearFree(s, 'shed', o.x, o.z, 0); o.r = 0;
     if (at) { o.x = at[0]; o.z = at[1] } else { s.objs.splice(s.objs.indexOf(o), 1); unpen(s, { ...o, k: 'workbench' }); s.store = s.store || {}; s.store.shed = (s.store.shed || 0) + 1 } n++ }
   if (s.store && s.store.workbench) { s.store.shed = (s.store.shed || 0) + s.store.workbench; delete s.store.workbench; n++ }
-  for (const [b, f, x, z] of [['granary', 'granv', 3, -5], ['shed', 'shedv', -5, -5], ['cold', 'coldv', 4, 4]]) { if (s[f]) continue; s[f] = 1; if (stores(s, b).length || (s.store || {})[b]) continue; n++; if (!addFree(s, b, x, z)) { s.store = s.store || {}; s.store[b] = (s.store[b] || 0) + 1 } }
+  for (const [b, f, x, z] of [['granary', 'granv', 3, -5], ['shed', 'shedv', -5, -5]]) { if (s[f]) continue; s[f] = 1; if (stores(s, b).length || (s.store || {})[b]) continue; n++; if (!addFree(s, b, x, z)) { s.store = s.store || {}; s.store[b] = (s.store[b] || 0) + 1 } }
   return n + migLimit(s);
 }
+/* v0.67 เอา ❄️ ห้องเย็นออก (ผู้ออกแบบ 9 ธ.ค.): ปลาเก็บที่ท่าน้ำ · คืน 🪙 ค่าสร้างทุกหลัง (ในฟาร์ม + ในคลังร้าน) · คืนจำนวนที่คืน */
+export function migCold(s) { if (s.coldx) return 0; s.coldx = 1; s.coldv = 1; let n = 0;
+  for (const o of s.objs.filter(q => q.k === 'cold')) { s.objs.splice(s.objs.indexOf(o), 1); n++ }
+  if (s.store && s.store.cold) { n += s.store.cold; delete s.store.cold }
+  if (n) give(s, { coin: n * BUILD.cold.cost.coin }); return n }
 /* v0.49 สร้างได้จำกัด: เกินจำนวน → คืนค่าสร้าง (ของข้างในไม่หาย: คลังรวมกันอยู่แล้ว · คิวโรงงานคืนของ) · เก็บหลังแรกไว้ */
 /* v0.50 เซฟเก่า: เอาคอกออก · อาหารในรางคืนคลัง · คืนค่าสร้าง (คอกแรกฟรี) + ค่าขยายที่จ่ายไป */
 export function migPen(s) { if (s.penx) return 0; s.penx = 1; let n = 0, first = true;

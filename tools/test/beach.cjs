@@ -62,7 +62,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => __kf.bookPop()); await W(300); await shot('b12c-book');
   if (!/สมุดปลา/.test(await modal()) || !/จับได้ \d+\//.test(await modal())) errs.push('สมุดปลาต้องนับจำนวนชนิด'); await ev(() => document.querySelector('#modal [data-x]').click()); await W(200);
   /* คลังมีหมวดปลา */
-  await ev(() => __kf.bagLogic.dump(__kf.S)); /* v0.45 ปลาอยู่ในเป้ → เทเข้าห้องเย็นก่อน */ await ev(() => __kf.bagPop('cold') /* v0.46 ปุ่ม 🎒 บนหาด = เป้ · หมวดปลาอยู่ใน 📦 คลัง */); await W(300); if (!/เนื้อสัตว์/.test(await modal())) errs.push('คลังต้องมีหมวดปลา'); await shot('b13-bag'); await ev(() => document.querySelector('#modal [data-x]').click());
+  await ev(() => __kf.bagLogic.dump(__kf.S)); /* v0.45 ปลาอยู่ในเป้ → เทเข้าห้องเย็นก่อน */ await ev(() => __kf.bagPop('cold') /* v0.46 ปุ่ม 🎒 บนหาด = เป้ · หมวดปลาอยู่ใน 📦 คลัง */); await W(300); if (!/ท่าน้ำ ชนิดละ 999/.test(await modal())) errs.push('คลังต้องมีหมวดปลา'); await shot('b13-bag'); await ev(() => document.querySelector('#modal [data-x]').click());
   /* 🍢 ทำอาหารจากปลาที่ 🍳 ครัวในบ้าน (v0.54 โรงครัวในฟาร์ม = หม้อยักษ์) */
   await ev(() => { __kf.S.inv.f_minnow = 3; __kf.S.food = __kf.S.food || {}; __kf.S.food.grill = 0; __kf.S.stat.fcook = 0; __kf.granaryPop('cook', true) }); await W(300);
   if (!/ปลาย่าง/.test(await modal())) errs.push('ครัวต้องมีเมนูปลาย่าง');

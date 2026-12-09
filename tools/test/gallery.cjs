@@ -27,7 +27,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   for (const k of ['field', 'granary', 'cardbench', 'mill', 'shed', 'furnace', 'gembench']) await tryShot('bld-' + k, new Function(`__kf.onObjTap(${obj(k)}); const b = document.querySelector('.omenu .gatebtn, .omenu [data-ob="0"]'); b && b.click()`));
   for (const k of ['mine', 'fish']) await tryShot('land-' + k, k => __kf.wbPop(k), k);
   await tryShot('bfix-hut', () => __kf.bfixPop('hut'));
-  await tryShot('cold', () => { const o = __kf.S.objs.find(o => o.k === 'cold'); o && __kf.coldPop(o.id) });
+  await tryShot('fish-store', () => __kf.bagPop('cold'));
   await tryShot('home', () => __kf.enterHome()); await ev(() => __kf.leaveHome()).catch(() => {}); await W(500);
   await tryShot('lay', () => __kf.nav('lay')); await ev(() => { const x = [...document.querySelectorAll('.btn,div')].find(e => e.offsetParent && /^\s*✕?\s*ยกเลิก\s*$/.test(e.innerText)); x && x.click() }); await W(600);
   await tryShot('world-map', () => __kf.openWorld());
