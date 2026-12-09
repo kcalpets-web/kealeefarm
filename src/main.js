@@ -1334,6 +1334,9 @@ function petHead(site) { const J = JOB[JB.kindOf(site)], p = JB.pets(S, site)[0]
     <div class="pen ${!p ? '' : E <= 0 ? 'out' : E < 20 ? 'low' : ''}">${p ? E > 0 ? `${Math.ceil(E)}/${JB.PET_EN.max}` : '😫 0/' + JB.PET_EN.max : `ส่งน้องมา${J.verb}`}</div>
     <div class="s">${p ? `${petName(p)} Lv ${p.lv} · เร็ว ×${sp.toFixed(2)}${E > 0 ? ` · อีก ~${hlTxt(JB.hoursLeft(S, site))}` : ' · เหนื่อย'}` : `ธาตุที่เหมาะ: ${Object.entries(J.suit).map(([e, v]) => `${ELEM[e]} ×${v}`).join(' · ')}`}</div>
     <div class="btn pfeed ${p && E <= 0 ? 'gold' : p ? 'sec' : 'off'}" data-sfeed>🍲<small>ให้อาหาร</small></div><div class="btn sec pup" data-pup>⬆<small>ขั้น ${JB.lvOf(S, site) + 1}/${J.lvs.length}</small></div></div>` }
+/* ปุ่มฟ้า = หยุด · แตะครั้งแรก = ปุ่มแดง data-stop 3 วิ (ใส่ data-pcancel) · แตะซ้ำ = หยุดจริง */
+function armStop(bz) { const t0 = bz.innerHTML; bz.setAttribute('data-pcancel', ''); bz.classList.replace('blue', 'red'); bz.textContent = bz.dataset.stop; clearTimeout(bz._t);
+  bz._t = setTimeout(() => { if (!bz.isConnected) return; bz.removeAttribute('data-pcancel'); bz.classList.replace('red', 'blue'); bz.innerHTML = t0 }, 3000) }
 /* v0.69.1 ผู้ออกแบบ 9 ธ.ค.: ปุ่มเริ่ม = เขียว · กำลังทำ = ฟ้า (แตะ = ปุ่มแดง "แตะอีกครั้ง เพื่อหยุด" 3 วิ → แตะซ้ำ = หยุด/ยกเลิก) · เก็บ = ทอง · ทำไม่ได้ = เทา */
 function prodH(o, list, P) {
   const key = o ? o.id : 'home', site = o && JB.siteOfObj(o), now = Date.now(); if (o) o.q = o.q || [];
@@ -1371,9 +1374,7 @@ function prodClick(e, o, P, again) {
   if (o && e.target.closest('[data-pup]')) { stOpen(o, again); return true }
   if (o && e.target.closest('[data-pswap]')) { jobPop(site, true, again); return true }
   if (o && e.target.closest('[data-sfeed]')) { if (!JB.pets(S, site).length) { toast(`🐾 ส่งน้องมา${JOB[o.k].verb}ก่อน`); jobPop(site, true, again); return true } workFeedPop(site, again); return true }
-  { const bz = e.target.closest('[data-pbusy]'); if (bz && !bz.hasAttribute('data-pcancel')) { /* v0.69.1 ผู้ออกแบบ: ปุ่มฟ้า = หยุด · แตะ 2 ครั้งยืนยัน */
-    const t0 = bz.innerHTML; bz.setAttribute('data-pcancel', ''); bz.classList.replace('blue', 'red'); bz.textContent = bz.dataset.stop; clearTimeout(bz._t);
-    bz._t = setTimeout(() => { if (!bz.isConnected) return; bz.removeAttribute('data-pcancel'); bz.classList.replace('red', 'blue'); bz.innerHTML = t0 }, 3000); return true } }
+  { const bz = e.target.closest('[data-pbusy]'); if (bz && !bz.hasAttribute('data-pcancel')) { armStop(bz); return true } }
   if (o && e.target.closest('[data-pcancel]')) { const r = CR.cancelRun(S, o.id); if (r) { if (CR.isLoop(o)) { const t = Object.entries(r).filter(([k, v]) => typeof v === 'number' && k !== 'up'); toast((o.k === 'field' ? '🌱 หยุดปลูกแล้ว' : JOB[o.k].ic + ' หยุด' + JOB[o.k].verb + 'แล้ว') + (t.length ? ' · เก็บ ' + t.map(([k, v]) => `${itIc(k)}×${v}`).join(' ') : '')); if (r.up) lvUp(r.up); view.sync && view.sync() } else toast('ยกเลิกแล้ว คืนของ'); after() } else if (CR.isLoop(o)) toast('📦 คลังเต็ม · ทำที่ว่างก่อนหยุด'); again(); return true }
   if (o && e.target.closest('[data-pget]')) { const g = CR.collect(S, o.id); if (g && g.full) { delete g.full; fullToast(o.k === 'granary' || o.k === 'field' ? 'granary' : 'shed') } const up = g && g.up; if (g) delete g.up; if (g && Object.keys(g).length) { sfx('harvest'); toast('ได้ ' + Object.entries(g).map(([k, v]) => `${itIc(k)} ${itNm(k)} ×${v}`).join(' ')); after(); hud() } if (up) lvUp(up); again(); return true }
   if (e.target.closest('[data-pgo]')) { const r = pSel[key], n = pNum[key] || 1; if (!r) return true; if (!P.mx(r)) { toast('ของไม่พอ'); return true }
@@ -1384,10 +1385,10 @@ function prodClick(e, o, P, again) {
 }
 /* แถบเลื่อน + นับเวลาถอยหลัง */
 /* ⇦ ⇨ v0.69 ผู้ออกแบบ 9 ธ.ค.: ที่ทำงานของน้องทุกที่ต่อกัน · ลูกศร/ปัด = ที่ถัดไป (ผู้ออกแบบ: ไม่เอาแถวไอคอนสถานะ ดูรก) */
-const SNAV = ['field', 'mill', 'mine', 'fish', 'shed', 'furnace', 'gembench', 'jewelbench', 'cardbench'];
+const SNAV = ['field', 'mill', 'mine', 'fish', 'shed', 'furnace', 'gembench', 'jewelbench', 'cardbench', 'granary']; /* granary = 🍲 หม้อยักษ์ (v0.69.2) */
 const navSites = () => SNAV.flatMap(k => k === 'mine' || k === 'fish' ? lsObjs().filter(o => o.k === k) : S.objs.filter(o => o.k === k));
 const ARW = d => `<svg viewBox="0 0 40 30" width="40" height="30"><path d="${d < 0 ? 'M3 15 L17 3 L17 10 L37 10 L37 20 L17 20 L17 27 Z' : 'M37 15 L23 3 L23 10 L3 10 L3 20 L23 20 L23 27 Z'}" fill="#fff4d6" stroke="#3a2a18" stroke-width="3.2" stroke-linejoin="round"/></svg>`;
-function openObj(o, dir) { const id = o.land ? o.k : o.id; o.land ? wbPop(o.k) : o.k === 'gembench' || o.k === 'jewelbench' ? gemPop(id) : o.k === 'field' ? fieldPop(id) : wbPop(id);
+function openObj(o, dir) { const id = o.land ? o.k : o.id; o.k === 'granary' ? potPop() : o.land ? wbPop(o.k) : o.k === 'gembench' || o.k === 'jewelbench' ? gemPop(id) : o.k === 'field' ? fieldPop(id) : wbPop(id);
   const c = modal.querySelector('.card'); if (c && dir) { c.classList.remove('snl', 'snr'); void c.offsetWidth; c.classList.add(dir < 0 ? 'snl' : 'snr') } }
 function siteNav(o) { const L = navSites(), i = L.indexOf(o), h = modal.querySelector('.card > h2'); if (i < 0 || L.length < 2 || !h || modal.querySelector('.snav')) return;
   const go = d => { sfx && sfx('tap'); openObj(L[(i + d + L.length) % L.length], d) };
@@ -1420,7 +1421,7 @@ function wbPop(id) {
   const list = CR.recipesOf(o.k).filter(r => !CR.recipeLock(S, r) && !CR.stLock(S, o, r)) /* ผู้ออกแบบ 6 ธ.ค.: เมนูที่ยังไม่ปลดล็อกไม่ต้องแสดง */;
   const seg = '' /* ผู้ออกแบบ 8 ธ.ค.: ไม่มีแท็บวัตถุดิบในคลัง (การ์ดบอกจำนวนแล้ว · ดูทั้งหมดที่ 📦 คลัง) */, lockMat = !gen && S.lv < (fur ? SM.SMELT.lv : CR.MAT_LV); /* v0.52 🪵 โรงไม้ · 🃏 โต๊ะทำการ์ด ใช้หน้านี้ด้วย */
   const body = lockMat ? `<div class="s" style="padding:30px 10px;text-align:center">🔒 ${fur ? 'หลอมแร่' : 'แปรรูป'}ปลดล็อกที่ Lv ${fur ? SM.SMELT.lv : CR.MAT_LV}<br>${fur ? 'แร่จากเหมือง → แท่งแร่ ใช้อัปเหมือง/ทำเครื่องประดับ' : 'ไม้แผ่น อิฐ เชือก ใช้สร้างของใหม่ในร้าน'}</div>` : prodH(o, list, P);
-  pop(`<h2>${gen ? JOB[o.k].ic + ' ' + JOB[o.k].name : fur ? '🔥 เตาหลอม' : '🏭 โรงงานและคลัง'}</h2>${seg}<div class="gbody ${body.includes('pcards') ? 'pbody' : ''}">${body}${o.k === 'fish' ? bagBody('cold') : '' /* v0.67 🐟 ปลาเก็บที่ท่าน้ำ · แตะเพื่อขาย */}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+  pop(`<h2>${gen ? JOB[o.k].ic + ' ' + JOB[o.k].name : fur ? '🔥 เตาหลอม' : '🏭 โรงงานและคลัง'}</h2>${seg}<div class="gbody ${body.includes('pcards') ? 'pbody' : ''}">${body}${o.k === 'fish' ? bagBody('cold') : '' /* v0.67 🐟 ปลาเก็บที่ท่าน้ำ · แตะเพื่อขาย */}</div><div class="wfx" data-x>✕</div>`, e => {
     if (prodClick(e, o, P, again)) return;
     const sc = e.target.closest('[data-sell]'); if (sc) return sellItemPop(sc.dataset.sell, again);
     const t = e.target.closest('[data-wt]'); if (t) { if (fur) fuTab = t.dataset.wt; else wbTab = t.dataset.wt; return again() }
@@ -1439,7 +1440,7 @@ function gemPop(id) {
   const P = prodP({ ic: r => jIc(r, 40), nm: r => nmOf(r), own: r => S.inv[r] || 0, have: k => S.inv[k] || 0, inIc: k => ITEMS[k] && (ITEMS[k].cut || ITEMS[k].ore) ? jIcR(k) : icOf(k) });
   const all = gmTab === 'cut' ? GM.GEMS.map(g => GM.cutKey(g, gmQ)) : Object.keys(GM.SLOTS).flatMap(sl => GM.GEMS.map(g => GM.jKey(sl, g, gmQ))), list = all.filter(r => !CR.recipeLock(S, r)); P.locked = all.filter(r => CR.recipeLock(S, r));
   const lock = !GM.isOpen(S), body = lock ? `<div class="s" style="padding:30px 10px;text-align:center">🔒 ปลดล็อกที่ Lv ${GM.GEM.lv}</div>` : `${slots}${grades}${prodH(o, list, P)}${gmTab === 'jewel' && list.includes(pSel[o.id]) ? `<div class="s" style="color:#3a8a3a;text-align:center;margin-top:4px">${GM.bonusTxt(GM.jewelBonus(pSel[o.id]))}</div>` : ''}<div class="s" style="margin-top:6px;text-align:center">${gmTab === 'cut' ? 'พลอยดิบจากเหมือง ⛏️ · เกรดของพลอยติดไปถึงเครื่องประดับ' : 'ใส่ให้น้องที่ 🐾 สัตว์เลี้ยง → แตะช่องเครื่องประดับ · เกรดสูง = โบนัสมากขึ้น'}</div>`;
-  pop(`<h2>${BUILD[o.k].ic} ${BUILD[o.k].name}</h2>${seg}<div class="gbody pbody">${body}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+  pop(`<h2>${BUILD[o.k].ic} ${BUILD[o.k].name}</h2>${seg}<div class="gbody pbody">${body}</div><div class="wfx" data-x>✕</div>`, e => {
     if (prodClick(e, o, P, again)) return;
     const gq = e.target.closest('[data-gq]'); if (gq) { gmQ = +gq.dataset.gq; return again() }
     const gs = e.target.closest('[data-gs]'); if (gs) { gmSl = gs.dataset.gs; return again() }
@@ -1707,12 +1708,12 @@ function potPop() { const now = Date.now(); potRun(now); const P = S.pot, ks = P
     body = `<div class="phead wfh"><div class="pcirc potc on">${ic(P.k)}</div><div class="pen">${itNm(P.k)} · เหลือ ${fmt(POT.have(S, P.k))}</div></div>
       <div class="prun"><b>🔥 กำลังต้ม</b><small data-potl>⏱ ${hms(lt / 1000)}</small><i class="tbar"><i data-potb style="width:${pc}%"></i></i></div>
       <div class="s" style="text-align:center;margin-top:6px">น้องที่ทำงานอยู่และหิว (พลังงานต่ำกว่า ${POT.POT.hungry}) จะเดินมากินเองจนอิ่ม · มาแล้ว ${P.n} ครั้ง (${fmt(P.ate)} ชิ้น)<br>น้องทำงาน ${wk} ตัว${hung ? ` · หิวตอนนี้ ${hung} ตัว` : ''}</div>
-      <div class="btn big sec" data-pstop style="margin-top:10px">หยุดต้ม</div>` }
+      <div class="btn big blue" data-pbusy data-stop="แตะอีกครั้ง เพื่อหยุดต้ม" style="margin-top:10px">กำลังต้ม…<small>แตะเพื่อหยุด</small></div>` }
   else { const L = S.potLast;
     body = `<div class="phead wfh"><div class="pcirc potc ${potSel ? '' : 'empty'}" data-padd>${potSel ? ic(potSel) : '<b>＋</b>'}${potSel ? '<i class="pswap">⟳</i>' : ''}</div><div class="pen">${potSel ? `${itNm(potSel)} · มี ${fmt(POT.have(S, potSel))} · ⚡${POT.en(potSel)}/ชิ้น` : 'แตะ ＋ เลือกวัตถุดิบ 1 อย่าง'}</div></div>
       ${potPick || !potSel ? (ks.length ? `<div class="pcards">${ks.map(k => `<div class="pcd ${k === potSel ? 'on' : ''}" data-pk="${k}"><b>${ic(k)}</b><span>${fmt(POT.have(S, k))}</span><small>⚡${POT.en(k)}</small></div>`).join('')}</div>` : '<div class="s" style="padding:14px;text-align:center">ไม่มีผัก/อาหาร · ปลูกที่ 🌱 แปลงผัก</div>') : ''}
       <div class="s" style="text-align:center;margin-top:6px">ต้ม ${POT.hOf(S)} ชม. · น้องที่ทำงานอยู่และหิว (พลังงานต่ำกว่า ${POT.POT.hungry}) จะเดินมากินเองจนอิ่ม · หม้อหยิบของจากคลังเท่าที่น้องกิน<br>หมดเวลาแล้วต้องป้อนเองที่หน้างาน 🍲${hung ? `<br><b style="color:#d04a3a">น้องหิวตอนนี้ ${hung} ตัว</b>` : ''}${L ? `<br>รอบที่แล้ว: น้องมากิน ${L.n} ครั้ง (${itIc(L.k)}×${fmt(L.ate)})` : ''}</div>
-      <div class="btn big ${potSel ? 'gold' : 'off'}" data-pgo style="margin-top:10px">🍲 ทำอาหาร (${POT.hOf(S)} ชม.)</div>` }
+      <div class="btn big ${potSel ? 'green' : 'off'}" data-pgo style="margin-top:10px">🍲 ทำอาหาร (${POT.hOf(S)} ชม.)</div>` }
   const lv = POT.lvOf(S), uc = POT.upCost(S), nx = POT.POT_LVS[lv + 1];
   const upR = `<div class="row" style="margin-top:8px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>หม้อขั้น ${lv + 1}/${POT.POT_LVS.length} · ต้ม ${POT.hOf(S)} ชม.</b><div class="s">${nx ? `ขั้น ${lv + 2}: ต้ม ${nx.h} ชม. · ${cost(uc)}` : '⭐ ขั้นสูงสุดแล้ว'}</div></div>${nx ? `<div class="btn ${POT.canUp(S) ? 'gold' : 'off'}" data-potup>อัป</div>` : ''}</div>`;
   pop(`<h2>🍲 หม้อยักษ์ <span class="s">ขั้น ${lv + 1}</span></h2><div class="pbody">${body}${upR}</div><div class="wfx" data-x>✕</div>`, e => {
@@ -1720,7 +1721,9 @@ function potPop() { const now = Date.now(); potRun(now); const P = S.pot, ks = P
     if (e.target.closest('[data-padd]')) { potPick = !potPick || !potSel; return again() }
     const k = e.target.closest('[data-pk]'); if (k) { potSel = k.dataset.pk; potPick = false; return again() }
     if (e.target.closest('[data-pgo]')) { if (!potSel) { potPick = true; return toast('แตะ ＋ เลือกวัตถุดิบก่อน') } if (!POT.start(S, potSel)) return toast('เริ่มไม่ได้ · ตรวจของในคลัง'); sfx('pop'); toast(`🍲 เริ่มต้ม${itNm(potSel)} · ${POT.hOf(S)} ชม.`); potRun(Date.now()); after(); view.sync && view.sync(); return again() }
-    if (e.target.closest('[data-pstop]')) { POT.stop(S); after(); view.sync && view.sync(); toast('หยุดต้มแล้ว'); return again() } });
+    { const bz = e.target.closest('[data-pbusy]'); if (bz && !bz.hasAttribute('data-pcancel')) return armStop(bz) }
+    if (e.target.closest('[data-pcancel]')) { POT.stop(S); after(); view.sync && view.sync(); toast('หยุดต้มแล้ว'); return again() } });
+  { const po = S.objs.find(q => q.k === 'granary'); if (po) siteNav(po) } /* v0.69.2 หม้อเข้ารอบ ⇦ ⇨ */
   curPop = 'pot'; clearTimeout(potPop.t); if (P) { const tok = curPop; potPop.t = setTimeout(function tk() { if (!modal.classList.contains('on') || curPop !== tok) return; const n2 = Date.now(); if (!S.pot) return again(); const lt = POT.left(S, n2), l = modal.querySelector('[data-potl]'), b = modal.querySelector('[data-potb]'); if (l) l.textContent = '⏱ ' + hms(lt / 1000); if (b) b.style.width = Math.min(100, (1 - lt / (S.pot.end - S.pot.st)) * 100) + '%'; potPop.t = setTimeout(tk, 1000) }, 1000) } }
 /* ทุกวินาที: ป้อนน้องหิว → น้องเดินมากิน · ต้มเสร็จ = ภาพหม้อเปลี่ยน */
 let potT = 0;
@@ -1746,7 +1749,7 @@ function fieldPop(id) {
   const o = S.objs.find(q => q.id === id); if (!o) return close(); JB.tick(S, JB.siteOfObj(o)); o.q = o.q || []; const again = () => fieldPop(id);
   const P = prodP({ mx: r => CR.maxN(S, r) > 0 ? 1 : 0, ic: r => CROPS[CR.RECIPES[r].crop].ic, nm: r => CROPS[CR.RECIPES[r].crop].name, own: r => cropOwn(CR.RECIPES[r].crop), noN: 1, field: 1, go: 'ปลูก', busy: 'กำลังโต…' });
   const list = CR.recipesOf('field').filter(r => !CR.recipeLock(S, r) && CR.cropOk(S, o, CR.RECIPES[r].crop)); /* 🌱 ผักปลดตามขั้นแปลง */
-  pop(`<h2>🌱 แปลงผัก</h2><div class="gbody pbody">${prodH(o, list, P)}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => { if (prodClick(e, o, P, again)) { view.sync && view.sync(); return } });
+  pop(`<h2>🌱 แปลงผัก</h2><div class="gbody pbody">${prodH(o, list, P)}</div><div class="wfx" data-x>✕</div>`, e => { if (prodClick(e, o, P, again)) { view.sync && view.sync(); return } });
   curPop = 'fd:' + id; prodBind(o, P, again);
 }
 function bagBody(b) { /* b = 'granary' (อาหาร + ผัก) · 'cold' (ปลา) · 'shed' (วัตถุดิบ) · ไม่ระบุ = ทั้งหมด */

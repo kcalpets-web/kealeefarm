@@ -23,8 +23,12 @@ const ROOT = path.resolve(__dirname, '../..'), OUT = process.argv[2] || '/tmp/kf
   if (!/โรงงาน/.test(await nx(1))) errs.push('⇨ จากท่าน้ำต้องไปโรงงาน');
   if (!/ท่าน้ำ/.test(await nx(-1))) errs.push('⇦ ต้องกลับท่าน้ำ');
   if (!/เหมือง/.test(await nx(-1)) || !/โรงผลิตไม้/.test(await nx(-1)) || !/แปลงผัก/.test(await nx(-1))) errs.push('⇦ ท่าน้ำ → เหมือง → โรงไม้ → แปลงผัก');
-  if (!/การ์ด/.test(await nx(-1))) errs.push('⇦ จากตัวแรกต้องวนไปตัวสุดท้าย (โต๊ะการ์ด)');
+  if (!/หม้อยักษ์/.test(await nx(-1))) errs.push('⇦ จากตัวแรกต้องวนไปตัวสุดท้าย (หม้อยักษ์)');
+  if (!(await ev(() => !!document.querySelector('#modal .wfx[data-x]')))) errs.push('หม้อยักษ์ต้องมีปุ่มปิดวงกลม');
+  if (!/การ์ด/.test(await nx(-1))) errs.push('⇦ จากหม้อต้องไปโต๊ะการ์ด');
+  if (!/หม้อยักษ์/.test(await nx(1))) errs.push('⇨ จากโต๊ะการ์ดต้องไปหม้อยักษ์');
   if (!/แปลงผัก/.test(await nx(1))) errs.push('⇨ จากตัวสุดท้ายต้องวนกลับแปลงผัก');
+  if (!(await ev(() => !!document.querySelector('#modal .wfx[data-x]') && ![...document.querySelectorAll('#modal .btn')].some(b => b.textContent.trim() === 'ปิด')))) errs.push('หน้างานต้องใช้ปุ่มปิดวงกลม ✕');
   const bx = await ev(() => { const r = document.querySelector('#modal .card').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height - 160 } });
   await p.mouse.move(bx.x + 110, bx.y); await p.mouse.down(); await p.mouse.move(bx.x - 120, bx.y + 4, { steps: 6 }); await p.mouse.up(); await W(400); a = await info();
   if (!/โรงผลิตไม้/.test(a.h)) errs.push('ปัดซ้ายต้องไปตัวถัดไป (' + a.h + ')');
@@ -43,6 +47,16 @@ const ROOT = path.resolve(__dirname, '../..'), OUT = process.argv[2] || '/tmp/kf
   await W(3300); if (!(await ev(() => document.querySelector('#modal [data-pbusy]').classList.contains('blue')))) errs.push('3 วิ ต้องกลับเป็นปุ่มฟ้า');
   await ev(() => document.querySelector('#modal [data-pbusy]').click()); await W(200); await ev(() => document.querySelector('#modal [data-pbusy]').click()); await W(400);
   if (await ev(() => !!__kf.S.land.fish.q[0]) || !(await ev(() => !!document.querySelector('#modal .btn.green[data-pgo]')))) errs.push('แตะ 2 ครั้ง = หยุดตกปลา กลับเป็นปุ่มเขียว');
+  /* 🍲 หม้อ: เริ่ม = เขียว · ต้ม = ฟ้า แตะ 2 ครั้งหยุด */
+  await ev(() => { const S = __kf.S; S.inv.carrot = 30; if (S.pot) __kf.potLogic.stop(S); __kf.potPop() }); await W(300);
+  await ev(() => { const k = document.querySelector('#modal [data-pk]'); k && k.click() }); await W(200);
+  if (!(await ev(() => !!document.querySelector('#modal .btn.green[data-pgo]')))) errs.push('หม้อ: ปุ่มเริ่มสีเขียว');
+  await ev(() => document.querySelector('#modal [data-pgo]').click()); await W(300);
+  if (!(await ev(() => !!__kf.S.pot && !!document.querySelector('#modal .btn.blue[data-pbusy]')))) errs.push('หม้อ: กำลังต้ม = ปุ่มฟ้า');
+  await ev(() => document.querySelector('#modal [data-pbusy]').click()); await W(200);
+  if (!(await ev(() => !!__kf.S.pot)) || !/แตะอีกครั้ง เพื่อหยุดต้ม/.test(await ev(() => document.querySelector('#modal [data-pbusy]').textContent))) errs.push('หม้อ: แตะครั้งแรก = ยืนยัน ยังไม่หยุด');
+  await ev(() => document.querySelector('#modal [data-pbusy]').click()); await W(300);
+  if (await ev(() => !!__kf.S.pot)) errs.push('หม้อ: แตะ 2 ครั้ง = หยุดต้ม');
   /* ห้องครัว/ป๊อปอื่นไม่มีแถบ */
   await ev(() => __kf.bagPop('bag')); await W(300);
   if (await ev(() => !!document.querySelector('#modal .snav'))) errs.push('คลังต้องไม่มีแถบ ⇦ ⇨');
