@@ -32,6 +32,17 @@ const ROOT = path.resolve(__dirname, '../..'), OUT = process.argv[2] || '/tmp/kf
   if (!/เครื่องประดับ/.test((await info()).h)) errs.push('หน้าโต๊ะช่างเครื่องประดับต้องมีแถบ');
   await p.screenshot({ path: `${OUT}/2-jewel.png` });
   if (!/การ์ด/.test(await nx(1))) errs.push('⇨ จากเครื่องประดับต้องไปโต๊ะการ์ด');
+  /* v0.69.1 ปุ่ม: เริ่ม = เขียว · กำลังทำ = ฟ้า · แตะ 1 = แดงยืนยัน · แตะ 2 = หยุด */
+  await ev(() => { const S = __kf.S, J = __kf.jobLogic; const c = S.pets.find(p => { const r = J.can(S, 'fish', p.id); return r === true || r == null }); if (c) J.assign(S, 'fish', c.id); __kf.wbPop('fish') }); await W(300);
+  if (!(await ev(() => !!document.querySelector('#modal .btn.green[data-pgo]')))) errs.push('ท่าน้ำว่าง = ปุ่มเริ่มสีเขียว');
+  await ev(() => document.querySelector('#modal [data-pgo]').click()); await W(300);
+  if (!(await ev(() => !!document.querySelector('#modal .btn.blue[data-pbusy]') && !document.querySelector('#modal .plink')))) errs.push('กำลังตกปลา = ปุ่มฟ้า ไม่มีลิงก์หยุด');
+  await ev(() => document.querySelector('#modal [data-pbusy]').click()); await W(200);
+  if (!/แตะอีกครั้ง เพื่อหยุดตกปลา/.test(await ev(() => document.querySelector('#modal [data-pbusy]').textContent)) || !(await ev(() => document.querySelector('#modal [data-pbusy]').classList.contains('red')))) errs.push('แตะครั้งแรก = ปุ่มแดง แตะอีกครั้ง เพื่อหยุด');
+  if (!(await ev(() => !!__kf.S.land.fish.q[0]))) errs.push('แตะครั้งแรกต้องยังไม่หยุด');
+  await W(3300); if (!(await ev(() => document.querySelector('#modal [data-pbusy]').classList.contains('blue')))) errs.push('3 วิ ต้องกลับเป็นปุ่มฟ้า');
+  await ev(() => document.querySelector('#modal [data-pbusy]').click()); await W(200); await ev(() => document.querySelector('#modal [data-pbusy]').click()); await W(400);
+  if (await ev(() => !!__kf.S.land.fish.q[0]) || !(await ev(() => !!document.querySelector('#modal .btn.green[data-pgo]')))) errs.push('แตะ 2 ครั้ง = หยุดตกปลา กลับเป็นปุ่มเขียว');
   /* ห้องครัว/ป๊อปอื่นไม่มีแถบ */
   await ev(() => __kf.bagPop('bag')); await W(300);
   if (await ev(() => !!document.querySelector('#modal .snav'))) errs.push('คลังต้องไม่มีแถบ ⇦ ⇨');

@@ -1334,7 +1334,7 @@ function petHead(site) { const J = JOB[JB.kindOf(site)], p = JB.pets(S, site)[0]
     <div class="pen ${!p ? '' : E <= 0 ? 'out' : E < 20 ? 'low' : ''}">${p ? E > 0 ? `${Math.ceil(E)}/${JB.PET_EN.max}` : '😫 0/' + JB.PET_EN.max : `ส่งน้องมา${J.verb}`}</div>
     <div class="s">${p ? `${petName(p)} Lv ${p.lv} · เร็ว ×${sp.toFixed(2)}${E > 0 ? ` · อีก ~${hlTxt(JB.hoursLeft(S, site))}` : ' · เหนื่อย'}` : `ธาตุที่เหมาะ: ${Object.entries(J.suit).map(([e, v]) => `${ELEM[e]} ×${v}`).join(' · ')}`}</div>
     <div class="btn pfeed ${p && E <= 0 ? 'gold' : p ? 'sec' : 'off'}" data-sfeed>🍲<small>ให้อาหาร</small></div><div class="btn sec pup" data-pup>⬆<small>ขั้น ${JB.lvOf(S, site) + 1}/${J.lvs.length}</small></div></div>` }
-/* v0.69.1 ผู้ออกแบบ 9 ธ.ค.: ปุ่มเริ่ม = เขียว · กำลังทำ = แดง · เก็บ = ทอง · ทำไม่ได้ = เทา */
+/* v0.69.1 ผู้ออกแบบ 9 ธ.ค.: ปุ่มเริ่ม = เขียว · กำลังทำ = ฟ้า (แตะ = ปุ่มแดง "แตะอีกครั้ง เพื่อหยุด" 3 วิ → แตะซ้ำ = หยุด/ยกเลิก) · เก็บ = ทอง · ทำไม่ได้ = เทา */
 function prodH(o, list, P) {
   const key = o ? o.id : 'home', site = o && JB.siteOfObj(o), now = Date.now(); if (o) o.q = o.q || [];
   list = list.map((r, i) => [r, i, P.mx(r) > 0]).sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(x => x[0]); /* ผู้ออกแบบ 8 ธ.ค.: ทำได้ตอนนี้ก่อน · ของไม่พอไว้ท้าย */
@@ -1351,14 +1351,14 @@ function prodH(o, list, P) {
     ${P.noN ? '' : `<div class="pslide ${mx ? '' : 'off'}"><div class="btn sec cm" data-pm="-1">−</div><small>1</small><input type="range" min="1" max="${Math.max(1, mx)}" value="${Math.max(1, n)}" data-pn ${mx > 1 ? '' : 'disabled'}><small>${mx}</small><div class="btn sec cm" data-pm="1">＋</div></div>`}` : '';
   const j = o && o.q[0]; let st = '', btn;
   if (P.field) { const FC = CR.FIELD_CAP; /* 🌱 ผลิตต่อเนื่อง ทีละต้น · ค้างในแปลงสูงสุด 100 */
-    if (j) { const d = CR.doneN(o, now); st = `<div class="prun ${d >= FC ? 'done' : ''}"><b>ความจุ <span data-fmade>${d}</span>/${FC}</b><small data-ptm>${fieldTxt(o, now)}</small><i class="tbar"><i data-pbar style="width:${d / FC * 100}%"></i></i><span class="plink" data-pcancel>${o.k === 'field' ? 'หยุดปลูก / เปลี่ยนผัก' : 'หยุด' + JOB[o.k].verb}</span></div>`;
-      btn = d ? `<div class="btn big gold" data-pget>เก็บ ${P.ic(j.r)} ×${d}</div>` : `<div class="btn big red" data-pbusy>${P.busy || 'กำลังโต…'}</div>` }
+    if (j) { const d = CR.doneN(o, now); st = `<div class="prun ${d >= FC ? 'done' : ''}"><b>ความจุ <span data-fmade>${d}</span>/${FC}</b><small data-ptm>${fieldTxt(o, now)}</small><i class="tbar"><i data-pbar style="width:${d / FC * 100}%"></i></i>${d ? `<span class="plink" data-pcancel>${o.k === 'field' ? 'หยุดปลูก / เปลี่ยนผัก' : 'หยุด' + JOB[o.k].verb}</span>` : ''}</div>`;
+      btn = d ? `<div class="btn big gold" data-pget>เก็บ ${P.ic(j.r)} ×${d}</div>` : `<div class="btn big blue" data-pbusy data-stop="${o.k === 'field' ? 'แตะอีกครั้ง เพื่อหยุดปลูก' : 'แตะอีกครั้ง เพื่อหยุด' + JOB[o.k].verb}">${P.busy || 'กำลังโต…'}<small>แตะเพื่อหยุด</small></div>` }
     else if (R) { st = `${o.k === 'field' ? '' : det}<div class="ptm">⏱ ${o.k === 'field' ? 'ต้น' : 'ชิ้น'}ละ ${hms(R.sec / (sp || 1))} · เต็ม ${FC} ใน ${hms(R.sec * FC / (sp || 1))}</div>`; btn = `<div class="btn big ${mx && sp ? 'green' : 'off'}" data-pgo>${P.go || 'ทำ'}</div>` }
     const fdet = ''; /* ผู้ออกแบบ 8 ธ.ค.: แปลงผักไม่ต้องขึ้นรายละเอียด */
     return `${head}<div class="pcards">${cards || '<div class="s" style="padding:16px;text-align:center">ยังไม่มีผักที่ปลูกได้</div>'}</div><div class="pfoot">${j ? '' : fdet}${st}${btn}</div>` }
   if (j) { const done = j.end && j.end <= now, tot = j.end && j.st != null ? (j.end - j.st) / 1000 : 1, left = j.end ? (j.end - now) / 1000 : 0;
-    const mdN = madeN(CR.madeOf(o, now)); st = `<div class="prun ${done ? 'done' : ''}"><b>${capC ? `ความจุ <span data-cmade>${mdN}</span>/${capC}` : `${P.ic(j.r)} ${P.nm(j.r)} ×${outN(j.r) * (j.n || 1)}`}</b><small data-ptm>${done ? '✓ เสร็จแล้ว' : j.end ? '⏱ ' + hms(left) : '⏸ หยุดรอ · ' + (p ? 'น้องเหนื่อย ให้อาหาร' : 'ส่งน้องก่อน')}</small><i class="tbar"><i data-pbar style="width:${done ? 100 : j.end ? Math.min(100, (1 - left / tot) * 100) : 0}%"></i></i>${done ? '' : '<span class="plink" data-pcancel>ยกเลิก คืนของ</span>'}</div>`;
-    btn = done ? `<div class="btn big gold" data-pget>เก็บ ${P.ic(j.r)} ×${outN(j.r) * (j.n || 1)}</div>` : `<div class="btn big red" data-pbusy>${P.busy || 'กำลังทำ…'}</div>` }
+    const mdN = madeN(CR.madeOf(o, now)); st = `<div class="prun ${done ? 'done' : ''}"><b>${capC ? `ความจุ <span data-cmade>${mdN}</span>/${capC}` : `${P.ic(j.r)} ${P.nm(j.r)} ×${outN(j.r) * (j.n || 1)}`}</b><small data-ptm>${done ? '✓ เสร็จแล้ว' : j.end ? '⏱ ' + hms(left) : '⏸ หยุดรอ · ' + (p ? 'น้องเหนื่อย ให้อาหาร' : 'ส่งน้องก่อน')}</small><i class="tbar"><i data-pbar style="width:${done ? 100 : j.end ? Math.min(100, (1 - left / tot) * 100) : 0}%"></i></i></div>`;
+    btn = done ? `<div class="btn big gold" data-pget>เก็บ ${P.ic(j.r)} ×${outN(j.r) * (j.n || 1)}</div>` : `<div class="btn big blue" data-pbusy data-stop="แตะอีกครั้ง เพื่อยกเลิก คืนของ">${P.busy || 'กำลังทำ…'}<small>แตะเพื่อยกเลิก</small></div>` }
   else { if (R && o) st = `<div class="ptm">⏱ <span data-ptm>${hms(R.sec * Math.max(1, n) / (sp || 1))}</span></div>`; btn = `<div class="btn big ${mx && (!o || sp) ? 'green' : 'off'}" data-pgo>${P.go || 'ทำ'}</div>` }
   return `${head}<div class="pcards">${cards || '<div class="s" style="grid-column:1/-1;padding:16px;text-align:center">ยังไม่มีของที่ทำได้</div>'}</div><div class="pfoot">${j ? '' : det}${st}${btn}</div>` /* กำลังทำ = ซ่อนแถบเลือกจำนวน (ทำทีละงาน) */;
 }
@@ -1371,7 +1371,9 @@ function prodClick(e, o, P, again) {
   if (o && e.target.closest('[data-pup]')) { stOpen(o, again); return true }
   if (o && e.target.closest('[data-pswap]')) { jobPop(site, true, again); return true }
   if (o && e.target.closest('[data-sfeed]')) { if (!JB.pets(S, site).length) { toast(`🐾 ส่งน้องมา${JOB[o.k].verb}ก่อน`); jobPop(site, true, again); return true } workFeedPop(site, again); return true }
-  if (e.target.closest('[data-pbusy]')) { toast('ทำทีละงาน · รอให้เสร็จแล้วเก็บก่อน'); return true }
+  { const bz = e.target.closest('[data-pbusy]'); if (bz && !bz.hasAttribute('data-pcancel')) { /* v0.69.1 ผู้ออกแบบ: ปุ่มฟ้า = หยุด · แตะ 2 ครั้งยืนยัน */
+    const t0 = bz.innerHTML; bz.setAttribute('data-pcancel', ''); bz.classList.replace('blue', 'red'); bz.textContent = bz.dataset.stop; clearTimeout(bz._t);
+    bz._t = setTimeout(() => { if (!bz.isConnected) return; bz.removeAttribute('data-pcancel'); bz.classList.replace('red', 'blue'); bz.innerHTML = t0 }, 3000); return true } }
   if (o && e.target.closest('[data-pcancel]')) { const r = CR.cancelRun(S, o.id); if (r) { if (CR.isLoop(o)) { const t = Object.entries(r).filter(([k, v]) => typeof v === 'number' && k !== 'up'); toast((o.k === 'field' ? '🌱 หยุดปลูกแล้ว' : JOB[o.k].ic + ' หยุด' + JOB[o.k].verb + 'แล้ว') + (t.length ? ' · เก็บ ' + t.map(([k, v]) => `${itIc(k)}×${v}`).join(' ') : '')); if (r.up) lvUp(r.up); view.sync && view.sync() } else toast('ยกเลิกแล้ว คืนของ'); after() } else if (CR.isLoop(o)) toast('📦 คลังเต็ม · ทำที่ว่างก่อนหยุด'); again(); return true }
   if (o && e.target.closest('[data-pget]')) { const g = CR.collect(S, o.id); if (g && g.full) { delete g.full; fullToast(o.k === 'granary' || o.k === 'field' ? 'granary' : 'shed') } const up = g && g.up; if (g) delete g.up; if (g && Object.keys(g).length) { sfx('harvest'); toast('ได้ ' + Object.entries(g).map(([k, v]) => `${itIc(k)} ${itNm(k)} ×${v}`).join(' ')); after(); hud() } if (up) lvUp(up); again(); return true }
   if (e.target.closest('[data-pgo]')) { const r = pSel[key], n = pNum[key] || 1; if (!r) return true; if (!P.mx(r)) { toast('ของไม่พอ'); return true }
@@ -2026,7 +2028,7 @@ function bagFull(sel = -1) {
     if (e.target.closest('[data-bup]')) { if (!BG.upgrade(S)) return toast(`🪙 ไม่พอ (ใช้ ${fmt(nx.coin)})`); toast(`🎒 เป้ ${BG.ensure(S).n} ช่องแล้ว!`); after(); return bagFull(-1) }
   });
 }
-window.__kfGo = (r, n = 1) => { modal.querySelector(`[data-pr="${r}"]`).click(); for (let i = 1; i < n; i++) { const pm = modal.querySelector('[data-pm="1"]'); if (pm) pm.click() } (modal.querySelector('[data-pgo]') || modal.querySelector('[data-pbusy]')).click() }; /* เทสต์: เลือก n แล้วกด ทำ */
+window.__kfGo = (r, n = 1) => { modal.querySelector(`[data-pr="${r}"]`).click(); for (let i = 1; i < n; i++) { const pm = modal.querySelector('[data-pm="1"]'); if (pm) pm.click() } { const g = modal.querySelector('[data-pgo]'); if (g) g.click(); else toast('ทำทีละงาน · รอให้เสร็จแล้วเก็บก่อน') } }; /* เทสต์: เลือก n แล้วกด ทำ */
 // ---------- 🎓 v0.61 สอนเล่น (ผู้ออกแบบ 8 ธ.ค.): หลังเลือกน้องตัวแรก → ผจญภัย จับภูต สู้ (สกิล · โล่) → ฟาร์ม สร้าง ส่งน้องทำงาน → ไข่ → โรงไม้ → หม้อยักษ์ → เล่นเอง ----------
 /* S.tut = { s: ขั้น, f: {sk, sh}, ep: id น้องจากไข่ } · ไม่มี S.tut = ไม่สอน (เซฟเก่า) · ข้ามได้ (ได้ของครบ) · ขั้นที่ต้องรอเวลา = เร่งให้เสร็จทันที · ภูตในสอนเล่นจับได้แน่ */
 const TUT_W = [7, 34]; /* 🥕 แครอทจิ๊บ · 🪨 ดินปั้นป๊อก (ภูตป่าเกาะ 1 ระดับ B) */
