@@ -191,7 +191,7 @@ export function useLay(s, n, extra = []) { /* extra = ของที่ยก�
   L.cur = n; L.list[n] = snap(s); return true;
 }
 // ---------- 🏚️ ยุ้ง: ความจุ (ผู้ออกแบบ 6 ธ.ค.) ----------
-export const counted = k => k !== 'coin' && k !== 'gem' && !!ITEMS[k];
+export const counted = k => k !== 'coin' && k !== 'gem' && k !== 'sol' && !!ITEMS[k]; /* ✨ v0.73.6 Spirit ไม่กินช่อง */
 /* 🥕 ผู้ออกแบบ 8 ธ.ค.: ผักขายไม่ได้แล้ว (ผัก = พลังงานน้อง/ทำอาหาร) */
 export const isVeg = k => !!(CROPS[k] || CROPS[(ITEMS[k] || {}).base]);
 export const canSell = k => counted(k) && !isVeg(k) && valOf(k) > 0;

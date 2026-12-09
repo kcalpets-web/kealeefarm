@@ -30,7 +30,7 @@ export function preview(s, kid, ids, ms) {
   const items = {}; for (const [m, v] of Object.entries(E.mats)) { const n = Math.floor(v * h * k * b); if (n) items[m] = n }
   const coin = Math.floor(E.coin * h * k); if (coin) items.coin = coin;
   { const sl = Math.floor(SOIL.expeH(kiOf(kid)) * h * k); if (sl) items.soil = (items.soil || 0) + sl } /* 🏜️ v0.71 ดิน */
-  return { h, items, exp: PL.shareOf(E.exp * h, ids.length), gemRolls: Math.floor(h) }; /* ✨ v0.73 ต่อตัว (หารตามจำนวนน้อง) */
+  return { h, items, exp: Math.floor(E.exp * h * ids.length), gemRolls: Math.floor(h) }; /* ✨ v0.73 ต่อตัว (หารตามจำนวนน้อง) */
 }
 export function can(s, kid, ids) {
   if (!isOpen(s, kid)) return 'ชนะบอสเกาะนี้ก่อน'; if (cur(s, kid)) return 'เกาะนี้มีทีมสำรวจอยู่แล้ว';
@@ -44,7 +44,7 @@ export function recall(s, kid, now = Date.now(), rnd = Math.random) {
   const e = cur(s, kid); if (!e) return null; const ids = e.pets.filter(id => s.pets.some(p => p.id === id)), pv = preview(s, kid, ids, elapsed(e, now)); delete ex(s)[kid];
   if (pv.none) return { none: 1, ids };
   let gem = 0; for (let i = 0; i < pv.gemRolls; i++) if (rnd() < EXPE_GEM[0]) gem += EXPE_GEM[1] + Math.floor(rnd() * (EXPE_GEM[2] - EXPE_GEM[1] + 1));
-  const st = stash(s, pv.items); if (gem) give(s, { gem }); const ups = ids.filter(id => { const p = s.pets.find(q => q.id === id), was = PL.canLv(p); PL.gainExp(s, id, pv.exp); return !was && PL.canLv(p) }).map(id => [id, 1]); /* ✨ พร้อมอัปเลเวล */
+  const st = stash(s, pv.items); if (gem) give(s, { gem }); const ups = []; PL.gainExp(s, 0, pv.exp); /* ✨ เข้ากองกลาง */
   s.stat.expe = (s.stat.expe || 0) + 1; return { items: pv.items, sold: st.sold, exp: pv.exp, ups, gem, ids, h: pv.h };
 }
 
@@ -58,6 +58,6 @@ export function sweepGive(kid, n) {
 }
 export function sweep(s, kid, n, t = Date.now()) {
   if (!SL.canSweep(s, kid, n, t)) return null; const g = sweepGive(kid, n), sh = SL.claimShard(s, kid, n, t), st = stash(s, g.items);
-  const sp = PL.giveSpirit(s, s.team, g.exp), ups = sp.ready.map(id => [id, 1]); s.stat.sweep = (s.stat.sweep || 0) + 1;
+  const sp = PL.giveSpirit(s, g.exp), ups = []; s.stat.sweep = (s.stat.sweep || 0) + 1;
   return { ...g, exp: sp.per, sold: st.sold, shard: sh, ups, left: SL.shardLeft(s, kid, n, t) };
 }

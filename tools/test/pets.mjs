@@ -27,8 +27,8 @@ ok(P.tradeCost(0) === 40 && P.tradeCost(3) === 80 && P.tradeCost(5) === 120, '�
 s.shard[2] = 39; ok(!P.trade(s, 2), 'เศษไม่พอแลกไม่ได้'); s.shard[2] = 40; const pt = P.trade(s, 2); ok(pt && pt.sp === 2 && s.shard[2] === 0, 'เศษ 40 → แลกหยดใส'); ok(!P.trade(s, 0), 'มีแล้วแลกซ้ำไม่ได้');
 { const t = { ...s, pets: [...s.pets], shard: { ...s.shard, 3: 200 }, team: [...s.team] }; ok(P.trade(t, 3), 'แลกน้อง R ได้โดยไม่ต้องมีแบบแปลน') }
 // ไม่จำกัดเลเวลตามขอบ (ผู้ออกแบบ 6 ธ.ค.): ขอบเทาขึ้นได้ถึง Lv 30 · EXP เต็มหลอดเดียว
-const p1 = h1.pet; P.gainExp(s, p1.id, 1e12); ok(p1.lv === 1, '✨ v0.73 ได้ Spirit แล้วไม่ขึ้นเลเวลเอง'); while (P.lvUp(s, p1.id)); ok(p1.lv === 30 && p1.b === 0 && capOf(p1) === 30 && p1.exp === petExpNeed(30) && P.isFull(p1), 'ขอบเทาขึ้นถึง Lv 30 · EXP เก็บได้แค่เต็มหลอด');
-ok(P.gainExp(s, p1.id, 100) === 0 && p1.exp === petExpNeed(30), 'ตันแล้วไม่รับ EXP เพิ่ม'); ok(P.buyFood(s, 'kibble', 1) && !P.feed(s, p1.id, 'kibble'), 'ตันแล้วป้อนอาหารไม่ได้ (อาหารไม่หาย)');
+const p1 = h1.pet; P.gainExp(s, p1.id, 1e12); ok(p1.lv === 1, '✨ v0.73 ได้ Spirit แล้วไม่ขึ้นเลเวลเอง'); while (P.lvUp(s, p1.id)); ok(p1.lv === 30 && p1.b === 0 && capOf(p1) === 30 && P.isFull(p1), 'ขอบเทาขึ้นถึง Lv 30 (กด ⬆ จาก ✨ กองกลาง)');
+ok(!P.canLv(s, p1) && P.lvUp(s, p1.id) === 0 && p1.lv === 30, 'ตันแล้วอัปเลเวลไม่ได้'); ok(P.buyFood(s, 'kibble', 1) && !P.feed(s, p1.id, 'kibble'), 'ตันแล้วป้อนอาหารไม่ได้ (อาหารไม่หาย)');
 // อัปดาว/ขอบ
 s.shard[0] = 0; ok(!P.upgrade(s, p1.id), 'เศษไม่พออัปไม่ได้'); s.shard[0] = 40 * 4;
 const a = [1, 2, 3, 4].map(() => P.upgrade(s, p1.id)); ok(a.join() === 'star,star,star,border' && p1.b === 1 && p1.st === 0 && s.shard[0] === 0, 'อัป 3 ดาว แล้วครั้งที่ 4 เลื่อนขอบเขียว · ' + a);
@@ -85,12 +85,12 @@ ok(BORDER.length === 5, 'ขอบ 5 สี เทา เขียว ฟ้า 
   t.food = { kibble: 1 }; const r = P.feed(t, p.id, 'kibble'); ok(r && !t.food.kibble && p.exp === e0 && !r.up, '✨ v0.73 อาหารไม่ให้ EXP แล้ว');
   ok(!P.feed(t, p.id, 'kibble'), 'ไม่มีในคลัง = ป้อนไม่ได้') }
 
-{ /* ✨ v0.73 Spirit of Luthonia: หารให้น้องที่ไปสู้ · กดอัปเลเวลเอง */
-  const t = { coin: 0, seq: 0 }; P.ensure(t); const a = P.gain(t, 1, true).pet, b = P.gain(t, 2, true).pet;
-  const g1 = P.giveSpirit(t, [a.id], 8); ok(g1.per === 24 && a.exp === 24, 'ไป 1 ตัว ได้ทั้งก้อน (ฐาน 8 × 3 = 24)');
-  const g2 = P.giveSpirit(t, [a.id, b.id], 8); ok(g2.per === 12 && b.exp === 12 && a.exp === 36, 'ไป 2 ตัว หารคนละครึ่ง');
-  ok(P.canLv(a) && !P.canLv(b) && a.lv === 1, 'ครบหลอด = อัปได้ · ยังไม่ขึ้นเอง');
-  const lv = P.lvUp(t, a.id); ok(lv === 2 && a.exp === 36 - petExpNeed(1) && t.stat.lvup === 1, 'กดอัปเลเวล หัก Spirit');
-  ok(P.lvUp(t, b.id) === 0 && b.lv === 1, 'Spirit ไม่พอ อัปไม่ได้');
+{ /* ✨ v0.73.6 Spirit of Luthonia = ของกลาง · เลือกอัปตัวไหนก็ได้ */
+  const t = { coin: 0, seq: 0, pets: [{ id: 9, sp: 0, lv: 2, exp: 7, b: 0, st: 0 }] }; P.ensure(t); ok(t.inv.sol === 7 && t.pets[0].exp === 0, 'เซฟเก่า: EXP ค้างในน้อง → กองกลาง');
+  const a = P.gain(t, 1, true).pet, b = P.gain(t, 2, false).pet;
+  const g = P.giveSpirit(t, 8); ok(g.per === 24 && P.solOf(t) === 31, 'ชนะ = ฐาน × 3 เข้ากองกลาง');
+  ok(P.canLv(t, a) && P.canLv(t, b) && a.lv === 1, 'น้องตัวไหนก็อัปได้ (ไม่ต้องอยู่ทีม) · ไม่ขึ้นเอง');
+  ok(P.lvUp(t, b.id) === 2 && P.solOf(t) === 31 - petExpNeed(1) && t.stat.lvup === 1, 'กดอัป หักจากกองกลาง');
+  ok(P.lvUp(t, a.id) === 0 && a.lv === 1, 'กองกลางไม่พอ อัปไม่ได้');
 }
 console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

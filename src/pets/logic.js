@@ -5,7 +5,7 @@ import { lockOf, pay, gainXp } from '../farm/logic.js';
 // เลี้ยงน้อง = XP ผู้เล่น (ผู้ออกแบบ 4 ธ.ค.): ป้อนเอง 1 ชิ้น +FEED_XP · น้องในคอกกินเอง 1 ชิ้น +PEN_XP (pen/logic)
 export const FEED_XP = 2, PEN_XP = 1;
 
-export function ensure(s) { s.pets = s.pets || []; s.team = s.team || []; s.eggs = s.eggs || {}; s.food = s.food || {}; s.shard = s.shard || {}; return s }
+export function ensure(s) { s.pets = s.pets || []; s.team = s.team || []; s.eggs = s.eggs || {}; s.food = s.food || {}; s.shard = s.shard || {}; s.inv = s.inv || {}; if (!s.solv) { s.solv = 1; let t = 0; for (const p of s.pets) { t += Math.floor(p.exp || 0); p.exp = 0 } if (t) s.inv.sol = (s.inv.sol || 0) + t } return s } /* ✨ v0.73.6 Spirit = ของกลาง s.inv.sol (EXP ค้างในน้องเซฟเก่า → รวมเข้ากองกลาง) */
 // น้อง 1 ตัว = { id, sp, lv, exp, b: ขอบ 0..4, st: ดาว 0..3 } · ชนิดละ 1 ตัว
 // 🐾 น้องทุกตัวอยู่ในคอก (ผู้ออกแบบ 6 ธ.ค.): ที่ว่าง = ความจุรวม − น้องทั้งหมด · เต็ม = น้องใหม่กลายเป็นเศษ
 /* v0.50 เอาคอกออก (ผู้ออกแบบ 7 ธ.ค.): น้องเดินอิสระในฟาร์ม · ไม่จำกัดจำนวน (ชนิดละตัว ซ้ำ = เศษ) */
@@ -39,13 +39,13 @@ export function upgrade(s, petId) { ensure(s); const p = s.pets.find(q => q.id =
   s.shard[p.sp] -= UP_SHARD; if ((p.st || 0) < STARS) { p.st = (p.st || 0) + 1; return 'star' } p.b = (p.b || 0) + 1; p.st = 0; return 'border' }
 // EXP: Lv 30 = เก็บได้แค่เต็มหลอดเดียว (เดิมตันตามขอบ · เลิกแล้ว 6 ธ.ค.)
 function levelUp(p) { let up = 0; const cap = capOf(p); while (p.lv < cap && p.exp >= petExpNeed(p.lv)) { p.exp -= petExpNeed(p.lv); p.lv++; up++ } if (p.lv >= cap) p.exp = Math.min(p.exp, petExpNeed(p.lv)); return up }
-/* ✨ v0.73 Spirit of Luthonia (ผู้ออกแบบ 9 ธ.ค.): p.exp = ✨ สะสมในน้องแต่ละตัว · ไม่ขึ้นเลเวลเอง → กดอัปเลเวล (lvUp) · ใช้ petExpNeed(lv) ชิ้นต่อเลเวล */
-export const canLv = p => !!p && p.lv < capOf(p) && p.exp >= petExpNeed(p.lv);
-export function lvUp(s, petId) { const p = ensure(s).pets.find(q => q.id === petId); if (!canLv(p)) return 0; p.exp -= petExpNeed(p.lv); p.lv++; if (p.lv >= capOf(p)) p.exp = Math.min(p.exp, petExpNeed(p.lv)); s.stat = s.stat || {}; s.stat.lvup = (s.stat.lvup || 0) + 1; return p.lv }
-/* แบ่ง ✨ ให้น้องที่ไปสู้: ก้อนรวม = ฐาน × TEAM (ทีมเต็ม 3 ตัว = เท่า EXP เดิม) หารเท่ากัน · คืน ✨ ต่อตัว */
-export const shareOf = (base, n) => n > 0 ? Math.floor(base * TEAM / n) : 0;
-export function giveSpirit(s, ids, base) { const per = shareOf(base, ids.length); const ready = []; for (const id of ids) { const p = ensure(s).pets.find(q => q.id === id); if (!p) continue; const was = canLv(p); gainExp(s, id, per); if (!was && canLv(p)) ready.push(id) } return { per, ready } }
-export const isFull = p => p.lv >= capOf(p) && p.exp >= petExpNeed(p.lv);
+/* ✨ v0.73.6 Spirit of Luthonia (ผู้ออกแบบ 9 ธ.ค.) = ของกลาง s.inv.sol · ได้จากต่อสู้/สำรวจ/กวาด · ผู้เล่นเลือกเองว่าจะอัปน้องตัวไหน · ใช้ petExpNeed(lv) ชิ้นต่อเลเวล */
+export const solOf = s => Math.floor((s.inv || {}).sol || 0);
+export const canLv = (s, p) => !!p && p.lv < capOf(p) && solOf(s) >= petExpNeed(p.lv);
+export function lvUp(s, petId) { const p = ensure(s).pets.find(q => q.id === petId); if (!canLv(s, p)) return 0; s.inv.sol -= petExpNeed(p.lv); p.lv++; s.stat = s.stat || {}; s.stat.lvup = (s.stat.lvup || 0) + 1; return p.lv }
+/* รางวัลการต่อสู้: ฐาน (EXP เดิมต่อตัว) × TEAM เข้ากองกลาง · คืน { per: ที่ได้ทั้งหมด } */
+export function giveSpirit(s, base) { const n = Math.floor(base * TEAM); ensure(s).inv.sol = solOf(s) + n; return { per: n } }
+export const isFull = p => p.lv >= capOf(p);
 // เซฟเก่า (ก่อน v0.10): ชนิดละ 1 ตัว (เก็บตัวเลเวลสูงสุด · ตัวซ้ำ → เศษ 40) · ขอบพอดีเลเวลเดิม (ไม่ลดเลเวล) · ไข่เก่า → ไข่สุ่ม
 export function migrate(s) {
   if (!s || s.pv === 2) return s; ensure(s); const keep = new Map();
@@ -84,7 +84,7 @@ export function setTeam(s, petId, on) {
   return false;
 }
 // EXP จากการต่อสู้/อาหาร · คืนจำนวนเลเวลที่ขึ้น
-export function gainExp(s, petId, n) { const p = ensure(s).pets.find(q => q.id === petId); if (!p || isFull(p) || !(n > 0)) return 0; p.exp += n; if (p.lv >= capOf(p)) p.exp = Math.min(p.exp, petExpNeed(p.lv)); return n } /* ✨ v0.73 ไม่ขึ้นเลเวลเอง */
+export function gainExp(s, petId, n) { if (!(n > 0)) return 0; ensure(s).inv.sol = solOf(s) + Math.floor(n); return n } /* ✨ v0.73.6 เข้ากองกลาง (petId ไม่ใช้แล้ว) */
 // ป้อน: อาหาร (s.food) หรือผักดิบจากคลัง (s.inv · EXP น้อยกว่า)
 export function feed(s, petId, k) {
   ensure(s); const p = s.pets.find(q => q.id === petId), f = FOODS[k], bag = s.food; /* ⭐ ผู้ออกแบบ 8 ธ.ค.: EXP จากอาหารปรุงแล้ว (+ ต่อสู้) เท่านั้น · ผักดิบ = พลังงานทำงาน */ if (!p || !f || !(bag[k] > 0) || isFull(p) || away(s, petId)) return null;

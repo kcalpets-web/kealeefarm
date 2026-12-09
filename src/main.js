@@ -406,11 +406,11 @@ function expePop(kid, pick = []) {
     pop(`<h2>🧭 สำรวจ${K.name}</h2><div style="display:flex;gap:8px;justify-content:center;margin:4px 0">${e.pets.map(id => { const p = S.pets.find(q => q.id === id); return p ? `<span class="pill">${pic(p.sp, 26)} Lv ${p.lv}</span>` : '' }).join('')}</div>
       <div class="bar" style="width:100%;margin:6px 0"><i style="width:${ms / EXPE_MAX * 100}%"></i></div><div class="s" style="text-align:center">${fl ? '🎒 เต็มแล้ว (8 ชม.) · รับของได้เลย' : `สำรวจมา ${hm(ms)} / 8 ชม.`}</div>
       <div class="list" style="margin-top:8px">${pv.none ? `<div class="row"><span class="ic">⏳</span><div><b>ยังไม่ได้ของ</b><div class="s">ต้องสำรวจอย่างน้อย 15 นาที (อีก ${hm(EXPE_MIN - ms + 59e3)})</div></div></div>`
-        : `<div class="row"><span class="ic">🎒</span><div><b>${itemsTxt(pv.items)}</b><div class="s">✨ +${fmt(pv.exp)} ต่อตัว${pv.gemRolls ? ` · 💎 ลุ้น ${pv.gemRolls} ครั้ง` : ''}</div></div></div>`}</div>
+        : `<div class="row"><span class="ic">🎒</span><div><b>${itemsTxt(pv.items)}</b><div class="s">✨ +${fmt(pv.exp)}${pv.gemRolls ? ` · 💎 ลุ้น ${pv.gemRolls} ครั้ง` : ''}</div></div></div>`}</div>
       <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big" data-rc style="flex:2">${pv.none ? '↩️ เรียกกลับ' : '🎒 เรียกกลับ + รับของ'}</div></div><div class="wfx" data-x>✕</div>`, ev => {
       if (!ev.target.closest('[data-rc]')) return; if (pv.none && !ev.target.closest('[data-rc]').dataset.ok) { const b = ev.target.closest('[data-rc]'); b.dataset.ok = 1; b.textContent = 'ยังไม่ได้ของ · แตะอีกครั้งเพื่อเรียกกลับ'; return }
       const r = XL.recall(S, kid); after(); view.sync && view.sync(); if (!r || r.none) { toast('↩️ น้องกลับมาแล้ว (ยังไม่ได้ของ)'); close(); return back() }
-      pop(`<h2>🎒 น้องกลับจากสำรวจ!</h2><div class="s" style="text-align:center">สำรวจ ${hm(r.h * 3600e3)}</div><div class="list" style="margin-top:8px"><div class="row"><span class="ic">🎒</span><div><b>${itemsTxt(r.items)}</b><div class="s">✨ +${fmt(r.exp)} ต่อตัว${r.sold ? ` · คลังเต็ม ขายเป็น 🪙${fmt(r.sold)}` : ''}</div></div></div>
+      pop(`<h2>🎒 น้องกลับจากสำรวจ!</h2><div class="s" style="text-align:center">สำรวจ ${hm(r.h * 3600e3)}</div><div class="list" style="margin-top:8px"><div class="row"><span class="ic">🎒</span><div><b>${itemsTxt(r.items)}</b><div class="s">✨ +${fmt(r.exp)}${r.sold ? ` · คลังเต็ม ขายเป็น 🪙${fmt(r.sold)}` : ''}</div></div></div>
         ${r.gem ? `<div class="row" style="background:#e8f4ff"><span class="ic">💎</span><div><b>เจอเพชร +${r.gem}!</b></div></div>` : ''}${r.ups.map(([id]) => { const p = S.pets.find(q => q.id === id); return `<div class="row"><span class="ic">${pic(p.sp, 28)}</span><div><b>✨ ${petName(p)} พร้อมอัปเลเวล</b></div></div>` }).join('')}</div>
         <div class="btn big" data-x style="margin-top:12px">เยี่ยม!</div>`); hud(); back() });
     return }
@@ -604,7 +604,7 @@ function islBattleEnd(r, c, cg = []) {
   if (wm && !S.tut && !(r === 'win' && cg.some(([sp, g]) => sp === wm.wild && g))) { if (r !== 'win') { isl.dead.add(c.mob); iv.removeMob(c.mob) } setTimeout(() => toast(`💨 ${SPECIES[wm.wild].name}หนีไปแล้ว · อาจโผล่อีกตอนมาเกาะครั้งหน้า`), r === 'win' ? 1600 : 400) } /* 💨 v0.60.3 ภูตป่าหนี */
   const ki = Math.max(0, KINGDOMS.findIndex(k => k.id === kid)); /* 🏜️ v0.71 ดินจากผจญภัย */
   if (r === 'win' && c.kind === 'mob') { const sp = spoils(), got = { coin: sp.coin, soil: SOIL.mob(ki) }; for (const [k, v] of Object.entries((FOES[c.mk] || {}).drop || {})) got[k] = (got[k] || 0) + v;
-    islLoot(got); isl.dead.add(c.mob); iv.removeMob(c.mob); toast(`🏆 ชนะ! ✨+${sp.exp}/ตัว · ` + Object.entries(got).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); if (sp.ups.length) toast('✨ พร้อมอัปเลเวล: ' + sp.ups.join(' · ')) }
+    islLoot(got); isl.dead.add(c.mob); iv.removeMob(c.mob); toast(`🏆 ชนะ! ✨+${sp.exp} · ` + Object.entries(got).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); if (sp.ups.length) toast('✨ พร้อมอัปเลเวล: ' + sp.ups.join(' · ')) }
   else if (r === 'win') { const sp = spoils(), stars = 1 + (allies.every(u => u.hp > 0) ? 1 : 0) + (fast ? 1 : 0), rec = SL.record(S, kid, n, stars), got = { coin: sp.coin, soil: SOIL.stage(ki) }; let extra = '';
     if (rec.first) { const bonus = FIRST_COIN(SL.gNum(kid, n), st); got.coin += bonus; const gm = FIRST_GEM(st); if (gm) got.gem = gm;
       const g = IL.grant(S, kid, n); if (g && g.item) extra += `<div class="row" style="background:#fff3c8"><span class="ic">${IITEMS[g.item].ic}</span><div><b>ได้ ${IITEMS[g.item].t}!</b><div class="s">ใช้เปิดทางบนเกาะ · ดูใน 🎒 ของผจญภัย</div></div></div>`;
@@ -613,7 +613,7 @@ function islBattleEnd(r, c, cg = []) {
     islLoot(got); if (sp.ups.length) toast('✨ พร้อมอัปเลเวล: ' + sp.ups.join(' · '));
     html = `<h2>🏆 ผ่านด่าน ${SL.gNum(kid, n)}!</h2><div class="sstar big" style="text-align:center">${starRow(stars)}</div>
       ${['⚔️ ชนะ', `🛡️ รอดทุกตัว ${allies.every(u => u.hp > 0) ? '✓' : '✗'}`, `⏱️ ภายใน ${STAR_SEC(st)} วิ (${secs} วิ)`].map((t, i) => `<div class="scond ${(i === 0 || (i === 1 ? allies.every(u => u.hp > 0) : fast)) ? 'on' : ''}"><i>★</i>${t}</div>`).join('')}
-      <div class="s" style="margin:8px 2px 4px">ของที่ได้ · ✨ +${sp.exp} ต่อตัว</div><div class="grid">${itemCells(got)}</div>${extra}<div class="btn big" data-x style="margin-top:10px">กลับเกาะ</div>` }
+      <div class="s" style="margin:8px 2px 4px">ของที่ได้ · ✨ +${sp.exp}</div><div class="grid">${itemCells(got)}</div>${extra}<div class="btn big" data-x style="margin-top:10px">กลับเกาะ</div>` }
   save(S); bv.setActive(false); $('batHud').classList.remove('on'); bat = null;
   /* v0.60 ไม่มีเลือดค้าง: แพ้ = กลับเกาะ ถอยออกจากแคมป์ */
   mode = 'island'; iv.setActive(true); iv.grace(2.5); iv.campLock(1.2); if (r !== 'win' && c.kind === 'lead') iv.backOff(); /* หนี/แพ้แคมป์ = ถอยออกนอกรัศมี */ $('islHud').classList.add('on'); resize(); islSync(); if (r === 'flee') toast('🏃 หนีกลับมาแล้ว'); else if (r !== 'win') toast(bat0capped ? '⌛ หมดเวลา · เลือดเต็มเมื่อสู้ใหม่' : '😵 แพ้ · เลือดเต็มเมื่อสู้ใหม่');
@@ -730,7 +730,7 @@ function batPause() { const t = Math.ceil(batLeft());
 // รางวัลจากศัตรูที่ชนะ: EXP ทุกตัวในทีม (ได้ทันที) · เหรียญ (เข้ากระเป๋าของรอบ) · คืน { ups, exp, coin }
 function spoils() {
   const foes = bat.units.filter(u => u.side === 'f'), exp = foes.reduce((a, u) => a + expFor(u.lv), 0), coin = foes.reduce((a, u) => a + ((u.wild != null ? 5 : FOES[u.k].coin) + u.lv * 2) * (u.big ? 3 : 1), 0);
-  const g = PL.giveSpirit(S, S.team.filter(id => S.pets.some(p => p.id === id)), exp), ups = g.ready.map(id => petName(S.pets.find(p => p.id === id))); /* ✨ v0.73 หารให้น้องที่ไปสู้ */
+  const g = PL.giveSpirit(S, exp), ups = []; /* ✨ v0.73.6 กองกลาง */ /* ✨ v0.73 หารให้น้องที่ไปสู้ */
   S.stat.win = (S.stat.win || 0) + 1; return { ups, exp: g.per, coin };
 }
 const itemCells = got => Object.entries(got).map(([k, v]) => `<div class="cell"><span>${ITEMS[k].ic}</span><b>+${v}</b><small>${ITEMS[k].name}</small></div>`).join('');
@@ -816,7 +816,7 @@ async function endBattle() {
   if (c.island) { const cg = r === 'win' ? await catchFlow() : []; return islBattleEnd(r, c, cg) }
   if (run && bat.units.some(u => u.side === 'a' && u.hp <= 0) && EL.ko(run)) toast('💔 มีน้องล้ม · ดาว 🛡️ รอดทุกตัว หลุดแล้ว');
   if (r === 'win') { const lv0 = Object.fromEntries(S.pets.map(p => [p.id, p.lv])), sp = spoils(), was = run.q.map(EL.done); EL.win(run, c.kind === 'lead', sp.coin); if (c.kind === 'lead') ex.leadDown(); else ex.remove(c.id); exQuestToast(was);
-    toast(`🏆 ชนะ! ✨+${sp.exp}/ตัว · +${sp.coin}🪙`); if (sp.ups.length) toast('✨ พร้อมอัปเลเวล: ' + sp.ups.join(' · ')); save(S); await catchFlow();
+    toast(`🏆 ชนะ! ✨+${sp.exp} · +${sp.coin}🪙`); if (sp.ups.length) toast('✨ พร้อมอัปเลเวล: ' + sp.ups.join(' · ')); save(S); await catchFlow();
     const lvU = bat.units.filter(u => u.side === 'a' && u.hp > 0 && u.pet != null && S.pets.some(p => p.id === u.pet && p.lv > lv0[u.pet])), onF = lvU.filter(u => bv.shown().includes(u.id)); /* เอฟเฟกต์เลเวลอัปน้องบนสนาม */
     if (lvU.length) { for (const u of lvU) u.lv = S.pets.find(p => p.id === u.pet).lv; bv.refresh(); await bv.levelUp((onF[0] || lvU[0]).id) } }
   else if (r === 'flee') toast('🏃 หนีกลับมาแล้ว');
@@ -1232,11 +1232,11 @@ function eggOpen(k, ok) {
 }
 // สัตว์เลี้ยง (ผู้ออกแบบ 4 ธ.ค.): กรอบสี = ขอบ (ขั้นพลัง · ไม่จำกัดเลเวลแล้ว) · ป้าย B/R/E/L = ระดับ · ดาว 3 ดวงต่อขอบ · อัปด้วยเศษชนิดเดียวกัน 40 ชิ้น · แลกน้องที่ยังไม่มี
 let petSort = 'lv', petPage = 0, petOrder = [], petDD = '', petF = { el: '', rar: '', up: 0, pw: 0 }; const PET_PG = 25; /* ตัวกรอง (ผู้ออกแบบ 4 ธ.ค.): ธาตุ · ระดับ · อัปได้ */ /* ผู้ออกแบบ 4 ธ.ค.: 5×5 ต่อหน้า */
-const upN = () => S ? S.pets.filter(p => (!isMaxUp(p) && (S.shard[p.sp] || 0) >= UP_SHARD) || PL.canLv(p)).length : 0; /* 🔴 จุดแดงปุ่ม 🐾 */
+const upN = () => S ? S.pets.filter(p => !isMaxUp(p) && (S.shard[p.sp] || 0) >= UP_SHARD).length : 0; /* ✨ กองกลาง: ไม่นับอัปเลเวล (ไม่งั้นขึ้นทุกตัว) */ /* 🔴 จุดแดงปุ่ม 🐾 */
 const suitJobs = el => { const L = Object.entries(JOB).filter(([, J]) => J.suit && J.suit[el]), m = Math.max(0, ...L.map(([, J]) => J.suit[el])); return L.filter(([, J]) => J.suit[el] === m).map(([k]) => k).slice(0, 2) }; /* 🐾 งานที่ถนัด (ตัวคูณสูงสุดของธาตุ) */
 const jobIc = k => { const u = ICO['b:' + k] || ICO['b:' + (k === 'fish' ? 'pier' : k)]; return u ? `<img src="${u}" alt="" title="${JOB[k].name}">` : `<i title="${JOB[k].name}">${JOB[k].ic}</i>` };
 /* 🃏 การ์ดน้อง (v0.72.8–9): ซ้ายบน ⚔️ ธาตุ · ขวาบน งานถนัด · ซ้ายล่าง ระดับ · ขวาล่าง Lv · ดาวเฉพาะที่อัป · big = หน้าน้อง (มีชื่อบนสุดกลาง) */
-function petCd(p, pw, wk, big, ex = '') { const on = S.team.includes(p.id), B = BORDER[p.b || 0], canUp = (!isMaxUp(p) && (S.shard[p.sp] || 0) >= UP_SHARD) || PL.canLv(p), el = SPECIES[p.sp].el, aw = !on && !wk && PL.away(S, p.id);
+function petCd(p, pw, wk, big, ex = '') { const on = S.team.includes(p.id), B = BORDER[p.b || 0], canUp = !isMaxUp(p) && (S.shard[p.sp] || 0) >= UP_SHARD, el = SPECIES[p.sp].el, aw = !on && !wk && PL.away(S, p.id);
   const tag = on ? '<em class="tm">✓ ทีม</em>' : wk ? '<em class="tm wk">🐾 ทำงาน</em>' : aw ? '<em class="tm aw">🧭 สำรวจ</em>' : '';
   return `<div class="it pit pc3${big ? ' pbg' : ''}${on ? ' on' : ''}" ${big ? '' : `data-pi="${p.id}"`} style="border-color:${B.col};background:${EL_BG[el] || '#fff'}">${tag}${canUp && !big ? '<em class="new">อัปได้</em>' : ''}${big ? `<div class="pbn">${petName(p)}</div>` : ''}<div class="pcl"><span class="ppw">⚔️${pw}</span><span class="pel">${EL_INFO[el][0]}</span>${ex}</div><div class="pjb">${suitJobs(el).map(jobIc).join('')}</div><b>${pic(p.sp, big ? 150 : 64)}</b>${p.st ? `<small class="pst" style="color:${B.col}">${'★'.repeat(p.st)}</small>` : ''}<span class="prr">${rtag(p.sp)}</span><span class="plv">Lv ${p.lv}</span></div>` }
 function petsPop() { /* v0.72.4 ผู้ออกแบบ 9 ธ.ค.: การ์ดใหญ่แถวละ 3 เลื่อนยาว · มุมซ้าย ⚔️พลัง ธาตุ ระดับ · มุมขวา ✓ ทีม / 🐾 ทำงาน / 🧭 สำรวจ · อัปได้ ขอบล่าง · เรียง ทีมก่อน → พลังมาก · v0.72.5 📖 สมุด (ซ้าย) + 🔍 กรอง (ขวา) เป็นปุ่มกลม */
@@ -1244,7 +1244,7 @@ function petsPop() { /* v0.72.4 ผู้ออกแบบ 9 ธ.ค.: กา�
   const okF = p => (!petF.el || SPECIES[p.sp].el === petF.el) && (!petF.rar || SPECIES[p.sp].rar === petF.rar) && (!petF.up || (!isMaxUp(p) && sh(p.sp) >= UP_SHARD)), nF = (petF.el ? 1 : 0) + (petF.rar ? 1 : 0) + (petF.up ? 1 : 0);
   const EO = Object.keys(ELEM), byEl = petSort === 'el', list = S.pets.filter(okF).sort((a, b) => (byEl ? EO.indexOf(SPECIES[a.sp].el) - EO.indexOf(SPECIES[b.sp].el) : b.lv - a.lv) || (S.team.includes(b.id) ? 1 : 0) - (S.team.includes(a.id) ? 1 : 0) || pw.get(b.id) - pw.get(a.id) || a.sp - b.sp); /* ↕️ v0.72.7 เรียง: Lv (มากไปน้อย) / ธาตุ · เท่ากัน = ทีมก่อน → พลัง */ petOrder = list.map(p => p.id);
   const cards = list.map(p => petCd(p, pw.get(p.id), work.get(p.id))).join('');
-  pop(`<div class="phead pph"><div class="btn sec pup" data-alb>📖<small>สมุด ${CT.count(S)}/${SPECIES.length}</small>${CT.canClaim(S) ? '<i class="rdot"></i>' : ''}</div><h2>🐾 สัตว์เลี้ยง</h2><div class="s">ทีม ${S.team.length}/${TEAM} ${powTag(teamPow())}</div><div class="btn sec psrt" data-psrt>${byEl ? EL_INFO[EO[0]][0] : '⭐'}<small>${byEl ? 'ธาตุ' : 'เลเวล'}</small></div><div class="btn ${nF ? 'gold' : 'sec'} pfeed" data-pflt>🔍<small>${nF ? 'กรอง ' + nF : 'กรอง'}</small></div></div>
+  pop(`<div class="phead pph"><div class="btn sec pup" data-alb>📖<small>สมุด ${CT.count(S)}/${SPECIES.length}</small>${CT.canClaim(S) ? '<i class="rdot"></i>' : ''}</div><h2>🐾 สัตว์เลี้ยง</h2><div class="s">${powTag(teamPow())} <span class="pow sol">✨${fmt(PL.solOf(S))}</span></div><div class="btn sec psrt" data-psrt>${byEl ? EL_INFO[EO[0]][0] : '⭐'}<small>${byEl ? 'ธาตุ' : 'เลเวล'}</small></div><div class="btn ${nF ? 'gold' : 'sec'} pfeed" data-pflt>🔍<small>${nF ? 'กรอง ' + nF : 'กรอง'}</small></div></div>
     ${nF ? `<div class="s pfln">แสดง ${list.length}/${S.pets.length} ตัว · <u data-pclr>ล้างตัวกรอง</u></div>` : ''}${list.length ? `<div class="pgrid3">${cards}</div>` : `<div class="s pempty">${S.pets.length ? 'ไม่มีน้องที่ตรงตัวกรอง' : 'ยังไม่มีน้อง · ได้น้องจาก 🥚 ไข่ หรือ 🃏 จับภูตป่า'}</div>`}
     <div class="btn big ptbtn" data-pteam>⚔️ จัดทีม <small>${S.team.length}/${TEAM}</small></div><div class="wfx" data-x>✕</div>`, e => {
     if (e.target.closest('[data-alb]')) return albumPop();
@@ -1281,20 +1281,20 @@ function petInfo(id, dir) { /* v0.72.9 ผู้ออกแบบ 9 ธ.ค.: �
   petDD = '';
   PL.ensure(S); const p = S.pets.find(q => q.id === id); if (!p) return petsPop(); const sh = sp => S.shard[sp] || 0;
   const on = S.team.includes(p.id), cap = capOf(p), u = BL.petUnit(p, 0), full = PL.isFull(p), top = isMaxUp(p), canUp = !top && sh(p.sp) >= UP_SHARD, away = PL.away(S, p.id), wsite = (Object.entries(S.jobs || {}).find(([, j]) => j.pets.includes(p.id)) || [])[0];
-  const L = petOrder.includes(id) ? petOrder : S.pets.map(q => q.id), canL = PL.canLv(p), need = petExpNeed(p.lv);
+  const L = petOrder.includes(id) ? petOrder : S.pets.map(q => q.id), canL = PL.canLv(S, p), need = petExpNeed(p.lv);
   const tabs = `<div class="ptabs">${[['d', '📊 รายละเอียด'], ['s', '💥 สกิล']].map(([k, t]) => `<div class="${petTab === k ? 'on' : ''}" data-ptab="${k}">${t}${k === 'd' && (canL || canUp) && petTab !== k ? '<i class="rdot"></i>' : ''}</div>`).join('')}</div>`;
   const body = petTab === 's' ? skillRows(u)
     : `<div class="pinfo2">${statRows(u, p.lv < cap ? BL.petUnit({ ...p, lv: p.lv + 1 }, 0) : null)}${jewelRow(p)}</div>`;
   pop(`<h2 class="pinh">${L.indexOf(id) + 1} / ${L.length}</h2>
     <div class="pilay"><div class="pibig">${petCd(p, BL.power(u), wsite, true)}</div>
     <div class="pirt">${tabs}<div class="ptbody${petTab === 's' ? ' tall' : ''}">${body}</div>
-    ${petTab !== 's' ? `<div class="pbtm"><div class="btn ${canL ? 'gold' : 'sec'} plvb2" data-plv style="--pf:${p.lv >= cap ? 100 : Math.min(100, p.exp / need * 100)}%">${p.lv >= cap ? `👑 Lv ${cap} สูงสุด` : `<span>⬆ อัปเลเวล</span><small>✨ ${fmt(Math.floor(p.exp))}/${fmt(need)}</small>`}${canL ? '<i class="rdot"></i>' : ''}</div><div class="btn ${canUp ? 'gold' : 'sec'} pupb" data-pupg>${top ? '👑 อัปสูงสุด' : `<span>⭐ อัปดาว/ขอบ</span><small>🧩 ${sh(p.sp)}/${UP_SHARD}</small>`}${canUp ? '<i class="rdot"></i>' : ''}</div></div>` : ''}
+    ${petTab !== 's' ? `<div class="pbtm"><div class="btn ${canL ? 'gold' : 'sec'} plvb2" data-plv style="--pf:${p.lv >= cap ? 100 : Math.min(100, PL.solOf(S) / need * 100)}%">${p.lv >= cap ? `👑 Lv ${cap} สูงสุด` : `<span>⬆ อัปเลเวล</span><small>✨ ${fmt(PL.solOf(S))}/${fmt(need)}</small>`}${canL ? '<i class="rdot"></i>' : ''}</div><div class="btn ${canUp ? 'gold' : 'sec'} pupb" data-pupg>${top ? '👑 อัปสูงสุด' : `<span>⭐ อัปดาว/ขอบ</span><small>🧩 ${sh(p.sp)}/${UP_SHARD}</small>`}${canUp ? '<i class="rdot"></i>' : ''}</div></div>` : ''}
     </div></div>
     <div class="wfx" data-back>✕</div>`, e => {
     if (e.target.closest('[data-back]')) return petsPop();
     { const t = e.target.closest('[data-ptab]'); if (t) { petTab = t.dataset.ptab; return petInfo(id) } }
     if (e.target.closest('[data-pupg]')) return petUpPop(id);
-    if (e.target.closest('[data-plv]')) { if (!PL.canLv(p)) return toast(p.lv >= cap ? `Lv ${cap} สูงสุดแล้ว · อัปดาว/ขอบเพื่อปลดเลเวล` : `✨ Spirit ไม่พอ (${fmt(Math.floor(p.exp))}/${fmt(need)}) · ชนะการต่อสู้/ผจญภัยเพื่อรับ`); const lv = PL.lvUp(S, id); sfx && sfx('tap'); toast(`⭐ ${petName(p)} Lv ${lv}!`); after(); save(S); return petInfo(id) }
+    if (e.target.closest('[data-plv]')) { if (!PL.canLv(S, p)) return toast(p.lv >= cap ? `Lv ${cap} สูงสุดแล้ว · อัปดาว/ขอบเพื่อปลดเลเวล` : `✨ Spirit ไม่พอ (${fmt(PL.solOf(S))}/${fmt(need)}) · ชนะการต่อสู้/ผจญภัยเพื่อรับ`); const lv = PL.lvUp(S, id); sfx && sfx('tap'); toast(`⭐ ${petName(p)} Lv ${lv}!`); after(); save(S); return petInfo(id) }
     { const sk = e.target.closest('[data-skl]'); if (sk) return skillPop(u, sk.dataset.skl, () => petInfo(id)) }
     { const ws = e.target.closest('[data-wsite]'); if (ws) return openSite(ws.dataset.wsite) }
     const js = e.target.closest('[data-js]'); if (js) return jewelPick(id, js.dataset.js);
