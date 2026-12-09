@@ -251,7 +251,7 @@ function stagePop(kid, n) {
     <div class="s" style="margin:8px 2px 4px">${st.g ? (st.boss ? 'บอส' : 'ตัวคุม') : 'หัวหน้าด่าน'} (ออกมาทีละตัว · ชนะภายใน ${BAT_SEC / 60} นาที)</div><div class="grid">${foes}</div>
     <div class="s" style="margin:8px 2px 4px">รางวัล</div><div class="row" style="background:#fff3c8"><span class="ic">🎒</span><div><b>ของที่เก็บได้ในด่าน</b><div class="s">วัตถุดิบเด่น ${M.ic} ${M.name}${b ? '' : ` · ผ่านครั้งแรก 🪙 +${FIRST_COIN(SL.gNum(kid, n), st)}${FIRST_GEM(st) ? ` · 💎 +${FIRST_GEM(st)}` : ''}`}</div></div></div>${(() => { const sp = SL.shardSp(kid, n), ok = SL.shardReady(S, kid, n); if (sp == null) return ''; return `<div class="row" style="background:#f4ecff"><span class="ic">${pic(sp)}${rtag(sp)}</span><div style="flex:1"><b>🧩 เศษ${SPECIES[sp].name} ×${STAGE_SHARD}</b><div class="s">ชนะหัวหน้าด่าน · ด่านละครั้งต่อสัปดาห์ · ${ok ? 'สัปดาห์นี้ยังไม่ได้รับ' : '✓ รับแล้ว · รีเซ็ตวันจันทร์'}</div></div></div>` })()}
     ${(() => { const tp = teamPow(), rp = recPow(kid, n), ok = tp >= rp, hard = tp < rp * .8;
-      return `<div class="spow ${ok ? 'ok' : hard ? 'bad' : 'mid'}"><div><small>ทีมเรา</small><b>⚡${tp}</b></div><div><small>แนะนำ</small><b>⚡${rp}</b></div><span>${ok ? '✓ พร้อมสู้' : hard ? '⚠️ ยากมาก' : 'สู้ได้ ลุ้นๆ'}</span></div>` })()}
+      return `<div class="spow ${ok ? 'ok' : hard ? 'bad' : 'mid'}"><div><small>ทีมเรา</small><b>⚔️${tp}</b></div><div><small>แนะนำ</small><b>⚡${rp}</b></div><span>${ok ? '✓ พร้อมสู้' : hard ? '⚠️ ยากมาก' : 'สู้ได้ ลุ้นๆ'}</span></div>` })()}
     <div class="s" style="margin:8px 2px 4px">ทีม</div><div style="display:flex;gap:6px">${team.map(p => `<span class="pill">${pic(p.sp, 22)} Lv ${p.lv}</span>`).join('')}</div>
     <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big" data-go style="flex:2">🗺️ ออกสำรวจ</div></div><div class="wfx" data-x>✕</div>`,
     e => { if (e.target.closest('[data-go]')) { close(); startStage(kid, n) } });
@@ -416,7 +416,7 @@ function expePop(kid, pick = []) {
     return }
   const cand = S.pets.filter(p => !S.team.includes(p.id) && !PL.away(S, p.id)).sort((a, b) => BL.petPower(b) - BL.petPower(a)), per = pick.length ? XL.preview(S, kid, pick, 3600e3) : null, bo = XL.bonus(S, kid, pick);
   pop(`<h2>🧭 ส่งน้องสำรวจ${K.name}</h2><div class="s" style="text-align:center">ได้ของตามเวลาจริง สูงสุด 8 ชม. · ต่ำกว่า 15 นาทีไม่ได้อะไร<br>น้องในทีมสู้ส่งไม่ได้ · เลือก 1–${EXPE_PETS} ตัว (${pick.length}/${EXPE_PETS})</div>
-    <div class="xgrid">${cand.map(p => `<div class="xit ${pick.includes(p.id) ? 'on' : ''}" data-xp="${p.id}">${pick.includes(p.id) ? '<i>✓</i>' : ''}${pic(p.sp, 36)}<b>Lv ${p.lv}</b><small>⚡${BL.petPower(p)}</small></div>`).join('') || '<div class="s" style="grid-column:1/-1;text-align:center;margin:10px">ไม่มีน้องว่าง (น้องนอกทีม) · ได้น้องเพิ่มจาก 🥚 ไข่</div>'}</div>
+    <div class="xgrid">${cand.map(p => `<div class="xit ${pick.includes(p.id) ? 'on' : ''}" data-xp="${p.id}">${pick.includes(p.id) ? '<i>✓</i>' : ''}${pic(p.sp, 36)}<b>Lv ${p.lv}</b><small>⚔️${BL.petPower(p)}</small></div>`).join('') || '<div class="s" style="grid-column:1/-1;text-align:center;margin:10px">ไม่มีน้องว่าง (น้องนอกทีม) · ได้น้องเพิ่มจาก 🥚 ไข่</div>'}</div>
     <div class="row" style="margin-top:8px"><span class="ic">⏱️</span><div><b>ต่อชั่วโมง: ${per ? itemsTxt(per.items) : itemsTxt({ ...E.mats, coin: E.coin })}</b><div class="s">EXP +${E.exp} ต่อตัว · 💎 ลุ้น ${EXPE_GEM[0] * 100}% ทุกชั่วโมง${per ? ` · ${pick.length}/${EXPE_PETS} ตัว` : ' (3 ตัว)'}${bo > 0 ? ` · 💪 แรงกว่าแนะนำ ของ +${Math.round(bo * 100)}%` : ''}</div></div></div>
     <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big ${pick.length ? '' : 'off'}" data-xgo style="flex:2">🧭 ส่งสำรวจ</div></div><div class="wfx" data-x>✕</div>`, ev => {
     const c = ev.target.closest('[data-xp]'); if (c) { const id = +c.dataset.xp; if (pick.includes(id)) return expePop(kid, pick.filter(q => q !== id)); if (pick.length >= EXPE_PETS) return toast(`เลือกได้ ${EXPE_PETS} ตัว`); return expePop(kid, [...pick, id]) }
@@ -582,7 +582,7 @@ function islNodePop(n) {
     <div class="s" style="margin:6px 2px 4px">ดาว</div>${cond}
     <div class="s" style="margin:8px 2px 4px">${st.g ? (st.boss ? 'บอส' : 'ตัวคุม') : 'หัวหน้าด่าน'} (ออกมาทีละตัว)</div><div class="grid">${foes}</div>
     ${!b && (it || FRAG_AT.includes(n)) ? `<div class="row" style="background:#fff3c8;margin-top:8px"><span class="ic">${it ? it.ic : '🗺️'}</span><div><b>ผ่านครั้งแรกได้ ${[it && `${it.ic} ${it.t}`, FRAG_AT.includes(n) && '🗺️ เศษแผนที่'].filter(Boolean).join(' + ')}</b><div class="s">${it ? 'ใช้เปิดทางไปด่านถัดไป' : ''}</div></div></div>` : ''}
-    <div class="spow ${tp >= rp ? 'ok' : tp < rp * .8 ? 'bad' : 'mid'}"><div><small>ทีมเรา</small><b>⚡${tp}</b></div><div><small>แนะนำ</small><b>⚡${rp}</b></div><span>${tp >= rp ? '✓ พร้อมสู้' : tp < rp * .8 ? '⚠️ ยากมาก' : 'สู้ได้ ลุ้นๆ'}</span></div>
+    <div class="spow ${tp >= rp ? 'ok' : tp < rp * .8 ? 'bad' : 'mid'}"><div><small>ทีมเรา</small><b>⚔️${tp}</b></div><div><small>แนะนำ</small><b>⚡${rp}</b></div><span>${tp >= rp ? '✓ พร้อมสู้' : tp < rp * .8 ? '⚠️ ยากมาก' : 'สู้ได้ ลุ้นๆ'}</span></div>
     <div class="s" style="margin:8px 2px 4px">ทีม · ❤️ เลือดเต็มทุกครั้งที่เริ่มสู้</div><div style="display:flex;gap:6px;flex-wrap:wrap">${team}</div>
     ${b >= 3 ? `<div class="btn big blue ${SL.canSweep(S, kid, n) ? '' : 'off'}" data-sw style="margin-top:10px">⚡ กวาด (ไม่ต้องสู้) · เหลือ ${SL.shardLeft(S, kid, n)}/${SHARD_WEEK} สัปดาห์นี้</div>` : ''}
     <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big" data-go style="flex:2">⚔️ สู้</div></div><div class="wfx" data-x>✕</div>`,
@@ -688,7 +688,7 @@ function skillPop(u, i, back) { const k = i === 'sh' ? null : u.skills[+i], el =
     <div class="btn big sec" data-jb style="margin-top:10px">กลับ</div>`, e => { if (e.target.closest('[data-jb]')) return back() }) }
 const teamPets = () => S.team.map(id => S.pets.find(p => p.id === id)).filter(Boolean), teamPow = () => teamPets().reduce((a, p) => a + BL.petPower(p), 0);
 const recPow = (kid, n) => [0, 1, 2].slice(0, Math.min(3, SL.foes(kid, n).length)).reduce((a, sp) => a + BL.petPower({ sp, rar: 'B', lv: REC_LV[kid][n - 1] }), 0); /* v0.61.2: น้องระดับ B ที่เลเวลแนะนำ · จำนวนตัว = จำนวนศัตรู (สูงสุด 3) */
-const powTag = v => `<span class="pow">⚡${v}</span>`;
+const powTag = v => `<span class="pow">⚔️${v}</span>`; /* v0.72.5 ค่าพลัง = ⚔️ (⚡ = ธาตุสายฟ้า/พลังงาน) */
 function statPop(q) {
   const fo = bat && BL.active(bat, q.side === 'a' ? 'f' : 'a');
   pop(`<div class="pinfo" style="border-color:${q.side === 'a' ? '#6ac04a' : '#e05a4a'}"><div style="font-size:40px;line-height:1.1">${q.ic}</div><h2 style="margin:2px 0">${q.name} <span class="s">Lv ${q.lv}</span> ${powTag(BL.power(q))}</h2>
@@ -744,7 +744,7 @@ function reviveAsk(capped) {
 // ---------- 🃏 จับภูตป่าด้วยการ์ด (ผู้ออกแบบ 7 ธ.ค. · NEXT ข้อ 9 · เปลี่ยนจากกรง): ชนะแล้วเด้งถาม · เลือกการ์ด · ลุ้น · ได้น้อง + การ์ดเข้าสมุด (ไม่เข้าทีมเอง) / ซ้ำ = เศษ ----------
 const RAR_TH = { B: 'ทั่วไป', R: 'หายาก', E: 'มหากาพย์', L: 'ตำนาน' };
 /* การ์ดน้อง (สมุดการ์ด · ผลจับ): ขอบสีตามระดับ · พื้นตามธาตุ · มี = รูปจริง · ยังไม่มี = เงาดำ */
-const EL_BG = { fire: '#ffd8c0', water: '#cfe6ff', leaf: '#d6f2c0', earth: '#ecdcc0', wind: '#e4f4f0', light: '#fff4c0', dark: '#e0d4f0' };
+const EL_BG = { fire: '#ffd8c0', water: '#cfe6ff', leaf: '#d6f2c0', earth: '#ecdcc0', wind: '#e4ecf6', bolt: '#fff3b8', light: '#fff4c0', dark: '#e0d4f0' };
 function petCard(sp, { own = true, big = false, p = null } = {}) { const Q = SPECIES[sp], R = RAR[Q.rar], E = EL_INFO[Q.el] || ['', ''];
   return `<div class="pcard${big ? ' big' : ''}${own ? '' : ' off'}" data-ac2="${sp}" style="--rc:${R.col};--eb:${EL_BG[Q.el] || '#f4eee0'}"><i class="pcn">#${String(sp + 1).padStart(2, '0')}</i>${own ? rtag(sp) : ''}
     <b class="pcp">${pic(sp, big ? 96 : 52)}</b><div class="pcm">${own ? Q.name : '???'}</div><small>${own ? `${E[0]} ${ELEM[Q.el] || ''}${p ? ' ' + starTxt(p) : ''}` : '&nbsp;'}</small></div>` }
@@ -942,8 +942,8 @@ function seenInit() { if (!S.seen) S.seen = unlocked().map(q => q.key) } // ค�
 const isNew = key => !(S.seen || []).includes(key);
 const newList = cat => { seenInit(); return unlocked().filter(q => isNew(q.key) && (!cat || q.cat === cat)) };
 function markSeen(cat) { const n = newList(cat); if (n.length) { S.seen.push(...n.map(q => q.key)); save(S) } }
-function navBadge() { if (!S) return; const n = newList().length, na = AC.readyCount(S), no = OR.readyN(S), tg = document.querySelector('#nav .navTog'); if (tg) tg.classList.toggle('dot', n + na + no > 0);
-  for (const [id, c] of [['build', n], ['ach', na], ['ord', no]]) { const el = document.querySelector(`#nav [data-tab="${id}"]`); if (!el) continue; let b = el.querySelector('.nb'); if (!c) { b && b.remove(); continue } if (!b) { b = document.createElement('i'); b.className = 'nb'; el.appendChild(b) } b.textContent = c } }
+function navBadge() { if (!S) return; const n = newList().length, na = AC.readyCount(S), no = OR.readyN(S), tg = document.querySelector('#nav .navTog'); if (tg) tg.classList.toggle('dot', n + na + no + upN() > 0);
+  for (const [id, c] of [['build', n], ['ach', na], ['ord', no], ['pets', upN()]]) { const el = document.querySelector(`#nav [data-tab="${id}"]`); if (!el) continue; let b = el.querySelector('.nb'); if (!c) { b && b.remove(); continue } if (!b) { b = document.createElement('i'); b.className = 'nb'; el.appendChild(b) } b.textContent = c } }
 function catalog() { catalog0(); const g = document.querySelector('#buildBar .seg'), o = g && g.querySelector('.on'); if (o && g.scrollWidth > g.clientWidth) g.scrollLeft = o.offsetLeft - (g.clientWidth - o.offsetWidth) / 2 /* แท็บที่เลือกอยู่กลางแถบเสมอ */ }
 function catalog0() {
   // ร้าน (ผู้ออกแบบ 3 ธ.ค.): ฟาร์ม · ไข่ · อาหาร · ตกแต่ง · ขยาย · ไข่/อาหารซื้อเก็บไว้ · ของฟาร์ม/ตกแต่งซื้อแล้ววางทันที
@@ -1232,25 +1232,32 @@ function eggOpen(k, ok) {
 }
 // สัตว์เลี้ยง (ผู้ออกแบบ 4 ธ.ค.): กรอบสี = ขอบ (ขั้นพลัง · ไม่จำกัดเลเวลแล้ว) · ป้าย B/R/E/L = ระดับ · ดาว 3 ดวงต่อขอบ · อัปด้วยเศษชนิดเดียวกัน 40 ชิ้น · แลกน้องที่ยังไม่มี
 let petPage = 0, petOrder = [], petDD = '', petF = { el: '', rar: '', up: 0, pw: 0 }; const PET_PG = 25; /* ตัวกรอง (ผู้ออกแบบ 4 ธ.ค.): ธาตุ · ระดับ · อัปได้ */ /* ผู้ออกแบบ 4 ธ.ค.: 5×5 ต่อหน้า */
-function petsPop(pg = petPage) { /* ผู้ออกแบบ 4 ธ.ค.: จัดเป็นการ์ดแบบหน้าแลกน้อง · แตะการ์ด = ดูรายละเอียด */
-  PL.ensure(S); const all = S.pets, pw = new Map(S.pets.map(p => [p.id, BL.petPower(p)])), list0 = S.pets.slice().sort((a, b) => petF.pw ? pw.get(b.id) - pw.get(a.id) : (S.team.includes(b.id) ? 1 : 0) - (S.team.includes(a.id) ? 1 : 0) || b.lv - a.lv || a.sp - b.sp), sh = sp => S.shard[sp] || 0;
-  const okF = p => (!petF.el || SPECIES[p.sp].el === petF.el) && (!petF.rar || SPECIES[p.sp].rar === petF.rar) && (!petF.up || (!isMaxUp(p) && sh(p.sp) >= UP_SHARD)), list = list0.filter(okF); petOrder = list.map(p => p.id); /* v0.71.3 ⇦ ⇨ หน้าน้องเรียงตามที่เห็น */
-  const elT = v => v ? `${EL_INFO[v][0]} ${ELEM[v]}` : 'ทุกธาตุ', rarT = v => v ? `${rtag0(v)} ${RAR[v].name || v}` : 'ทุกระดับ';
-  const opts = petDD === 'el' ? ['', ...Object.keys(ELEM)].map(v => [v, elT(v)]) : petDD === 'rar' ? ['', 'B', 'R', 'E', 'L'].map(v => [v, rarT(v)]) : [];
-  const dd = (k, t) => `<div class="fdd${petDD === k ? ' open' : ''}${petF[k] ? ' on' : ''}" data-dd="${k}">${t} <i>▾</i></div>`;
-  const filt = `<div class="pflt">${dd('el', elT(petF.el))}${dd('rar', rarT(petF.rar))}<span class="fch${petF.up ? ' on' : ''}" data-pf="up:${petF.up ? 0 : 1}">★ อัปได้</span><span class="fch${petF.pw ? ' on' : ''}" data-pf="pw:${petF.pw ? 0 : 1}">⚡ เรียง</span>
-    ${petDD ? `<div class="fdrop ${petDD}">${opts.map(([v, t]) => `<div class="${petF[petDD] === v ? 'on' : ''}" data-pf="${petDD}:${v}">${t}</div>`).join('')}</div>` : ''}</div>`;
-  const pages = Math.max(1, Math.ceil(list.length / PET_PG)); petPage = Math.max(0, Math.min(pages - 1, pg));
-  const cards = list.slice(petPage * PET_PG, petPage * PET_PG + PET_PG).map(p => { const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), canUp = !isMaxUp(p) && sh(p.sp) >= UP_SHARD;
-    return `<div class="it pit${on ? ' on' : ''}" data-pi="${p.id}" style="border-color:${B.col}">${on ? '<em class="tm">✓ ทีม</em>' : ''}${canUp ? '<em class="new">อัปได้</em>' : ''}<b>${pic(p.sp, 40)}${rtag(p.sp)}</b><div>${petName(p)}</div><small>Lv ${p.lv}/${cap}</small><small>${starTxt(p)} <span class="ppw">⚡${pw.get(p.id)}</span></small><i class="tbar"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></i></div>` }).join('');
-  pop(`<h2>🐾 สัตว์เลี้ยง <span class="s">ทีม ${S.team.length}/${TEAM} ${powTag(teamPow())}</span></h2><div class="btn sec albb" data-alb>📖 สมุดการ์ด ${CT.count(S)}/${SPECIES.length}${CT.canClaim(S) ? ' <em class="new">💎</em>' : ''}</div>${filt}${list.length ? `<div class="pgrid">${cards}</div><div class="pnav"><div class="btn ${petPage ? '' : 'off'}" data-pg="${petPage - 1}">◀</div><b>${petPage + 1} / ${pages}</b><div class="btn ${petPage < pages - 1 ? '' : 'off'}" data-pg="${petPage + 1}">▶</div></div>` : `<div class="s pempty">${all.length ? 'ไม่มีน้องที่ตรงตัวกรอง' : 'ยังไม่มีสัตว์'}</div>`}
+const upN = () => S ? S.pets.filter(p => !isMaxUp(p) && (S.shard[p.sp] || 0) >= UP_SHARD).length : 0; /* 🔴 จุดแดงปุ่ม 🐾 */
+function petsPop() { /* v0.72.4 ผู้ออกแบบ 9 ธ.ค.: การ์ดใหญ่แถวละ 3 เลื่อนยาว · มุมซ้าย ⚔️พลัง ธาตุ ระดับ · มุมขวา ✓ ทีม / 🐾 ทำงาน / 🧭 สำรวจ · อัปได้ ขอบล่าง · เรียง ทีมก่อน → พลังมาก · v0.72.5 📖 สมุด (ซ้าย) + 🔍 กรอง (ขวา) เป็นปุ่มกลม */
+  PL.ensure(S); const pw = new Map(S.pets.map(p => [p.id, BL.petPower(p)])), sh = sp => S.shard[sp] || 0, work = new Map(Object.entries(S.jobs || {}).flatMap(([k, j]) => (j.pets || []).map(id => [id, k])));
+  const okF = p => (!petF.el || SPECIES[p.sp].el === petF.el) && (!petF.rar || SPECIES[p.sp].rar === petF.rar) && (!petF.up || (!isMaxUp(p) && sh(p.sp) >= UP_SHARD)), nF = (petF.el ? 1 : 0) + (petF.rar ? 1 : 0) + (petF.up ? 1 : 0);
+  const list = S.pets.filter(okF).sort((a, b) => (S.team.includes(b.id) ? 1 : 0) - (S.team.includes(a.id) ? 1 : 0) || pw.get(b.id) - pw.get(a.id) || a.sp - b.sp); petOrder = list.map(p => p.id);
+  const cards = list.map(p => { const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), canUp = !isMaxUp(p) && sh(p.sp) >= UP_SHARD, el = SPECIES[p.sp].el, wk = work.get(p.id), aw = !on && !wk && PL.away(S, p.id);
+    const tag = on ? '<em class="tm">✓ ทีม</em>' : wk ? '<em class="tm wk">🐾 ทำงาน</em>' : aw ? '<em class="tm aw">🧭 สำรวจ</em>' : '';
+    return `<div class="it pit pc3${on ? ' on' : ''}" data-pi="${p.id}" style="border-color:${B.col};background:${EL_BG[el] || '#fff'}">${tag}${canUp ? '<em class="new">อัปได้</em>' : ''}<div class="pcl"><span class="ppw">⚔️${pw.get(p.id)}</span><span class="pel">${EL_INFO[el][0]}</span>${rtag(p.sp)}</div><b>${pic(p.sp, 64)}</b><div>${petName(p)}</div><small>Lv ${p.lv}/${cap}</small><small>${starTxt(p)}</small><i class="tbar"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></i></div>` }).join('');
+  pop(`<div class="phead pph"><div class="btn sec pup" data-alb>📖<small>สมุด ${CT.count(S)}/${SPECIES.length}</small>${CT.canClaim(S) ? '<i class="rdot"></i>' : ''}</div><h2>🐾 สัตว์เลี้ยง</h2><div class="s">ทีม ${S.team.length}/${TEAM} ${powTag(teamPow())}</div><div class="btn ${nF ? 'gold' : 'sec'} pfeed" data-pflt>🔍<small>${nF ? 'กรอง ' + nF : 'กรอง'}</small></div></div>
+    ${nF ? `<div class="s pfln">แสดง ${list.length}/${S.pets.length} ตัว · <u data-pclr>ล้างตัวกรอง</u></div>` : ''}${list.length ? `<div class="pgrid3">${cards}</div>` : `<div class="s pempty">${S.pets.length ? 'ไม่มีน้องที่ตรงตัวกรอง' : 'ยังไม่มีน้อง · ได้น้องจาก 🥚 ไข่ หรือ 🃏 จับภูตป่า'}</div>`}
     <div class="wfx" data-x>✕</div>`, e => {
     if (e.target.closest('[data-alb]')) return albumPop();
-    const d = e.target.closest('[data-dd]'); if (d) { petDD = petDD === d.dataset.dd ? '' : d.dataset.dd; return petsPop() }
-    const f = e.target.closest('[data-pf]'); if (f) { const [k, v] = f.dataset.pf.split(':'); petF[k] = k === 'up' || k === 'pw' ? +v : v; petDD = ''; return petsPop(0) }
-    if (petDD) { petDD = ''; return petsPop() } /* แตะที่อื่น = ปิดลิ้นชัก */
-    const g = e.target.closest('[data-pg]'); if (g) { const n = +g.dataset.pg; if (n >= 0 && n < pages && n !== petPage) petsPop(n); return }
+    if (e.target.closest('[data-pflt]')) return petFiltPop();
+    if (e.target.closest('[data-pclr]')) { petF = { el: '', rar: '', up: 0, pw: 0 }; return petsPop() }
     const c = e.target.closest('[data-pi]'); if (c) return petInfo(+c.dataset.pi) });
+}
+function petFiltPop() { /* 🔍 v0.72.5 กรองน้อง: ธาตุ · ระดับ · อัปได้ */
+  const sh = sp => S.shard[sp] || 0, n = f => S.pets.filter(p => (!f.el || SPECIES[p.sp].el === f.el) && (!f.rar || SPECIES[p.sp].rar === f.rar) && (!f.up || (!isMaxUp(p) && sh(p.sp) >= UP_SHARD))).length;
+  const ch = (k, v, t) => `<span class="fch${petF[k] === v ? ' on' : ''}" data-pf="${k}:${v}">${t}</span>`;
+  pop(`<h2>🔍 กรองน้อง</h2><div class="pfg"><b>ธาตุ</b><div>${ch('el', '', 'ทั้งหมด')}${Object.keys(ELEM).map(k => ch('el', k, `${EL_INFO[k][0]} ${ELEM[k]}`)).join('')}</div>
+    <b>ระดับ</b><div>${ch('rar', '', 'ทั้งหมด')}${['B', 'R', 'E', 'L'].map(r => ch('rar', r, `${rtag0(r)} ${RAR[r].name || r}`)).join('')}</div>
+    <b>อื่นๆ</b><div>${ch('up', 0, 'ทุกตัว')}${ch('up', 1, '★ อัปได้')}</div></div>
+    <div class="btn big" data-pfok style="margin-top:12px">ดู ${n(petF)} ตัว</div><div class="btn big sec" data-pclr style="margin-top:8px">ล้างตัวกรอง</div>`, e => {
+    const f = e.target.closest('[data-pf]'); if (f) { const [k, v] = f.dataset.pf.split(':'); petF[k] = k === 'up' ? +v : v; return petFiltPop() }
+    if (e.target.closest('[data-pclr]')) { petF = { el: '', rar: '', up: 0, pw: 0 }; return petsPop() }
+    if (e.target.closest('[data-pfok]')) return petsPop() });
 }
 function petInfo(id, dir) {
   petDD = '';

@@ -292,6 +292,21 @@ body.navBar #buildBar,body.navBar #ghostBar{bottom:calc(68px + env(safe-area-ins
 .eback{left:50%;right:auto;width:52px;height:52px;transform:translateX(-50%);border-radius:50%;background:#fff;border:3px solid #e0d0a8;box-shadow:0 3px 0 #d8c8a0;font-size:22px;font-weight:900}
 .eback:active,body.navBar #nav:active{transform:translateX(-50%) scale(.94)}
 .sfoot{height:calc(68px + env(safe-area-inset-bottom))}.stop{bottom:calc(20px + env(safe-area-inset-bottom))}.smap{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+
+/* 🐾 v0.72.4 หน้าสัตว์: การ์ดใหญ่แถวละ 3 เลื่อนยาว */
+.pgrid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 2px 10px;max-height:calc(100vh - 290px);overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:6px}
+.pit.pc3{width:auto!important;min-width:0!important;margin:0!important;height:150px;font-size:14px;padding:6px 2px 4px;position:relative}
+.pit.pc3 .pic{width:64px!important;height:64px!important}.pit.pc3 b{display:block;padding-left:14px;margin-top:4px}
+.pit.pc3 small{font-size:12px}.pit.pc3 .tm{left:auto;right:-4px}
+.pit.pc3 .new{top:auto;bottom:-7px;right:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
+.pcl{position:absolute;top:3px;left:4px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;line-height:1.1;font-size:13px;font-weight:900;color:#a8781a;z-index:1}
+.pcl .pel{font-size:20px}@media (max-height:500px){.pgrid3{max-height:calc(100vh - 215px)}}.pcl .rtag{position:static;margin:2px 0 0}
+
+/* 🔍 v0.72.5 หน้าสัตว์: 📖 ซ้าย · 🔍 ขวา · ป้ายทำงาน/สำรวจ */
+.pph{padding-bottom:6px;min-height:62px;justify-content:center}.pph h2{margin:0}.pph .pup small,.pph .pfeed small{font-size:9px;font-weight:800;margin-top:2px;white-space:nowrap}
+.pit.pc3 .tm.wk{background:#e8902a}.pit.pc3 .tm.aw{background:#3a8ad8}
+.pfln{text-align:center;margin:2px 0 0}.pfln u{color:#c85a3a;font-weight:800;cursor:pointer}
+.pfg{display:grid;grid-template-columns:52px 1fr;gap:10px 6px;align-items:start;margin-top:6px}.pfg>b{font-size:13px;padding-top:6px}.pfg>div{display:flex;flex-wrap:wrap;gap:6px}.pfg .fch{padding:6px 10px}
 </style></head>
 <body>
 <div id="app">
