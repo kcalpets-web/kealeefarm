@@ -4,7 +4,15 @@
 import { FOODS } from '../data/pets.js';
 import { CROPS } from '../data/farm.js';
 import * as JB from '../job/logic.js';
+import { canPay, pay } from '../farm/logic.js';
 export const POT = { ms: 3600e3, hungry: 20 };
+/* ⬆ v0.63 อัปหม้อ (ร่าง PLAN-v1 8 ธ.ค.): ขั้นสูง = ต้มนานขึ้น · s.potLv (0 = ขั้น 1) */
+export const POT_LVS = [{ h: 1 }, { h: 2, up: { plank: 20, brick: 10, coin: 1000 } }, { h: 4, up: { bar_fe: 10, coin: 4000 } }, { h: 8, up: { bar_ag: 10, coin: 12000 } }];
+export const lvOf = s => Math.max(0, Math.min(s.potLv || 0, POT_LVS.length - 1));
+export const hOf = s => POT_LVS[lvOf(s)].h, msOf = s => hOf(s) * 3600e3;
+export const upCost = s => (POT_LVS[lvOf(s) + 1] || {}).up || null;
+export const canUp = s => { const c = upCost(s); return !!c && hasPot(s) && canPay(s, c) };
+export function upgrade(s) { const c = upCost(s); if (!c || !hasPot(s) || !pay(s, c)) return false; s.potLv = lvOf(s) + 1; return true } /* กำลังต้มอยู่ = รอบนี้เวลาเท่าเดิม */
 const base = k => k.replace(/_q\d$/, '');
 export const isFood = k => !!FOODS[k] || !!CROPS[base(k)];
 export const en = k => FOODS[k] ? FOODS[k].en || 1 : (CROPS[base(k)] || {}).en || 1;
@@ -15,7 +23,7 @@ export const keys = s => [...Object.keys(FOODS).filter(k => (s.food || {})[k] > 
 export const hasPot = s => (s.objs || []).some(o => o.k === 'granary');
 export const active = (s, now = Date.now()) => !!(s.pot && s.pot.end > now);
 export const left = (s, now = Date.now()) => s.pot ? Math.max(0, s.pot.end - now) : 0;
-export function start(s, k, now = Date.now()) { if (!hasPot(s) || active(s, now) || !isFood(k) || !have(s, k)) return false; s.pot = { k, st: now, end: now + POT.ms, ate: 0, n: 0 }; s.stat = s.stat || {}; s.stat.pot = (s.stat.pot || 0) + 1; return true }
+export function start(s, k, now = Date.now()) { if (!hasPot(s) || active(s, now) || !isFood(k) || !have(s, k)) return false; s.pot = { k, st: now, end: now + msOf(s), ate: 0, n: 0 }; s.stat = s.stat || {}; s.stat.pot = (s.stat.pot || 0) + 1; return true }
 export function stop(s) { if (!s.pot) return false; s.potLast = { k: s.pot.k, ate: s.pot.ate, n: s.pot.n }; delete s.pot; return true }
 /* น้องที่ทำงานอยู่ [site, pet] */
 export const workers = s => Object.entries(s.jobs || {}).flatMap(([site, j]) => (j.pets || []).map(id => [site, (s.pets || []).find(p => p.id === id)])).filter(([, p]) => p);

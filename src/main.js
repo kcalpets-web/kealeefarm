@@ -1558,7 +1558,7 @@ function tmrTick() {
     const [cx, cz] = view.nodePos(o), [x, y] = view.toScreen(cx, 2.3, cz); el.style.left = x + 'px'; el.style.top = y + 'px' }
   if (!off && now - potT > 1000) { potT = now; potRun(now) }
   /* 🍲 หม้อยักษ์กำลังต้ม: ไอคอนกลมเหนือหม้อ (วง = เวลาที่ผ่านไป) */
-  if (!off && S.pot) { const o = S.objs.find(q => q.k === 'granary'); if (o) { const id = 'pot'; seen.add(id); const pc = Math.min(100, (1 - POT.left(S, now) / POT.POT.ms) * 100), html = `<div class="pbub"><i><span>${itIc(S.pot.k)}</span></i></div>`;
+  if (!off && S.pot) { const o = S.objs.find(q => q.k === 'granary'); if (o) { const id = 'pot'; seen.add(id); const pc = Math.min(100, (1 - POT.left(S, now) / (S.pot.end - S.pot.st)) * 100), html = `<div class="pbub"><i><span>${itIc(S.pot.k)}</span></i></div>`;
     let el = tmrEl[id]; if (!el) { el = tmrEl[id] = document.createElement('div'); el.className = 'tmrw'; el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { e.stopPropagation(); potPop() }; $('ov').appendChild(el) }
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html } el.firstChild && el.firstChild.style.setProperty('--p', Math.round(pc * 10) / 10 + '%'); const [cx, cz] = view.nodePos(o), [x, y] = view.toScreen(cx, 2.6, cz); el.style.left = x + 'px'; el.style.top = y + 'px' } }
   /* 🐾 v0.59 ผู้ออกแบบ 8 ธ.ค.: น้องที่ว่างงาน (เดินเล่น) มีไอคอนเหนือหัวบอกเหตุ · 📦 ของเต็ม/เสร็จรอเก็บ · 😫 หมดแรง · 💤 ยังไม่สั่งงาน · แตะ = เปิดหน้างาน */
@@ -1674,7 +1674,7 @@ let potSel = null, potPick = false;
 function potPop() { const now = Date.now(); potRun(now); const P = S.pot, ks = POT.keys(S), again = () => potPop(); if (potSel && !ks.includes(potSel)) potSel = null;
   const hung = POT.hungry(S).length, wk = POT.workers(S).length, ic = k => itIc(k);
   let body;
-  if (P) { const lt = POT.left(S, now), pc = Math.min(100, (1 - lt / POT.POT.ms) * 100);
+  if (P) { const lt = POT.left(S, now), pc = Math.min(100, (1 - lt / (S.pot.end - S.pot.st)) * 100);
     body = `<div class="phead wfh"><div class="pcirc potc on">${ic(P.k)}</div><div class="pen">${itNm(P.k)} · เหลือ ${fmt(POT.have(S, P.k))}</div></div>
       <div class="prun"><b>🔥 กำลังต้ม</b><small data-potl>⏱ ${hms(lt / 1000)}</small><i class="tbar"><i data-potb style="width:${pc}%"></i></i></div>
       <div class="s" style="text-align:center;margin-top:6px">น้องที่ทำงานอยู่และหิว (พลังงานต่ำกว่า ${POT.POT.hungry}) จะเดินมากินเองจนอิ่ม · มาแล้ว ${P.n} ครั้ง (${fmt(P.ate)} ชิ้น)<br>น้องทำงาน ${wk} ตัว${hung ? ` · หิวตอนนี้ ${hung} ตัว` : ''}</div>
@@ -1682,14 +1682,17 @@ function potPop() { const now = Date.now(); potRun(now); const P = S.pot, ks = P
   else { const L = S.potLast;
     body = `<div class="phead wfh"><div class="pcirc potc ${potSel ? '' : 'empty'}" data-padd>${potSel ? ic(potSel) : '<b>＋</b>'}${potSel ? '<i class="pswap">⟳</i>' : ''}</div><div class="pen">${potSel ? `${itNm(potSel)} · มี ${fmt(POT.have(S, potSel))} · ⚡${POT.en(potSel)}/ชิ้น` : 'แตะ ＋ เลือกวัตถุดิบ 1 อย่าง'}</div></div>
       ${potPick || !potSel ? (ks.length ? `<div class="pcards">${ks.map(k => `<div class="pcd ${k === potSel ? 'on' : ''}" data-pk="${k}"><b>${ic(k)}</b><span>${fmt(POT.have(S, k))}</span><small>⚡${POT.en(k)}</small></div>`).join('')}</div>` : '<div class="s" style="padding:14px;text-align:center">ไม่มีผัก/อาหาร · ปลูกที่ 🌱 แปลงผัก</div>') : ''}
-      <div class="s" style="text-align:center;margin-top:6px">ต้ม 1 ชม. · น้องที่ทำงานอยู่และหิว (พลังงานต่ำกว่า ${POT.POT.hungry}) จะเดินมากินเองจนอิ่ม · หม้อหยิบของจากคลังเท่าที่น้องกิน<br>หมดเวลาแล้วต้องป้อนเองที่หน้างาน 🍲${hung ? `<br><b style="color:#d04a3a">น้องหิวตอนนี้ ${hung} ตัว</b>` : ''}${L ? `<br>รอบที่แล้ว: น้องมากิน ${L.n} ครั้ง (${itIc(L.k)}×${fmt(L.ate)})` : ''}</div>
-      <div class="btn big ${potSel ? 'gold' : 'off'}" data-pgo style="margin-top:10px">🍲 ทำอาหาร (1 ชม.)</div>` }
-  pop(`<h2>🍲 หม้อยักษ์</h2><div class="pbody">${body}</div><div class="wfx" data-x>✕</div>`, e => {
+      <div class="s" style="text-align:center;margin-top:6px">ต้ม ${POT.hOf(S)} ชม. · น้องที่ทำงานอยู่และหิว (พลังงานต่ำกว่า ${POT.POT.hungry}) จะเดินมากินเองจนอิ่ม · หม้อหยิบของจากคลังเท่าที่น้องกิน<br>หมดเวลาแล้วต้องป้อนเองที่หน้างาน 🍲${hung ? `<br><b style="color:#d04a3a">น้องหิวตอนนี้ ${hung} ตัว</b>` : ''}${L ? `<br>รอบที่แล้ว: น้องมากิน ${L.n} ครั้ง (${itIc(L.k)}×${fmt(L.ate)})` : ''}</div>
+      <div class="btn big ${potSel ? 'gold' : 'off'}" data-pgo style="margin-top:10px">🍲 ทำอาหาร (${POT.hOf(S)} ชม.)</div>` }
+  const lv = POT.lvOf(S), uc = POT.upCost(S), nx = POT.POT_LVS[lv + 1];
+  const upR = `<div class="row" style="margin-top:8px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>หม้อขั้น ${lv + 1}/${POT.POT_LVS.length} · ต้ม ${POT.hOf(S)} ชม.</b><div class="s">${nx ? `ขั้น ${lv + 2}: ต้ม ${nx.h} ชม. · ${cost(uc)}` : '⭐ ขั้นสูงสุดแล้ว'}</div></div>${nx ? `<div class="btn ${POT.canUp(S) ? 'gold' : 'off'}" data-potup>อัป</div>` : ''}</div>`;
+  pop(`<h2>🍲 หม้อยักษ์ <span class="s">ขั้น ${lv + 1}</span></h2><div class="pbody">${body}${upR}</div><div class="wfx" data-x>✕</div>`, e => {
+    if (e.target.closest('[data-potup]')) { if (!POT.upgrade(S)) return toast(uc ? 'ของไม่พอ: ' + cost(uc) : 'ขั้นสูงสุดแล้ว'); sfx('pop'); toast(`⬆ หม้อยักษ์ขั้น ${POT.lvOf(S) + 1}! ต้มได้ ${POT.hOf(S)} ชม.${S.pot ? ' (รอบหน้า)' : ''}`); after(); return again() }
     if (e.target.closest('[data-padd]')) { potPick = !potPick || !potSel; return again() }
     const k = e.target.closest('[data-pk]'); if (k) { potSel = k.dataset.pk; potPick = false; return again() }
-    if (e.target.closest('[data-pgo]')) { if (!potSel) { potPick = true; return toast('แตะ ＋ เลือกวัตถุดิบก่อน') } if (!POT.start(S, potSel)) return toast('เริ่มไม่ได้ · ตรวจของในคลัง'); sfx('pop'); toast(`🍲 เริ่มต้ม${itNm(potSel)} · 1 ชม.`); potRun(Date.now()); after(); view.sync && view.sync(); return again() }
+    if (e.target.closest('[data-pgo]')) { if (!potSel) { potPick = true; return toast('แตะ ＋ เลือกวัตถุดิบก่อน') } if (!POT.start(S, potSel)) return toast('เริ่มไม่ได้ · ตรวจของในคลัง'); sfx('pop'); toast(`🍲 เริ่มต้ม${itNm(potSel)} · ${POT.hOf(S)} ชม.`); potRun(Date.now()); after(); view.sync && view.sync(); return again() }
     if (e.target.closest('[data-pstop]')) { POT.stop(S); after(); view.sync && view.sync(); toast('หยุดต้มแล้ว'); return again() } });
-  curPop = 'pot'; clearTimeout(potPop.t); if (P) { const tok = curPop; potPop.t = setTimeout(function tk() { if (!modal.classList.contains('on') || curPop !== tok) return; const n2 = Date.now(); if (!S.pot) return again(); const lt = POT.left(S, n2), l = modal.querySelector('[data-potl]'), b = modal.querySelector('[data-potb]'); if (l) l.textContent = '⏱ ' + hms(lt / 1000); if (b) b.style.width = Math.min(100, (1 - lt / POT.POT.ms) * 100) + '%'; potPop.t = setTimeout(tk, 1000) }, 1000) } }
+  curPop = 'pot'; clearTimeout(potPop.t); if (P) { const tok = curPop; potPop.t = setTimeout(function tk() { if (!modal.classList.contains('on') || curPop !== tok) return; const n2 = Date.now(); if (!S.pot) return again(); const lt = POT.left(S, n2), l = modal.querySelector('[data-potl]'), b = modal.querySelector('[data-potb]'); if (l) l.textContent = '⏱ ' + hms(lt / 1000); if (b) b.style.width = Math.min(100, (1 - lt / (S.pot.end - S.pot.st)) * 100) + '%'; potPop.t = setTimeout(tk, 1000) }, 1000) } }
 /* ทุกวินาที: ป้อนน้องหิว → น้องเดินมากิน · ต้มเสร็จ = ภาพหม้อเปลี่ยน */
 let potT = 0;
 function potRun(now = Date.now()) { if (!S || !S.pot) return; const was = !!S.pot, fed = POT.tick(S, now); for (const f of fed) view && view.potEat && view.potEat(f.id); if (fed.length) after();
