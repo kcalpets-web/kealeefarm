@@ -19,7 +19,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const pids = await ev(() => { const S = __kf.S; Object.assign(S.inv, { wood: 999, stone: 999, coin: 99999, coal: 99 }); const out = [];
     for (const sp of [0, 1, 2]) { const p = { id: ++S.seq, sp, lv: 5, exp: 0, b: 0, st: 0 }; S.pets.push(p); out.push(p.id) } return out });
   /* 🪵 ร้าน: โรงผลิตไม้ (สร้างได้ 1 หลังที่ Lv 1) */
-  await ev(() => __kf.nav('build')); await W(400); await ev(() => { const c = document.querySelector('[data-cat="farm"]'); c && c.click() }); await W(300);
+  await ev(() => __kf.nav('build')); await W(400); await ev(() => { const c = document.querySelector('[data-cat="deco"]'); c && c.click() }); await W(300);
   if (await ev(() => !!document.querySelector('[data-b="mill"]'))) errs.push('v0.70 ร้านต้องไม่มีโรงผลิตไม้'); await shot('j1-shop'); await close(); await ev(() => __kf.nav('farm')); await W(300);
   const id = await ev(() => { const F = __kf.logic, S = __kf.S, o = S.objs.find(o => o.k === 'mill'), r = F.clearWild(S, o.id); __kf.sync(); return r.o ? o.id : -1 /* v0.70 ถาง */ });
   if (id < 0) errs.push('วางโรงผลิตไม้ไม่ได้');

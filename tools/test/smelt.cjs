@@ -15,7 +15,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.goto('http://kf.local/kealeefarm/'); await W(1200); await p.click('[data-l="guest"]'); await W(400); await p.fill('#nm', 'น้อง'); await p.click('#goB'); await W(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await W(2600); await p.click('#hOk'); await ev(() => { if (__kf.S) __kf.S.noAuto = 1 }); await W(500);
   /* ร้าน: Lv 6 เห็นเตาหลอม */
   await ev(() => { const S = __kf.S; S.lv = 6; Object.assign(S.inv, { stone: 40, brick: 12, coin: 5000 }); __kf.nav('build') }); await W(400);
-  await ev(() => { const c = document.querySelector('[data-cat="farm"]'); c && c.click() }); await W(300);
+  await ev(() => { const c = document.querySelector('[data-cat="deco"]'); c && c.click() }); await W(300);
   if (await ev(() => !!document.querySelector('[data-b="furnace"]'))) errs.push('v0.70 ร้านไม่ขายเตาหลอม'); await shot('s1-shop');
   await ev(() => __kf.nav('farm')); await W(300);
   /* วางเตา (ตรรกะ) → แตะ = ไอคอน → เปิดหน้าเตา */

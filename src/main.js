@@ -378,18 +378,21 @@ function islPicture(kid, big) { /* big = ภาพใหญ่ไว้ตรว
 const W_POS = [[38, 0], [62, 1], [38, 2], [62, 3]]; /* ตำแหน่งเกาะ (% จากซ้าย · ลำดับจากล่างขึ้นบน) */
 function openWorld() {
   SL.ensure(S); stg = { kid: 'world' }; if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
-  const STEP = 330, BASE = 230, H = BASE * 2 + (KINGDOMS.length - 1) * STEP, y = i => H - BASE - i * STEP, cur = Math.max(0, KINGDOMS.findIndex(K => !(IL.has(K.id) ? IL.ensure(S, K.id).frag >= FRAG_NEED : SL.best(S, K.id, 10))));
+  const U = $('stgUi'), W = U.clientWidth || 390, VH = U.clientHeight || 844, wide = W > VH; /* 📐 v0.72.2 จอแนวนอน: เกาะเรียงซ้าย→ขวา ย่อให้พอดีความสูง เห็นทั้งแผนที่ */
+  const cur = Math.max(0, KINGDOMS.findIndex(K => !(IL.has(K.id) ? IL.ensure(S, K.id).frag >= FRAG_NEED : SL.best(S, K.id, 10))));
+  const AV = VH - 130, sc = wide ? Math.max(.4, Math.min(1, AV / 340)) : 1, SX = 290 * sc, H = wide ? AV : 230 * 2 + (KINGDOMS.length - 1) * 330, WW = wide ? Math.max(W, SX * (KINGDOMS.length - 1) + 260 * sc) : W;
+  const px = i => wide ? (WW - SX * (KINGDOMS.length - 1)) / 2 + i * SX : (W_POS[i] || [50])[0] * W / 100, y = i => wide ? AV / 2 - 14 * sc + (i % 2 ? -1 : 1) * AV * .06 : H - 230 - i * 330;
   const open = K => IL.has(K.id) ? IL.islandOpen(S, K.id) : SL.kOpen(S, K.id);
-  const isles = KINGDOMS.map((K, i) => { const [x] = W_POS[i] || [50], o = open(K), has = IL.has(K.id), st = SL.stars(S, K.id), fr = has ? IL.ensure(S, K.id).frag : 0;
+  const isles = KINGDOMS.map((K, i) => { const o = open(K), has = IL.has(K.id), st = SL.stars(S, K.id), fr = has ? IL.ensure(S, K.id).frag : 0;
     const pic = o && has ? `<img class="wpic" src="${islPicture(K.id)}">` : `<div class="wblob ${o ? K.id : 'lock'}"><span>${o ? K.ic : '☁️'}</span></div>`;
     const sub = !o ? `🔒 ${i && IL.has(KINGDOMS[i - 1].id) ? `🗺️ เศษแผนที่${KINGDOMS[i - 1].name} ${IL.ensure(S, KINGDOMS[i - 1].id).frag}/${FRAG_NEED}` : 'ผ่านเกาะก่อนหน้าก่อน'}` : `⭐ ${st}/${STAR_MAX(K.id)}${has ? ` · 🗺️ ${fr}/${FRAG_NEED}` : ' · แผนที่ด่าน'}`;
-    return `<div class="wisl ${o ? '' : 'lock'} ${i === cur ? 'cur' : ''}" data-wk="${K.id}" style="left:${x}%;top:${y(i)}px">${pic}${i === cur && o ? '<i class="wboat">⛵</i>' : ''}<div class="wname"><b>${K.ic} ${K.name}</b><small>${sub}</small></div>${XL.isOpen(S, K.id) ? wActs(K.id) : ''}</div>` }).join('');
-  const W = $('stgUi').clientWidth || 390, route = KINGDOMS.slice(1).map((_, i) => { const x0 = (W_POS[i] || [50])[0] * W / 100, x1 = (W_POS[i + 1] || [50])[0] * W / 100, y0 = y(i), y1 = y(i + 1);
-    return `<path d="M${x0} ${y0 - 60} C ${x0} ${(y0 + y1) / 2}, ${x1} ${(y0 + y1) / 2}, ${x1} ${y1 + 90}" class="${i < cur ? 'on' : ''}"/>` }).join('');
+    return `<div class="wisl ${o ? '' : 'lock'} ${i === cur ? 'cur' : ''}" data-wk="${K.id}" style="left:${px(i)}px;top:${y(i)}px${sc < 1 ? `;transform:translate(-50%,-50%) scale(${sc.toFixed(3)})` : ''}">${pic}${i === cur && o ? '<i class="wboat">⛵</i>' : ''}<div class="wname"><b>${K.ic} ${K.name}</b><small>${sub}</small></div>${XL.isOpen(S, K.id) ? wActs(K.id) : ''}</div>` }).join('');
+  const route = KINGDOMS.slice(1).map((_, i) => { const x0 = px(i), x1 = px(i + 1), y0 = y(i), y1 = y(i + 1);
+    return wide ? `<path d="M${x0 + 110 * sc} ${y0} C ${(x0 + x1) / 2} ${y0}, ${(x0 + x1) / 2} ${y1}, ${x1 - 110 * sc} ${y1}" class="${i < cur ? 'on' : ''}"/>` : `<path d="M${x0} ${y0 - 60} C ${x0} ${(y0 + y1) / 2}, ${x1} ${(y0 + y1) / 2}, ${x1} ${y1 + 90}" class="${i < cur ? 'on' : ''}"/>` }).join('');
   const tot = KINGDOMS.reduce((a, K) => a + SL.stars(S, K.id), 0), totM = KINGDOMS.reduce((a, K) => a + STAR_MAX(K.id), 0);
-  $('stgUi').className = 'on world'; $('stgUi').innerHTML = `<div class="smap"><div class="spath" style="height:${H}px"><svg class="wroute" width="${W}" height="${H}">${route}</svg>${isles}</div></div><div class="sfoot"></div><div class="stop"><span class="pill">🗺️ แผนที่โลก</span><span class="pill">⭐ ${tot}/${totM}</span></div>
+  $('stgUi').className = 'on world' + (wide ? ' wide' : ''); $('stgUi').innerHTML = `<div class="smap"><div class="spath" style="height:${H}px;width:${WW}px"><svg class="wroute" width="${WW}" height="${H}">${route}</svg>${isles}</div></div><div class="sfoot"></div><div class="stop"><span class="pill">🗺️ แผนที่โลก</span><span class="pill">⭐ ${tot}/${totM}</span></div>
     <div class="eback tap" data-sg="back"><b>◀</b>กลับ</div>`;
-  const m = $('stgUi').querySelector('.smap'); m.scrollTop = y(cur) - m.clientHeight * .45;
+  const m = $('stgUi').querySelector('.smap'); if (wide) m.scrollLeft = px(cur) - m.clientWidth / 2; else m.scrollTop = y(cur) - m.clientHeight * .45;
 }
 // ---------- 🧭 ส่งน้องสำรวจ + ⚡ กวาดแคมป์ (ผู้ออกแบบ 7 ธ.ค.) · ตรรกะ src/expe/logic.js ----------
 const hm = ms => { const m = Math.floor(ms / 60e3); return m >= 60 ? `${Math.floor(m / 60)} ชม. ${m % 60} นาที` : `${m} นาที` };
@@ -926,11 +929,11 @@ function nav(t) {
 $('nav').addEventListener('click', e => { if (e.target.closest('[data-back]')) return nav('farm'); if (e.target.closest('[data-tog]')) { localStorage.setItem('kealeefarm_navmenu', $('nav').classList.toggle('hide') ? '0' : '1'); return } const t = e.target.closest('[data-tab]'); if (t) nav(t.dataset.tab === tab && tab === 'build' ? 'farm' : t.dataset.tab) });
 
 // ---------- โหมดสร้าง ----------
-let bcat = 'farm';
+let bcat = 'deco'; /* v0.72.2 ไม่มีแท็บ 🌱 ฟาร์มแล้ว (ที่ผลิตถางในฟาร์ม · เมล็ดอยู่ที่แปลง) */
+const BCATS = ['egg', 'trade', 'shard', 'food', 'mat', 'deco'];
 // ---------- ของใหม่ในร้าน (ผู้ออกแบบ 4 ธ.ค.): ปลดล็อกแล้วแต่ยังไม่เคยเห็น = "ใหม่!" · S.seen = รายการที่เปิดดูแล้ว ----------
 function shopItems() {
   return [...Object.entries(BUILD).filter(([k, b]) => !b.fixed && !b.hide && !b.site && !(b.max === 1 && F.atMax(S, k))).map(([k, b]) => ({ key: 'b:' + k, cat: b.cat, it: b, ic: bic(k), nm: b.name })),
-    ...Object.entries(CROPS).map(([k, c]) => ({ key: 'c:' + k, cat: 'farm', it: c, ic: c.ic, nm: 'เมล็ด' + c.name })),
     ...Object.entries(EGGS).map(([k, e]) => ({ key: 'e:' + k, cat: 'egg', it: e, ic: e.ic, nm: e.name })),
     ...Object.entries(FOODS).filter(([, f]) => !f.noBuy).map(([k, f]) => ({ key: 'f:' + k, cat: 'food', it: f, ic: f.ic, nm: f.name }))];
 }
@@ -944,11 +947,12 @@ function navBadge() { if (!S) return; const n = newList().length, na = AC.readyC
 function catalog() { catalog0(); const g = document.querySelector('#buildBar .seg'), o = g && g.querySelector('.on'); if (o && g.scrollWidth > g.clientWidth) g.scrollLeft = o.offsetLeft - (g.clientWidth - o.offsetWidth) / 2 /* แท็บที่เลือกอยู่กลางแถบเสมอ */ }
 function catalog0() {
   // ร้าน (ผู้ออกแบบ 3 ธ.ค.): ฟาร์ม · ไข่ · อาหาร · ตกแต่ง · ขยาย · ไข่/อาหารซื้อเก็บไว้ · ของฟาร์ม/ตกแต่งซื้อแล้ววางทันที
-  view.setBuild(bcat === 'farm' || bcat === 'deco');
+  if (!BCATS.includes(bcat)) bcat = 'deco';
+  view.setBuild(bcat === 'deco');
   /* ของที่ไม่ต้องวางในฟาร์ม (ไข่ · อาหาร · แลกน้อง) = หน้าร้านเต็มจอ ไม่ต้องเห็นฟาร์ม (ผู้ออกแบบ 4 ธ.ค.) */
   /* ทุกหมวดเต็มจอแบบแลกน้อง ไม่เด้งขึ้นลง (ผู้ออกแบบ 4 ธ.ค.) · เลือกของฟาร์ม/ตกแต่ง → ร้านหลบ เห็นฟาร์มเพื่อวาง (ghostBar) */
   $('buildBar').classList.add('full'); document.body.classList.toggle('shopFull', build && !view.ghost)
-  const seg = `<div class="seg">${[['farm', '🌱 ฟาร์ม'], ['egg', '🥚 ไข่'], ['trade', '🧩 แลกน้อง'], ['shard', '💎 ซื้อเศษ'], ['food', '🍪 อาหาร'], ['mat', '🪵 วัตถุดิบ'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}${c !== bcat && newList(c).length ? '<i class="dot"></i>' : ''}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
+  const seg = `<div class="seg">${[['egg', '🥚 ไข่'], ['trade', '🧩 แลกน้อง'], ['shard', '💎 ซื้อเศษ'], ['food', '🍪 อาหาร'], ['mat', '🪵 วัตถุดิบ'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}${c !== bcat && newList(c).length ? '<i class="dot"></i>' : ''}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
   const NEW = '<em class="new">ใหม่!</em>', fresh = new Set(newList(bcat).map(q => q.key)); setTimeout(() => { markSeen(bcat); navBadge() }, 0); // เห็นแล้วรอบนี้ → รอบหน้าไม่ขึ้น
   if (bcat === 'shard') { /* 💎 ซื้อเศษ แยกจากแลกน้อง (ผู้ออกแบบ 6 ธ.ค.): น้องที่มีแล้ว (อัปดาว/ขอบ) ก่อน · ตามด้วยที่ยังไม่มี (สะสมไว้แลก) */
     $('buildBar').innerHTML = seg + `<div class="cat">${shardCards()}</div><div class="s" style="text-align:center;margin-top:4px">ราคาต่อเศษ 1 ชิ้น: B 1💎 · R 5💎 · E 10💎 · L 15💎 · มี 💎 ${fmt(S.inv.gem || 0)}</div>`; return }
@@ -1602,7 +1606,7 @@ function qTarget() {
   const g = q.go; if (!g) return null;
   if (g.land) { if (build) return el('[data-back]'); const p = view.landPos(g.land); if (!p) return null; const [x, y, on] = view.toScreen(...p), o = $('ov').getBoundingClientRect(); return { x: x + o.left, y: y + o.top } }
   if (g.nav) { if (g.nav === 'build' && build && g.cat) return bcat !== g.cat ? el(`[data-cat="${g.cat}"]`) : el(g.sel); /* v0.60.2 ชี้แท็บในร้าน (เช่น ไข่) */
-    if (g.nav === 'build' && build) return bcat !== 'farm' && g.card ? el('[data-cat="farm"]') : g.card ? el(`[data-b="${g.card}"]`) : el('[data-cat="exp"]');
+    if (g.nav === 'build' && build) return g.card && bcat !== (BUILD[g.card] || {}).cat ? el(`[data-cat="${(BUILD[g.card] || {}).cat}"]`) : g.card ? el(`[data-b="${g.card}"]`) : el('[data-cat="exp"]');
     const b = build ? el('[data-back]') : $('nav').classList.contains('hide') ? el('#nav [data-tog]') : el(`#nav [data-tab="${g.nav}"]`); return b }
   if (build) return null;
   const list = g.deb ? S.debris.filter(d => g.deb.includes(d.k)) : S.objs.filter(o => o.k === g.obj && (!g.empty || !o.crop) && (!g.crop || o.crop) && (g.wild == null || !g.wild === !o.wild)); if (g.wild == null && list.some(o => !o.wild)) list.splice(0, list.length, ...list.filter(o => !o.wild)); /* v0.70 ชี้ที่ใช้ได้ก่อน · ยังรก = ชี้ให้ถาง */
