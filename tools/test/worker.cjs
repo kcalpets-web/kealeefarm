@@ -29,7 +29,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   // ไม่มีงาน = เดินเล่น
   { const a = await ev(() => __kf.view.farmerPos()); await p.waitForTimeout(8000); const b2 = await ev(() => __kf.view.farmerPos()); if (Math.hypot(a[0] - b2[0], a[1] - b2[1]) < .5) errs.push('ว่างแล้วต้องเดินเล่น') }
   // แตะโรงงาน = ไอคอน (ชาวสวนไม่ต้องเดินไป) → แตะไอคอน = เปิด
-  { const s = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'shed'), c = __kf.view.nodePos(o); __kf.view.teleport(c[0], c[1] + 4); return null }); await p.waitForTimeout(600);
+  { const s = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'shed'); delete o.wild; __kf.sync(); /* v0.70 ถาง */ const c = __kf.view.nodePos(o); __kf.view.teleport(c[0], c[1] + 4); return null }); await p.waitForTimeout(600);
     const xy = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'shed'), c = __kf.view.nodePos(o), r = document.getElementById('ov').getBoundingClientRect(), q = __kf.view.toScreen(c[0], 0, c[1]); return [q[0] + r.left, q[1] + r.top] });
     await p.mouse.click(xy[0], xy[1]); await p.waitForTimeout(300); await shot('w4-icon'); const t = await ev(() => document.querySelector('.omenu') ? document.querySelector('.omenu').innerText : '');
     if (!/โรงงาน/.test(t)) errs.push('แตะโรงงานต้องเด้งไอคอน'); else { await p.click('.omenu [data-ob="0"]'); await p.waitForTimeout(300); if (!/โรงงานและคลัง/.test(await ev(() => document.getElementById('modal').innerText))) errs.push('แตะไอคอนต้องเปิดโรงงาน'); await ev(() => document.getElementById('modal').classList.remove('on')) } }
