@@ -60,6 +60,8 @@ const $ = id => document.getElementById(id), app = $('app'), cv = $('c'), ov = $
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const cost = c => Object.entries(c || {}).map(([k, v]) => `${ITEMS[k].ic}${v}`).join(' ');
+/* v0.71.4 ผู้ออกแบบ 10 ธ.ค.: ค่าใช้จ่าย = ใช้/มี (🪵3/200) · ไม่พอ = แดง · เหรียญไม่ต่อท้าย (ดูที่ HUD) */
+const costH = c => Object.entries(c || {}).map(([k, v]) => { const h = (S.inv[k] || 0); return `<span class="chv ${h >= v ? '' : 'bad'}">${ITEMS[k].ic}${fmt(v)}${k === 'coin' ? '' : `<small>/${fmt(h)}</small>`}</span>` }).join(' ');
 /* 🌱 v0.50 แปลง = ที่ผลิต (ผู้ออกแบบ 8 ธ.ค.): ผักที่ปลูกแบบเดิม → งานในคิว · แจกน้องช่วยปลูก 1 ตัว (ธาตุพืช นอกทีม) ประจำแปลงแรก (ครั้งเดียว · ต้องมีน้องตัวแรกแล้ว) */
 function fieldMig(s) { if (!s || !s.objs) return 0; const FC = CR.FIELD_CAP;
   for (const o of s.objs) if (o.k === 'field' && o.crop && o.at && !(o.q && o.q.length)) { const ms = CROPS[o.crop].sec * 1000; o.q = [{ r: 'g_' + o.crop, n: 1, st: o.at, end: o.at + ms, paid: {}, tot: ms, sp: 1 }]; delete o.at }
@@ -451,7 +453,7 @@ function jobPop(site, pickMode = false, back = null) {
     <div class="row" style="margin-top:6px"><span class="ic">📦</span><div style="flex:1;text-align:left"><b>${gotN ? itemsTxt(j.got) : 'ยังไม่มีของ'}</b>${JB.kindOf(site) === 'fish' ? `<div class="s">📖 สมุดปลา ${BEL.bookN(S)} ชนิด · ชนิดใหม่ได้ 💎</div>` : ''}</div><div class="btn ${gotN ? 'gold' : 'off'}" data-jc>เก็บ</div></div>`}
     <div class="s" style="margin:8px 2px 2px">🐾 น้องทำงาน ${ps.length}/${sl}${tiredN ? ` · <b style="color:#d04a3a">😫 เหนื่อย ${tiredN} ตัว หยุดทำงาน</b>` : ''}</div><div class="xgrid">${slotsH}</div>
     ${ps.length ? `<div class="stbtns"><div class="btn ${tiredN ? 'gold' : 'sec'}" data-jfeed>🍲 ให้อาหาร <small>${tiredN ? 'น้องเหนื่อย' : `ทำต่อได้ ~${hlTxt(JB.hoursLeft(S, site))}`}</small></div></div>` : ''}
-    ${nl ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขั้น ${j.lv + 2}: ${nl.crop ? `ปลด ${CROPS[nl.crop].ic} ${CROPS[nl.crop].name}` : st ? (nl.cap ? `ความจุต่อรอบ ${nl.cap}` : `เร็ว ×${nl.sp}`) : `ความจุ ${fmt(nl.cap)}`}${JB.kindOf(site) === 'mine' ? ' · แร่ลึกขึ้น' : JB.kindOf(site) === 'fish' ? ' · ปลาดีขึ้น' : ''}</b><div class="s">${cost(uc)}</div></div><div class="btn ${JB.canUp(S, site) ? 'gold' : 'off'}" data-ju>อัป</div></div>` : '<div class="s" style="text-align:center;margin-top:6px">⭐ ขั้นสูงสุดแล้ว</div>'}
+    ${nl ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขั้น ${j.lv + 2}: ${nl.crop ? `ปลด ${CROPS[nl.crop].ic} ${CROPS[nl.crop].name}` : st ? (nl.cap ? `ความจุต่อรอบ ${nl.cap}` : `เร็ว ×${nl.sp}`) : `ความจุ ${fmt(nl.cap)}`}${JB.kindOf(site) === 'mine' ? ' · แร่ลึกขึ้น' : JB.kindOf(site) === 'fish' ? ' · ปลาดีขึ้น' : ''}</b><div class="s">${costH(uc)}</div></div><div class="btn ${JB.canUp(S, site) ? 'gold' : 'off'}" data-ju>อัป</div></div>` : '<div class="s" style="text-align:center;margin-top:6px">⭐ ขั้นสูงสุดแล้ว</div>'}
     <div class="btn big sec" data-${back ? 'jb' : 'x'} style="margin-top:8px">${back ? 'กลับ' : 'ปิด'}</div>`, e => {
     if (e.target.closest('[data-jb]')) { close(); return back() }
     if (e.target.closest('[data-jadd]')) return again(true);
@@ -1391,7 +1393,7 @@ function prodH(o, list, P) {
   const dup = q => list.some(x => x !== q && P.nm(x) === P.nm(q)) /* สูตรอื่นที่ได้ของเดียวกัน (เช่น ไม้แผ่นจากไม้เนื้อแข็ง) → บอกวัตถุดิบ */;
   const lkc = (P.locked || []).map(q => `<div class="pcd lock" data-plock="${q}"><b>${P.ic(q)}</b><span>${P.nm(q)}</span><small>🔒 Lv ${CR.recipeLock(S, q).lv}</small></div>`).join(''); /* v0.68.2 การ์ด 🔒 ของที่ยังไม่ปลด ต่อท้าย */
   const cards = list.map(q => `<div class="pcd ${q === r ? 'on' : ''} ${P.mx(q) ? '' : 'dim'}" data-pr="${q}"><b>${P.ic(q)}</b><span>${P.nm(q)}</span><small>${P.sub ? P.sub(q) : 'มี ' + fmt(P.own(q))}</small>${dup(q) ? `<i class="pfrom">${Object.keys(CR.RECIPES[q].in).map(P.inIc).join('')}</i>` : ''}</div>`).join('') + lkc;
-  const ins = R ? Object.entries(R.in).map(([k, v]) => `<span class="${P.have(k) >= v * Math.max(1, n) ? '' : 'bad'}">${P.inIc(k)}<i data-pin="${v}">${v * Math.max(1, n)}</i></span>`).join(' ') : '';
+  const ins = R ? Object.entries(R.in).map(([k, v]) => `<span class="chv ${P.have(k) >= v * Math.max(1, n) ? '' : 'bad'}" data-phv="${P.have(k)}">${P.inIc(k)}<i data-pin="${v}">${v * Math.max(1, n)}</i><small>/${fmt(P.have(k))}</small></span>`).join(' ') : '';
   const det = R ? `<div class="pdet"><b>${P.ic(r)} ${P.nm(r)} ${P.field ? '' : `<em data-pnv>×${outN(r) * Math.max(1, n)}</em>`}</b><div class="s">${ins ? `ใช้ ${ins}` : '🆓 ไม่ใช้วัตถุดิบ'}${mx ? '' : ' · <b class="bad">ของไม่พอ</b>'}${capC ? ` · 📦 ความจุต่อรอบ ${capC}` : ''}</div>${P.note ? `<div class="s">${P.note(r)}</div>` : ''}</div>
     ${P.noN ? '' : `<div class="pslide ${mx ? '' : 'off'}"><div class="btn sec cm" data-pm="-1">−</div><small>1</small><input type="range" min="1" max="${Math.max(1, mx)}" value="${Math.max(1, n)}" data-pn ${mx > 1 ? '' : 'disabled'}><small>${mx}</small><div class="btn sec cm" data-pm="1">＋</div></div>`}` : '';
   const j = o && o.q[0]; let st = '', btn;
@@ -1445,7 +1447,7 @@ function prodBind(o, P, again) {
   if (o) siteNav(o);
   { const c = modal.querySelector('.pcards'), on = c && c.querySelector('.pcd.on'); if (c && prodBind.x != null && prodBind.k === key) c.scrollLeft = prodBind.x; else if (on) c.scrollLeft = Math.max(0, on.offsetLeft - c.offsetLeft - 8); if (c) c.onscroll = () => { prodBind.x = c.scrollLeft; prodBind.k = key } } /* แถวเดียวเลื่อนข้าง · จำตำแหน่งตอนวาดใหม่ */
   if (sl) { const upd = () => { const n = pNum[key] = +sl.value, r = pSel[key], R = CR.RECIPES[r]; const v = modal.querySelector('[data-pnv]'); if (v) v.textContent = '×' + outN(r) * n;
-      modal.querySelectorAll('[data-pin]').forEach(i => { const need = +i.dataset.pin * n; i.textContent = need }); const t = modal.querySelector('.ptm [data-ptm]'); if (t && o) t.textContent = hms(R.sec * n / (JB.speed(S, JB.siteOfObj(o)) || 1)) };
+      modal.querySelectorAll('[data-pin]').forEach(i => { const need = +i.dataset.pin * n; i.textContent = need; const sp = i.parentNode; if (sp.dataset.phv != null) sp.classList.toggle('bad', +sp.dataset.phv < need) }); const t = modal.querySelector('.ptm [data-ptm]'); if (t && o) t.textContent = hms(R.sec * n / (JB.speed(S, JB.siteOfObj(o)) || 1)) };
     sl.oninput = upd; sl.onpointerdown = () => { pDrag = 1 }; sl.onpointerup = sl.onpointercancel = sl.onchange = () => { pDrag = 0 }; sl.onclick = e => e.stopPropagation() }
   clearTimeout(prodBind.t); if (!o || !o.q || !o.q.length) return; const tok = curPop;
   if (P.field) { let d0 = CR.doneN(o); prodBind.t = setTimeout(function ft() { if (!modal.classList.contains('on') || curPop !== tok || !o.q[0]) return; const now = Date.now(), d = CR.doneN(o, now); if (d !== d0 && (d0 === 0 || d >= CR.FIELD_CAP)) return again(); d0 = d;
@@ -1544,7 +1546,7 @@ const WILD_TXT = { field: 'ปลูกผักให้น้องกิน',
 function wildPop(o) { const b = BUILD[o.k], lv = F.wildNeed(S, o), c = b.cost || {}, ok = !lv && F.canPay(S, c);
   pop(`<h2>${b.name}</h2><div style="text-align:center"><div class="wicon">${bic(o.k)}</div>
     <div class="s" style="margin:6px 0">${WILD_TXT[o.k] || ''}</div>
-    ${lv ? `<div class="wlock">🔒 ปลดที่ชาวสวน Lv ${lv} <small>(ตอนนี้ Lv ${S.lv})</small></div>` : `<div class="s">เถาวัลย์ปกคลุมอยู่ · ถางแล้วใช้งานได้ทันที</div><div class="s" style="margin-top:4px">ค่าถาง ${cost(c)}</div>`}
+    ${lv ? `<div class="wlock">🔒 ปลดที่ชาวสวน Lv ${lv} <small>(ตอนนี้ Lv ${S.lv})</small></div>` : `<div class="s">เถาวัลย์ปกคลุมอยู่ · ถางแล้วใช้งานได้ทันที</div><div class="s" style="margin-top:4px">ค่าถาง ${costH(c)}</div>`}
     ${lv ? '' : `<div class="btn big ${ok ? 'green' : 'off'}" data-wclear style="margin-top:10px">🪓 ถางเถาวัลย์</div>`}</div><div class="wfx" data-x>✕</div>`, e => {
     if (!e.target.closest('[data-wclear]')) return; const r = F.clearWild(S, o.id); if (!r.o) return toast(r.poor ? 'ของไม่พอ: ' + cost(c) : r.why);
     sfx('pop'); close(); view.sync && view.sync(); view.clearFx && view.clearFx(o); toast(`🌿 ถาง${b.name}แล้ว · ใช้งานได้!`); after(); hud(); if (r.up) lvUp(r.up) }) }
@@ -1781,7 +1783,7 @@ function potPop() { const now = Date.now(); potRun(now); const P = S.pot, ks = P
 function potUpPop(back) { const lv = POT.lvOf(S), uc = POT.upCost(S), nx = POT.POT_LVS[lv + 1], again = () => potUpPop(back);
   pop(`<h2>🍲 หม้อยักษ์ <span class="s">ขั้น ${lv + 1}/${POT.POT_LVS.length}</span></h2>
     <div class="gcap"><b>⏱ ต้มได้รอบละ ${POT.hOf(S)} ชม.</b><small>ขั้นสูงขึ้น = ต้มได้นานขึ้น · น้องทำงานได้นานโดยไม่ต้องป้อนเอง</small></div>
-    ${nx ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขั้น ${lv + 2}: ต้มได้ ${nx.h} ชม.</b><div class="s">${cost(uc)}</div></div><div class="btn ${POT.canUp(S) ? 'gold' : 'off'}" data-potup>อัป</div></div>` : '<div class="s" style="text-align:center;margin-top:8px">⭐ ขั้นสูงสุดแล้ว</div>'}
+    ${nx ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขั้น ${lv + 2}: ต้มได้ ${nx.h} ชม.</b><div class="s">${costH(uc)}</div></div><div class="btn ${POT.canUp(S) ? 'gold' : 'off'}" data-potup>อัป</div></div>` : '<div class="s" style="text-align:center;margin-top:8px">⭐ ขั้นสูงสุดแล้ว</div>'}
     <div class="btn big sec" data-jb style="margin-top:8px">กลับ</div>`, e => {
     if (e.target.closest('[data-jb]')) { close(); return back() }
     if (e.target.closest('[data-potup]')) { if (!POT.upgrade(S)) return toast(uc ? 'ของไม่พอ: ' + cost(uc) : 'ขั้นสูงสุดแล้ว'); sfx('pop'); toast(`⬆ หม้อยักษ์ขั้น ${POT.lvOf(S) + 1}! ต้มได้ ${POT.hOf(S)} ชม.${S.pot ? ' (รอบหน้า)' : ''}`); after(); return again() } }) }
