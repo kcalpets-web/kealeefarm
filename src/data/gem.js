@@ -43,7 +43,7 @@ export function petBonus(p) { const o = { hp: 0, atk: 0, def: 0, spd: 0 }; for (
 
 /* 🏗️ โต๊ะช่างอัญมณี + ของแต่งฟาร์ม 4 ชิ้น (ภาพ BUILD_PARTS ใน src/art/models.js) */
 Object.assign(BUILD, {
-  gembench: { name: 'โต๊ะช่างอัญมณี', ic: '💎', w: 2, d: 2, cost: { plank: 6, bar_ag: 3, coin: 1500 }, lv: GEM.lv, cat: 'farm' },
+  gembench: { name: 'โต๊ะช่างอัญมณี', ic: '💎', w: 2, d: 2, cost: { coin: 2500 }, lv: GEM.lv, cat: 'farm' },
   gemLamp: { name: 'โคมควอตซ์', ic: '💮', w: 1, d: 1, cost: { cg_quartz: 3, bar_fe: 4, coin: 1500 }, lv: 7, cat: 'deco' },
   gemFount: { name: 'น้ำพุอเมทิสต์', ic: '🟪', w: 1, d: 1, cost: { cg_amethyst: 4, bar_ag: 4, coin: 3000 }, lv: 8, cat: 'deco' },
   rubyCat: { name: 'รูปปั้นแมวทับทิม', ic: '🟥', w: 1, d: 1, cost: { cg_ruby: 4, bar_au: 3, coin: 6000 }, lv: 9, cat: 'deco' },

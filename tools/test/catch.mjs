@@ -32,7 +32,7 @@ ok(CT.count(s) === 2 && CT.has(s, B) && !CT.has(s, L), '📖 สมุดกา�
   a.inv.cage2 = 2; delete a.cagev; CT.migrate(a); ok(a.inv.card2 === 2 && !a.inv.cage2 && a.inv.card1 === 3, 'ร่างแรก: กรง → การ์ด · ฟรี 3 ใบ'); }
 /* เซฟเก่า: คอกหายพร้อมคืนของ */
 { const o = F.newFarm('เก่า', {}, rnd); delete o.penx; o.objs.push({ id: 900, k: 'pen', x: 8, z: 8, r: 0, lv: 1, food: { kibble: 4 } }, { id: 901, k: 'pen', x: -8, z: 8, r: 0 }); o.food = {}; const w0 = o.inv.wood || 0, c0 = o.inv.coin;
-  ok(F.migPen(o) === 2 && !o.objs.some(q => q.k === 'pen') && o.food.kibble === 4 && o.inv.wood === w0 + 25 + 60 && o.inv.coin === c0 + 100 + 800 && !F.migPen(o), 'เซฟเก่า: คอกหาย · อาหารคืน · คืนค่าคอกที่ 2 + ค่าขยาย'); }
+  ok(F.migPen(o) === 2 && !o.objs.some(q => q.k === 'pen') && o.food.kibble === 4 && o.inv.wood === w0 + 60 && o.inv.coin === c0 + F.costOf('pen').coin + 800 && !F.migPen(o), 'เซฟเก่า: คอกหาย · อาหารคืน · คืนค่าคอกที่ 2 + ค่าขยาย'); }
 { /* 💨 v0.60.3 ภูตป่าสุ่มโผล่ตามระดับ · ไม่ออก = มอนสเตอร์ธรรมดา · keep (สอนเล่น) = ครบ */
   const all = IL.mobSpots('k1'), w0 = all.filter(m => m.wild != null).length;
   ok(IL.rollMobs('k1', () => .99).filter(m => m.wild != null).length === 0 && IL.rollMobs('k1', () => .99).every(m => m.k !== 'pet' && FOES[m.k]), 'ไม่ออก = มอนสเตอร์ธรรมดา');

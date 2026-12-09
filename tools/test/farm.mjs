@@ -89,10 +89,10 @@ console.log(QUESTS.length, 'เควส · ทำแล้ว', s.q); // 🏚�
   ok(!F.remove(g, G.id) && !F.store(g, G.id) && !F.remove(g, H.id), 'ยุ้ง/โรงงานหลังสุดท้ายเก็บ/รื้อไม่ได้');
   g.inv.wood = 99; g.inv.stone = 99; g.inv.coin = 999; ok(F.atMax(g, 'shed') && F.atMax(g, 'cold') && !F.place(g, 'shed', 0, 3, 0) && F.maxOf(g, 'plot') === Infinity, 'v0.49 ยุ้ง/โรงงาน/ห้องเย็น สร้างได้หลังเดียว');
   const o = F.newFarm('เก่า', {}); o.objs = o.objs.filter(q => q.k !== 'granary' && q.k !== 'shed'); delete o.granv; delete o.shedv; o.debris.splice(0);
-  o.objs.push({ id: ++o.seq, k: 'workbench', x: -5, z: 3, r: 0, q: [{ r: 'plank', end: 5 }] }); o.store = { workbench: 1 }; const w0 = o.inv.wood;
-  ok(F.migStores(o) && F.granaries(o).length === 1 && F.stores(o, 'shed').length === 1 && F.stores(o, 'shed')[0].q.length === 1 && !o.store.shed && o.inv.wood === w0 + 12 && !o.objs.some(q => q.k === 'workbench') && F.migStores(o) === 0, 'เซฟเก่า: ยุ้งฟรี · โต๊ะช่าง → โรงงาน (คิวไม่หาย) · เกิน 1 หลัง = คืนค่าสร้าง · ครั้งเดียว');
+  o.objs.push({ id: ++o.seq, k: 'workbench', x: -5, z: 3, r: 0, q: [{ r: 'plank', end: 5 }] }); o.store = { workbench: 1 }; const w0 = o.inv.coin;
+  ok(F.migStores(o) && F.granaries(o).length === 1 && F.stores(o, 'shed').length === 1 && F.stores(o, 'shed')[0].q.length === 1 && !o.store.shed && o.inv.coin === w0 + F.costOf('shed').coin && !o.objs.some(q => q.k === 'workbench') && F.migStores(o) === 0, 'เซฟเก่า: ยุ้งฟรี · โต๊ะช่าง → โรงงาน (คิวไม่หาย) · เกิน 1 หลัง = คืนค่าสร้าง · ครั้งเดียว');
   const m = F.newFarm('เกิน', {}); m.objs.push({ id: ++m.seq, k: 'granary', x: 0, z: 3, r: 0 }); m.store = { cold: 2 }; const c0 = m.inv.coin; delete m.limv;
-  ok(F.migLimit(m) === 3 && F.granaries(m).length === 1 && !m.store.cold && m.inv.coin === c0 + 600, 'เซฟเก่า: ยุ้ง/ห้องเย็นเกิน → คืนของ') }
+  ok(F.migLimit(m) === 3 && F.granaries(m).length === 1 && !m.store.cold && m.inv.coin === c0 + F.costOf('granary').coin + 2 * F.costOf('cold').coin, 'เซฟเก่า: ยุ้ง/ห้องเย็นเกิน → คืนของ') }
 // 🍀 โชคจากการเคลียร์: rnd ต่ำ = ได้ 🪙 + 💎 · rnd สูง = ไม่ได้ · ใหญ่ได้ 💎 ได้ถึง 2 · จำลองงอกเอง 1 วัน ≈ 💎 ไม่เกิน 3
 { const s = F.newFarm('โชค', {}), c0 = s.inv.coin, g0 = s.inv.gem || 0; const d = s.debris.find(q => q.k === 'weed'), r = F.clearDebris(s, d.id, () => 0);
   ok(r.luck && r.luck.coin >= 3 && r.luck.gem === 1 && s.inv.coin === c0 + r.luck.coin && (s.inv.gem || 0) === g0 + 1 && r.give.fiber === 1, 'โชคไม่ได้ 🪙/💎');
