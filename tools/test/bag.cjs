@@ -13,14 +13,14 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const vis = sel => ev(s => { const e = document.querySelector(s); return !!(e && e.offsetParent && getComputedStyle(e).display !== 'none') }, sel);
   const clickAt = async fn => { const [x, y] = await ev(fn); await p.mouse.click(x, y) };
   await p.goto('http://kf.local/kealeefarm/'); await W(1200); await p.click('[data-l="guest"]'); await W(400); await p.fill('#nm', 'น้อง'); await p.click('#goB'); await W(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await W(2600); await p.click('#hOk'); await ev(() => { if (__kf.S) __kf.S.noAuto = 1 }); await W(500);
-  await ev(() => { const S = __kf.S; S.food.kibble = 12; S.food.cake = 3; S.en = { v: 40, t: Date.now() }; __kf.bagLogic.addAll(S, { stone: 12, coal: 2 }); __kf.bagPop() }); await W(500);
+  await ev(() => { const S = __kf.S; S.food.kibble = 12; S.food.cake = 3; S.en = { v: 40, t: Date.now() }; __kf.bagLogic.addAll(S, { stone: 12, coal: 2 }); __kf.bagPop('granary') }); await W(500);
   const has = await ev(() => !!document.querySelector('#modal [data-fbag="kibble"]')); if (!has) errs.push('ยุ้งต้องแตะอาหารใส่เป้ได้');
   await ev(() => document.querySelector('#modal [data-fbag="kibble"]').click()); await W(300); await p.screenshot({ path: OUT + '/qu1.png' });
   await ev(() => document.querySelector('#modal [data-fb="5"]').click()); await W(300); await ev(() => document.getElementById('modal').classList.remove('on'));
   let i = await ev(() => __kf.S.bag.sl.findIndex(q => q && q.k === 'kibble')); if (i < 0 || i > 9) errs.push('อาหารต้องอยู่ในแถบด่วน ' + i);
   if (await vis('#qbar .qSl')) errs.push('v0.46 ในฟาร์มต้องไม่มีแถบเป้');
   /* 📦 คลังคู่กับเป้ · เท 2 ทาง (ผู้ออกแบบ 8 ธ.ค.) */
-  await ev(() => { __kf.S.inv.stone = 5; __kf.S.inv.coal = 0; __kf.bagPop() }); await W(400); await p.screenshot({ path: OUT + '/qu2-pack.png' });
+  await ev(() => { __kf.S.inv.stone = 5; __kf.S.inv.coal = 0; __kf.bagPop('bag') }); await W(400); await p.screenshot({ path: OUT + '/qu2-pack.png' });
   if (!(await ev(() => !!document.querySelector('#modal .bmini') && document.querySelectorAll('#modal .bmini [data-bm]').length === __kf.bagLogic.used(__kf.S)))) errs.push('หน้าคลังต้องมีเป้คู่กัน');
   /* หน้าคลัง ⇧ = คลัง → เป้ (เติมกองในเป้) */
   const fk = await ev(() => __kf.S.food.kibble); await ev(() => document.querySelector('#modal [data-bfill]').click()); await W(300); await p.screenshot({ path: OUT + '/qu2b-fill.png' });

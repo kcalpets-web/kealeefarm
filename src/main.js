@@ -1180,10 +1180,19 @@ function eggOpen10(k, ok) {
   catalog();
 }
 // 🏆 ความสำเร็จ: ทำครบ → กดรับ 💎
+let achTab = '';
 function achPop() {
   const L = AC.sorted(S), row = a => { const p = AC.prog(S, a), ok = AC.ready(S, a), dn = AC.got(S, a);
     return `<div class="row ach ${dn ? 'dn' : ''}"><span class="ic">${a.ic}</span><div style="flex:1"><b>${a.t}</b><div class="bar"><i style="width:${p / a.need * 100}%"></i></div><small class="s">${fmt(p)} / ${fmt(a.need)}</small></div>${dn ? '<span class="s">✓ รับแล้ว</span>' : `<div class="btn ${ok ? 'gold' : 'off'}" data-ac="${a.id}">💎${a.gem}</div>`}</div>` };
-  pop(`<h2>🏆 ความสำเร็จ</h2><div class="s" style="text-align:center;margin-bottom:6px">ทำครบแล้วกดรับ 💎 · 💎 ใช้เปิดไข่ที่ 🛒 ร้าน</div><div class="achl">${L.map(row).join('')}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, ev => {
+  /* 🗂️ แท็บด้านข้าง: ✨ พร้อมรับ · เกาะ 1–4 (ดาวด่าน · ครบดาว · บอส) · 🧑‍🌾 ฟาร์ม · 🐾 น้อง/ต่อสู้ · จุดแดง = มีให้รับ */
+  const grp = a => { const m = a.id.match(/^(?:s3|stars|boss)-(\w+?)(?:-\d+)?$/); return m ? m[1] : /^(lv|harv|exp)/.test(a.id) ? 'farm' : 'pet' };
+  const TB = [['rdy', '✨', 'พร้อมรับ'], ...KINGDOMS.map((K, i) => [K.id, '🏝️', 'เกาะ ' + (i + 1)]), ['farm', '🥕', 'ฟาร์ม'], ['pet', '🐾', 'น้อง ต่อสู้']];
+  const inT = (a, c) => c === 'rdy' ? AC.ready(S, a) : grp(a) === c; if (!achTab || !TB.some(q => q[0] === achTab)) achTab = L.some(a => AC.ready(S, a)) ? 'rdy' : KINGDOMS[0].id;
+  const side = `<div class="seg">${TB.map(([c, i, n]) => { const r = L.filter(a => inT(a, c)), dn = r.filter(a => AC.got(S, a)).length, rd = r.some(a => AC.ready(S, a));
+    return `<div class="${achTab === c ? 'on' : ''}" data-at="${c}"><span class="si">${i}</span>${n}<small>${c === 'rdy' ? r.length : dn + '/' + r.length}</small>${rd ? '<i class="dot"></i>' : ''}</div>` }).join('')}</div>`;
+  const list = L.filter(a => inT(a, achTab));
+  pop(`<h2>🏆 ความสำเร็จ</h2><div class="s" style="text-align:center;margin-bottom:6px">ทำครบแล้วกดรับ 💎 · 💎 ใช้เปิดไข่ที่ 🛒 ร้าน</div><div class="sbox">${side}<div class="sbody achl">${list.map(row).join('') || '<div class="s" style="padding:14px 6px;text-align:center">ยังไม่มีที่พร้อมรับ</div>'}</div></div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, ev => {
+    const t = ev.target.closest('[data-at]'); if (t) { achTab = t.dataset.at; return achPop() }
     const b = ev.target.closest('[data-ac]'); if (!b) return; const g = AC.claim(S, b.dataset.ac); if (!g) return toast('ยังทำไม่ครบ'); toast(`🏆 ได้ 💎${g}!`); after(); const sc = document.querySelector('.achl').scrollTop; achPop(); document.querySelector('.achl').scrollTop = sc });
 }
 // คอกเต็ม (ผู้ออกแบบ 6 ธ.ค.): เตือนก่อนเปิดไข่ · น้องตัวใหม่จะกลายเป็นเศษ
@@ -1740,16 +1749,20 @@ function stackToast(r) { if (!r.moved) return toast('ไม่มีของใ
 function bagMiniTap(e, back) {
   if (e.target.closest('[data-bfill]')) { const r = BG.fill(S); toast(r.moved ? `⇧ เติมเป้ ${fmt(r.moved)} ชิ้น (${r.kinds} ชนิด)` : 'ไม่มีของในคลังที่ตรงกับกองในเป้ · ใส่ของใหม่ทีละชนิดจากรายการด้านล่าง'); after(); back(); return 1 }
   const c = e.target.closest('[data-bm]'); if (c) { bagFull(BG.ensure(S).sl[+c.dataset.bm] ? +c.dataset.bm : -1); return 1 } }
-function bagPop(t = 'have') {
-  const seg = `<div class="seg">${[['have', '🗄️ ของ'], ['make', '🔨 สร้าง']].map(([c, n]) => `<div class="${t === c ? 'on' : ''}" data-bt="${c}">${n}</div>`).join('')}</div>`;
+let bagTab = 'bag'; /* จำแท็บล่าสุดของคลัง */
+function bagPop(t = bagTab) {
   const make = () => { const l = Object.entries(BUILD).filter(([k, b]) => !b.fixed && F.canCraft(k) && !F.lockOf(S, b)).sort(([a], [b]) => F.canPay(S, F.matCost(b)) - F.canPay(S, F.matCost(a)));
     return `<div class="cat" style="flex-wrap:wrap;justify-content:center;overflow-x:hidden;overflow-y:auto;max-height:54vh">${l.map(([k, b]) => { const c = F.matCost(k); return `<div class="it ${F.canPay(S, c) ? '' : 'poor'}" data-mk="${k}"><b>${bic(k)}</b><div>${b.name}</div><small>${cost(c)}</small><small>${b.w}×${b.d}</small></div>` }).join('') || '<div class="s" style="padding:14px 6px">ยังไม่มีของที่สร้างได้</div>'}</div><div class="s" style="text-align:center;margin-top:4px">ใช้วัตถุดิบล้วน ไม่ใช้เหรียญ · ปลดล็อกของใหม่ตามเลเวล/ซ่อมหมู่บ้าน</div>` };
-  if (t === 'pack') return bagFull(-1);
-  pop(`<h2>🗄️ คลัง</h2>${seg}${t === 'make' ? make() : bagMini() + gBar('cold') + gBar('shed') + bagBody()}<div class="btn big" data-x style="margin-top:12px">ปิด</div>`, e => {
+  if (t === 'pack') return bagFull(-1); if (t === 'have') t = 'bag'; bagTab = t;
+  /* 🗂️ แท็บด้านข้าง (แบบร้าน): 🎒 เป้ · 🍲 อาหาร/ผัก · 🐟 ปลา · 🪵 วัตถุดิบ · 🔨 สร้าง */
+  const TB = [['bag', '🎒', 'เป้'], ['granary', '🍲', 'อาหาร ผัก'], ['cold', '🐟', 'ปลา'], ['shed', '🪵', 'วัตถุดิบ'], ['make', '🔨', 'สร้าง']];
+  const side = `<div class="seg">${TB.map(([c, i, n]) => `<div class="${t === c ? 'on' : ''}" data-bt="${c}"><span class="si">${i}</span>${n}</div>`).join('')}</div>`;
+  const body = t === 'make' ? make() : t === 'bag' ? bagMini() : (t !== 'granary' ? gBar(t) : '') + bagBody(t);
+  pop(`<h2>🗄️ คลัง</h2><div class="sbox">${side}<div class="sbody">${body}</div></div><div class="btn big" data-x style="margin-top:10px">ปิด</div>`, e => {
     const b = e.target.closest('[data-bt]'); if (b) return bagPop(b.dataset.bt);
-    if (bagMiniTap(e, () => bagPop())) return;
+    if (bagMiniTap(e, () => bagPop(t))) return;
     const m = e.target.closest('[data-mk]'); if (m) { const k = m.dataset.mk, c = F.matCost(k); if (!F.canPay(S, c)) return toast('วัตถุดิบไม่พอ: ' + cost(c)); close(); bcat = 'deco'; nav('build'); gHow = 'mat'; const [x, z] = view.screenCenterTile(); view.setGhost({ k, x, z, r: 0 }); view.ghostTo(x, z); ghostBar(); return }
-    const c = e.target.closest('[data-sell]'); if (c) sellItemPop(c.dataset.sell, bagPop) }) }
+    const c = e.target.closest('[data-sell]'); if (c) sellItemPop(c.dataset.sell, () => bagPop(t)) }) }
 // ขายของในยุ้ง (ผู้ออกแบบ 6 ธ.ค.): เลื่อนเลือกจำนวน 0 ➡️ ที่มี · ผัก = ราคาขาย · วัตถุดิบ = MAT_VAL
 // 💎 ซื้อเศษด้วยเพชร (ผู้ออกแบบ 6 ธ.ค.): B 1 · R 5 · E 10 · L 15 ต่อชิ้น · น้องที่ยังไม่มี = เศษครบแลกได้ · มีแล้ว = ใช้อัปดาว
 /* 💠 ผลึกวิญญาณจากเหมือง → เศษน้องที่มีแล้ว (ผู้ออกแบบ 8 ธ.ค. · B 1→5 · R 1→2 · E 1→1 · L 2→1) · โชว์เมื่อมี 💠 หรือเคยได้ */
