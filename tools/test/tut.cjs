@@ -16,7 +16,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const shot = async n => { const f = `${String(++sn).padStart(2, '0')}-${n}`; await p.screenshot({ path: `${OUT}/${f}.png` }); console.log('📸', f) };
   await start(p); if (errs.length) console.log('errs after start', errs);
   ok(await ev(() => !!__kf.S.tut && __kf.tutId() === 'adv'), 'ฟาร์มใหม่ต้องเริ่มสอนเล่น');
-  ok(await ev(() => !__kf.S.objs.some(o => o.k === 'field' || o.k === 'granary')), 'สอนเล่น: ยังไม่มีแปลง/หม้อ (สร้างเอง)');
+  ok(await ev(() => __kf.S.objs.some(o => o.k === 'field' && o.wild) && __kf.S.objs.some(o => o.k === 'granary' && o.wild)), 'สอนเล่น v0.70: แปลง/หม้อวางรอแบบรก (ถางเอง)');
   ok(await ev(() => document.getElementById('qCard').style.display === 'none'), 'สอนเล่นต้องซ่อนเควส');
   let last = '', last2 = '', same = 0, t0 = Date.now();
   while (Date.now() - t0 < 480000) {

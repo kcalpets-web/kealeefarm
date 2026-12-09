@@ -17,8 +17,8 @@ const sp = el => SPECIES.findIndex(q => q.el === el), mk = (el, lv = 1) => { con
 const t1 = mk('fire'), leaf = mk('leaf'), earth = mk('earth', 11), water = mk('water'); s.team = [t1.id];
 // 🪵 โรงผลิตไม้: สร้างได้ตามเลเวล
 s.inv.wood = 999; s.inv.stone = 999; s.inv.coin = 99999;
-const m1 = F.place(s, 'mill', ...F.nearFree(s, 'mill', 2, 3, 0), 0); ok(m1 && F.atMax(s, 'mill') && !F.place(s, 'mill', ...F.nearFree(s, 'mill', 2, 3, 0), 0), 'Lv 1 สร้างโรงผลิตไม้ได้ 1 หลัง');
-s.lv = 10; ok(!F.atMax(s, 'mill') && F.maxOf(s, 'mill') === 2, 'Lv 10 = 2 หลัง'); s.lv = 20; ok(F.maxOf(s, 'mill') === 3 && F.nextMax({ lv: 5 }, 'mill')[0] === 10, 'Lv 20 = 3 หลัง');
+const mw = s.objs.find(o => o.k === 'mill'); ok(mw && mw.wild && JB.lockOf(s, 'mill:' + mw.id) && !F.place(s, 'mill', ...F.nearFree(s, 'mill', 2, 3, 0), 0), 'v0.70 โรงไม้มีในฟาร์มแล้ว สภาพรก · สร้างเพิ่มไม่ได้ · ยังส่งน้องไม่ได้');
+const m1 = F.clearWild(s, mw.id); ok(m1.o && !JB.lockOf(s, 'mill:' + mw.id) && F.maxOf(s, 'mill') === 1, 'ถางแล้วใช้ได้ · มีหลังเดียวตลอด'); s.lv = 20;
 const site = 'mill:' + m1.o.id, T = 1e12;
 ok(JB.can(s, site, t1.id) === 'น้องในทีมสู้ส่งไม่ได้', 'น้องในทีมส่งไม่ได้');
 ok(JB.assign(s, site, leaf.id, T) && !JB.assign(s, site, earth.id, T) && JB.slots(s, site) === 1, 'ขั้น 1 = น้อง 1 ตัว');
@@ -36,17 +36,17 @@ ok(JB.upgrade(s, site) && JB.L(s, site).sp === 1.5 && !JB.upCost(s, site) && !JB
 { const t = JSON.parse(JSON.stringify(s)), o = t.objs.find(q => q.k === 'mill'); o.q = [{ r: 'w_wood', n: 20, st: T, end: T + 20 * 80e3, tot: 20 * 120e3, sp: 1.5, paid: {} }]; ok(CR.loopMig(t, o, T) && o.q[0].n === 100 && Math.abs(o.q[0].end - (T + 100 * 80e3)) < 1e6 && !CR.loopMig(t, o, T), 'เซฟเก่า: งาน 20 ชิ้น → ผลิตต่อเนื่อง 100') }
 { const id0 = s.jobs[site].pets[0]; ok(JB.unassign(s, site, id0) && !PL.away(s, id0), 'เรียกน้องกลับ') }
 { s.jobs[site].pets.push(earth.id, 99999); ok(JB.trim(s, site) === 1 && s.jobs[site].pets.length === 1, 'เซฟเก่าน้องเกิน 1 = เรียกกลับ (trim)') }
-{ const id0 = s.jobs[site].pets[0]; ok(F.remove(s, m1.o.id) && !s.jobs[site] && !PL.away(s, id0), 'รื้อโรงไม้ = น้องกลับ') }
+{ const id0 = s.jobs[site].pets[0]; ok(!F.remove(s, m1.o.id) && !F.store(s, m1.o.id) && PL.away(s, id0), 'v0.70 รื้อ/เก็บโรงไม้ไม่ได้ (น้องยังทำงาน)') }
 /* 🃏 v0.52 โต๊ะทำการ์ด: ขั้น 1 การ์ดธรรมดา · ขั้น 2 การ์ดเงิน · ขั้น 3 การ์ดทอง */
 { const c = F.newFarm('การ์ด', {}, rnd); c.lv = 3; Object.assign(c.inv, { wood: 999, stone: 999, plank: 99, brick: 99, fiber: 99, bar_ag: 9, bar_au: 9, coin: 99999 }); c.pets = [{ id: 701, sp: sp('water'), lv: 1, exp: 0, b: 0, st: 0 }]; c.team = [];
-  const at = F.nearFree(c, 'cardbench', 2, 3, 0), pl = F.place(c, 'cardbench', at[0], at[1], 0); ok(pl && F.atMax(c, 'cardbench'), 'สร้างโต๊ะทำการ์ดได้ 1 ตัว'); const o = pl.o, st = 'cardbench:' + o.id;
+  const pl = F.clearWild(c, c.objs.find(q => q.k === 'cardbench').id); ok(pl.o && F.atMax(c, 'cardbench'), 'ถางโต๊ะทำการ์ด (มี 1 ตัว)'); const o = pl.o, st = 'cardbench:' + o.id;
   ok(CR.recipesOf('cardbench').sort().join() === 'card1,card2,card3' && !CR.recipesOf('shed').includes('card1'), 'การ์ดทำที่โต๊ะทำการ์ดเท่านั้น');
   JB.assign(c, st, 701, T); ok(CR.why(c, o.id, 'card1') === null && CR.why(c, o.id, 'card2') === 'lock' && CR.maxN(c, 'card2', o) === 0, 'ขั้น 1 = การ์ดธรรมดา · การ์ดเงินล็อก');
   ok(JB.upgrade(c, st) && CR.why(c, o.id, 'card2') === null && CR.why(c, o.id, 'card3') === 'lock' && JB.L(c, st).card === 'card2', 'ขั้น 2 = ปลดการ์ดเงิน');
   ok(JB.upgrade(c, st) && CR.why(c, o.id, 'card3') === null && JB.cap(c, st) === 60, 'ขั้น 3 = ปลดการ์ดทอง · ความจุ 60') }
 // ⛏️ เหมือง: แร่ตามระดับ · 💎/💠
 { const m = F.newFarm('เหมือง', {}, rnd); m.pets = [mk('earth')].map(p => (m.seq = 500, p)); m.team = []; m.inv.coin = 1e6; m.inv.stone = 999; m.inv.coal = 99; m.inv.bar_cu = 99; m.inv.bar_fe = 99; m.inv.bar_ag = 99; m.inv.bar_au = 99;
-  const p = m.pets[0]; ok(JB.can(m, 'mine', p.id) === 'ปลดล็อกที่ชาวสวน Lv 6', 'เหมืองล็อก Lv 6'); m.lv = 6; ok(JB.assign(m, 'mine', p.id, T) && JB.suitTag('mine', p) === 2, 'ส่งน้องดินขุดแร่ (เหมาะมาก)');
+  const p = m.pets[0]; ok(JB.can(m, 'mine', p.id) === 'ปลดล็อกที่ชาวสวน Lv 5', 'เหมืองล็อก Lv 5 (v0.70)'); m.lv = 6; ok(JB.assign(m, 'mine', p.id, T) && JB.suitTag('mine', p) === 2, 'ส่งน้องดินขุดแร่ (เหมาะมาก)');
   /* ♾️ v0.55 เหมือง = ผลิตต่อเนื่อง (ของสุ่ม) ค้างได้ 100 */
   ok(JB.isSt('mine') && CR.isLoop(JB.landObj(m, 'mine')), 'เหมือง = ผลิตต่อเนื่อง');
   { const j = CR.enqueue(m, 'mine', 'm_dig', T, 50); ok(j && j.n === 100 && j.roll.length === 100, 'เริ่มขุด = ค้างได้ 100 (สุ่มของไว้)'); const g = CR.collect(m, 'mine', T + 40 * 3600e3), g0 = Object.keys(g).filter(k => k !== 'full');
@@ -66,6 +66,7 @@ ok(JOB.mill.sec === 120 && JOB.shed.lvs.map(l => l.cap).join() === '20,40,60', '
 // 🏭 v0.50 ที่ผลิตต้องใช้น้อง: ไม่มีน้อง = ต่อคิวไม่ได้ · ความเร็ว = รวมความเหมาะ · เรียกกลับหมด = หยุดรอ · ส่งใหม่ = ทำต่อ
 { const CR = await import('../../src/craft/logic.js'); const t = F.newFarm('ผลิต', {}, rnd); t.debris.splice(0); t.pets = []; t.team = []; t.seq = 200; t.lv = 4;
   const mk2 = (el, lv = 1) => { const p = { id: ++t.seq, sp: sp(el), lv, exp: 0, b: 0, st: 0 }; t.pets.push(p); return p };
+  t.objs.forEach(o => delete o.wild); /* v0.70 ถางแล้ว */
   const sh = F.stores(t, 'shed')[0], gr = F.stores(t, 'granary')[0], site = 'shed:' + sh.id, T0 = 1e12; t.inv.wood = 30;
   ok(CR.why(t, sh.id, 'plank') === 'pet' && !CR.enqueue(t, sh.id, 'plank', T0), 'ไม่มีน้อง = ต่อคิวไม่ได้');
   const e = mk2('earth'), w = mk2('wind'); ok(JB.isSt(site) && JB.assign(t, site, e.id, T0) && JB.speed(t, site) === 1.5, 'น้องดินที่โรงงาน = ×1.5');
@@ -90,6 +91,7 @@ ok(JOB.mill.sec === 120 && JOB.shed.lvs.map(l => l.cap).join() === '20,40,60', '
   const a = mk3('wind'); ok(JB.enOf(a) === 100 && JB.room(a) === 0, 'น้องเริ่มถังเต็ม 100');
   a.en = 0; ok(JB.feed(t, a.id, 500, T0) === 100 && a.en === 100, 'ให้อาหารได้สูงสุด 100');
   /* 🏭 ที่ผลิต: หมดแรงกลางคิว = หยุดรอ · ให้อาหาร = ทำต่อ */
+  t.objs.forEach(o => delete o.wild);
   const sh = F.stores(t, 'shed')[0], st = 'shed:' + sh.id, b = mk3('wind'); t.inv.wood = 30; JB.assign(t, st, b.id, T0); b.en = 300e3 / JB.PET_EN.ms; /* 5 นาที */
   const q = CR.enqueue(t, sh.id, 'plank', T0, 5); /* 10 นาที */ ok(q && q.end === T0 + 600e3, 'ไม้แผ่น 5 = 10 นาที');
   JB.advance(t, st, T0 + 1200e3); ok(b.en === 0 && !q.end && Math.abs(q.left - 300e3) < 1 && CR.paused(sh), 'อาหารหมดที่ 5 นาที = คิวหยุด (เหลือ 5 นาที)');

@@ -54,12 +54,12 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     if (!sl) errs.push('กล่องขายของต้องมีของอื่นให้ขาย (เช่น ใยพืช)'); else { await ev(() => document.querySelector('#modal [data-cm="1"]').click()); await ev(() => document.querySelector('#modal [data-sgo]').click()); await p.waitForTimeout(300); if (!(await ev(c => __kf.S.inv.coin > c && __kf.S.stat.sold >= 1, c0))) errs.push('ขายของที่กล่องไม่ได้') } }
   await closeAll(); // โหมดสร้าง: วางแปลงผัก
   await ev(() => { __kf.S.inv.coin += 500; __kf.S.inv.stone += 20; __kf.S.inv.wood += 30 });
-  await p.click('[data-tab="build"]'); await p.waitForTimeout(500); await shot('8a-shop-farm'); if (!(await p.evaluate(() => document.body.classList.contains('navBar') && document.getElementById('nav').offsetWidth > 300 && document.getElementById('buildBar').offsetWidth > 350 && document.querySelector('#nav [data-back]').offsetParent && !document.querySelector('#nav [data-tab="bag"]').offsetParent))) errs.push('เปิดร้านแล้วไม่เต็มจอ/ไม่มีปุ่มกลับด้านล่าง'); if (!(await p.evaluate(() => document.getElementById('buildBar').classList.contains('full')))) errs.push('ร้านหมวดฟาร์มต้องเต็มจอ'); await p.click('[data-b="field"]'); await p.waitForTimeout(500); await shot('8-build');
-  const free = await ev(() => { const F = __kf.logic, S = __kf.S; for (let x = -4; x < 5; x++) for (let z = -6; z < 7; z++) if (F.canPlace(S, 'field', x, z, 0)) { const [a, b] = __kf.view.toScreen(x + 1.5, 0, z + 1.5); if (a > 20 && a < 370 && b > 150 && b < 600) return [a, b] } });
+  await p.click('[data-tab="build"]'); await p.waitForTimeout(500); await shot('8a-shop-farm'); if (!(await p.evaluate(() => document.body.classList.contains('navBar') && document.getElementById('nav').offsetWidth > 300 && document.getElementById('buildBar').offsetWidth > 350 && document.querySelector('#nav [data-back]').offsetParent && !document.querySelector('#nav [data-tab="bag"]').offsetParent))) errs.push('เปิดร้านแล้วไม่เต็มจอ/ไม่มีปุ่มกลับด้านล่าง'); if (!(await p.evaluate(() => document.getElementById('buildBar').classList.contains('full')))) errs.push('ร้านหมวดฟาร์มต้องเต็มจอ'); await ev(() => { __kf.S.inv.wood = 99 }); await p.click('[data-cat="deco"]'); await p.waitForTimeout(200); await p.click('[data-b="fence"]'); await p.waitForTimeout(500); await shot('8-build');
+  const free = await ev(() => { const F = __kf.logic, S = __kf.S; for (let x = -4; x < 5; x++) for (let z = -6; z < 7; z++) if (F.canPlace(S, 'fence', x, z, 0)) { const [a, b] = __kf.view.toScreen(x + .5, 0, z + .5); if (a > 20 && a < 370 && b > 150 && b < 600) return [a, b] } });
   await tap(...free); await p.waitForTimeout(300); const n0 = await ev(() => __kf.S.objs.length); await p.click('[data-g="ok"]'); await p.waitForTimeout(300);
   if (await ev(() => __kf.S.objs.length) !== n0 + 1) { // บางครั้งแตะโดนช่องข้างๆ ที่วางไม่ได้ → ลองอีกช่อง
-    const f2 = await ev(() => { const F = __kf.logic, S = __kf.S; for (let x = 4; x > -5; x--) for (let z = 6; z > -7; z--) if (F.canPlace(S, 'field', x, z, 0)) { const [a, b] = __kf.view.toScreen(x + 1.5, 0, z + 1.5); if (a > 20 && a < 370 && b > 150 && b < 600) return [a, b] } });
-    if (!(await p.$('[data-g="ok"]'))) { await p.click('[data-b="field"]'); await p.waitForTimeout(300) }
+    const f2 = await ev(() => { const F = __kf.logic, S = __kf.S; for (let x = 4; x > -5; x--) for (let z = 6; z > -7; z--) if (F.canPlace(S, 'fence', x, z, 0)) { const [a, b] = __kf.view.toScreen(x + .5, 0, z + .5); if (a > 20 && a < 370 && b > 150 && b < 600) return [a, b] } });
+    if (!(await p.$('[data-g="ok"]'))) { await ev(() => { __kf.S.inv.wood = 99 }); await p.click('[data-cat="deco"]'); await p.waitForTimeout(200); await p.click('[data-b="fence"]'); await p.waitForTimeout(300) }
     await tap(...f2); await p.waitForTimeout(300); await p.click('[data-g="ok"]'); await p.waitForTimeout(300);
     if (await ev(() => __kf.S.objs.length) !== n0 + 1) errs.push('วางของไม่ได้');
   }
@@ -67,7 +67,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   { const t = await ev(() => { __kf.S.lv = 7; __kf.lvUp(6); const m = document.querySelector('#modal.on'); return m ? m.innerText : '' }); await p.waitForTimeout(300); await shot('9a1-lvup-pop');
     if (!/Lv 7/.test(t) || !t.includes('รูปปั้นหิน') || !t.includes('ซื้อ') || !(await p.$('#modal.on [data-go]'))) errs.push('ป๊อปอัปเลเวลอัปไม่บอกของที่ปลดล็อก ' + t.slice(0, 80)); await p.click('#modal [data-x]'); await p.waitForTimeout(200) }
   const nb = await ev(() => { const e = document.querySelector('#nav .nb'); return e ? +e.textContent : 0 }); console.log('ของใหม่ในร้าน:', nb); if (!nb) errs.push('ปุ่มร้านไม่ขึ้นจุดของใหม่');
-  await p.click('[data-cat="farm"]'); await p.waitForTimeout(300); await shot('9a3-new-farm'); if (!(await p.$('.it .new'))) errs.push('ไม่มีป้ายใหม่!'); await p.click('[data-cat="deco"]'); await p.waitForTimeout(200); await p.evaluate(() => document.querySelector('.cat').scrollLeft = 400); await shot('9b-deco-unlocked');
+  await p.click('[data-cat="farm"]'); await p.waitForTimeout(300); await shot('9a3-new-farm'); await p.click('[data-cat="deco"]'); await p.waitForTimeout(200); if (!(await p.$('.it .new'))) errs.push('ไม่มีป้ายใหม่!'); await p.evaluate(() => document.querySelector('.cat').scrollLeft = 400); await shot('9b-deco-unlocked');
   await p.click('[data-b="statue"]'); await p.waitForTimeout(300); await shot('9c-statue'); await p.click('[data-g="x"]'); await p.waitForTimeout(200);
   await p.click('[data-b="path"]'); await p.waitForTimeout(300); await shot('9-build-deco');
   await p.click('[data-g="x"]'); await p.click('#nav [data-back]'); await ev(() => __kf.view.teleport(.5, 1.5)); await p.waitForTimeout(1000); await p.waitForTimeout(300);
@@ -79,28 +79,29 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => __kf.view.teleport(-1.5, 1.5)); await p.waitForTimeout(900); await p.click('[data-tab="lay"]'); await p.waitForTimeout(500);
   const freeNear = `(o, k) => { const F = __kf.logic, S = __kf.S; for (let d = 3; d < 9; d++) for (const [dx, dz] of [[0, d], [d, 0], [-d, 0], [0, -d], [d, d], [-d, d]]) if (F.canPlace(S, k, o.x + dx, o.z + dz, 0, o)) { const [a, b] = __kf.view.toScreen(o.x + dx + 1.5, 0, o.z + dz + 1.5); if (a > 30 && a < 360 && b > 160 && b < 620) return [o.x + dx, o.z + dz] } }`;
   await ev(() => { __kf.S.debris.splice(0); __kf.sync() }); await p.waitForTimeout(300);
-  const lp = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'field' && !o.crop); window.__lp = o; return __kf.view.toScreen(o.x + 1.5, 0, o.z + 1.5) });
-  const dst = await ev(f => { const d = eval(f)(window.__lp, 'field'); window.__dst = d; return __kf.view.toScreen(d[0] + 1.5, 0, d[1] + 1.5) }, freeNear);
+  const lp = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'fence' && !o.crop); window.__lp = o; return __kf.view.toScreen(o.x + .5, 0, o.z + .5) });
+  const dst = await ev(f => { const d = eval(f)(window.__lp, 'fence'); window.__dst = d; return __kf.view.toScreen(d[0] + .5, 0, d[1] + .5) }, freeNear);
   await p.mouse.move(lp[0], lp[1]); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(lp[0] + (dst[0] - lp[0]) * i / 8, lp[1] + (dst[1] - lp[1]) * i / 8); await p.waitForTimeout(30) } await shot('9h-layout-drag'); await p.mouse.up(); await p.waitForTimeout(300);
   if (!(await ev(() => window.__lp.x === window.__dst[0] && window.__lp.z === window.__dst[1] && !__kf.view.ghost))) errs.push('จัดฟาร์ม: ลากย้ายไม่ได้');
   await tap(dst[0], dst[1]); await p.waitForTimeout(200); await p.click('[data-ly="st"]'); await p.waitForTimeout(200); await shot('9i-layout-bar');
   await p.click('[data-ly="save"]'); await p.waitForTimeout(300);
-  if (!(await ev(() => (__kf.S.store || {}).field === 1 && !document.querySelector('#layUi.on')))) errs.push('จัดฟาร์ม: ลงแถบ → บันทึก → เข้าคลังไม่ได้');
-  await p.click('[data-tab="lay"]'); await p.waitForTimeout(400); const ub = await p.$eval('[data-un="field"]', el => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] });
-  const free2 = await ev(f => { const d = eval(f)(window.__lp, 'field'); return __kf.view.toScreen(d[0] + 1.5, 0, d[1] + 1.5) }, freeNear);
+  if (!(await ev(() => (__kf.S.store || {}).fence === 1 && !document.querySelector('#layUi.on')))) errs.push('จัดฟาร์ม: ลงแถบ → บันทึก → เข้าคลังไม่ได้');
+  await p.click('[data-tab="lay"]'); await p.waitForTimeout(400); const ub = await p.$eval('[data-un="fence"]', el => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] });
+  const free2 = await ev(f => { const d = eval(f)(window.__lp, 'fence'); return __kf.view.toScreen(d[0] + .5, 0, d[1] + .5) }, freeNear);
   await p.mouse.move(ub[0], ub[1]); await p.mouse.down(); for (let i = 1; i <= 10; i++) { await p.mouse.move(ub[0] + (free2[0] - ub[0]) * i / 10, ub[1] + (free2[1] - ub[1]) * i / 10); await p.waitForTimeout(30) } await p.mouse.up(); await p.waitForTimeout(300);
-  if (await ev(() => (__kf.S.store || {}).field)) errs.push('จัดฟาร์ม: ลากจากแถบขึ้นวางไม่ได้');
-  const ln0 = await ev(() => __kf.S.objs.filter(o => !o.deb).length + ((__kf.S.store || {}).field || 0)); await p.click('[data-ly="all"]'); await p.waitForTimeout(400); await shot('9j-layout-all');
+  if (await ev(() => (__kf.S.store || {}).fence)) errs.push('จัดฟาร์ม: ลากจากแถบขึ้นวางไม่ได้');
+  const ln0 = await ev(() => __kf.S.objs.filter(o => !o.deb).length + ((__kf.S.store || {}).fence || 0)); await p.click('[data-ly="all"]'); await p.waitForTimeout(400); await shot('9j-layout-all');
   if (await ev(() => __kf.S.objs.some(o => !o.deb))) errs.push('จัดฟาร์ม: ยกออกหมดไม่ได้');
   await p.click('[data-ly="save"]'); await p.waitForTimeout(200); if (!(await ev(() => !!document.querySelector('#layUi.on')))) errs.push('จัดฟาร์ม: ยังไม่วางบ้านแต่บันทึกได้');
-  await p.click('[data-ly="cancel"]'); await p.waitForTimeout(300); { const r = await ev(n => [__kf.S.objs.filter(o => !o.deb).length + ((__kf.S.store || {}).field || 0), n, !!document.querySelector('#layUi.on')], ln0); if (r[0] !== r[1]) errs.push('จัดฟาร์ม: ยกเลิกแล้วไม่กลับเหมือนเดิม ' + r) }
+  await p.click('[data-ly="cancel"]'); await p.waitForTimeout(300); { const r = await ev(n => [__kf.S.objs.filter(o => !o.deb).length + ((__kf.S.store || {}).fence || 0), n, !!document.querySelector('#layUi.on')], ln0); if (r[0] !== r[1]) errs.push('จัดฟาร์ม: ยกเลิกแล้วไม่กลับเหมือนเดิม ' + r) }
+  await ev(() => { const F = __kf.logic, S = __kf.S; if (!S.objs.some(o => o.k === 'fence') && (S.store || {}).fence) { const h = S.objs.find(o => o.k === 'house'); F.unstore(S, 'fence', ...F.nearFree(S, 'fence', h.x, h.z + 4, 0), 0); F.saveLay(S); __kf.sync() } }); /* v0.70 แบบ 2 อาจเก็บรั้วเข้าคลัง */
   await p.click('[data-tab="lay"]'); await p.waitForTimeout(300); await ev(() => { __kf.S.inv.coin += 600 }); await p.click('[data-ly="buy"]'); await p.waitForTimeout(200); await p.click('[data-ls="1"]'); await p.waitForTimeout(300);
-  await p.click('[data-ly="erase"]'); const lp3 = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'field' && !o.crop); window.__lp3 = [o.x, o.z]; return __kf.view.toScreen(o.x + 1.5, 0, o.z + 1.5) }); await tap(lp3[0], lp3[1]); await p.waitForTimeout(200);
+  await p.click('[data-ly="erase"]'); const lp3 = await ev(() => { const o = __kf.S.objs.find(o => o.k === 'fence' && !o.crop); window.__lp3 = [o.x, o.z]; return __kf.view.toScreen(o.x + .5, 0, o.z + .5) }); await tap(lp3[0], lp3[1]); await p.waitForTimeout(200);
   await p.click('[data-ls="0"]'); await p.waitForTimeout(300);
-  if (!(await ev(() => __kf.S.lay.list.length === 2 && __kf.S.lay.cur === 0 && __kf.S.objs.some(o => o.k === 'field' && o.x === window.__lp3[0] && o.z === window.__lp3[1])))) errs.push('จัดฟาร์ม: สลับแบบไม่ได้');
+  if (!(await ev(() => __kf.S.lay.list.length === 2 && __kf.S.lay.cur === 0 && __kf.S.objs.some(o => o.k === 'fence' && o.x === window.__lp3[0] && o.z === window.__lp3[1])))) errs.push('จัดฟาร์ม: สลับแบบไม่ได้');
   await p.click('[data-ly="save"]'); await p.waitForTimeout(300); if (await ev(() => !!document.querySelector('#layUi.on'))) errs.push('จัดฟาร์ม: บันทึกไม่ได้');
   // ต้นไม้ตัดได้: ปลูก → โต → แตะตัด
-  await ev(() => { const F = __kf.logic, S = __kf.S; S.inv.fiber += 2; S.inv.coin += 50; const [fx, fz] = __kf.view.farmerPos().map(Math.floor); for (const [dx, dz] of [[1, 1], [-1, 1], [1, -1], [2, 0], [0, 2]]) if (F.canPlace(S, 'woodtree', fx + dx, fz + dz, 0)) { const r = F.place(S, 'woodtree', fx + dx, fz + dz, 0); r.o.at -= 3600e3; window.__wt = r.o; break } __kf.sync() });
+  await ev(() => { const F = __kf.logic, S = __kf.S; S.inv.fiber += 2; S.inv.coin += 50; const [fx, fz] = __kf.view.farmerPos().map(Math.floor); { const at = F.nearFree(S, 'woodtree', fx + 1, fz + 1, 0), r = F.place(S, 'woodtree', at[0], at[1], 0); r.o.at -= 3600e3; window.__wt = r.o } __kf.sync() });
   await p.waitForTimeout(800); await shot('9g-woodtree'); const wt = await ev(() => __kf.view.toScreen(__kf.view.nodePos(window.__wt)[0], .3, __kf.view.nodePos(window.__wt)[1]));
   const wd0 = await ev(() => __kf.S.inv.wood); await tap(wt[0], wt[1]); await p.waitForTimeout(3500); const wd1 = await ev(() => __kf.S.inv.wood); console.log('ตัดไม้:', wd0, '→', wd1); if (wd1 !== wd0 + 4) errs.push('ตัดต้นไม้ไม่ได้');
   // ลากนิ้วเดียว = เลื่อนฉาก (ชาวสวนไม่เดิน)

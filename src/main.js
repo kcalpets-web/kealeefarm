@@ -85,7 +85,7 @@ const v56Mig = s => { if (s.v56) return; s.v56 = 1; const st = k => typeof k ===
   if (s.pot && s.pot.k) s.pot.k = st(s.pot.k); if (s.potLast && s.potLast.k) s.potLast.k = st(s.potLast.k); for (const o of (s.ord && s.ord.list) || []) for (const L of o.lines || []) delete L.q };
 /* ♾️ v0.55 โรงไม้/เหมือง/ท่าน้ำ ผลิตต่อเนื่อง: งานที่สั่งไว้ขยายเป็น 100 */
 const v55Mig = s => { if (s.v55) return; s.v55 = 1; for (const o of [...(s.objs || []).filter(o => o.k === 'mill'), ...Object.values(s.land || {})]) CR.loopMig(s, o) };
-const mig = s => { if (!s) return s; recipeMig(s); v52Mig(s); v53Mig(s); v54Mig(s); v55Mig(s); v56Mig(s); PL.migrate(F.migrate(s)); if (F.migKitchen(s)) { const h = H.ensure(s); h.store.kitchen = (h.store.kitchen || 0) + 1; s.kitv = 1 } if (s.objs && F.migStores(s)) s.stMsg = 1; if (s.objs && F.migField(s)) s.fldMsg = 1; if (s.objs && JB.migrate(s, BAIT, PICKS, bandOf)) s.jobMsg = 1; /* 🏚️ โต๊ะครัว → ยุ้ง + ชุดครัวในบ้านฟรี (v0.27.7) */ if (s.objs && F.migPen(s)) s.penMsg = 1; if (s.objs && F.migCold(s)) s.coldMsg = 1; if (s.objs && GM.migJewel(s, CR.RECIPES)) s.jwlMsg = 1; if (s.inv && CT.migrate(s)) s.cageMsg = 1; if (s.jobs) JB.oneSt(s); /* ที่ผลิตน้อง 1 ตัว */ if (fieldMig(s)) s.fldpMsg = 1; return s }; /* v0.50 เอาคอกออก · 🪤 กรงไม้ฟรี */
+const mig = s => { if (!s) return s; recipeMig(s); v52Mig(s); v53Mig(s); v54Mig(s); v55Mig(s); v56Mig(s); PL.migrate(F.migrate(s)); if (F.migKitchen(s)) { const h = H.ensure(s); h.store.kitchen = (h.store.kitchen || 0) + 1; s.kitv = 1 } if (s.objs && F.migStores(s)) s.stMsg = 1; if (s.objs && F.migField(s)) s.fldMsg = 1; if (s.objs && JB.migrate(s, BAIT, PICKS, bandOf)) s.jobMsg = 1; /* 🏚️ โต๊ะครัว → ยุ้ง + ชุดครัวในบ้านฟรี (v0.27.7) */ if (s.objs && F.migPen(s)) s.penMsg = 1; if (s.objs && F.migCold(s)) s.coldMsg = 1; if (s.objs && GM.migJewel(s, CR.RECIPES)) s.jwlMsg = 1; if (s.objs && F.migSites(s)) s.siteMsg = 1; /* 🌿 v0.70 ที่ทำงานอย่างละ 1 */ if (s.inv && CT.migrate(s)) s.cageMsg = 1; if (s.jobs) JB.oneSt(s); /* ที่ผลิตน้อง 1 ตัว */ if (fieldMig(s)) s.fldpMsg = 1; return s }; /* v0.50 เอาคอกออก · 🪤 กรงไม้ฟรี */
 let S = mig(load()), user = null, cloudOk = false, mode = 'title', view = null, low = localStorage.getItem('kealeefarm_low') === '1';
 /* 🎵 เสียง (ผู้ออกแบบ 7 ธ.ค.): เพลงตามที่ (ฟาร์ม เกาะ ต่อสู้ เหมือง หาด) · เสียงเอฟเฟกต์ · ระดับเสียงเก็บในเครื่องนี้ (kealeefarm_vol) · เปิดเสียงหลังแตะจอครั้งแรก */
 const MUS = { island: 'island', explore: 'island', battle: 'battle', mine: 'mine', beach: 'beach', boat: 'beach' };
@@ -193,6 +193,7 @@ function startGame() {
   const g = F.regrow(S); if (g) { view.sync(); toast(`🌿 มีหญ้า หิน ต้นไม้งอกใหม่ ${g} ชิ้น`) }
   if (S.fldpMsg) { toast('🌱 แปลงผักต้องมีน้องประจำแล้ว · ได้น้องช่วยปลูก 1 ตัว'); delete S.fldpMsg; save(S) }
   if (S.cardFree === 1) { setTimeout(() => toast('🃏 ใหม่! โต๊ะทำการ์ด · ได้ฟรี 1 ตัว ไปวางจาก 🛒 ร้าน · การ์ดจับน้องย้ายมาทำที่นี่'), 1800); S.cardFree = 2; save(S) }
+  if (S.siteMsg) { delete S.siteMsg; toast('🌿 ที่ทำงานมีอย่างละ 1 แล้ว · ที่เกินคืนเหรียญ · ที่ยังไม่มีวางรอให้ถางในฟาร์ม'); save(S) }
   if (S.kitv === 1) { toast('🏚️ โต๊ะครัวกลายเป็นยุ้งแล้ว (ทำอาหารได้) · ได้ 🍳 ชุดครัวไปวางในบ้านฟรี'); S.kitv = 2; save(S) } if (S.jwlMsg) { toast('💍 โต๊ะช่างแยกเป็น 2 แล้ว · ได้ โต๊ะช่างเครื่องประดับ ฟรี (🛒 ร้าน → คลังของ) · โต๊ะเดิมเจียระไนอย่างเดียว'); delete S.jwlMsg; save(S) } if (S.coldMsg) { toast(`❄️ ห้องเย็นเลิกใช้แล้ว · ปลาเก็บที่ 🎣 ท่าน้ำ (ชนิดละ 999) · คืน 🪙${BUILD.cold.cost.coin}`); delete S.coldMsg; save(S) } if (S.penMsg || S.cageMsg) { setTimeout(() => toast(`🐾 น้องเดินเล่นอิสระในฟาร์มแล้ว (เอาคอกออก${S.penMsg ? ' · คืนค่าคอก' : ''}) · ได้ 🃏 การ์ดธรรมดา ${CT.FREE_CARDS} ใบ ไว้จับภูตป่าบนเกาะ → 📖 สมุดการ์ด`), 7500); delete S.penMsg; delete S.cageMsg; save(S) } if (S.jobMsg) { setTimeout(() => toast('🐾 เหมือง/ตกปลา = ส่งน้องไปทำงานแล้ว · เบ็ด → ระดับท่าน้ำ · ชั้นลึก → ระดับเหมือง · เหยื่อ/อีเต้อคืนของ'), 5000); delete S.jobMsg; save(S) } if (S.fldMsg) { setTimeout(() => toast('🌱 แปลงผักแบบใหม่ 3×3: ปลูกทีเดียว 9 ต้น · แปลงเก่าคืนเงินแล้ว + ได้แปลงใหม่ฟรี 1 แปลง · ที่เก็บเป็นแบบช่อง 120 ช่อง'), 2500); delete S.fldMsg; save(S) } if (S.stMsg) { toast('🏭 ที่เก็บของใหม่: ผักเก็บที่ 🏚️ โรงครัว · วัตถุดิบเก็บที่ 🏭 โรงงานและคลัง (แปรรูปแทนโต๊ะช่าง) · มีความจุ'); delete S.stMsg; save(S) } { const n = S.objs.filter(CR.isStation).reduce((a, o) => a + CR.ready(o), 0); if (n) toast(`🔨🍳 ทำเสร็จ ${n} ชิ้น แตะโต๊ะเพื่อเก็บ`) }
   seenInit();   PL.ensure(S); if (!S.pets.length) { save(S); return starterPick() } // เซฟเก่าที่ยังไม่มีสัตว์ → เลือกตัวแรก
   view.setActive(true); migrateAdv();
@@ -809,7 +810,7 @@ async function endBattle() {
 }
 // เลเวลอัป → ป๊อปอัปบอกของที่ปลดล็อกให้ซื้อในร้าน (ไม่ได้แจก · ผู้ออกแบบ 4 ธ.ค.)
 function lvUp(n) {
-  if (!n) return; sfx('levelup'); hud(); if (mode === 'game' && view.lvFx) view.lvFx(); /* เอฟเฟกต์เลเวลอัปชาวสวน */ const crossed = lv => lv > S.lv - n && lv <= S.lv, room = ROOM_COST.some(r => crossed(r.lv)), exp = !!F.expandCost(S) && crossed(F.expandLv(S)); /* ขยายฟาร์ม/ต่อห้องตามเลเวล (ผู้ออกแบบ 4 ธ.ค.) */
+  if (!n) return; if (F.ensureSites(S)) view.sync && view.sync(); { const rd = S.objs.filter(o => o.wild && !F.wildNeed(S, o)); if (rd.length) setTimeout(() => toast(`🌿 ถางได้แล้ว: ${[...new Set(rd.map(o => BUILD[o.k].name))].join(' · ')}`), 1200) } sfx('levelup'); hud(); if (mode === 'game' && view.lvFx) view.lvFx(); /* เอฟเฟกต์เลเวลอัปชาวสวน */ const crossed = lv => lv > S.lv - n && lv <= S.lv, room = ROOM_COST.some(r => crossed(r.lv)), exp = !!F.expandCost(S) && crossed(F.expandLv(S)); /* ขยายฟาร์ม/ต่อห้องตามเลเวล (ผู้ออกแบบ 4 ธ.ค.) */
   const got = newList(), furn = Object.entries(FURN).filter(([, f]) => crossed(f.lv) && !F.lockOf(S, f)); navBadge();
   if (!got.length && !furn.length && !room && !exp || modal.classList.contains('on')) { toast(`⭐ ชาวสวน Lv ${S.lv}!`); if (got.length) toast(`🛒 ของใหม่ในร้าน ${got.length} ชิ้น`); if (exp) toast('🌾 ขยายฟาร์มได้แล้ว'); if (room) toast('🏠 ต่อเติมบ้านห้องใหม่ได้แล้ว'); return }
   const cell = (ic, nm, sub) => `<div class="cell"><span>${ic}</span><small>${nm}</small><small class="s">${sub}</small></div>`;
@@ -911,7 +912,7 @@ $('nav').addEventListener('click', e => { if (e.target.closest('[data-back]')) r
 let bcat = 'farm';
 // ---------- ของใหม่ในร้าน (ผู้ออกแบบ 4 ธ.ค.): ปลดล็อกแล้วแต่ยังไม่เคยเห็น = "ใหม่!" · S.seen = รายการที่เปิดดูแล้ว ----------
 function shopItems() {
-  return [...Object.entries(BUILD).filter(([k, b]) => !b.fixed && !b.hide && !(b.max === 1 && F.atMax(S, k))).map(([k, b]) => ({ key: 'b:' + k, cat: b.cat, it: b, ic: bic(k), nm: b.name })),
+  return [...Object.entries(BUILD).filter(([k, b]) => !b.fixed && !b.hide && !b.site && !(b.max === 1 && F.atMax(S, k))).map(([k, b]) => ({ key: 'b:' + k, cat: b.cat, it: b, ic: bic(k), nm: b.name })),
     ...Object.entries(CROPS).map(([k, c]) => ({ key: 'c:' + k, cat: 'farm', it: c, ic: c.ic, nm: 'เมล็ด' + c.name })),
     ...Object.entries(EGGS).map(([k, e]) => ({ key: 'e:' + k, cat: 'egg', it: e, ic: e.ic, nm: e.name })),
     ...Object.entries(FOODS).filter(([, f]) => !f.noBuy).map(([k, f]) => ({ key: 'f:' + k, cat: 'food', it: f, ic: f.ic, nm: f.name }))];
@@ -955,7 +956,7 @@ function catalog0() {
       <div class="s" style="text-align:center;margin-top:4px">${bcat === 'egg' ? 'แตะไข่ = ซื้อแล้วเปิดเลย · B R E L = ระดับ · ได้ตัวที่มีแล้ว = 🧩 เศษ 40 → แลกน้องที่ 🧩' : 'ซื้ออาหาร → ให้อาหารที่ 🐾 สัตว์'}</div>`;
     return;
   }
-  const list = Object.entries(BUILD).filter(([, b]) => !b.fixed && !b.hide && b.cat === bcat && !F.lockOf(S, b)); // แสดงเฉพาะของที่ปลดล็อกแล้ว
+  const list = Object.entries(BUILD).filter(([, b]) => !b.fixed && !b.hide && !b.site && b.cat === bcat && !F.lockOf(S, b)); // แสดงเฉพาะของที่ปลดล็อกแล้ว
   $('buildBar').innerHTML = seg + `
    <div class="cat">${list.map(([k, b]) => { const lock = F.lockOf(S, b), c = F.costOf(k, 'coin'), ok = F.canPay(S, c); const mx = F.maxOf(S, k), full = F.atMax(S, k); return `<div class="it ${lock ? 'lock' : full ? 'poor' : ok ? '' : 'poor'}" data-b="${k}">${fresh.has('b:' + k) ? NEW : ''}<b>${lock ? '🔒' : bic(k)}</b><div>${b.name}</div><small>${lock ? lockTxt(lock) : full ? 'สร้างครบแล้ว' : cost(c)}</small><small>${mx < Infinity ? `${F.builtN(S, k)}/${mx} หลัง` : `${b.w}×${b.d}`}</small></div>` }).join('')}</div>
    <div class="s" style="text-align:center;margin-top:4px">${bcat === 'deco' ? 'ร้านขายเป็นเหรียญ · มีวัตถุดิบครบ สร้างเองฟรีที่ 🎒 คลัง → 🔨 สร้าง' : 'เลือกของ → ร้านหลบให้เห็นฟาร์ม → เลื่อนไปจุดที่จะวาง → ✔ วาง'}</div>`;
@@ -996,7 +997,7 @@ $('ghostBar').addEventListener('click', e => {
 // แก้เป็นร่าง: กดค้างลากของย้ายได้เลย · แถบล่าง = ของที่ยกออก + ของในคลัง (แตะ/ลากขึ้นมาวาง) · 🧺 ยกออกหมด · 🧽 โหมดเก็บ (แตะ = ยกลงแถบ)
 // ✔ บันทึก = ใช้แบบนี้ (ของที่ยังอยู่ในแถบเข้าคลัง · บ้าน/กล่องขาย/แปลงที่ปลูก/รังที่มีไข่ ต้องวางให้ครบ) · ✕ ยกเลิก = กลับเหมือนก่อนเข้า
 let lay = false, ed = null;
-const mustPlace = o => BUILD[o.k].fixed || o.crop || o.egg;
+const mustPlace = o => BUILD[o.k].fixed || BUILD[o.k].site || o.crop || o.egg; /* v0.70 ที่ทำงานย้ายได้ แต่ต้องวางกลับ */
 function openLayout() {
   if (build) nav('farm'); lay = true; view.hideTools(); view.setBuild(true); $('hud').style.display = 'none'; $('nav').style.display = 'none'; $('layUi').classList.add('on');
   F.lays(S); ed = { bak: JSON.stringify({ objs: S.objs, store: S.store || {}, lay: S.lay, debris: S.debris }), held: [], erase: false }; drawLay();
@@ -1386,7 +1387,7 @@ function prodClick(e, o, P, again) {
 /* แถบเลื่อน + นับเวลาถอยหลัง */
 /* ⇦ ⇨ v0.69 ผู้ออกแบบ 9 ธ.ค.: ที่ทำงานของน้องทุกที่ต่อกัน · ลูกศร/ปัด = ที่ถัดไป (ผู้ออกแบบ: ไม่เอาแถวไอคอนสถานะ ดูรก) */
 const SNAV = ['field', 'mill', 'mine', 'fish', 'shed', 'furnace', 'gembench', 'jewelbench', 'cardbench', 'granary']; /* granary = 🍲 หม้อยักษ์ (v0.69.2) */
-const navSites = () => SNAV.flatMap(k => k === 'mine' || k === 'fish' ? lsObjs().filter(o => o.k === k) : S.objs.filter(o => o.k === k));
+const navSites = () => SNAV.flatMap(k => k === 'mine' || k === 'fish' ? lsObjs().filter(o => o.k === k) : S.objs.filter(o => o.k === k && !o.wild));
 const ARW = d => `<svg viewBox="0 0 40 30" width="40" height="30"><path d="${d < 0 ? 'M3 15 L17 3 L17 10 L37 10 L37 20 L17 20 L17 27 Z' : 'M37 15 L23 3 L23 10 L3 10 L3 20 L23 20 L23 27 Z'}" fill="#fff4d6" stroke="#3a2a18" stroke-width="3.2" stroke-linejoin="round"/></svg>`;
 function openObj(o, dir) { const id = o.land ? o.k : o.id; o.k === 'granary' ? potPop() : o.land ? wbPop(o.k) : o.k === 'gembench' || o.k === 'jewelbench' ? gemPop(id) : o.k === 'field' ? fieldPop(id) : wbPop(id);
   const c = modal.querySelector('.card'); if (c && dir) { c.classList.remove('snl', 'snr'); void c.offsetWidth; c.classList.add(dir < 0 ? 'snl' : 'snr') } }
@@ -1491,11 +1492,21 @@ const gateHide = () => { if (gateEl) { gateEl.remove(); gateEl = null; gateId = 
 const lootTxt = r => (r.sold ? `🏭เต็ม +${r.sold}🪙` : Object.entries(r.give).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')) + (r.luck ? ' ✨' + Object.entries(r.luck).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ') : '');
 const luckFx = r => { if (r.luck && r.luck.gem) toast(`💎 โชคดี! เจอเพชร +${r.luck.gem}`); if (r.luck) hud && hud() };
 function onObjTap(o) { wk.by = null;
+  if (o.wild) { gateHide(); return wildPop(o) } /* 🌿 v0.70 ที่ทำงานรก */
   if (o.deb || (BUILD[o.k] && BUILD[o.k].grow)) { gateHide(); if (!o.deb && F.treeStage(o) < 1) return onUse(o); return wkOrder(o) }
   const f = OBJ_BTN[o.k]; if (!f) { gateHide(); return onUse(o) }
   if (gateId === o.id) return gateHide(); gateHide(); gateId = o.id; gateT = 6;
   omenu(f(o));
 }
+/* 🌿 v0.70 ที่ทำงานรก (ผู้ออกแบบ 10 ธ.ค.): แตะ = ดูว่าปลดที่เลเวลไหน · ถึงแล้ว = จ่ายค่าถาง (= ราคาสร้างเดิม) → ใช้ได้ทันที */
+const WILD_TXT = { field: 'ปลูกผักให้น้องกิน', mill: 'ส่งน้องตัดไม้', cardbench: 'ทำการ์ดจับภูต', granary: 'ต้มอาหารให้น้องที่ทำงาน', shed: 'เก็บ/แปรรูปวัตถุดิบ', furnace: 'หลอมแร่เป็นแท่ง', gembench: 'เจียระไนพลอย', jewelbench: 'ทำเครื่องประดับให้น้อง' };
+function wildPop(o) { const b = BUILD[o.k], lv = F.wildNeed(S, o), c = b.cost || {}, ok = !lv && F.canPay(S, c);
+  pop(`<h2>${b.name}</h2><div style="text-align:center"><div class="wicon">${bic(o.k)}</div>
+    <div class="s" style="margin:6px 0">${WILD_TXT[o.k] || ''}</div>
+    ${lv ? `<div class="wlock">🔒 ปลดที่ชาวสวน Lv ${lv} <small>(ตอนนี้ Lv ${S.lv})</small></div>` : `<div class="s">เถาวัลย์ปกคลุมอยู่ · ถางแล้วใช้งานได้ทันที</div><div class="s" style="margin-top:4px">ค่าถาง ${cost(c)}</div>`}
+    ${lv ? '' : `<div class="btn big ${ok ? 'green' : 'off'}" data-wclear style="margin-top:10px">🪓 ถางเถาวัลย์</div>`}</div><div class="wfx" data-x>✕</div>`, e => {
+    if (!e.target.closest('[data-wclear]')) return; const r = F.clearWild(S, o.id); if (!r.o) return toast(r.poor ? 'ของไม่พอ: ' + cost(c) : r.why);
+    sfx('pop'); close(); view.sync && view.sync(); view.clearFx && view.clearFx(o); toast(`🌿 ถาง${b.name}แล้ว · ใช้งานได้!`); after(); hud(); if (r.up) lvUp(r.up) }) }
 function omenu(btns) { gateEl = document.createElement('div'); gateEl.className = 'omenu';
   gateEl.innerHTML = btns.map((b, i) => `<div class="gatebtn" data-ob="${i}" data-open="${b.on ? 'true' : ''}"><b>${b.ic}</b><span>${b.t}</span></div>`).join(''); $('ov').appendChild(gateEl);
   gateEl.onpointerdown = e => e.stopPropagation();
@@ -1550,7 +1561,7 @@ function qTarget() {
     if (g.nav === 'build' && build) return bcat !== 'farm' && g.card ? el('[data-cat="farm"]') : g.card ? el(`[data-b="${g.card}"]`) : el('[data-cat="exp"]');
     const b = build ? el('[data-back]') : $('nav').classList.contains('hide') ? el('#nav [data-tog]') : el(`#nav [data-tab="${g.nav}"]`); return b }
   if (build) return null;
-  const list = g.deb ? S.debris.filter(d => g.deb.includes(d.k)) : S.objs.filter(o => o.k === g.obj && (!g.empty || !o.crop) && (!g.crop || o.crop));
+  const list = g.deb ? S.debris.filter(d => g.deb.includes(d.k)) : S.objs.filter(o => o.k === g.obj && (!g.empty || !o.crop) && (!g.crop || o.crop) && (g.wild == null || !g.wild === !o.wild)); if (g.wild == null && list.some(o => !o.wild)) list.splice(0, list.length, ...list.filter(o => !o.wild)); /* v0.70 ชี้ที่ใช้ได้ก่อน · ยังรก = ชี้ให้ถาง */
   if (!list.length) return null; const [fx, fz] = view.farmerPos(); let best = null, bd = 1e9;
   for (const o of list) { const [x, z] = view.nodePos(o), d = Math.hypot(x - fx, z - fz) - (g.crop && F.stage(o) >= 1 ? 50 : 0); if (d < bd) { bd = d; best = [x, z] } }
   const [x, y] = view.toScreen(best[0], g.obj === 'pen' || g.obj === 'granary' || g.obj === 'shed' ? 2.2 : 1.1, best[1]), o = $('ov').getBoundingClientRect(); return { x: x + o.left, y: y + o.top };
@@ -2037,17 +2048,17 @@ window.__kfGo = (r, n = 1) => { modal.querySelector(`[data-pr="${r}"]`).click();
 const TUT_W = [7, 34]; /* 🥕 แครอทจิ๊บ · 🪨 ดินปั้นป๊อก (ภูตป่าเกาะ 1 ระดับ B) */
 const tEl = sel => { const e = document.querySelector(sel); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return r.width ? { r } : null };
 const mOn = () => modal.classList.contains('on'), hOn = () => $('hatch').classList.contains('on');
-const tObj = k => S.objs.find(o => o.k === k), tSite = k => { const o = tObj(k); return o && JB.siteOfObj(o) }, tPet = k => { const s2 = tSite(k); return s2 && JB.pets(S, s2)[0] };
+const tObj = (k, w) => S.objs.find(o => o.k === k && !o.wild === !w), tSite = k => { const o = tObj(k); return o && JB.siteOfObj(o) }, tPet = k => { const s2 = tSite(k); return s2 && JB.pets(S, s2)[0] };
 const tNav = t => { if (mode !== 'game' || hOn()) return null; if (mOn()) return tEl('#modal [data-x]') || tEl('#modal [data-jb]'); if (build) return t === 'build' ? null : tEl('[data-back]'); return $('nav').classList.contains('hide') ? tEl('#nav [data-tog]') : tEl(`#nav [data-tab="${t}"]`) };
 const tShop = (cat, sel) => () => { if (mode !== 'game' || hOn()) return null; if (view.ghost) return tEl('#ghostBar [data-g="ok"]'); if (!build) return tNav('build'); return bcat !== cat ? tEl(`#buildBar [data-cat="${cat}"]`) : tEl('#buildBar ' + sel) };
-const tWorld = k => { if (mode !== 'game' || build || mOn() || hOn() || view.ghost) return null; const o = tObj(k); if (!o) return null; const [x, z] = view.nodePos(o), [sx, sy] = view.toScreen(x, k === 'field' ? .1 : 1.3, z), r = $('ov').getBoundingClientRect(); if (sx < 40 || sx > r.width - 40 || sy < 150 || sy > r.height - 220) view.lookAt(x, z); /* นอกจอ = เลื่อนกล้องไปหา */ return { x: sx + r.left, y: sy + r.top } };
+const tWorld = k => { if (mode !== 'game' || build || mOn() || hOn() || view.ghost) return null; const o = tObj(k) || tObj(k, 1); if (!o) return null; const [x, z] = view.nodePos(o), [sx, sy] = view.toScreen(x, k === 'field' ? .1 : 1.3, z), r = $('ov').getBoundingClientRect(); if (sx < 40 || sx > r.width - 40 || sy < 150 || sy > r.height - 220) view.lookAt(x, z); /* นอกจอ = เลื่อนกล้องไปหา */ return { x: sx + r.left, y: sy + r.top } };
 const tMob = id => { if (mOn()) return tEl('#modal [data-x]'); if (mode !== 'island' || !iv) return null; const m = iv.mobs().find(q => q.id === id); if (!m) return null; const [x, y] = iv.scr(m.x, 1.3, m.z); return { x, y } };
 const tHome = () => mode === 'island' && !mOn() ? (tEl('#islHud [data-ih="home"]') || tEl('#islHud [data-ih="tog"]')) : null;
 const tPick = (k, pid) => () => tEl(`#modal [data-jp="${pid}"]`) || tEl('#modal [data-pswap]') || tEl('#modal [data-jadd]') || tNavBack() || tWorld(k);
 const tNavBack = () => mode === 'game' && build && !mOn() ? tEl('[data-back]') : null;
 const tCatch = () => tEl('#modal .btn[data-stop]') || tEl('#modal [data-cg]:not(.off)') || tEl('#modal [data-cg]');
 const tId = () => S && S.tut && TUT[S.tut.s] ? TUT[S.tut.s].id : null;
-function tGive(c) { const add = {}; for (const [k, v] of Object.entries(c || {})) { const d = v - (S.inv[k] || 0); if (d > 0) { S.inv[k] = (S.inv[k] || 0) + d; add[k] = d } } if (Object.keys(add).length) { toast('🎁 ได้ของสำหรับสร้าง ' + cost(add)); after() } }
+function tGive(c) { const add = {}; for (const [k, v] of Object.entries(c || {})) { const d = v - (S.inv[k] || 0); if (d > 0) { S.inv[k] = (S.inv[k] || 0) + d; add[k] = d } } if (Object.keys(add).length) { toast('🎁 ได้ของ ' + cost(add)); after() } }
 function tFast(k, u) { const o = tObj(k), j = o && o.q && o.q[0]; if (!j) return; const per = CR.RECIPES[j.r].sec * 1000 / (j.sp || 1), T = per * u + 500; if (j.st != null) j.st -= T; if (j.end) j.end -= T; after() }
 const TUT = [
   { id: 'adv', t: '🗺️ ไปผจญภัยหาน้องภูตกัน! แตะ 🗺️ ผจญภัย', tg: () => tNav('adv'), ok: () => mode === 'island' },
@@ -2057,22 +2068,22 @@ const TUT = [
   { id: 'm1', t: '👾 ได้น้องใหม่! ผจญภัยต่อ มีมอนสเตอร์ข้างหน้า', go: () => { if (isl && iv && isl.kid === 'k1') { isl.mobs = tutMobs('k1', iv.pos).filter(m => !isl.dead.has(m.id)); iv.setMobs(isl.mobs); iv.fogSync() } }, tg: () => tEl('#modal [data-x]') || tMob('t2'), ok: () => !!bat && bctx.mob === 't2' },
   { id: 'shield', t: () => bat && BL.shieldReady(bat) ? '🛡️ ศัตรูจะใช้สกิล! แตะ โล่ กันไว้' : '🛡️ น้องตีครบ 4 ครั้ง = โล่พร้อมใช้', tg: () => bat && BL.shieldReady(bat) ? tEl('#batHud [data-bt="shield"]') : null, ok: () => S.tut.f.sh },
   { id: 'home', t: () => mode === 'battle' ? '🏆 สู้ต่อให้ชนะ!' : '🏆 ชนะได้เหรียญ! กลับฟาร์มไปใช้เงินกัน · แตะ 🏡 ฟาร์ม', tg: () => tEl('#modal [data-x]') || tHome(), ok: () => mode === 'game' },
-  { id: 'field', t: '🟫 สร้างแปลงผัก · 🛒 ร้าน → แปลงผัก → ✔ วาง', go: () => tGive(F.costOf('field', 'coin')), tg: tShop('farm', '[data-b="field"]'), ok: () => !!tObj('field') },
+  { id: 'field', t: () => mOn() ? '🪓 แตะ ถางเถาวัลย์' : '🌿 แปลงผักถูกเถาวัลย์คลุมอยู่ · แตะแปลงผัก แล้วถาง', go: () => tGive(F.costOf('field', 'coin')), tg: () => tEl('#modal [data-wclear]') || (mOn() ? tEl('#modal [data-x]') : null) || tNavBack() || tWorld('field'), ok: () => !!tObj('field') },
   { id: 'fpet', t: () => `🐾 ส่ง${SPECIES[TUT_W[0]].name}ไปช่วยปลูก · แตะแปลงผัก → แตะวง ＋ → เลือกน้อง`, tg: () => tPick('field', (S.pets.find(p => p.sp === TUT_W[0]) || {}).id)(), ok: () => (tPet('field') || {}).sp === TUT_W[0] },
   { id: 'plant', t: '🥕 เลือกผัก แล้วแตะ ปลูก', tg: () => tEl('#modal [data-pgo]') || tNavBack() || tWorld('field'), ok: () => !!(tObj('field').q || [])[0] },
   { id: 'harv', t: '✨ สอนเล่นเร่งเวลาให้ ผักโตแล้ว! แตะ เก็บ', go: () => tFast('field', 9), tg: () => tEl('#modal [data-pget]') || tWorld('field'), ok: () => Object.keys(CROPS).some(k => S.inv[k] > 0) },
   { id: 'adv2', t: '🗺️ ผจญภัยอีกรอบ! ไปหาภูตตัวที่ 2', tg: () => tNav('adv'), ok: () => mode === 'island' },
   { id: 'w2', t: () => tCatch() ? '🃏 จับเลย!' : `🪨 ${SPECIES[TUT_W[1]].name}โผล่มา! เดินไปสู้แล้วจับ`, tg: () => tCatch() || tMob('t3'), ok: () => PL.has(S, TUT_W[1]) },
   { id: 'home2', t: '🏡 จับได้แล้ว! กลับฟาร์ม', tg: () => tEl('#modal [data-x]') || tHome(), ok: () => mode === 'game' },
-  { id: 'cb', t: '🃏 สร้างโต๊ะทำการ์ด (ทำการ์ดไว้จับภูต) · 🛒 ร้าน', go: () => tGive(F.costOf('cardbench', 'coin')), tg: tShop('farm', '[data-b="cardbench"]'), ok: () => !!tObj('cardbench') },
+  { id: 'cb', t: () => mOn() ? '🪓 แตะ ถางเถาวัลย์' : '🃏 โต๊ะทำการ์ด (ทำการ์ดไว้จับภูต) ยังรกอยู่ · แตะแล้วถาง', go: () => tGive(F.costOf('cardbench', 'coin')), tg: () => tEl('#modal [data-wclear]') || (mOn() ? tEl('#modal [data-x]') : null) || tNavBack() || tWorld('cardbench'), ok: () => !!tObj('cardbench') },
   { id: 'cbpet', t: () => `🐾 ส่ง${SPECIES[TUT_W[1]].name}ไปทำการ์ด · แตะโต๊ะทำการ์ด → วง ＋`, tg: () => tPick('cardbench', (S.pets.find(p => p.sp === TUT_W[1]) || {}).id)(), ok: () => (tPet('cardbench') || {}).sp === TUT_W[1] },
   { id: 'egg', t: '🥚 สุ่มน้องจากไข่ · 🛒 ร้าน → 🥚 ไข่ → เปิด', go: () => tGive(EGGS.egg.gem ? { gem: EGGS.egg.gem } : {}), tg: tShop('egg', '[data-e1="egg"]'), ok: () => (S.stat.egg || 0) >= 1 },
   { id: 'back', t: () => hOn() ? '🎉 ได้น้องใหม่! แตะ เยี่ยม!' : '🏡 กลับฟาร์ม · แตะ ◀ กลับ', tg: () => hOn() ? tEl('#hOk') : tNavBack(), ok: () => mode === 'game' && !build && !hOn() },
-  { id: 'mill', t: '🪵 สร้างโรงผลิตไม้ · 🛒 ร้าน', go: () => tGive(F.costOf('mill', 'coin')), tg: tShop('farm', '[data-b="mill"]'), ok: () => !!tObj('mill') },
+  { id: 'mill', t: () => mOn() ? '🪓 แตะ ถางเถาวัลย์' : '🪵 โรงผลิตไม้ยังรกอยู่ · แตะแล้วถาง', go: () => tGive(F.costOf('mill', 'coin')), tg: () => tEl('#modal [data-wclear]') || (mOn() ? tEl('#modal [data-x]') : null) || tNavBack() || tWorld('mill'), ok: () => !!tObj('mill') },
   { id: 'mpet', t: () => `🐾 ส่ง${(S.pets.find(p => p.id === tEp()) || {}).sp != null ? SPECIES[S.pets.find(p => p.id === tEp()).sp].name : 'น้องตัวใหม่'}ไปตัดไม้ · แตะโรงไม้ → วง ＋`, tg: () => tPick('mill', tEp())(), ok: () => (tPet('mill') || {}).id === tEp() },
   { id: 'mgo', t: '▶ แตะ เริ่มตัดไม้', tg: () => tEl('#modal [data-pgo]') || tWorld('mill'), ok: () => !!(tObj('mill').q || [])[0] },
   { id: 'mget', t: '🪵 เร่งเวลาให้แล้ว ได้ไม้! แตะ เก็บ', go: () => { S.tut.w0 = S.inv.wood || 0; tFast('mill', 5) }, tg: () => tEl('#modal [data-pget]') || tWorld('mill'), ok: () => (S.inv.wood || 0) > S.tut.w0 },
-  { id: 'pot', t: '🍲 สร้างหม้อยักษ์ ต้มอาหารให้น้องที่ทำงาน · 🛒 ร้าน', go: () => tGive(F.costOf('granary', 'coin')), tg: tShop('farm', '[data-b="granary"]'), ok: () => !!tObj('granary') },
+  { id: 'pot', t: () => mOn() ? '🪓 แตะ ถางเถาวัลย์' : '🍲 หม้อยักษ์ (ต้มอาหารให้น้องที่ทำงาน) ยังรกอยู่ · แตะแล้วถาง', go: () => tGive(F.costOf('granary', 'coin')), tg: () => tEl('#modal [data-wclear]') || (mOn() ? tEl('#modal [data-x]') : null) || tNavBack() || tWorld('granary'), ok: () => !!tObj('granary') },
   { id: 'cook', t: () => mOn() ? '🍲 แตะ ＋ เลือกผัก → ทำอาหาร' : '🍲 แตะหม้อยักษ์', tg: () => tEl('#modal [data-pgo]:not(.off)') || tEl('#modal [data-pk]') || tEl('#modal [data-padd]') || (mOn() ? tEl('#modal [data-x]') : null) || tEl('.omenu [data-ob="0"]') || tNavBack() || tWorld('granary'), ok: () => !!S.pot },
   { id: 'egg2', t: '🎁 แถมไข่ฟรีอีกใบ! ได้น้องไว้เข้าทีมสู้ · 🛒 ร้าน → 🥚 ไข่ → เปิด', go: () => tGive(EGGS.egg.gem ? { gem: EGGS.egg.gem } : {}), tg: tShop('egg', '[data-e1="egg"]'), ok: () => (S.stat.egg || 0) >= 2 },
   { id: 'back2', t: () => hOn() ? '🎉 ได้น้องใหม่! แตะ เยี่ยม!' : '🏡 กลับฟาร์ม · แตะ ◀ กลับ', tg: () => hOn() ? tEl('#hOk') : tNavBack(), ok: () => mode === 'game' && !build && !hOn() },
@@ -2083,7 +2094,7 @@ const TUT_AT = { field: [-5, 0], granary: [0, 1], cardbench: [4, 1], mill: [-4, 
 const TUT_OPENS = () => [BUILD.field, BUILD.cardbench, BUILD.mill, BUILD.granary];
 const TUT_Q = ['boat', 'catch', 'plot', 'mill', 'staff', 'cardbench', 'egg', 'cook']; /* เควสที่สอนแล้ว → ทำเครื่องหมายเสร็จ (ไม่ซ้ำ) */
 /* ฟาร์มใหม่: ยังไม่มีแปลง/หม้อ (สอนสร้างเอง) */
-function tutNew() { if (window.__kfNoTut) return; /* เทสต์ระบบอื่น */ S.tut = { s: 0, f: {} }; S.objs = S.objs.filter(o => o.k !== 'field' && o.k !== 'granary') }
+function tutNew() { if (window.__kfNoTut) return; /* เทสต์ระบบอื่น */ S.tut = { s: 0, f: {} }; for (const o of S.objs) if (o.k === 'field') o.wild = 1 } /* v0.70 ที่ทำงานวางรอแบบรกอยู่แล้ว · สอนถาง (แปลงแรกด้วย) */
 /* ภูตในสอนเล่น: รอบแรก = ภูต 1 + มอนสเตอร์ · รอบสอง = ภูต 2 ใกล้ตัว */
 function tutMobs(kid, pos) { const i = S.tut.s, at = id => TUT.findIndex(q => q.id === id), sk = IL.mobSpots(kid)[0];
   const mk = (id, x, z, wild) => { IL.reveal(S, kid, x, z, 2.5); return wild != null ? { id, x, z, n: 1, k: 'pet', lv: 1, tier: 0, wild } : { id, x, z, n: 1, k: sk.k, lv: 1, tier: 0 } };
@@ -2127,7 +2138,7 @@ function tutSkipAsk() { pop(`<h2>⏭ ข้ามสอนเล่น?</h2><div
   <div style="display:flex;gap:8px"><div class="btn big sec" data-x style="flex:1">เล่นต่อ</div><div class="btn big" data-tsk style="flex:1">ข้ามเลย</div></div>`, e => { if (e.target.closest('[data-tsk]')) { close(); tutSkip() } }) }
 function tutSkip() {
   for (const sp of TUT_W) if (!PL.has(S, sp)) PL.gain(S, sp, false); const ne = 2 - (S.stat.egg || 0); if (ne > 0) { S.eggs = S.eggs || {}; S.eggs.egg = (S.eggs.egg || 0) + ne }
-  for (const k of ['field', 'cardbench', 'mill', 'granary']) if (!tObj(k)) F.addFree(S, k, k === 'field' ? -5 : 4, k === 'field' ? 0 : 2);
+  for (const k of ['field', 'cardbench', 'mill', 'granary']) if (!tObj(k)) { const o = tObj(k, 1); if (o) delete o.wild; else F.addFree(S, k, k === 'field' ? -5 : 4, k === 'field' ? 0 : 2) }
   tutEnd(true); view.sync(); toast('⏭ ข้ามสอนเล่น · ได้ภูต 2 ตัว 🥚 ไข่ฟรี 2 ใบ และสิ่งก่อสร้างครบ');
 }
 window.__kf = { TUT, tutTick, tutSkip, tutNew, tutId: () => tId(),  petWhy, openSite, v56Mig, potPop, potLogic: POT, potRun, collectAll, fieldPop, fieldMig, AU, coldPop, bagSellPop, gemLogic: GM, gemPop, jewelPick, petInfo, bagLogic: BG, bagFull, qbar, smeltLogic: SM, mineLogic: MN, jobPop, jobLogic: JB, staffAll: () => { const sp = SPECIES.findIndex(q => q.el === 'wind'); S.objs.filter(o => JB.isSt(o.k + ':' + o.id)).forEach(o => { const k = o.k + ':' + o.id; if ((S.jobs || {})[k] && S.jobs[k].pets.length) return; const id = Math.max(0, ...S.pets.map(p => p.id)) + 1; S.pets.push({ id, sp, lv: 1, exp: 0, b: 0, st: 0 }); JB.assign(S, k, id) }) }, catchAsk, albumPop, catchLogic: CT, bookPop, onLand, bfixPop, beachLogic: BEL, boatIntro, get bs() { return bs }, islPicture, islFinale, islHint, feedPop, orderPop, orderLogic: OR, openWorld, expePop, sweepPop, get iv() { return iv }, get isl() { return isl }, islEnter, islLeave, islLogic: IL, islNodePop, islArrive, islFeedPop, islBagPop, openWorld, wk, wkJobs: () => wkJobs(), onObjTap: o => onObjTap(o), petsPop, petInfo, shardPop, bagPop, sellPop, granaryPop, cookN, wbPop, craftLogic: CR, eggOpen, eggOpen10, achPop, ach: AC, lvUp, ico: ICO, petLogic: PL, get ex() { return ex }, get run() { return run }, exploreLogic: EL, openStages, closeStages, startStage, stageLogic: SL, get bctx() { return bctx }, openLayout, get bat() { return bat }, get bv() { return bv }, battleLogic: BL, get bauto() { return bauto }, enterHome, leaveHome, get home() { return home }, homeLogic: H, openExpand, get user() { return user }, who: getWho, get S() { return S }, get view() { return view }, startGame, nav, logic: F, save: () => save(S), sync: () => view && view.sync() };

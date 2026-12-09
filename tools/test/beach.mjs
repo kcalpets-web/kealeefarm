@@ -9,6 +9,7 @@ let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
 const s = F.newFarm('หาด', {}, rnd); s.inv.coin = 99999;
 ok(!B.canFish(s) && !B.catchFish(s), 'ยังไม่ซ่อมท่าน้ำ = ตกปลาไม่ได้');
 ok(!B.canFix(s, 'hut').ok && B.canFix(s, 'hut').why.includes('ท่าน้ำ'), 'กระท่อมต้องซ่อมท่าน้ำก่อน');
+ok(!B.repair(s, 'pier') && B.canFix(s, 'pier').lv === 4, 'v0.70 ท่าน้ำปลด Lv 4'); s.lv = 4;
 ok(!B.repair(s, 'pier') && B.canFix(s, 'pier').poor, 'ของไม่พอ = ซ่อมไม่ได้');
 Object.assign(s.inv, { wood: 200, fiber: 100, plank: 20, rope: 20 }); const w0 = s.inv.wood;
 ok(B.repair(s, 'pier') && B.canFish(s) && s.inv.wood === w0 - BFIX.pier.cost.wood && !B.repair(s, 'pier'), 'ซ่อมท่าน้ำ → ได้เบ็ด · ซ่อมซ้ำไม่ได้');

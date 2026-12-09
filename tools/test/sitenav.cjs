@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, '../..'), OUT = process.argv[2] || '/tmp/kf
   await p.click('[data-st="0"]'); await p.click('#stGo'); await W(2600); await p.click('#hOk'); await W(400);
   await ev(() => { const S = __kf.S, F = __kf.logic; S.noAuto = 1; S.lv = 10; S.boat = 1; Object.assign(S.inv, { coin: 50000, wood: 200, stone: 200, plank: 50 });
     for (const sp of [7, 34, 3, 12, 20, 25, 40, 44, 50, 9]) __kf.petLogic.gain(S, sp, false); __kf.beachLogic.ensure(S).fix = ['pier', 'hut'];
-    for (const [k, x, z] of [['field', -5, 0], ['cardbench', 4, 1], ['mill', -4, 5], ['shed', 4, 5], ['furnace', 0, 6], ['gembench', 6, -3], ['jewelbench', -7, -3]]) if (!S.objs.some(o => o.k === k)) F.addFree(S, k, x, z);
+    for (const o of S.objs) delete o.wild; /* v0.70 ถางหมด */ for (const [k, x, z] of [['field', -5, 0], ['cardbench', 4, 1], ['mill', -4, 5], ['shed', 4, 5], ['furnace', 0, 6], ['gembench', 6, -3], ['jewelbench', -7, -3]]) if (!S.objs.some(o => o.k === k)) F.addFree(S, k, x, z);
     __kf.sync(); __kf.staffAll() });
   const info = () => ev(() => ({ h: (document.querySelector('#modal .snav h2') || {}).textContent || '', n: document.querySelectorAll('#modal .sd').length, dots: document.querySelectorAll('#modal .sd,#modal .sdots').length }));
   await ev(() => __kf.wbPop('fish')); await W(400);

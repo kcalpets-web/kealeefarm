@@ -37,6 +37,10 @@ export function overgrow(parts, seed = 7, style = 'a') { const R = rng(seed * 97
   for (let i = 0; i < 10; i++) out.push(P('drop', [.14, .03, .1], [(R() - .5) * (W * 2 + 1), .02, (R() - .5) * (D * 2 + 1)], i % 2 ? 0xa8883a : 0x6a9a3a, { r: [0, R() * 6, 0] }));
   return out }
 /* ป้ายไม้ 🔒 หน้าสิ่งก่อสร้าง */
-export function lockSign(parts) { const b = boundsOf(parts); const z = b.z + .55;
-  return [P('box', [.08, .7, .08], [-.2, .35, z], WOOD), P('box', [.08, .7, .08], [.2, .35, z], WOOD), P('rbox', [.62, .4, .07], [0, .62, z + .04], 0xc8a06a, { k: .2 }),
+/* ready = ถึงเลเวลแล้ว: ป้ายเขียว + ขวานพิง (พร้อมถาง) · ไม่ใช่ = ป้ายไม้ + แม่กุญแจทอง */
+export function lockSign(parts, ready = false) { const b = boundsOf(parts); const z = b.z + .55;
+  const post = [P('box', [.08, .7, .08], [-.2, .35, z], WOOD), P('box', [.08, .7, .08], [.2, .35, z], WOOD)];
+  if (ready) return [...post, P('rbox', [.62, .4, .07], [0, .62, z + .04], 0x6ac04a, { k: .2 }), P('rbox', [.36, .07, .05], [0, .62, z + .09], 0xffffff, { k: .3 }), P('rbox', [.07, .26, .05], [0, .62, z + .09], 0xffffff, { k: .3 }),
+    P('cyl', [.05, .7, .05], [.48, .34, z - .05], 0xa87a4a, { r: [0, 0, -.35] }), P('box', [.22, .16, .05], [.58, .62, z - .05], 0xc8d0d8, { r: [0, 0, -.35] })];
+  return [...post, P('rbox', [.62, .4, .07], [0, .62, z + .04], 0xc8a06a, { k: .2 }),
     P('rbox', [.2, .16, .05], [0, .58, z + .09], 0xf0c040, { k: .3 }), P('ring', [.14, .14, .05], [0, .7, z + .09], 0xb08a30, { r: [Math.PI / 2, 0, 0] })] }

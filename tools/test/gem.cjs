@@ -16,11 +16,11 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   /* ร้าน: Lv 7 เห็นโต๊ะช่าง + ของแต่ง */
   await ev(() => { const S = __kf.S; S.lv = 10; Object.assign(S.inv, { plank: 10, bar_ag: 10, coin: 20000, cg_quartz: 3, bar_fe: 4 }); __kf.nav('build') }); await W(400);
   await ev(() => { const c = document.querySelector('[data-cat="farm"]'); c && c.click() }); await W(300);
-  if (!(await ev(() => !!document.querySelector('[data-b="gembench"]')))) errs.push('ร้าน Lv 7 ต้องมีโต๊ะช่างอัญมณี'); await shot('g1-shop');
+  if (await ev(() => !!document.querySelector('[data-b="gembench"]'))) errs.push('v0.70 ร้านไม่ขายโต๊ะเจียระไน'); await shot('g1-shop');
   await ev(() => { const c = document.querySelector('[data-cat="deco"]'); c && c.click() }); await W(300);
   if (!(await ev(() => ['gemLamp', 'gemFount', 'rubyCat', 'dragonGate'].every(k => document.querySelector(`[data-b="${k}"]`))))) errs.push('ร้านต้องมีของแต่งพลอย 4 ชิ้น'); await shot('g1b-deco');
   await ev(() => __kf.nav('farm')); await W(300);
-  const id = await ev(() => { const F = __kf.logic, S = __kf.S; let id = -1; for (let x = -6; x < 7 && id < 0; x++) for (let z = -6; z < 7; z++) { const r = F.place(S, 'gembench', x, z); if (r) { id = r.o.id; break } }
+  const id = await ev(() => { const F = __kf.logic, S = __kf.S; let id = S.objs.find(o => o.k === 'gembench').id; delete S.objs.find(o => o.k === 'gembench').wild; /* v0.70 ถาง */
     for (const k of ['gemLamp']) for (let x = -6; x < 7; x++) { let r = null; for (let z = -6; z < 7; z++) { r = F.place(S, k, x, z); if (r) break } if (r) break } __kf.sync(); return id });
   if (id < 0) errs.push('วางโต๊ะไม่ได้'); if (!(await ev(() => __kf.S.objs.some(o => o.k === 'gemLamp')))) errs.push('วางโคมควอตซ์ไม่ได้'); await W(600); await shot('g2-farm');
   await ev(id => __kf.onObjTap(__kf.S.objs.find(o => o.id === id)), id); await W(300);
@@ -36,7 +36,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if ((await ev(() => __kf.S.inv.cg_ruby)) !== 1) errs.push('เก็บแล้วต้องได้ทับทิมเจียระไน');
   /* แท็บเครื่องประดับ → แหวน */
   if (await ev(() => !!document.querySelector('#modal [data-gt]'))) errs.push('v0.68 โต๊ะเจียระไนต้องไม่มีแท็บเครื่องประดับ');
-  const jid = await ev(() => { const F = __kf.logic, S = __kf.S; let id = -1; for (let x = -6; x < 7 && id < 0; x++) for (let z = -6; z < 7; z++) { const r = F.place(S, 'jewelbench', x, z); if (r) { id = r.o.id; break } } __kf.sync(); return id });
+  const jid = await ev(() => { const F = __kf.logic, S = __kf.S; let id = S.objs.find(o => o.k === 'jewelbench').id; delete S.objs.find(o => o.k === 'jewelbench').wild; /* v0.70 ถาง */ __kf.sync(); return id });
   if (jid < 0) errs.push('วางโต๊ะช่างเครื่องประดับไม่ได้'); await ev(id => (__kf.staffAll(), __kf.gemPop(id)), jid); await W(300);
   if (!/โต๊ะช่างเครื่องประดับ/.test(await modal())) errs.push('ต้องเปิดหน้าโต๊ะช่างเครื่องประดับ');
   if (await ev(() => !!document.querySelector('#modal [data-gs]')) || await ev(() => document.querySelectorAll('#modal .pcd.lock').length) !== 8 || !/Lv 11/.test(await ev(() => document.querySelector('#modal [data-plock="j_neck_quartz"]').textContent)) || await ev(() => !!document.querySelector('#modal [data-pr="j_neck_quartz"]'))) errs.push('v0.68.1 ไม่มีแท็บช่อง · Lv 10 เห็นแหวน 4 · การ์ด 🔒 8 ใบ (สร้อยควอตซ์ Lv 11)');

@@ -16,7 +16,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.click('[data-st="0"]'); await p.click('#stGo'); await W(2600); await p.click('#hOk'); await W(400);
   await ev(() => { const S = __kf.S, F = __kf.logic; S.noAuto = 1; S.lv = 10; Object.assign(S.inv, { coin: 50000, gem: 500, wood: 200, stone: 200, plank: 50, brick: 50, bar_fe: 20, bar_ag: 20, carrot: 30, wheat: 30, fiber: 30, copper: 20, coal: 20 });
     for (const sp of [7, 34, 3, 12]) __kf.petLogic.gain(S, sp, false); S.boat = 1;
-    for (const [k, x, z] of [['field', -5, 0], ['granary', 0, 1], ['cardbench', 4, 1], ['mill', -4, 5], ['shed', 4, 5], ['furnace', 0, 6], ['gembench', 6, -3]]) if (!S.objs.some(o => o.k === k)) F.addFree(S, k, x, z);
+    for (const o of S.objs) delete o.wild; /* v0.70 ถางหมด */ for (const [k, x, z] of [['field', -5, 0], ['granary', 0, 1], ['cardbench', 4, 1], ['mill', -4, 5], ['shed', 4, 5], ['furnace', 0, 6], ['gembench', 6, -3]]) if (!S.objs.some(o => o.k === k)) F.addFree(S, k, x, z);
     __kf.sync(); __kf.save() });
   await W(800); await ev(() => __kf.nav('farm')); await shot('farm-main');
   const obj = k => `__kf.S.objs.find(o => o.k === '${k}')`;

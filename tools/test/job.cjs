@@ -20,10 +20,10 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     for (const sp of [0, 1, 2]) { const p = { id: ++S.seq, sp, lv: 5, exp: 0, b: 0, st: 0 }; S.pets.push(p); out.push(p.id) } return out });
   /* 🪵 ร้าน: โรงผลิตไม้ (สร้างได้ 1 หลังที่ Lv 1) */
   await ev(() => __kf.nav('build')); await W(400); await ev(() => { const c = document.querySelector('[data-cat="farm"]'); c && c.click() }); await W(300);
-  if (!(await ev(() => !!document.querySelector('[data-b="mill"]')))) errs.push('ร้านต้องมีโรงผลิตไม้'); await shot('j1-shop'); await close(); await ev(() => __kf.nav('farm')); await W(300);
-  const id = await ev(() => { const F = __kf.logic, S = __kf.S, at = F.nearFree(S, 'mill', 2, 3, 0), r = F.place(S, 'mill', at[0], at[1], 0); __kf.sync(); return r ? r.o.id : -1 });
+  if (await ev(() => !!document.querySelector('[data-b="mill"]'))) errs.push('v0.70 ร้านต้องไม่มีโรงผลิตไม้'); await shot('j1-shop'); await close(); await ev(() => __kf.nav('farm')); await W(300);
+  const id = await ev(() => { const F = __kf.logic, S = __kf.S, o = S.objs.find(o => o.k === 'mill'), r = F.clearWild(S, o.id); __kf.sync(); return r.o ? o.id : -1 /* v0.70 ถาง */ });
   if (id < 0) errs.push('วางโรงผลิตไม้ไม่ได้');
-  if (await ev(() => { const F = __kf.logic, S = __kf.S, at = F.nearFree(S, 'mill', 2, 3, 0); return !!F.place(S, 'mill', at[0], at[1], 0) })) errs.push('Lv 1 ต้องสร้างได้หลังเดียว');
+  if (await ev(() => { const F = __kf.logic, S = __kf.S, at = F.nearFree(S, 'mill', 2, 3, 0); return !!F.place(S, 'mill', at[0], at[1], 0) })) errs.push('v0.70 สร้างโรงไม้เพิ่มไม่ได้');
   /* แตะโรงผลิตไม้ → ไอคอน → หน้างาน */
   await ev(id => __kf.onObjTap(__kf.S.objs.find(o => o.id === id)), id); await W(300);
   await ev(() => { const b = document.querySelector('.omenu [data-ob="0"]'); b && b.click() }); await W(400);

@@ -1,4 +1,5 @@
 module.exports = async H => { const { p, W, ev, modal, shot, tap, st, skip, closeAll, tapObj, arrow, notes, log } = H;
+  const clear = k => ev(k => { const F = __kf.logic, S = __kf.S, o = S.objs.find(o => o.k === k && o.wild); if (!o) return true; const r = F.clearWild(S, o.id); __kf.sync(); __kf.save && __kf.save(); return !!r.o }, k); /* v0.70 ถางที่ทำงาน */
   const claim = async () => { let n = 0; while (await H.claim()) n++; return n };
   const qa = async id => { await claim(); const s = await st(); if (await ev(id => __kf.S.qd.includes(id), id)) return s; if (s.q !== id) { notes.push(`คาดเควส ${id} แต่เป็น ${s.q}`); throw new Error('เควสค้าง: ' + s.q) } else if (!(await arrow()) && !s.ok) notes.push(`เควส ${s.q}: ไม่มีลูกศร`); return s };
   const attrs = () => ev(() => [...document.querySelectorAll('#modal *')].flatMap(e => Object.keys(e.dataset).map(k => k + '=' + e.dataset[k])).filter((v, i, a) => a.indexOf(v) === i).join(' '));
@@ -15,10 +16,10 @@ module.exports = async H => { const { p, W, ev, modal, shot, tap, st, skip, clos
   /* feed: ซื้อขนมเม็ด → 🐾 → ป้อน */ await qa('feed'); const bought = await shop('food', 'food:kibble'); await W(400); await shot('shop-food'); await closeAll(); await ev(() => document.querySelector('[data-back]')?.click());
   const fid = await ev(() => __kf.S.team[0]); await ev(id => __kf.feedPop(id), fid); await W(400); await shot('feed-pop'); await ev(() => document.querySelector('#modal [data-food="kibble"]')?.click()); await W(400);
   if (!(await st()).ok) notes.push('ป้อนไม่สำเร็จ (ซื้อ=' + bought + '): ' + (await modal()).slice(0, 120).replace(/\n/g, ' ')); await closeAll(); await claim();
-  /* plot */ await qa('plot'); if (!(await shop('farm', 'field'))) notes.push('เงินไม่พอแปลงที่ 2: ' + JSON.stringify(await st())); await place('field'); await shot('plot-built'); await claim();
+  /* plot */ await qa('plot'); if (!(await clear('field'))) notes.push('ถางแปลงที่ 2 ไม่ได้: ' + JSON.stringify(await st())); await shot('plot-built'); await claim();
   /* path */ await qa('path'); if (!(await shop('deco', 'path'))) notes.push('หินไม่พอทางเดิน'); await place('path', 4); await claim();
-  /* mill */ let s = await qa('mill'); if (!(await shop('farm', 'mill'))) { notes.push(`ของไม่พอโรงไม้: 🪙${s.coin} 🪵${s.wood} 🪨${s.stone} → รอเวลา`); for (let h = 0; h < 12 && !(await shop('farm', 'mill')); h++) { await closeAll(); await ev(() => document.querySelector('[data-back]')?.click()); await passTime(1) } s = await st(); notes.push(`พร้อมสร้างโรงไม้ที่ ~${s.hrs} ชม. · Lv ${s.lv}`) }
-  await place('mill'); await shot('mill-built'); await claim();
+  /* mill */ let s = await qa('mill'); if (!(await clear('mill'))) { notes.push(`ของไม่พอโรงไม้: 🪙${s.coin} 🪵${s.wood} 🪨${s.stone} → รอเวลา`); for (let h = 0; h < 12 && !(await clear('mill')); h++) { await closeAll(); await ev(() => document.querySelector('[data-back]')?.click()); await passTime(1) } s = await st(); notes.push(`พร้อมสร้างโรงไม้ที่ ~${s.hrs} ชม. · Lv ${s.lv}`) }
+  await shot('mill-built'); await claim();
   /* staff: ส่งน้องที่จับมา → โรงไม้ */ await qa('staff'); const caughtId = await ev(() => __kf.S.pets.find(p => !__kf.S.team.includes(p.id) && !Object.values(__kf.S.jobs || {}).some(j => j.pets.includes(p.id)))?.id);
   const jp = await staffSite('mill', caughtId); await shot('mill-staffed'); if (!jp) notes.push('ส่งน้องไปโรงไม้ไม่ได้: ' + (await modal()).slice(0, 120).replace(/\n/g, ' ')); await ev(() => document.querySelector('#modal [data-pgo]')?.click()); await W(300); await closeAll(); await claim();
   console.log(JSON.stringify(await st())); await shot('after-staff');

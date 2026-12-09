@@ -38,10 +38,36 @@ export function newFarm(name, look, rnd = Math.random) {
   };
   add(s, 'house', -2, -5, 0); add(s, 'sellbox', 2, -4, 0);
   add(s, 'field', -5, 0, 0); s.fldv = 1; /* 🌱 แปลงผัก 3×3 ฟรี 1 แปลง */
-  s.penx = 1; /* v0.50 ไม่มีคอก (น้องเดินอิสระ) */ addFree(s, 'granary', 3, -5); addFree(s, 'shed', -5, -5); s.granv = s.shedv = s.coldv = 1; s.coldx = 1; /* 🏚️ ยุ้ง + 🏭 โรงงานและคลัง ฟรี */
+  s.penx = 1; /* v0.50 ไม่มีคอก (น้องเดินอิสระ) */ s.granv = s.shedv = s.coldv = 1; s.coldx = 1;
+  s.sitev = 1; ensureSites(s); /* 🌿 v0.70 ที่ทำงานครบทุกอย่างตั้งแต่ต้น (รก = ยังไม่ถาง) */
   spawnDebris(s, 0, 0, 22, rnd, true);
   return s;
 }
+/* 🌿 v0.70 ที่ทำงาน (ผู้ออกแบบ 10 ธ.ค.): อย่างละ 1 (แปลงผักเพิ่มตามเลเวล BUILD.field.max) · มีในฟาร์มตั้งแต่ต้น สภาพรก (o.wild) · ถึงเลเวล → จ่ายค่าถาง (= ราคาสร้างเดิม) แล้วใช้ได้ · ไม่มีในร้าน · ย้ายได้ เก็บ/ขายไม่ได้ */
+export const SITES = ['field', 'mill', 'cardbench', 'granary', 'shed', 'furnace', 'gembench', 'jewelbench'];
+export const isSite = k => !!(BUILD[k] || {}).site;
+const SITE_AT = { field: [-5, 0], mill: [3, 1], cardbench: [-5, 5], granary: [3, -5], shed: [-5, -5], furnace: [6, 5], gembench: [6, -2], jewelbench: [-8, -2] };
+/* แปลงผักจะมีกี่แปลงในฟาร์ม (รวมที่รก) = จำนวนขั้นถัดไป (เห็นแปลงที่จะได้ล่วงหน้า 1 ขั้น) */
+const siteWant = (s, k) => { const m = BUILD[k].max; if (!Array.isArray(m)) return 1; const nx = m.find(([lv]) => (s.lv || 1) < lv); return nx ? nx[1] : m[m.length - 1][1] };
+export const wildOf = (s, k) => s.objs.filter(o => o.k === k && o.wild);
+/* ต้องการเลเวลเท่าไรถึงถางได้ (null = ถางได้แล้ว) */
+export function wildNeed(s, o) { const b = BUILD[o.k]; if (!o.wild) return null; if (TUT_OPEN.has(b)) return null;
+  if (o.k === 'field') { const open = s.objs.filter(q => q.k === 'field' && !q.wild).length, t = b.max.find(([, c]) => c > open); return t && (s.lv || 1) < t[0] ? t[0] : null }
+  return (s.lv || 1) < (b.lv || 1) ? b.lv : null }
+export function ensureSites(s) { let n = 0; for (const k of SITES) { if (!BUILD[k]) continue; const [x, z] = SITE_AT[k] || [0, 4];
+    while (s.objs.filter(o => o.k === k).length + ((s.store || {})[k] || 0) < siteWant(s, k)) { const o = addFree(s, k, x, z); if (!o) break; o.wild = 1; n++ } }
+  return n }
+/* ถางที่รก: จ่ายค่าถาง → ใช้งานได้ · คืน {o, up} หรือ {why, lv} */
+export function clearWild(s, id) { const o = s.objs.find(q => q.id === id); if (!o || !o.wild) return { why: 'ไม่ได้รก' }; const lv = wildNeed(s, o); if (lv) return { why: `ปลดที่ชาวสวน Lv ${lv}`, lv };
+  const c = BUILD[o.k].cost || {}; if (!pay(s, c)) return { why: 'ของไม่พอ', poor: 1 }; delete o.wild; o.paid = c; stat(s, 'built_' + o.k); stat(s, 'cleared'); const up = gainXp(s, 1); ensureSites(s); return { o, up } }
+/* เซฟเก่า: ที่ทำงานเกิน → คืนค่าสร้าง (เก็บหลังที่ขั้นสูงสุด · ของค้างคืนคลัง · น้องกลับ) · ที่ยังไม่มี → วางสภาพรก · ที่มีอยู่แล้วใช้ต่อได้แม้เลเวลยังไม่ถึง */
+export function migSites(s) { if (s.sitev) return 0; s.sitev = 1; let n = 0; s.store = s.store || {};
+  for (const k of SITES) { if (!BUILD[k]) continue; const m = k === 'field' ? Math.max(1, maxOf(s, k)) : 1;
+    while (s.store[k] && builtN(s, k) > m) { s.store[k]--; if (!s.store[k]) delete s.store[k]; give(s, BUILD[k].cost || {}); n++ }
+    const jl = o => ((s.jobs || {})[o.k + ':' + o.id] || {}).lv || 0, l = s.objs.filter(o => o.k === k).sort((a, b) => jl(b) - jl(a) || a.id - b.id);
+    while (l.length > m) { const o = l.pop(), jj = (s.jobs || {})[o.k + ':' + o.id]; if (jj && jj.got) { stash(s, jj.got); jj.got = {} } unpen(s, o); s.objs.splice(s.objs.indexOf(o), 1); give(s, o.paid || BUILD[k].cost || {}); n++ }
+    if (s.store[k]) { const o = addFree(s, k, ...(SITE_AT[k] || [0, 4])); if (o) { s.store[k]--; if (!s.store[k]) delete s.store[k] } } }
+  ensureSites(s); return n }
 // วางของฟรีในช่องว่างใกล้ (x,z) (คอกฟรีให้เซฟเก่า) · คืนของ หรือ null ถ้าไม่มีที่
 export function addFree(s, k, x = 2, z = 0) { const p = nearFree(s, k, x, z, 0); return p ? add(s, k, p[0], p[1], 0) : null }
 function add(s, k, x, z, r) { const o = { id: ++s.seq, k, x, z, r }; s.objs.push(o); return o }
@@ -92,12 +118,12 @@ export const matCost = k => { const c = { ...(BUILD[k].cost || {}) }; delete c.c
 export const canCraft = k => BUILD[k].cat === 'deco' && Object.keys(matCost(k)).length > 0;
 export const costOf = (k, how) => BUILD[k].cat !== 'deco' ? BUILD[k].cost : how === 'mat' ? matCost(k) : { coin: decoCoin(k) };
 /* 🔢 สร้างได้กี่หลัง (v0.49): b.max = ตัวเลข หรือ [[lv, n], …] ตามเลเวลผู้เล่น · นับรวมของในคลังของแต่ง */
-export const builtN = (s, k) => s.objs.filter(o => o.k === k).length + ((s.store || {})[k] || 0);
+export const builtN = (s, k) => s.objs.filter(o => o.k === k && !o.wild).length + ((s.store || {})[k] || 0);
 export const maxOf = (s, k) => { const m = BUILD[k].max; if (m == null) return Infinity; if (typeof m === 'number') return m; let n = 0; for (const [lv, c] of m) if (s.lv >= lv) n = c; return n };
 export const atMax = (s, k) => builtN(s, k) >= maxOf(s, k);
 export const nextMax = (s, k) => { const m = BUILD[k].max; return Array.isArray(m) ? m.find(([lv]) => s.lv < lv) || null : null }; /* [lv, n] ขั้นถัดไป */
 export function place(s, k, x, z, r = 0, how = 'coin') {
-  const b = BUILD[k]; if (!b || b.fixed || atMax(s, k) || lockOf(s, b) || (how === 'mat' && !canCraft(k)) || !canPlace(s, k, x, z, r)) return null; const c = costOf(k, how); if (!pay(s, c)) return null;
+  const b = BUILD[k]; if (!b || b.fixed || b.site || atMax(s, k) || lockOf(s, b) || (how === 'mat' && !canCraft(k)) || !canPlace(s, k, x, z, r)) return null; const c = costOf(k, how); if (!pay(s, c)) return null;
   stat(s, 'built_' + k); const up = gainXp(s, 1), o = add(s, k, x, z, r); if (b.grow) o.at = Date.now(); if (b.cat === 'deco') o.paid = c; return { o, up };
 }
 export function move(s, id, x, z, r) {
@@ -121,14 +147,14 @@ export function migKitchen(s) {
   return n;
 }
 export function remove(s, id) {
-  const i = s.objs.findIndex(q => q.id === id), o = s.objs[i]; if (!o || BUILD[o.k].fixed || lastGran(s, o)) return false;
+  const i = s.objs.findIndex(q => q.id === id), o = s.objs[i]; if (!o || BUILD[o.k].fixed || BUILD[o.k].site || lastGran(s, o)) return false;
   if (o.crop) return false; // ต้องเก็บผักก่อน
   unpen(s, o); s.objs.splice(i, 1); give(s, o.paid || BUILD[o.k].cost); return true; /* คืนตามที่จ่ายจริง (เหรียญ หรือ วัตถุดิบ) */
 }
 // ---------- จัดฟาร์ม: เก็บเข้าคลังของตกแต่ง (ไม่คืนเงิน) แล้ววางกลับได้ฟรี ----------
 // s.store = { kind: จำนวน } · แปลงที่มีผัก/รังที่มีไข่ เก็บไม่ได้ · ของ fixed (บ้าน กล่องขาย) ย้ายได้แต่เก็บไม่ได้
 export const lastGran = (s, o) => o && !!STORES[o.k] && stores(s, o.k).length <= 1; /* ยุ้ง/โรงงานหลังสุดท้ายเก็บ/รื้อไม่ได้ */
-export function canStore(o) { return o && !o.deb && !BUILD[o.k].fixed && !o.crop && !o.egg }
+export function canStore(o) { return o && !o.deb && !BUILD[o.k].fixed && !BUILD[o.k].site && !o.crop && !o.egg } /* 🌿 v0.70 ที่ทำงานเก็บไม่ได้ (ย้ายได้) */
 export function store(s, id) {
   const i = s.objs.findIndex(q => q.id === id), o = s.objs[i]; if (!canStore(o) || lastGran(s, o)) return false;
   unpen(s, o); s.objs.splice(i, 1); s.store = s.store || {}; s.store[o.k] = (s.store[o.k] || 0) + 1; return true;
@@ -216,7 +242,7 @@ export function migPen(s) { if (s.penx) return 0; s.penx = 1; let n = 0, first =
   if (s.store && s.store.pen) { for (let i = 0; i < s.store.pen; i++) give(s, BUILD.pen.cost); n += s.store.pen; delete s.store.pen } return n }
 export function migLimit(s) { if (s.limv) return 0; s.limv = 1; let n = 0;
   for (const k of Object.keys(BUILD)) { const m = maxOf(s, k); if (m === Infinity) continue; s.store = s.store || {};
-    while (builtN(s, k) > m) { n++; if (s.store[k]) { s.store[k]--; if (!s.store[k]) delete s.store[k] } else { const l = s.objs.filter(o => o.k === k), o = l[l.length - 1]; unpen(s, o); s.objs.splice(s.objs.indexOf(o), 1) } give(s, BUILD[k].cost || {}) } }
+    while (builtN(s, k) > m) { n++; if (s.store[k]) { s.store[k]--; if (!s.store[k]) delete s.store[k] } else { const l = s.objs.filter(o => o.k === k && !o.wild), o = l[l.length - 1]; unpen(s, o); s.objs.splice(s.objs.indexOf(o), 1) } give(s, BUILD[k].cost || {}) } }
   return n }
 // 🍀 โชค: สุ่มเหรียญ/เพชรเพิ่ม (ไม่ติดที่เก็บ) · คืน { coin?, gem? } | null
 export function luck(s, k, rnd = Math.random) { const L = LUCK[k]; if (!L) return null; const b = {};

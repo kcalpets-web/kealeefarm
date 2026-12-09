@@ -5,7 +5,7 @@ import { ITEMS, MAT_VAL } from '../../src/data/farm.js';
 import { JOB, MINE_JOB } from '../../src/data/jobs.js';
 import * as F from '../../src/farm/logic.js';
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
-ok(!M.isOpen({ lv: 5 }) && M.isOpen({ lv: 6 }) && MINE.lv === 6, 'เหมืองเปิด Lv 6');
+ok(!M.isOpen({ lv: 4 }) && M.isOpen({ lv: 5 }) && MINE.lv === 5, 'เหมืองเปิด Lv 5 (v0.70)');
 ok(Object.keys(ORES).every(k => ITEMS[k] && ITEMS[k].ore && MAT_VAL[k] === ORE_VAL[k] && F.binOf(k) === 'shed'), 'แร่ = ของใน 🏭');
 ok(ORE_Q.every(k => !ITEMS[k + '_q1']), 'v0.56 แร่ไม่มีเกรด');
 ok([0, 1, 2, 3, 4].every(b => oresOf(b).length >= 2) && JOB.mine.lvs.length === 5, 'ระดับเหมือง 5 ขั้น = ช่วงแร่ 5 ช่วง');

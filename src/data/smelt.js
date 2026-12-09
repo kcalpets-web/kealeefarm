@@ -5,7 +5,7 @@ import { ITEMS, MAT_VAL } from './farm.js';
 import { RECIPES, STATION } from './craft.js';
 import './mine.js'; /* ลงทะเบียนแร่ใน ITEMS ก่อน */
 
-export const SMELT = { lv: 6 };
+export const SMELT = { lv: 5 }; /* v0.70 ผู้ออกแบบ 10 ธ.ค.: Lv 5 */
 /* 🧱 แท่งแร่: m = สีโลหะ (METAL ใน src/art/smelt.js) · in = แร่ 3 + ถ่านหิน · sec ต่อแท่ง · val = ราคาขาย (เกิน 🏭) */
 export const BARS = {
   bar_cu: { m: 'copper', name: 'แท่งทองแดง', ic: '🟧', in: { copper: 3, coal: 1 }, sec: 60, val: 30 },

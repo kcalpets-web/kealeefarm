@@ -129,7 +129,7 @@ export function collect(s, site, now = Date.now(), rnd = Math.random) {
 export const upCost = (s, site) => { const n = J(site).lvs[lvOf(s, site) + 1]; if (!n) return null; return kindOf(site) === 'fish' ? RODS[lvOf(s, site) + 1].up : n.up };
 /* ล็อก: ⛏️ เหมือง Lv 6 · 🎣 ท่าน้ำต้องซ่อมท่าน้ำ (ส่งน้อง) / กระท่อม (อัป) · คืนข้อความ หรือ null */
 const fixed = (s, id) => ((s.beach || {}).fix || []).includes(id);
-export const lockOf = (s, site) => kindOf(site) === 'mine' && (s.lv || 1) < 6 ? 'ปลดล็อกที่ชาวสวน Lv 6' : kindOf(site) === 'fish' && !fixed(s, 'pier') ? 'ซ่อมท่าน้ำที่ชายหาดก่อน' : null;
+export const lockOf = (s, site) => site.includes(':') && (s.objs || []).some(o => o.id === +site.split(':')[1] && o.wild) ? 'ยังรก · ถางก่อน' : kindOf(site) === 'mine' && (s.lv || 1) < 5 ? 'ปลดล็อกที่ชาวสวน Lv 5' : kindOf(site) === 'fish' && !fixed(s, 'pier') ? 'ซ่อมท่าน้ำที่ชายหาดก่อน' : null;
 export const upLock = (s, site) => kindOf(site) === 'fish' && !fixed(s, 'hut') ? 'ซ่อมกระท่อมชาวประมงก่อน' : null;
 export function upgrade(s, site, now = Date.now()) { const c = upCost(s, site); if (!c || upLock(s, site) || !pay(s, c)) return false; tick(s, site, now); const sp0 = speed(s, site); job(s, site).lv++; if (isSt(site)) retime(objOf(s, site), sp0, speed(s, site), now); return true }
 export const canUp = (s, site) => { const c = upCost(s, site); return !!c && !upLock(s, site) && canPay(s, c) };

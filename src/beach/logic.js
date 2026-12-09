@@ -12,7 +12,7 @@ export const isFixed = (s, id) => ensure(s).fix.includes(id);
 export const canFish = s => isFixed(s, 'pier'); /* ซ่อมท่าน้ำ = ได้เบ็ด */
 export const fishKeys = () => Object.keys(FISH).flatMap(k => FISH[k].junk ? [qKey(k, 0)] : QUAL.map((_, q) => qKey(k, q)));
 export const bagOk = s => BC.fitsAny(s, fishKeys()); /* 🎒 เป้เต็ม = ตกไม่ได้ (เหมือนเหมือง) */
-export function canFix(s, id) { const f = BFIX[id]; if (!f) return { ok: false, why: 'ไม่มีจุดนี้' }; if (isFixed(s, id)) return { ok: false, why: 'ซ่อมแล้ว' };
+export function canFix(s, id) { const f = BFIX[id]; if (!f) return { ok: false, why: 'ไม่มีจุดนี้' }; if (isFixed(s, id)) return { ok: false, why: 'ซ่อมแล้ว' }; if (f.lv && (s.lv || 1) < f.lv) return { ok: false, why: `ปลดที่ชาวสวน Lv ${f.lv}`, lv: f.lv };
   if (f.need && !isFixed(s, f.need)) return { ok: false, why: `ซ่อม${BFIX[f.need].name}ก่อน` }; if (!canPay(s, f.cost)) return { ok: false, why: 'ของไม่พอ', poor: 1 }; return { ok: true } }
 export function repair(s, id) { if (!canFix(s, id).ok) return false; pay(s, BFIX[id].cost); ensure(s).fix.push(id); stat(s, 'bfix'); return true }
 /* 🎣 เบ็ด */

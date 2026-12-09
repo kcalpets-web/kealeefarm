@@ -18,7 +18,7 @@ C.enqueue(s, w.id, 'rope', t0 + 200e3);
 { const st = s.inv.stone; ok(!F.store(s, w.id) && s.inv.stone === st && w.q.length === 1, 'โรงงานหลังเดียว = เก็บเข้าคลังของไม่ได้ (คิวอยู่ครบ)') }
 { const t = F.newFarm('x', {}, Math.random); t.lv = 3; t.inv.wood = 9; const h = F.stores(t, 'shed')[0]; ok(!C.enqueue(t, h.id, 'plank') && C.recipeLock(t, 'plank').lv === 4, 'แปรรูปปลดล็อก Lv 4') }
 // 🛖 ยุ้ง / 🍳 ครัวในบ้าน (ผู้ออกแบบ 6 ธ.ค.): ทำอาหารทันที เลือกจำนวน
-{ const at = (() => { for (let x = -6; x < 6; x++) for (let z = -6; z < 6; z++) if (F.canPlace(s, 'granary', x, z, 0)) return [x, z] })(); ok(!F.place(s, 'granary', ...at) && F.atMax(s, 'granary'), 'ยุ้งฟรีหลังเดียว (สร้างเพิ่มไม่ได้)');
+{ const at = (() => { for (let x = -6; x < 6; x++) for (let z = -6; z < 6; z++) if (F.canPlace(s, 'granary', x, z, 0)) return [x, z] })(); ok(!F.place(s, 'granary', ...at) && F.isSite('granary'), 'v0.70 หม้อ = ที่ทำงาน (สร้างเพิ่มไม่ได้ (สร้างเพิ่มไม่ได้)');
   s.inv.wheat = 7; s.inv.carrot = 5; ok(C.maxCook(s, 'kibble') === 5 && C.maxCook(s, 'fruit') === 0, 'ทำได้สูงสุด = วัตถุดิบพอ (ขนมเม็ด 5 ชุด · ผลไม้รวมล็อก = 0)');
   ok(!C.cook(s, 'kibble', 6) && !C.cook(s, 'kibble', 0) && !C.cook(s, 'plank', 1), 'เกินที่มี / 0 / ไม่ใช่อาหาร = ทำไม่ได้');
   const g = C.cook(s, 'kibble', 4); ok(g.kibble === 12 && s.food.kibble === 12 && s.inv.wheat === 3 && s.inv.carrot === 1, 'ทำขนมเม็ด 4 ชุด = ได้ 12 ทันที · ใช้ข้าวสาลี 4 แครอท 4');

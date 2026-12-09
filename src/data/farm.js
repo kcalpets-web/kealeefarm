@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.69.2';
+export const VER = '0.70.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -65,7 +65,7 @@ export const storeCap = o => STORES[o.k].caps[0];
 export const MAT_VAL = { wood: 3, stone: 3, fiber: 1, plank: 12, brick: 12, rope: 8, clay: 4, reed: 4, hardwood: 8, mushroom: 6, lavastone: 10, ember: 8 };
 export const BUILD = {
   plot: { name: 'แปลงผัก (เก่า)', ic: '🟫', w: 1, d: 1, walk: 1, cost: { coin: 10 }, lv: 1, cat: 'farm', hide: 1 }, /* v0.49 เลิกขาย → แปลง 3×3 (เซฟเก่าคืนเงิน) */
-  field: { name: 'แปลงผัก 3×3', ic: '🟫', w: 3, d: 3, walk: 1, cost: { coin: 72 }, lv: 1, cat: 'farm', n: 9 }, /* 🌱 ผู้ออกแบบ 7 ธ.ค.: ปลูกทีเดียว 9 ต้น · โตพร้อมกัน · เก็บทีเดียว (สุ่มเกรดทีละต้น) */
+  field: { name: 'แปลงผัก 3×3', ic: '🟫', w: 3, d: 3, walk: 1, cost: { coin: 72 }, lv: 1, cat: 'farm', n: 9, site: 1, max: [[1, 1], [2, 3], [10, 4], [20, 5]] }, /* 🌱 ผู้ออกแบบ 7 ธ.ค.: ปลูกทีเดียว 9 ต้น · โตพร้อมกัน · เก็บทีเดียว (สุ่มเกรดทีละต้น) */
   path: { name: 'ทางเดินหิน', ic: '🪨', w: 1, d: 1, walk: 1, cost: { stone: 1 }, lv: 1, cat: 'deco' },
   flowers: { name: 'แปลงดอกไม้', ic: '🌸', w: 1, d: 1, cost: { coin: 30, fiber: 2 }, lv: 1, cat: 'deco' },
   fence: { name: 'รั้วไม้', ic: '🪵', w: 1, d: 1, cost: { wood: 2 }, lv: 1, cat: 'deco' },
@@ -118,12 +118,12 @@ export const BUILD = {
   obsSpire: { name: 'หอออบซิเดียน', ic: '🗻', w: 2, d: 2, cost: { lavastone: 16, rope: 6, coin: 1800 }, fix: 'k4:spire', cat: 'deco' },
   forgeHutB: { name: 'บ้านช่างหลังคาฟ้า', ic: '🏤', w: 2, d: 2, cost: { lavastone: 16, ember: 8, coin: 1700 }, fix: 'k4:forgeB', cat: 'deco' },
   windmill: { name: 'กังหันลม', ic: '🎡', w: 2, d: 2, cost: { plank: 8, brick: 6, rope: 4, coin: 600 }, lv: 7, cat: 'deco' },
-  shed: { name: 'โรงงานและคลัง', ic: '🏭', w: 2, d: 2, cost: { coin: 160 }, lv: 1, cat: 'farm', max: 1 }, /* 🏭 เก็บวัตถุดิบ + แปรรูป (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะช่าง) */
-  granary: { name: 'หม้อยักษ์', /* v0.54 ผู้ออกแบบ 8 ธ.ค.: ไม่ใช้น้อง · ต้ม 1 ชม. ป้อนน้องทำงานที่หิว (src/pot/logic.js) */ /* ผู้ออกแบบ 8 ธ.ค.: เดิมยุ้ง → ทำอาหาร + เก็บอาหาร */ ic: '🍲', w: 2, d: 2, cost: { coin: 160 }, lv: 2, cat: 'farm', max: 1 }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */
+  shed: { name: 'โรงงานและคลัง', ic: '🏭', w: 2, d: 2, cost: { coin: 160 }, lv: 3, cat: 'farm', max: 1, site: 1 }, /* 🏭 เก็บวัตถุดิบ + แปรรูป (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะช่าง) */
+  granary: { name: 'หม้อยักษ์', /* v0.54 ผู้ออกแบบ 8 ธ.ค.: ไม่ใช้น้อง · ต้ม 1 ชม. ป้อนน้องทำงานที่หิว (src/pot/logic.js) */ /* ผู้ออกแบบ 8 ธ.ค.: เดิมยุ้ง → ทำอาหาร + เก็บอาหาร */ ic: '🍲', w: 2, d: 2, cost: { coin: 160 }, lv: 2, cat: 'farm', max: 1, site: 1 }, /* 🏚️ คลัง + ทำอาหารน้องทันที (ผู้ออกแบบ 6 ธ.ค. · แทนโต๊ะครัว) */
   cold: { name: 'ห้องเย็น', ic: '❄️', w: 2, d: 2, cost: { coin: 500 }, lv: 1, cat: 'farm', max: 1, hide: 1 /* v0.67 เลิกใช้ (F.migCold) */ }, /* ❄️ เก็บปลา/เนื้อสัตว์ · หลังแรกฟรี (ผู้ออกแบบ 7 ธ.ค.) */
-  cardbench: { name: 'โต๊ะทำการ์ด', ic: '🃏', w: 2, d: 2, cost: { coin: 800 }, lv: 3, cat: 'farm', max: 1 }, /* 🃏 v0.52 ทำการ์ดจับน้อง (ผู้ออกแบบ 8 ธ.ค.) · อัปขั้น = การ์ดเงิน/ทอง · ภาพ src/art/cards.js cardBench */
-  mill: { name: 'โรงผลิตไม้', ic: '🪵', w: 2, d: 2, cost: { coin: 500 }, lv: 1, cat: 'farm', max: [[1, 1], [10, 2], [20, 3]] }, /* 🪵 ส่งน้องตัดไม้ (ผู้ออกแบบ 7 ธ.ค. · src/job/logic.js) · สร้างได้ Lv 1 = 1 · Lv 10 = 2 · Lv 20 = 3 */
-  furnace: { name: 'เตาหลอม', ic: '🔥', w: 2, d: 2, cost: { coin: 1500 }, lv: 6, cat: 'farm' }, /* 🔥 หลอมแร่จากเหมือง + อัปอีเต้อ (src/data/smelt.js · ผู้ออกแบบ 8 ธ.ค.) */
+  cardbench: { name: 'โต๊ะทำการ์ด', ic: '🃏', w: 2, d: 2, cost: { coin: 800 }, lv: 1, cat: 'farm', max: 1, site: 1 }, /* 🃏 v0.52 ทำการ์ดจับน้อง (ผู้ออกแบบ 8 ธ.ค.) · อัปขั้น = การ์ดเงิน/ทอง · ภาพ src/art/cards.js cardBench */
+  mill: { name: 'โรงผลิตไม้', ic: '🪵', w: 2, d: 2, cost: { coin: 500 }, lv: 1, cat: 'farm', max: 1, site: 1 }, /* 🪵 ส่งน้องตัดไม้ (ผู้ออกแบบ 7 ธ.ค. · src/job/logic.js) · สร้างได้ Lv 1 = 1 · Lv 10 = 2 · Lv 20 = 3 */
+  furnace: { name: 'เตาหลอม', ic: '🔥', w: 2, d: 2, cost: { coin: 1500 }, lv: 5, cat: 'farm', max: 1, site: 1 }, /* 🔥 หลอมแร่จากเหมือง + อัปอีเต้อ (src/data/smelt.js · ผู้ออกแบบ 8 ธ.ค.) */
   pen: { name: 'คอกสัตว์', ic: '🐾', w: 3, d: 3, cost: { coin: 400 }, lv: 1, cat: 'farm', hide: 1 }, /* v0.50 เลิกใช้ (น้องเดินอิสระ) */ /* คอกแรกฟรีตอนเริ่มเกม */
   house: { name: 'บ้าน', ic: '🏡', w: 3, d: 3, fixed: 1, cat: 'farm' },
   sellbox: { name: 'กล่องขายของ', ic: '📦', w: 1, d: 1, fixed: 1, cat: 'farm' },
@@ -166,18 +166,18 @@ export const QUESTS = [
   { id: 'cook', t: '🍲 ต้มหม้อยักษ์ให้น้อง', tip: 'แตะ 🍲 หม้อยักษ์ → ＋ เลือกผัก/อาหาร → ทำอาหาร · 1 ชม. น้องที่ทำงานแล้วหิวจะมากินเอง', ok: s => n(s, 'pot') >= 1 || n(s, 'cook') >= 1, give: { coin: 40 }, go: { obj: 'granary' }, auto: 1 },
   { id: 'feed', t: '🐾 ป้อนอาหารน้อง 1 ครั้ง', tip: 'ซื้อ 🍪 ขนมเม็ดที่ 🛒 ร้าน (หรือทำที่ 🍳 ครัวในบ้าน) แล้วแตะ 🐾 สัตว์ → เลือกน้อง → 🍪 ป้อน · อาหารปรุงแล้วให้ EXP', ok: s => n(s, 'feed') >= 1, give: { coin: 40 }, go: { nav: 'pets' }, auto: 1 },
   /* 🏡 ขยายฟาร์ม: โรงไม้ → ส่งน้องทำงาน · Lv 4 แปรรูปไม้แผ่น → 🃏 โต๊ะการ์ด (ต้องใช้ไม้แผ่น) */
-  { id: 'plot', t: 'สร้างแปลงผัก 3×3 เพิ่ม 1 แปลง', tip: 'แตะ 🛒 ร้าน → แปลงผัก 3×3', ok: s => n(s, 'built_field') >= 1 || n(s, 'built_plot') >= 1, give: { wood: 5 }, go: { nav: 'build', card: 'field' } },
+  { id: 'plot', t: '🌿 ถางแปลงผักเพิ่ม 1 แปลง', tip: 'Lv 2 · แตะแปลงผักที่รก (ลูกศรชี้) → ถาง', ok: s => n(s, 'built_field') >= 1 || n(s, 'built_plot') >= 1 || s.objs.filter(o => o.k === 'field' && !o.wild).length >= 2, give: { wood: 5 }, go: { obj: 'field', wild: 1 } },
   { id: 'path', t: 'ทำทางเดินหิน 4 ช่อง', tip: 'แตะ 🛒 ร้าน → ทางเดินหิน', ok: s => n(s, 'built_path') >= 4, give: { coin: 40 }, go: { nav: 'build', card: 'path' } },
-  { id: 'mill', t: '🪵 สร้างโรงผลิตไม้', tip: 'แตะ 🛒 ร้าน → โรงผลิตไม้ · ส่งน้องตัดไม้ได้ไม้เรื่อยๆ', ok: s => s.objs.some(o => o.k === 'mill'), give: { coin: 60 }, go: { nav: 'build', card: 'mill' }, auto: 1 },
+  { id: 'mill', t: '🪵 ถางโรงผลิตไม้', tip: 'แตะโรงผลิตไม้ที่รก (ลูกศรชี้) → ถาง · ส่งน้องตัดไม้ได้ไม้เรื่อยๆ', ok: s => s.objs.some(o => o.k === 'mill' && !o.wild), give: { coin: 60 }, go: { obj: 'mill', wild: 1 }, auto: 1 },
   { id: 'staff', t: '🐾 ส่งน้องไปทำงาน', tip: 'แตะ 🪵 โรงผลิตไม้ → แตะวงน้อง → เลือกน้องที่จับมา (น้องนอกทีม)', ok: s => Object.entries(s.jobs || {}).some(([k, j]) => !k.startsWith('field') && j.pets.length), give: { coin: 40 }, go: { obj: 'mill' }, auto: 1 }, /* v0.54 โรงครัวไม่ใช้น้องแล้ว */
   { id: 'fix', t: '🏘️ ซ่อมหมู่บ้านบนเกาะ 1 จุด', tip: 'แตะ 🗺️ ผจญภัย → เดินไปป้าย 🔨', ok: s => Object.values(s.isl || {}).some(k => (k.fix || []).length), give: { gem: 20 }, go: { nav: 'adv' }, auto: 1 },
   { id: 'lv3', t: 'ชาวสวนถึง Lv 3', tip: 'ทำงานในฟาร์มเพื่อเก็บ EXP', ok: s => s.lv >= 3, give: { coin: 100 } },
   { id: 'order', t: '📋 ส่งออเดอร์ 1 ใบ', tip: 'แตะ 📋 ออเดอร์', ok: s => n(s, 'order') >= 1, give: { gem: 10 }, go: { nav: 'ord' }, auto: 1 },
   { id: 'expand', t: 'ขยายฟาร์ม 1 แปลง', tip: 'แตะ 🛒 ร้าน → ↔️ ขยาย', ok: s => s.chunks.length >= 2, give: { coin: 200 }, go: { nav: 'build' } },
-  { id: 'lv4', t: 'ชาวสวนถึง Lv 4', tip: 'Lv 4 เปิด 🏭 แปรรูป · ทำงานในฟาร์ม/ผจญภัยเพื่อเก็บ EXP', ok: s => s.lv >= 4, give: { coin: 100 }, auto: 1 },
+  { id: 'lv4', t: 'ชาวสวนถึง Lv 4', tip: 'Lv 3 เปิด 🏭 แปรรูป · Lv 4 เปิด 🎣 ท่าน้ำ · ทำงานในฟาร์ม/ผจญภัยเพื่อเก็บ EXP', ok: s => s.lv >= 4, give: { coin: 100 }, auto: 1 },
   { id: 'egg', t: '🥚 เปิดไข่ได้น้องเพิ่ม', tip: 'น้องทุกตัวมีงานแล้ว · 🛒 ร้าน → ไข่ → 💎10 (ไข่หายาก) · น้องใหม่เข้าทีมก่อน เลือกไป 🏭 ได้เลย', ok: s => n(s, 'egg') >= 1 || (s.pets || []).length >= 4, give: { coin: 50 }, go: { nav: 'build', cat: 'egg', sel: '[data-e1="egg"]' }, auto: 1 },
-  { id: 'proc', t: '🏭 แปรรูปวัตถุดิบ 1 ชิ้น', tip: 'Lv 4 · แตะ 🏭 โรงงานและคลัง → ใส่น้อง → เลือกสูตร (เช่น ไม้แผ่น)', ok: s => n(s, 'proc') >= 1, give: { coin: 50 }, go: { obj: 'shed' }, auto: 1 },
-  { id: 'cardbench', t: '🃏 สร้างโต๊ะทำการ์ด', tip: 'แตะ 🛒 ร้าน → โต๊ะทำการ์ด · ใช้ 🪙800', ok: s => s.objs.some(o => o.k === 'cardbench'), give: { coin: 100 }, go: { nav: 'build', card: 'cardbench' }, auto: 1 },
+  { id: 'proc', t: '🏭 แปรรูปวัตถุดิบ 1 ชิ้น', tip: 'Lv 3 · ถาง 🏭 โรงงานและคลัง → ใส่น้อง → เลือกสูตร (เช่น ไม้แผ่น)', ok: s => n(s, 'proc') >= 1, give: { coin: 50 }, go: { obj: 'shed' }, auto: 1 },
+  { id: 'cardbench', t: '🃏 ถางโต๊ะทำการ์ด', tip: 'แตะโต๊ะทำการ์ดที่รก (ลูกศรชี้) → ถาง · ใช้ 🪙800', ok: s => s.objs.some(o => o.k === 'cardbench' && !o.wild), give: { coin: 100 }, go: { obj: 'cardbench', wild: 1 }, auto: 1 },
   /* 🏖️ ชายหาด */
   { id: 'beach', t: '🏖️ ไปดูท่าน้ำริมหาด', tip: 'แตะท่าน้ำริมเกาะ (ลูกศรชี้)', ok: s => n(s, 'beach') >= 1, give: { coin: 30 }, go: { land: 'pier' }, auto: 1 },
   { id: 'pierfix', t: '🔨 ซ่อมท่าน้ำริมหาด', tip: 'แตะท่าน้ำริมเกาะ → 🔨 ซ่อม', ok: s => ((s.beach || {}).fix || []).includes('pier'), give: { coin: 50 }, go: { land: 'pier' }, auto: 1 },
@@ -185,16 +185,16 @@ export const QUESTS = [
   { id: 'hutfix', t: '🛖 ซ่อมกระท่อมชาวประมง', tip: 'แตะกระท่อมริมหาด → 🔨 ซ่อม', ok: s => ((s.beach || {}).fix || []).includes('hut'), give: { gem: 10 }, go: { land: 'hut' }, auto: 1 },
   { id: 'fishcook', t: '🍣 ทำอาหารจากปลา', tip: 'แตะ 🏡 บ้าน → ✏️ จัดบ้าน วาง 🍳 ชุดครัว (มีให้แล้ว) → แตะครัว → ปลาย่าง', ok: s => n(s, 'fcook') >= 1, give: { coin: 60 }, go: { obj: 'house' }, auto: 1 },
   { id: 'book5', t: '📖 ตกปลาให้ได้ 5 ชนิด', tip: 'ส่งน้องธาตุน้ำตกปลา · อัปท่าน้ำ = ปลาดีขึ้น', ok: s => Object.keys((s.beach || {}).book || {}).filter(k => !['f_boot', 'f_bottle'].includes(k)).length >= 5, give: { gem: 20 }, go: { land: 'pier' }, auto: 1 },
-  /* ⛏️ เหมืองแร่ (Lv 6) */
-  { id: 'mine', t: '⛏️ ส่งน้องขุดแร่', tip: 'ชาวสวน Lv 6 · แตะปากถ้ำเหมืองมุมเกาะ → ส่งน้อง', ok: s => n(s, 'dig') >= 5 || !!((s.jobs || {}).mine || { pets: [] }).pets.length, give: { coin: 80 }, go: { land: 'mine' }, auto: 1 },
+  /* ⛏️ เหมืองแร่ (Lv 5) */
+  { id: 'mine', t: '⛏️ ส่งน้องขุดแร่', tip: 'ชาวสวน Lv 5 · แตะปากถ้ำเหมืองมุมเกาะ → ส่งน้อง', ok: s => n(s, 'dig') >= 5 || !!((s.jobs || {}).mine || { pets: [] }).pets.length, give: { coin: 80 }, go: { land: 'mine' }, auto: 1 },
   { id: 'mine5', t: '⛏️ เก็บของจากเหมือง 20 ชิ้น', tip: 'แตะปากถ้ำเหมือง → เก็บ', ok: s => ((s.mine || {}).best || 0) >= 5 || n(s, 'job_mine') >= 20, give: { gem: 10 }, go: { land: 'mine' }, auto: 1 },
-  { id: 'furnace', t: '🔥 สร้างเตาหลอม', tip: 'แตะ 🛒 ร้าน → เตาหลอม (Lv 6)', ok: s => n(s, 'built_furnace') >= 1 || s.objs.some(o => o.k === 'furnace'), give: { coin: 200 }, go: { nav: 'build', card: 'furnace' }, auto: 1 },
+  { id: 'furnace', t: '🔥 ถางเตาหลอม', tip: 'Lv 5 · แตะเตาหลอมที่รก (ลูกศรชี้) → ถาง', ok: s => n(s, 'built_furnace') >= 1 || s.objs.some(o => o.k === 'furnace' && !o.wild), give: { coin: 200 }, go: { obj: 'furnace', wild: 1 }, auto: 1 },
   { id: 'smelt', t: '🧱 หลอมแท่งทองแดง 1 แท่ง', tip: 'แตะ 🔥 เตาหลอม → แร่ทองแดง 3 + ถ่านหิน 1', ok: s => n(s, 'smelt') >= 1, give: { coin: 150 }, go: { obj: 'furnace' }, auto: 1 },
   { id: 'pick1', t: '⛏️ อัปเหมือง 1 ขั้น', tip: 'แตะปากถ้ำเหมือง → อัป (ใช้แท่งทองแดง/เหล็ก)', ok: s => ((s.mine || {}).pick || 0) >= 1 || (((s.jobs || {}).mine || {}).lv || 0) >= 2, give: { gem: 10 }, go: { land: 'mine' }, auto: 1 },
-  /* 💎 อัญมณี (Lv 7) */
-  { id: 'gembench', t: '💎 สร้างโต๊ะเจียระไน', tip: 'แตะ 🛒 ร้าน → โต๊ะเจียระไน (Lv 7)', ok: s => n(s, 'built_gembench') >= 1 || s.objs.some(o => o.k === 'gembench'), give: { coin: 300 }, go: { nav: 'build', card: 'gembench' }, auto: 1 },
+  /* 💎 อัญมณี (Lv 5) */
+  { id: 'gembench', t: '💎 ถางโต๊ะเจียระไน', tip: 'Lv 5 · แตะโต๊ะเจียระไนที่รก (ลูกศรชี้) → ถาง', ok: s => n(s, 'built_gembench') >= 1 || s.objs.some(o => o.k === 'gembench' && !o.wild), give: { coin: 300 }, go: { obj: 'gembench', wild: 1 }, auto: 1 },
   { id: 'gemcut', t: '💮 เจียระไนพลอย 1 ชิ้น', tip: 'แตะ 💎 โต๊ะเจียระไน → พลอยดิบ 2 ก้อน (เกรดเดียวกัน)', ok: s => n(s, 'gemcut') >= 1, give: { coin: 200 }, go: { obj: 'gembench' }, auto: 1 },
-  { id: 'equip', t: '💍 ใส่เครื่องประดับให้น้อง', tip: 'สร้าง 💍 โต๊ะช่างเครื่องประดับ (🛒 ร้าน) → ทำแหวน → 🐾 น้อง → แตะช่องเครื่องประดับ', ok: s => n(s, 'equip') >= 1, give: { gem: 10 }, go: { nav: 'pets' }, auto: 1 }
+  { id: 'equip', t: '💍 ใส่เครื่องประดับให้น้อง', tip: 'ถาง 💍 โต๊ะช่างเครื่องประดับ (ลูกศรชี้) → ทำแหวน → 🐾 น้อง → แตะช่องเครื่องประดับ', ok: s => n(s, 'equip') >= 1, give: { gem: 10 }, go: { nav: 'pets' }, auto: 1 }
 ];
 export const QUEST_OLD = ['weed', 'plant', 'harvest', 'sell', 'plot', 'rock', 'path', 'lv3', 'expand']; /* ลำดับเดิม (s.q เป็นเลข) → ย้ายเซฟ */
 export const LOOK = {

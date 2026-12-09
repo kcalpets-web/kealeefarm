@@ -16,10 +16,10 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   /* ร้าน: Lv 6 เห็นเตาหลอม */
   await ev(() => { const S = __kf.S; S.lv = 6; Object.assign(S.inv, { stone: 40, brick: 12, coin: 5000 }); __kf.nav('build') }); await W(400);
   await ev(() => { const c = document.querySelector('[data-cat="farm"]'); c && c.click() }); await W(300);
-  if (!(await ev(() => !!document.querySelector('[data-b="furnace"]')))) errs.push('ร้าน Lv 6 ต้องมีเตาหลอม'); await shot('s1-shop');
+  if (await ev(() => !!document.querySelector('[data-b="furnace"]'))) errs.push('v0.70 ร้านไม่ขายเตาหลอม'); await shot('s1-shop');
   await ev(() => __kf.nav('farm')); await W(300);
   /* วางเตา (ตรรกะ) → แตะ = ไอคอน → เปิดหน้าเตา */
-  const id = await ev(() => { const F = __kf.logic, S = __kf.S; for (let x = -6; x < 7; x++) for (let z = -6; z < 7; z++) { const r = F.place(S, 'furnace', x, z); if (r) { __kf.sync(); return r.o.id } } return -1 });
+  const id = await ev(() => { const F = __kf.logic, S = __kf.S; const o = S.objs.find(o => o.k === 'furnace'); delete o.wild; __kf.sync(); return o.id /* v0.70 ถาง */ });
   if (id < 0) errs.push('วางเตาไม่ได้'); await W(600); await shot('s2-farm');
   await ev(id => __kf.onObjTap(__kf.S.objs.find(o => o.id === id)), id); await W(300);
   await ev(() => { const b = document.querySelector('.omenu [data-ob], .omenu .ob, .omenu div'); b && b.click() }); await W(400);

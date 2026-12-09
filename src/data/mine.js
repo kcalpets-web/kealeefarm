@@ -6,7 +6,7 @@ import { ORES, BANDS, bandOf, ROOM } from '../art/mine.js';
 export { ORES, BANDS, bandOf, ROOM };
 
 export const MINE = {
-  lv: 6, floors: 100, elev: 5,
+  lv: 5, floors: 100, elev: 5,
   /* ห้อง: 2 แถวล่างว่าง (ทางเข้า) · ช่องที่เหลือเป็นหิน fill% */
   fill: .74, entry: [4, ROOM.d - 1], elevAt: [6, ROOM.d - 1],
 };

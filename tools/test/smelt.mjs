@@ -9,12 +9,12 @@ import { SPECIES } from '../../src/data/pets.js';
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const s = F.newFarm('เตา', {}, rnd);
-ok(BUILD.furnace && BUILD.furnace.lv === SM.SMELT.lv && BUILD.furnace.w === 2, 'เตาหลอม = สิ่งก่อสร้าง 2×2 · เปิด Lv 6');
+ok(BUILD.furnace && BUILD.furnace.lv === SM.SMELT.lv && BUILD.furnace.w === 2, 'เตาหลอม = สิ่งก่อสร้าง 2×2 · เปิด Lv 5');
 ok(Object.keys(SM.BARS).every(k => ITEMS[k] && MAT_VAL[k] && F.binOf(k) === 'shed' && CR.RECIPES[k].cat === 'bar'), 'แท่งแร่ = ของใน 🏭 · มีราคา · สูตร cat bar');
 ok(CR.recipesOf('furnace').length === 5 && !CR.recipesOf('shed').some(r => CR.RECIPES[r].cat === 'bar'), 'สูตรแท่งแร่อยู่ที่เตาเท่านั้น (5 สูตร)');
 /* วางเตา + หลอม */
-s.lv = 5; s.inv.copper = 7; s.inv.coal = 3; const o = { id: 999, k: 'furnace', x: 0, z: 0, r: 0 }; s.objs.push(o); staff(s, o);
-ok(CR.isStation(o) && !CR.enqueue(s, 999, 'bar_cu', 0), 'Lv 5 ยังหลอมไม่ได้'); s.lv = 6;
+s.lv = 4; s.inv.copper = 7; s.inv.coal = 3; const o = { id: 999, k: 'furnace', x: 0, z: 0, r: 0 }; s.objs.push(o); staff(s, o);
+ok(CR.isStation(o) && !CR.enqueue(s, 999, 'bar_cu', 0), 'Lv 4 ยังหลอมไม่ได้'); s.lv = 5;
 ok(!CR.enqueue(s, 999, 'plank', 0), 'สูตรโรงงานทำที่เตาไม่ได้');
 ok(!CR.enqueue(s, 999, 'bar_cu', 0, 3), 'แร่ไม่พอ = หลอมไม่ได้');
 ok(CR.enqueue(s, 999, 'bar_cu', 0, 2) && s.inv.copper === 1 && s.inv.coal === 1, 'หลอม 2 แท่ง หักแร่ 6 ถ่าน 2');
