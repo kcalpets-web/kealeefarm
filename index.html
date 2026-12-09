@@ -355,6 +355,18 @@ body.navBar #buildBar,body.navBar #ghostBar{bottom:calc(68px + env(safe-area-ins
 .chd{display:flex;align-items:center;gap:8px}.chd h2{flex:1;text-align:left}.cfeed{flex:none;background:#fff;border:2px solid #f2a92a;border-radius:14px;padding:3px 10px;font-weight:900;font-size:13px;color:#8a5a10;cursor:pointer}.cfeed.off{border-color:#d8ccb4;color:#a89a80}.caff{font-size:12px;font-weight:800;color:#d04a6a}
 .fdg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;max-height:40vh;overflow-y:auto}.fdg .ctile small{white-space:nowrap}
 body:has(#modal.on) #qbar{visibility:hidden}
+.bcut{position:fixed;inset:0;z-index:15;pointer-events:none;overflow:hidden;animation:bcutBg var(--ms) linear both}.bcb{position:absolute;left:-15%;right:-15%;top:calc(50% - 85px);height:170px;transform:rotate(-9deg);background:var(--c);box-shadow:0 0 0 5px #fff,0 0 0 9px rgba(0,0,0,.25),0 10px 24px rgba(0,0,0,.35);animation:bcutIn var(--ms) cubic-bezier(.2,.8,.2,1) both;overflow:hidden}
+.bcl{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.0) 0 26px,rgba(255,255,255,.28) 26px 30px,rgba(255,255,255,0) 30px 70px);animation:bcutLn .35s linear infinite}
+.bcp{position:absolute;left:12%;top:50%;transform:translateY(-50%) rotate(9deg);animation:bcutPet var(--ms) cubic-bezier(.2,.8,.2,1) both;filter:drop-shadow(0 6px 0 rgba(0,0,0,.25))}.bcp .pic{display:block}
+.bct{position:absolute;left:calc(12% + 150px);right:12%;top:50%;transform:translateY(-50%) rotate(9deg);color:#fff;text-align:left;animation:bcutTx var(--ms) ease-out both}.bct small{display:block;font-size:14px;font-weight:800;opacity:.9;text-shadow:0 2px 0 rgba(0,0,0,.3)}.bct b{display:block;font-size:clamp(20px,6.4vw,34px);font-weight:900;line-height:1.1;-webkit-text-stroke:1.5px rgba(0,0,0,.35);text-shadow:0 3px 0 rgba(0,0,0,.3);white-space:nowrap}.bct i{display:inline-block;margin-top:4px;font-style:normal;font-weight:900;font-size:14px;background:#fff;color:#2a6ad0;border-radius:10px;padding:1px 8px}
+.bcut.f .bcb{height:110px;top:calc(34% - 55px);transform:rotate(7deg);animation-name:bcutInF}.bcut.f .bcp{left:auto;right:16%;transform:translateY(-50%) rotate(-7deg);animation-name:bcutPetF}.bcut.f .bct{left:16%;right:calc(16% + 110px);text-align:right;transform:translateY(-50%) rotate(-7deg)}.bcut.f .bct b{font-size:24px}
+@keyframes bcutBg{0%{background:rgba(0,0,0,0)}15%,80%{background:rgba(0,0,0,.35)}100%{background:rgba(0,0,0,0)}}
+@keyframes bcutIn{0%{transform:rotate(-9deg) translateX(-110%)}18%,82%{transform:rotate(-9deg) translateX(0)}100%{transform:rotate(-9deg) translateX(110%)}}
+@keyframes bcutInF{0%{transform:rotate(7deg) translateX(110%)}20%,80%{transform:rotate(7deg) translateX(0)}100%{transform:rotate(7deg) translateX(-110%)}}
+@keyframes bcutPet{0%{opacity:0;margin-left:-180px}16%{opacity:1;margin-left:0}84%{opacity:1;margin-left:16px}100%{opacity:0;margin-left:160px}}
+@keyframes bcutPetF{0%{opacity:0;margin-right:-160px}18%{opacity:1;margin-right:0}84%{opacity:1;margin-right:12px}100%{opacity:0;margin-right:140px}}
+@keyframes bcutTx{0%,12%{opacity:0;letter-spacing:6px}30%{opacity:1;letter-spacing:0}86%{opacity:1;letter-spacing:0}100%{opacity:0;letter-spacing:0}}
+@keyframes bcutLn{from{background-position:0 0}to{background-position:-70px 0}}
 </style></head>
 <body>
 <div id="app">

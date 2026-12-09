@@ -665,10 +665,19 @@ function batTick(dt) {
   if (bat.pick) { bat.pick = false; bend = true; setTimeout(endBattle, 300); return }
   if (bat.t < 0) { bat.t = Math.min(0, bat.t + dt); return batHud() }
   if (tutHold()) return batHud(); /* 🎓 รอแตะสกิล/โล่ */
-  bat.auto = bauto && !S.tut; const ev = BL.tick(bat, Math.min(dt, .1)); if (ev.length) bv.play(ev); batHud();
-  if (bat.over) { bend = true; setTimeout(endBattle, 700) }
+  if (bcut > performance.now()) return batHud(); /* 🎬 ภาพตัดฉากสกิล = หยุดเวลา */
+  bat.auto = bauto && !S.tut; const ev = BL.tick(bat, Math.min(dt, .1)); const w = ev.length ? batPlay(ev) : 0; batHud();
+  if (bat.over) { bend = true; setTimeout(endBattle, 700 + w) }
 }
-function batDo(ev) { if (!ev.length) return; bv.play(ev); batHud(true); if (bat.over && !bend) { bend = true; setTimeout(endBattle, 700) } }
+function batDo(ev) { if (!ev.length) return; const w = batPlay(ev); batHud(true); if (bat.over && !bend) { bend = true; setTimeout(endBattle, 700 + w) } }
+/* 🎬 v0.76 ภาพตัดฉากสกิล (ผู้ออกแบบ 9 ธ.ค.): แถบเฉียงสีธาตุพาดจอ + น้องตัวใหญ่ + ชื่อสกิล · น้อง ~1 วิ · ศัตรูแถบแดงสั้น ~0.6 วิ (เตือนกดโล่) · เวลาหยุดระหว่างนั้น แล้วค่อยเล่นท่า · เทสต์ปิดด้วย window.__kfNoCut */
+let bcut = 0; const EL_COL = { fire: '#ff7a3a', water: '#3a96e0', leaf: '#4ab04a', earth: '#b8864a', wind: '#5ab8c8', bolt: '#f0b820', light: '#f0c040', dark: '#8a60c0' };
+function batPlay(ev) { const e = ev.find(x => (x.t === 'hit' || x.t === 'block') && x.sk), u = e && BL.unit(bat, e.a);
+  if (!u || window.__kfNoCut) { bv.play(ev); return 0 }
+  const foe = u.side === 'f', ms = foe ? 650 : 1000, el = document.createElement('div');
+  el.className = 'bcut ' + (foe ? 'f' : 'a'); el.style.setProperty('--c', foe ? '#d8402a' : EL_COL[u.el] || '#f2a92a'); el.style.setProperty('--ms', ms + 'ms');
+  el.innerHTML = `<div class="bcb"><div class="bcl"></div><div class="bcp">${uPic(u, foe ? 96 : 140)}</div><div class="bct"><small>${foe ? `⚠️ ${u.name}` : `${u.name} Lv ${u.lv}`}</small><b>${e.sk.ic} ${e.sk.n}</b>${foe && BL.shieldReady(bat) ? '<i>🛡️ กดโล่!</i>' : ''}</div></div>`;
+  document.body.appendChild(el); sfx(foe ? 'hit' : 'levelup'); bcut = performance.now() + ms; setTimeout(() => { el.remove(); if (bv) bv.play(ev) }, ms); return ms }
 const mulTxt = m => m > 1 ? '<b style="color:#3a9a2a">ชนะทาง</b>' : m < 1 ? '<b style="color:#c0503a">แพ้ทาง</b>' : '';
 // 📊 ค่าพลัง (ผู้ออกแบบ 5 ธ.ค.): แถบเทียบกับตัวที่เก่งสุดในเลเวลเดียวกัน · nx = ค่าเมื่อขึ้นเลเวลถัดไป (โชว์ +)
 const ST_ROWS = [['hp', '❤️', 'พลังชีวิต'], ['atk', '⚔️', 'โจมตี'], ['def', '🛡️', 'ป้องกัน'], ['spd', '💨', 'ความเร็ว']];

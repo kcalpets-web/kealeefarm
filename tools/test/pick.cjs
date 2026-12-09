@@ -24,6 +24,11 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => document.querySelector('#batHud [data-lead="2"]').click()); await p.waitForTimeout(1800);
   ok(await ev(() => !__kf.bat.pick && __kf.bat.ai === 2 && __kf.bat.t > 0 && !!document.querySelector('#batHud [data-sk]')), 'แตะแล้วตัวที่เลือกไม่ลงสนาม/ไม่เริ่มสู้');
   await shot('02-fight');
+  /* 🎬 ภาพตัดฉากสกิล: เวลาหยุด · จบแล้วหาย */
+  await ev(() => { for (const f of __kf.bat.units) if (f.side === 'f') f.max = f.hp = 99999; __kf.bat.units[__kf.bat.ai].g = 10 }); await p.waitForTimeout(150);
+  await ev(() => document.querySelector('#batHud [data-sk="0"]').click()); await p.waitForTimeout(350);
+  ok(await ev(() => !!document.querySelector('.bcut.a .bct b')), 'กดสกิลแล้วไม่มีภาพตัดฉาก'); const tc = await ev(() => __kf.bat.t); await p.waitForTimeout(300); ok(await ev(t => __kf.bat.t === t, tc), 'ตัดฉากแล้วเวลายังเดิน'); await shot('02b-cut');
+  await p.waitForTimeout(900); ok(await ev(() => !document.querySelector('.bcut')), 'ภาพตัดฉากไม่หาย');
   /* หนีระหว่างเลือก */
   await ev(() => { __kf.bat.over = 'flee' }); await p.waitForTimeout(1500); await ev(() => { const x = document.querySelector('#modal.on [data-x]'); x && x.click() }); await p.waitForTimeout(400);
   await ev(() => __kf.islFight(1)); await p.waitForTimeout(800); await ev(() => document.querySelector('[data-bt="pause"]').click()); await p.waitForTimeout(300);
