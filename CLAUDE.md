@@ -119,7 +119,7 @@ NODE_PATH=$(npm root -g) node tools/test/bag.cjs /tmp/kfbag      # 🎒 เป�
 NODE_PATH=$(npm root -g) node tools/test/gem.cjs /tmp/kfgem      # 💎 โต๊ะช่างอัญมณี · เครื่องประดับน้อง
 NODE_PATH=$(npm root -g) node tools/test/mshop.cjs /tmp/kfms     # 🪵 ร้านวัตถุดิบ
 NODE_PATH=$(npm root -g) node tools/test/catch.cjs /tmp/kfcat    # 🃏 จับภูต + 📖 สมุดการ์ด
-NODE_PATH=$(npm root -g) node tools/test/pick.cjs /tmp/kfpick    # ⚔️ เลือกน้องก่อนสู้ (เทสต์อื่นปิดด้วย window.__kfNoPick)
+NODE_PATH=$(npm root -g) node tools/test/pick.cjs /tmp/kfpick    # ⚔️ เลือกตัวลงสนาม + 🍲 ป้อนภูตก่อนจับ (เทสต์อื่นปิดด้วย window.__kfNoPick)
 NODE_PATH=$(npm root -g) node tools/test/audio.cjs /tmp/kfau      # 🎵 เพลง/เสียง
 NODE_PATH=$(npm root -g) node tools/test/worker.cjs /tmp/kfwk   # คนงาน + แตะของ = ไอคอน
 NODE_PATH=$(npm root -g) node tools/test/layout.cjs /tmp/kflay  # ทุกจอ (ดูภาพ)

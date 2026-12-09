@@ -12,6 +12,9 @@ export const targets = units => units.filter(u => u.side === 'f' && u.wild != nu
 /* 🎯 แถบจังหวะ: zone(card, c) โซนกลางที่ c · barBonus(z, x) = โบนัสเมื่อหยุดเข็มที่ x (0–1) */
 export const zone = (card, c = .5) => { const [g, w] = CATCH_BAR.w[card] || CATCH_BAR.w.card1; c = Math.max(w / 2, Math.min(1 - w / 2, c)); return { c, g, w } };
 export const barBonus = (z, x) => { const d = Math.abs(x - z.c); return d <= z.g / 2 ? CATCH_BAR.gold : d <= z.w / 2 ? CATCH_BAR.green : 0 };
+/* 🍲 v0.75.1 ป้อนอาหารภูตก่อนจับ (ผู้ออกแบบ 9 ธ.ค.): อาหารดี (พลังงานมาก) = ชอบมาก · ครั้งละ 2–15% · รวมสูงสุด FEED_MAX */
+export const FEED_MAX = .3;
+export const feedAff = en => Math.min(.15, Math.max(.02, Math.round(Math.sqrt(Math.max(1, en)) * 1.4) / 100));
 export const oddsB = (s, sp, card, bonus = 0) => first(s) ? 1 : Math.min(CATCH_MAX, odds(s, sp, card) + bonus);
 export function tryCatch(s, sp, card, rnd = Math.random, bonus = 0) {
   if (!CARDS[card] || !((s.inv[card] || 0) > 0) || !SPECIES[sp]) return null;

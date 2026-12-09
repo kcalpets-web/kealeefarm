@@ -14,35 +14,36 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => { const S = __kf.S; S.lv = 10; for (const k of [1, 2, 4, 5, 7, 9]) __kf.petLogic.gain(S, k); for (const p of S.pets) p.lv = 12; S.team = [S.pets[0].id]; S.boat = 1 });
   await p.waitForSelector('[data-tab="adv"]', { state: 'attached', timeout: 8000 }).catch(async () => { await shot('00-noadv') }); await ev(() => document.querySelector('[data-tab="adv"]').click()); await p.waitForTimeout(2500);
   ok(await ev(() => !!__kf.isl), 'เข้าเกาะไม่ได้');
-  /* ส่งน้องตัวที่ 2 ไปทำงาน (ไม่มีที่ทำงาน = ข้าม) */
-  const wid = await ev(() => { const S = __kf.S, site = Object.keys(S.jobs || {})[0]; if (!site) return null; const q = S.pets[1]; S.jobs[site].pets = [q.id]; return q.id });
-  await ev(() => __kf.islFight(1)); await p.waitForTimeout(500);
-  ok(await ev(() => document.querySelector('#modal.on [data-bpgo]') && !__kf.bat), 'ไม่มีหน้าเลือกน้องก่อนสู้');
-  ok(await ev(() => /ชนะทาง/.test(document.querySelector('.bphint').innerText) && /แพ้ทาง/.test(document.querySelector('.bphint').innerText)), 'ไม่มีคำแนะนำธาตุ');
-  ok(await ev(() => document.querySelectorAll('[data-bp]').length === __kf.S.pets.length), 'จำนวนการ์ดไม่ตรง');
-  ok(await ev(() => document.querySelectorAll('[data-bp].on').length === 1), 'ทีมเดิมไม่ถูกเลือกไว้');
-  await shot('01-pick');
-  /* ✕ = ถอย ไม่สู้ */
-  await p.click('#modal [data-x]'); await p.waitForTimeout(400);
-  ok(await ev(() => !__kf.bat && !document.getElementById('modal').classList.contains('on') && document.getElementById('islHud').classList.contains('on')), '✕ แล้วไม่กลับเกาะ');
-  await ev(() => __kf.islFight(1)); await p.waitForTimeout(500);
-  const ids = await ev(() => [...document.querySelectorAll('[data-bp]')].map(e => +e.dataset.bp));
-  const pick = [ids.find(i => i !== ids[0] && i !== undefined)]; if (wid != null && !pick.includes(wid)) pick.push(wid); for (const i of ids) if (pick.length < 3 && !pick.includes(i)) pick.push(i);
-  /* เอาตัวเดิมออก แล้วเลือก 3 ตัวใหม่ · ตัวที่ 4 = เต็ม */
-  const cur = await ev(() => [...__kf.S.team]); for (const i of cur) if (!pick.includes(i)) await ev(i => document.querySelector(`[data-bp="${i}"]`).click(), i);
-  for (const i of pick) if (!cur.includes(i)) await ev(i => document.querySelector(`[data-bp="${i}"]`).click(), i);
-  ok(await ev(() => document.querySelectorAll('[data-bp].on').length === 3), 'เลือก 3 ตัวไม่ได้');
-  const extra = ids.find(i => !pick.includes(i)); if (extra != null) { await ev(i => document.querySelector(`[data-bp="${i}"]`).click(), extra); ok(await ev(() => document.querySelectorAll('[data-bp].on').length === 3), 'เลือกเกิน 3 ตัวได้') }
-  await shot('02-pick3');
-  await p.click('[data-bpgo]'); await p.waitForTimeout(800);
-  ok(await ev(() => !!__kf.bat), 'กดสู้แล้วไม่เข้าสู้');
-  ok(await ev(p => JSON.stringify([...__kf.S.team].sort()) === JSON.stringify([...p].sort()), pick), 'ทีมไม่ถูกบันทึก');
-  if (wid != null) ok(await ev(w => !Object.values(__kf.S.jobs).some(j => j.pets.includes(w)), wid), 'น้องทำงานไม่ถูกเรียกออก');
-  await shot('03-fight');
+  await ev(() => { __kf.S.team = __kf.S.pets.slice(0, 3).map(p => p.id) });
+  await ev(() => __kf.islFight(1)); await p.waitForTimeout(900);
+  ok(await ev(() => !!__kf.bat && __kf.bat.pick && document.querySelectorAll('#batHud [data-lead]').length === 3), 'ไม่มีการ์ดเลือกตัวลงสนาม 3 ใบ');
+  ok(await ev(() => /ชนะทาง/.test(document.querySelector('.bph').innerText) && /แพ้ทาง/.test(document.querySelector('.bph').innerText)), 'ไม่มีคำแนะนำธาตุ');
+  ok(await ev(() => !document.querySelector('#batHud [data-sk]')), 'ยังไม่เลือกแต่มีปุ่มสกิล');
+  const t0 = await ev(() => __kf.bat.t); await p.waitForTimeout(1500); ok(await ev(t => __kf.bat.t === t, t0), 'ยังไม่เลือกแต่เวลาเดิน');
+  await shot('01-lead');
+  await ev(() => document.querySelector('#batHud [data-lead="2"]').click()); await p.waitForTimeout(1800);
+  ok(await ev(() => !__kf.bat.pick && __kf.bat.ai === 2 && __kf.bat.t > 0 && !!document.querySelector('#batHud [data-sk]')), 'แตะแล้วตัวที่เลือกไม่ลงสนาม/ไม่เริ่มสู้');
+  await shot('02-fight');
+  /* หนีระหว่างเลือก */
+  await ev(() => { __kf.bat.over = 'flee' }); await p.waitForTimeout(1500); await ev(() => { const x = document.querySelector('#modal.on [data-x]'); x && x.click() }); await p.waitForTimeout(400);
+  await ev(() => __kf.islFight(1)); await p.waitForTimeout(800); await ev(() => document.querySelector('[data-bt="pause"]').click()); await p.waitForTimeout(300);
+  await ev(() => document.querySelector('#modal [data-fl]').click()); await p.waitForTimeout(1500);
+  ok(await ev(() => !__kf.bat && __kf.mode !== 'battle'), 'หนีตอนเลือกตัวแล้วค้าง');
+  /* 🍲 จับภูต: แถบล่าง · ป้อนอาหาร = % เพิ่ม */
+  await ev(() => { const S = __kf.S; S.stat = S.stat || {}; S.stat.caught = 1; S.inv.card1 = 5; S.inv.carrot = 5; S.inv.grape = 3; __kf.catchAsk(40) }); await p.waitForTimeout(400);
+  ok(await ev(() => document.getElementById('modal').classList.contains('csheet') && !!document.querySelector('[data-cfd]')), 'หน้าจับไม่เป็นแถบล่าง/ไม่มีปุ่มป้อน');
+  const o0 = await ev(() => +document.querySelector('[data-cg]').innerText.match(/(\d+)%/)[1]);
+  await shot('03-catch');
+  await ev(() => document.querySelector('[data-cfd]').click()); await p.waitForTimeout(300); ok(await ev(() => document.querySelectorAll('[data-fdc]').length >= 2), 'ไม่มีรายการอาหาร'); await shot('04-feed');
+  await ev(() => document.querySelector('[data-fdc="grape"]').click()); await p.waitForTimeout(300);
+  const o1 = await ev(() => +document.querySelector('[data-cg]').innerText.match(/(\d+)%/)[1]);
+  ok(o1 > o0 && await ev(() => __kf.S.inv.grape === 2), `ป้อนแล้ว % ไม่เพิ่ม (${o0} → ${o1})`);
+  await ev(() => document.querySelector('[data-cfd]').click()); await p.waitForTimeout(200); await ev(() => document.querySelector('[data-fdc="carrot"]').click()); await p.waitForTimeout(300);
+  const o2 = await ev(() => +document.querySelector('[data-cg]').innerText.match(/(\d+)%/)[1]); ok(o2 > o1 && o2 - o1 < o1 - o0, `ผักดีควรเพิ่มมากกว่า (${o0} ${o1} ${o2})`);
+  await shot('05-fed');
+  await ev(() => document.querySelector('[data-cx]').click()); await p.waitForTimeout(300);
   /* แนวนอน */
-  await ev(() => { __kf.bat && (__kf.bat.over = 'flee') }); await p.waitForTimeout(1500);
-  await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(300); await ev(() => { if (document.getElementById('modal').classList.contains('on')) document.querySelector('#modal [data-x]') && document.querySelector('#modal [data-x]').click() });
-  await p.waitForTimeout(300); await ev(() => __kf.islFight(1)); await p.waitForTimeout(500); ok(await ev(() => !!document.querySelector('#modal.on [data-bpgo]')), 'แนวนอนไม่มีหน้าเลือก'); await shot('04-land');
+  await p.setViewportSize({ width: 844, height: 390 }); await ev(() => __kf.islFight(1)); await p.waitForTimeout(900); await shot('06-land');
   await b.close();
   console.log(errs.length ? '❌ ' + errs.join('\n') : '✅ ผ่าน'); process.exit(errs.length ? 1 : 0);
 })();
