@@ -19,6 +19,7 @@ ok(CR.enqueue(s, 999, 'cg_ruby', 0) && s.inv.ruby === 1, 'เจียระไ�
 ok(!CR.enqueue(s, 999, 'cg_ruby', 0), 'ทำทีละงาน');
 let g = CR.collect(s, 999, 1e9); ok(g.cg_ruby === 1, 'ได้ทับทิมเจียระไน');
 s.inv.bar_ag = 2; ok(!CR.enqueue(s, 999, 'j_ring_ruby', 0), 'โต๊ะเจียระไนทำแหวนไม่ได้แล้ว'); const oj = { id: 998, k: 'jewelbench', x: 3, z: 0, r: 0 }; s.objs.push(oj); staff(s, oj);
+ok(!CR.enqueue(s, 998, 'j_ring_ruby', 0) && G.JEWEL_LV('ring', 'ruby') === 9 && G.JEWEL_LV('ring', 'quartz') === 7 && G.JEWEL_LV('neck', 'quartz') === 11 && G.JEWEL_LV('brace', 'dragon') === 18, 'v0.68.1 เครื่องประดับปลดทีละชิ้นตามเลเวล (แหวนทับทิม Lv 9)'); s.lv = 9;
 ok(CR.enqueue(s, 998, 'j_ring_ruby', 0) && !s.inv.bar_ag && !s.inv.cg_ruby, 'แหวน = เจียระไน 1 + แท่งเงิน 2'); g = CR.collect(s, 998, 1e9); ok(g.j_ring_ruby === 1, 'ได้แหวนทับทิม');
 /* ใส่เครื่องประดับ */
 const p = { id: 77, sp: 0, lv: 5, exp: 0 }; (s.pets = s.pets || []).push(p); const a0 = BL.petUnit(p, 0).atk;

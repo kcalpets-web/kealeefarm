@@ -2,6 +2,7 @@
 // ที่นี่: ใส่/ถอดเครื่องประดับน้อง p.eq = { ring, neck, brace } (เปิดช่องตามเลเวลน้อง 1/10/20 · ย้ายได้ฟรี · ถอด = คืนคลัง)
 import { GEM, GEMS, CUT, SLOTS, BONUS, STAT_IC, GEM_NAME, cutKey, jKey, jewelBonus, petBonus, gradeMul } from '../data/gem.js';
 import { ITEMS, QUAL, qKey } from '../data/farm.js';
+export { JEWEL_LV } from '../data/gem.js';
 export { GEM, GEMS, CUT, SLOTS, BONUS, STAT_IC, GEM_NAME, cutKey, jKey, jewelBonus, petBonus, gradeMul };
 
 export const isOpen = s => (s.lv || 1) >= GEM.lv;

@@ -17,6 +17,8 @@ export const CUT = {
 };
 export const GEM_NAME = { quartz: 'ควอตซ์', amethyst: 'อเมทิสต์', ruby: 'ทับทิม', dragon: 'ผลึกมังกร' };
 /* 💍📿🔗 ช่องเครื่องประดับ: lv = เลเวลน้องที่เปิดช่อง · bar = แท่งที่ใช้ (2 แท่ง + พลอยเจียระไน 1) · mul = ตัวคูณโบนัส */
+/* 💍 v0.68.1 (ผู้ออกแบบ 9 ธ.ค.): เครื่องประดับปลดทีละชิ้นตามเลเวลผู้เล่น · แหวน Lv 7–10 · สร้อย 11–14 · กำไล 15–18 (ควอตซ์ → อเมทิสต์ → ทับทิม → ผลึกมังกร) */
+export const JEWEL_LV = (sl, g) => GEM.lv + Object.keys(SLOTS).indexOf(sl) * 4 + GEMS.indexOf(g);
 export const SLOTS = {
   ring: { name: 'แหวน', ic: '💍', lv: 1, bar: 'bar_ag', n: 2, sec: 300, mul: 1 },
   neck: { name: 'สร้อย', ic: '📿', lv: 10, bar: 'bar_au', n: 2, sec: 600, mul: 1.5 },
@@ -34,7 +36,7 @@ for (const g of GEMS) for (let q = 0; q < QUAL.length; q++) {
   const c = CUT[g], ck = cutKey(g, q); ITEMS[ck] = { name: c.name, ic: c.ic, cut: 1, gem: g, q }; MAT_VAL[ck] = Math.round(ORE_VAL[g] * 2.5 * (1 + .4 * q));
   RECIPES[ck] = { cat: 'gem', exact: 1, in: { [qKey(g, q)]: 2 }, out: { [ck]: 1 }, sec: c.sec };
   for (const [sl, S] of Object.entries(SLOTS)) { const jk = jKey(sl, g, q); ITEMS[jk] = { name: S.name + GEM_NAME[g], ic: S.ic, jewel: 1, slot: sl, gem: g, q }; MAT_VAL[jk] = Math.round(MAT_VAL[ck] + 2 * { bar_ag: 85, bar_au: 170, bar_mi: 330 }[S.bar] * 1.2);
-    RECIPES[jk] = { cat: 'jewel', exact: 1, in: { [ck]: 1, [S.bar]: S.n }, out: { [jk]: 1 }, sec: S.sec } }
+    RECIPES[jk] = { cat: 'jewel', exact: 1, in: { [ck]: 1, [S.bar]: S.n }, out: { [jk]: 1 }, sec: S.sec, lv: JEWEL_LV(sl, g) } }
 }
 /* โบนัสของชิ้นเดียว { hp, atk, def, spd } (สัดส่วน) */
 export function jewelBonus(k) { const it = ITEMS[k]; if (!it || !it.jewel) return {}; const m = SLOTS[it.slot].mul * gradeMul(it.q), o = {}; for (const [s, v] of Object.entries(BONUS[it.gem])) o[s] = v * m; return o }
