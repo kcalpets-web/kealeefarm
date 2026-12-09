@@ -25,8 +25,8 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (id < 0) errs.push('วางโต๊ะไม่ได้'); if (!(await ev(() => __kf.S.objs.some(o => o.k === 'gemLamp')))) errs.push('วางโคมควอตซ์ไม่ได้'); await W(600); await shot('g2-farm');
   await ev(id => __kf.onObjTap(__kf.S.objs.find(o => o.id === id)), id); await W(300);
   await ev(() => { const b = document.querySelector('.omenu [data-ob], .omenu .ob, .omenu div'); b && b.click() }); await W(400);
-  if (!/โต๊ะช่างอัญมณี/.test(await modal())) { await ev(id => (__kf.staffAll(), __kf.gemPop(id)), id); await W(300) }
-  if (!/เจียระไน/.test(await modal()) || !/ทับทิมเจียระไน/.test(await modal())) errs.push('หน้าโต๊ะต้องมีแท็บเจียระไน + ทับทิม'); await shot('g3-bench');
+  if (!/โต๊ะเจียระไน/.test(await modal())) { await ev(id => (__kf.staffAll(), __kf.gemPop(id)), id); await W(300) }
+  if (!/เจียระไน/.test(await modal()) || !/ทับทิมเจียระไน/.test(await modal())) errs.push('หน้าโต๊ะต้องมีเจียระไน + ทับทิม'); await shot('g3-bench');
   /* เจียระไนทับทิม (v0.56 ไม่มีเกรด) */
   await ev(() => Object.assign(__kf.S.inv, { ruby: 4 })); await ev(id => (__kf.staffAll(), __kf.gemPop(id)), id); await W(200);
   await ev(() => __kfGo('cg_ruby')); await W(200);
@@ -35,10 +35,13 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => document.querySelector('#modal [data-pget]').click()); await W(300);
   if ((await ev(() => __kf.S.inv.cg_ruby)) !== 1) errs.push('เก็บแล้วต้องได้ทับทิมเจียระไน');
   /* แท็บเครื่องประดับ → แหวน */
-  await ev(() => document.querySelector('#modal [data-gt="jewel"]').click()); await W(200);
+  if (await ev(() => !!document.querySelector('#modal [data-gt]'))) errs.push('v0.68 โต๊ะเจียระไนต้องไม่มีแท็บเครื่องประดับ');
+  const jid = await ev(() => { const F = __kf.logic, S = __kf.S; let id = -1; for (let x = -6; x < 7 && id < 0; x++) for (let z = -6; z < 7; z++) { const r = F.place(S, 'jewelbench', x, z); if (r) { id = r.o.id; break } } __kf.sync(); return id });
+  if (jid < 0) errs.push('วางโต๊ะช่างเครื่องประดับไม่ได้'); await ev(id => (__kf.staffAll(), __kf.gemPop(id)), jid); await W(300);
+  if (!/โต๊ะช่างเครื่องประดับ/.test(await modal())) errs.push('ต้องเปิดหน้าโต๊ะช่างเครื่องประดับ');
   if (!/แหวนทับทิม/.test(await modal()) || !/\+6%/.test(await modal())) errs.push("แท็บเครื่องประดับต้องบอกแหวนทับทิม +6%");
   await ev(() => __kfGo('j_ring_ruby')); await W(200); await shot('g5-jewel');
-  await ev(id => { const o = __kf.S.objs.find(o => o.id === id); o.q.forEach(j => j.end = Date.now() - 1000); (__kf.staffAll(), __kf.gemPop(id)) }, id); await W(300);
+  await ev(id => { const o = __kf.S.objs.find(o => o.id === id); o.q.forEach(j => j.end = Date.now() - 1000); (__kf.staffAll(), __kf.gemPop(id)) }, jid); await W(300);
   await ev(() => document.querySelector('#modal [data-pget]').click()); await W(300);
   if ((await ev(() => __kf.S.inv.j_ring_ruby)) !== 1) errs.push('ต้องได้แหวนทับทิม');
   /* ใส่ให้น้อง */

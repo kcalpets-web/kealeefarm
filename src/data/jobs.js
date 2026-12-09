@@ -25,7 +25,8 @@ export const JOB = {
   /* v0.54 🍲 โรงครัว → หม้อยักษ์ ไม่ใช้น้อง (src/pot/logic.js) */
   furnace: { name: 'เตาหลอม', ic: '🔥', verb: 'หลอมแร่', st: 1, suit: { fire: 1.5, earth: 1.2 }, lvs: ST_LVS() },
   field: { name: 'แปลงผัก', ic: '🌱', verb: 'ปลูกผัก', st: 1, suit: { leaf: 1.5, water: 1.2 }, lvs: FIELD_LVS() }, /* ผู้ออกแบบ 8 ธ.ค.: แปลง = ที่ผลิต ต้องมีน้อง */
-  gembench: { name: 'โต๊ะช่างอัญมณี', ic: '💎', verb: 'เจียระไน', st: 1, suit: { earth: 1.5, water: 1.2 }, lvs: ST_LVS() },
+  gembench: { name: 'โต๊ะเจียระไน', ic: '💎', verb: 'เจียระไน', st: 1, suit: { earth: 1.5, water: 1.2 }, lvs: ST_LVS() },
+  jewelbench: { name: 'โต๊ะช่างเครื่องประดับ', ic: '💍', verb: 'ทำเครื่องประดับ', st: 1, suit: { fire: 1.5, earth: 1.2 }, lvs: ST_LVS() },
 };
 export const PET_LV_BONUS = .02;
 /* 🍲 พลังงานน้องทำงาน (ผู้ออกแบบ 8 ธ.ค.): ถังต่อตัว max 100 (อาหารทุกชนิด 1 ชิ้น = 1) · ทำงาน 1 ชิ้นต่อ ms (10 นาที) · 0 = เหนื่อย หยุดทำงาน · เริ่มเต็ม */

@@ -22,3 +22,9 @@ export function unequip(s, id, sl) { const p = (s.pets || []).find(q => q.id ===
 export const bonusTxt = b => Object.entries(b).filter(([, v]) => v).map(([s, v]) => `${STAT_IC[s]}+${Math.round(v * 1000) / 10}%`).join(' ');
 /* นับเครื่องประดับที่ใส่อยู่ทั้งหมด (เควส/ความสำเร็จ) */
 export const worn = s => (s.pets || []).reduce((a, p) => a + Object.values(p.eq || {}).filter(Boolean).length, 0);
+
+/* 💍 v0.68 แยกโต๊ะ (ผู้ออกแบบ 9 ธ.ค.): มีโต๊ะเจียระไนแล้ว → ได้ 💍 โต๊ะช่างเครื่องประดับฟรี 1 หลัง (คลังร้าน s.store) · คิวเครื่องประดับค้างที่โต๊ะเจียระไน = คืนของ · คืน true ถ้าเปลี่ยน */
+export function migJewel(s, RECIPES) { if (s.jwlv) return false; s.jwlv = 1; const gb = (s.objs || []).filter(o => o.k === 'gembench'); let ch = false;
+  for (const o of gb) { const keep = []; for (const j of o.q || []) { const R = RECIPES[j.r]; if (R && R.cat === 'jewel') { for (const [k, v] of Object.entries(j.paid || R.in)) s.inv[k] = (s.inv[k] || 0) + v; ch = true } else keep.push(j) } o.q = keep }
+  if ((gb.length || (s.store || {}).gembench) && !(s.objs || []).some(o => o.k === 'jewelbench') && !(s.store || {}).jewelbench) { s.store = s.store || {}; s.store.jewelbench = 1; ch = true }
+  return ch }

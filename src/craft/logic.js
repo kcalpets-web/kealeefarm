@@ -7,7 +7,7 @@ import { FOODS } from '../data/pets.js';
 import { lockOf, canPay, pay, space, fits, harvest, harvestN, fieldDone } from '../farm/logic.js';
 import { speed, siteOfObj, advance, lvOf, L, landObj, rollUnit, book, lockOf as jobLock } from '../job/logic.js'; /* 🐾 v0.50 ที่ผลิตต้องมีน้อง (ความเร็ว = รวมความเหมาะ) */
 export { RECIPES, WB_Q, STATION, MAT_LV };
-export const isStation = o => !!o && (!!o.land || o.k === 'shed' || o.k === 'furnace' || o.k === 'gembench' || o.k === 'field' || o.k === 'mill' || o.k === 'cardbench'); /* v0.52 🪵 โรงไม้ · 🃏 โต๊ะทำการ์ด */
+export const isStation = o => !!o && (!!o.land || o.k === 'shed' || o.k === 'furnace' || o.k === 'gembench' || o.k === 'jewelbench' || o.k === 'field' || o.k === 'mill' || o.k === 'cardbench'); /* v0.52 🪵 โรงไม้ · 🃏 โต๊ะทำการ์ด */
 /* ♾️ v0.55 ผลิตต่อเนื่องแบบแปลงผัก (ผู้ออกแบบ 8 ธ.ค.): แปลง · 🪵 โรงไม้ · ⛏️ เหมือง · 🎣 ท่าน้ำ = กดเริ่มครั้งเดียว ทำไปเรื่อยๆ ค้างได้สูงสุด FIELD_CAP (100) · เต็ม = หยุด · เก็บ = ที่ว่างกลับมาผลิตต่อ */
 export const isLoop = o => !!o && (o.k === 'field' || o.k === 'mill' || !!o.land);
 /* 🃏 สูตรที่ต้องอัปที่ผลิตก่อน (slv = ขั้น) */

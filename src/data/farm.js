@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.67.0';
+export const VER = '0.68.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -192,9 +192,9 @@ export const QUESTS = [
   { id: 'smelt', t: '🧱 หลอมแท่งทองแดง 1 แท่ง', tip: 'แตะ 🔥 เตาหลอม → แร่ทองแดง 3 + ถ่านหิน 1', ok: s => n(s, 'smelt') >= 1, give: { coin: 150 }, go: { obj: 'furnace' }, auto: 1 },
   { id: 'pick1', t: '⛏️ อัปเหมือง 1 ขั้น', tip: 'แตะปากถ้ำเหมือง → อัป (ใช้แท่งทองแดง/เหล็ก)', ok: s => ((s.mine || {}).pick || 0) >= 1 || (((s.jobs || {}).mine || {}).lv || 0) >= 2, give: { gem: 10 }, go: { land: 'mine' }, auto: 1 },
   /* 💎 อัญมณี (Lv 7) */
-  { id: 'gembench', t: '💎 สร้างโต๊ะช่างอัญมณี', tip: 'แตะ 🛒 ร้าน → โต๊ะช่างอัญมณี (Lv 7)', ok: s => n(s, 'built_gembench') >= 1 || s.objs.some(o => o.k === 'gembench'), give: { coin: 300 }, go: { nav: 'build', card: 'gembench' }, auto: 1 },
-  { id: 'gemcut', t: '💮 เจียระไนพลอย 1 ชิ้น', tip: 'แตะ 💎 โต๊ะช่างอัญมณี → พลอยดิบ 2 ก้อน (เกรดเดียวกัน)', ok: s => n(s, 'gemcut') >= 1, give: { coin: 200 }, go: { obj: 'gembench' }, auto: 1 },
-  { id: 'equip', t: '💍 ใส่เครื่องประดับให้น้อง', tip: 'ทำแหวนที่ 💎 โต๊ะช่าง → 🐾 น้อง → แตะช่องเครื่องประดับ', ok: s => n(s, 'equip') >= 1, give: { gem: 10 }, go: { nav: 'pets' }, auto: 1 }
+  { id: 'gembench', t: '💎 สร้างโต๊ะเจียระไน', tip: 'แตะ 🛒 ร้าน → โต๊ะเจียระไน (Lv 7)', ok: s => n(s, 'built_gembench') >= 1 || s.objs.some(o => o.k === 'gembench'), give: { coin: 300 }, go: { nav: 'build', card: 'gembench' }, auto: 1 },
+  { id: 'gemcut', t: '💮 เจียระไนพลอย 1 ชิ้น', tip: 'แตะ 💎 โต๊ะเจียระไน → พลอยดิบ 2 ก้อน (เกรดเดียวกัน)', ok: s => n(s, 'gemcut') >= 1, give: { coin: 200 }, go: { obj: 'gembench' }, auto: 1 },
+  { id: 'equip', t: '💍 ใส่เครื่องประดับให้น้อง', tip: 'สร้าง 💍 โต๊ะช่างเครื่องประดับ (🛒 ร้าน) → ทำแหวน → 🐾 น้อง → แตะช่องเครื่องประดับ', ok: s => n(s, 'equip') >= 1, give: { gem: 10 }, go: { nav: 'pets' }, auto: 1 }
 ];
 export const QUEST_OLD = ['weed', 'plant', 'harvest', 'sell', 'plot', 'rock', 'path', 'lv3', 'expand']; /* ลำดับเดิม (s.q เป็นเลข) → ย้ายเซฟ */
 export const LOOK = {
