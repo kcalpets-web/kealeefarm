@@ -24,7 +24,6 @@ import * as XL from './expe/logic.js';
 import * as CT from './catch/logic.js';
 import * as JB from './job/logic.js';
 import { JOB } from './data/jobs.js';
-import { PROFILE } from './data/profile.js';
 import * as OR from './order/logic.js';
 import { ORD_N, ORD_GEM } from './data/orders.js';
 import { createIslandView } from './island/view.js';
@@ -1282,11 +1281,10 @@ function petInfo(id, dir) { /* v0.72.9 ผู้ออกแบบ 9 ธ.ค.: �
   petDD = '';
   PL.ensure(S); const p = S.pets.find(q => q.id === id); if (!p) return petsPop(); const sh = sp => S.shard[sp] || 0;
   const on = S.team.includes(p.id), cap = capOf(p), u = BL.petUnit(p, 0), full = PL.isFull(p), top = isMaxUp(p), canUp = !top && sh(p.sp) >= UP_SHARD, away = PL.away(S, p.id), wsite = (Object.entries(S.jobs || {}).find(([, j]) => j.pets.includes(p.id)) || [])[0];
-  const L = petOrder.includes(id) ? petOrder : S.pets.map(q => q.id), PF = PROFILE[p.sp] || [], B = BORDER[p.b || 0], el = SPECIES[p.sp].el;
-  const tabs = `<div class="ptabs">${[['d', '📊 รายละเอียด'], ['s', '💥 สกิล'], ['p', '📖 โปรไฟล์']].map(([k, t]) => `<div class="${petTab === k ? 'on' : ''}" data-ptab="${k}">${t}</div>`).join('')}</div>`;
+  const L = petOrder.includes(id) ? petOrder : S.pets.map(q => q.id), B = BORDER[p.b || 0], el = SPECIES[p.sp].el;
+  const tabs = `<div class="ptabs">${[['d', '📊 รายละเอียด'], ['s', '💥 สกิล']].map(([k, t]) => `<div class="${petTab === k ? 'on' : ''}" data-ptab="${k}">${t}</div>`).join('')}</div>`;
   const expH = `<div class="pxp"><div class="bar"><i style="width:${full ? 100 : Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div><div class="s">${full ? `Lv ${p.lv}/${cap} สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง` : `Lv ${p.lv}/${cap} · EXP ${fmt(Math.floor(p.exp))}/${fmt(petExpNeed(p.lv))} · ป้อนอาหารเพื่อขึ้นเลเวล`}${p.lv < cap ? ` · <b class="pupv">⚔️ +${BL.petPower({ ...p, lv: p.lv + 1 }) - BL.power(u)}</b>` : ''}</div></div>`;
-  const prof = [['🧬', 'เผ่าพันธุ์', PF[0]], ['✨', 'ธาตุ · ระดับ', `${EL_INFO[el][0]} ${ELEM[el]} · ${RAR[SPECIES[p.sp].rar].name || SPECIES[p.sp].rar}`], ['📏', 'ส่วนสูง', PF[1] != null ? PF[1] + ' ซม.' : ''], ['⚖️', 'น้ำหนัก', PF[2] != null ? PF[2] + ' กก.' : ''], ['🎨', 'สี', PF[3]], ['🖼️', 'ขอบ', B.name], ['🍓', 'ของชอบ', PF[4]], ['💬', 'นิสัย', PF[5]]];
-  const body = petTab === 's' ? skillRows(u) : petTab === 'p' ? `<div class="pprof">${prof.filter(r => r[2]).map(([i, k, v]) => `<div><span>${i}</span><div><small>${k}</small><b>${v}</b></div></div>`).join('')}</div>`
+  const body = petTab === 's' ? skillRows(u)
     : `${expH}<div class="pinfo2">${statRows(u, p.lv < cap ? BL.petUnit({ ...p, lv: p.lv + 1 }, 0) : null)}${jewelRow(p)}</div>`;
   pop(`<h2 class="pinh">${L.indexOf(id) + 1} / ${L.length}</h2>
     <div class="pilay"><div class="pibig">${petCd(p, BL.power(u), wsite, true)}</div>
