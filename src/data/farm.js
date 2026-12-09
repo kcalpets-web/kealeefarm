@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.66.0';
+export const VER = '0.66.1';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
@@ -71,7 +71,7 @@ export const BUILD = {
   fence: { name: 'รั้วไม้', ic: '🪵', w: 1, d: 1, cost: { wood: 2 }, lv: 1, cat: 'deco' },
   sapling: { name: 'ต้นไม้ประดับ', ic: '🌳', w: 1, d: 1, cost: { wood: 3, fiber: 1 }, lv: 2, cat: 'deco' },
   // ต้นไม้ปลูกเอง: โตตามเวลาจริง → ตัดได้ไม้ → เหลือตอแล้วงอกใหม่เอง (ผู้ออกแบบ 3 ธ.ค.)
-  woodtree: { name: 'ต้นไม้ตัดได้', ic: '🌱', w: 1, d: 1, cost: { coin: 25 }, lv: 1, cat: 'farm', grow: 600, give: { wood: 4 }, chop: 2, xp: 2 },
+  woodtree: { name: 'ต้นไม้ตัดได้', ic: '🌱', w: 1, d: 1, cost: { coin: 25 }, lv: 1, cat: 'farm', hide: 1 /* v0.66.1 ไม่ขายในร้านแล้ว (ไม้ได้จากโรงผลิตไม้) */, grow: 600, give: { wood: 4 }, chop: 2, xp: 2 },
   lamp: { name: 'โคมไฟ', ic: '🏮', w: 1, d: 1, cost: { wood: 2, stone: 2 }, lv: 3, cat: 'deco' },
   bench: { name: 'ม้านั่ง', ic: '🪑', w: 2, d: 1, cost: { wood: 6 }, lv: 4, cat: 'deco' },
   pond: { name: 'บ่อน้ำ', ic: '💧', w: 2, d: 2, cost: { stone: 10, coin: 100 }, lv: 5, cat: 'deco' },
