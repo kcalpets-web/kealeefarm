@@ -13,7 +13,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.goto('http://kf.local/kealeefarm/'); await p.waitForTimeout(1200); await p.click('[data-l="guest"]'); await p.waitForTimeout(400); await p.fill('#nm', 'น้อง'); await p.click('#goB'); await p.waitForTimeout(700); await p.click('[data-st="0"]'); await p.click('#stGo'); await p.waitForTimeout(2600); await p.click('#hOk'); await ev(() => { if (__kf.S) __kf.S.noAuto = 1 }); /* ปิดคนงานอัตโนมัติ (ทดสอบแบบสั่งเอง) */ await p.waitForTimeout(600);
   // 1) ร้าน → ไข่สุ่ม
   await ev(() => { const S = __kf.S, L = __kf.logic; S.lv = 4; Object.assign(S.inv, { coin: 999, wood: 40, stone: 30, fiber: 9, carrot: 4, wheat: 4 }); S.debris.splice(0);
-    window.__wb = S.objs.find(o => o.k === 'shed').id; __kf.view.sync() }); /* 🏭 โรงงานและคลังฟรีตอนเริ่ม (แทนโต๊ะช่าง) */
+    window.__wb = S.objs.find(o => o.k === 'shed').id; delete S.objs.find(o => o.k === 'shed').wild; /* v0.70 ถาง */ __kf.view.sync() }); /* 🏭 โรงงานและคลังฟรีตอนเริ่ม (แทนโต๊ะช่าง) */
   const id = await ev(() => window.__wb); await ev(id => (__kf.staffAll(), __kf.wbPop(id)), id); await p.waitForTimeout(300); await shot('c1-wb');
   if (!(await ev(() => !!document.querySelector('#modal .phead [data-pswap]') && !!document.querySelector('#modal .phead [data-sfeed]') && document.querySelectorAll('#modal .pcd').length >= 3 && !!document.querySelector('#modal [data-pn]')))) errs.push('หน้าที่ผลิตแบบร่าง: วงน้อง ⟳ · ให้อาหาร · การ์ด · แถบเลื่อน');
   if (await ev(() => !!document.querySelector('#modal [data-pr="kibble"]'))) errs.push('โรงงานต้องไม่มีอาหาร');
