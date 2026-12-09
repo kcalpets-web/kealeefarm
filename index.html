@@ -10,6 +10,8 @@
 html,body{height:100%;background:#5a8a3a;overflow:hidden;font-family:'Noto Sans Thai',Loma,Tahoma,sans-serif;color:#3a3020;touch-action:none}body{position:fixed;inset:0;overscroll-behavior:none}
 /* v0.71 จอกว้าง (คอม ไอแพด มือถือแนวนอน) = กรอบสูง 1.41 เท่าของกว้าง กลางจอ · transform ให้ของ fixed อยู่ในกรอบ */
 @media (min-aspect-ratio:100/141){html{background:#1d2a18}body{left:50%;right:auto;width:calc(100vh/1.41);transform:translateX(-50%);box-shadow:0 0 0 1px #0006,0 0 40px #000a}}
+/* v0.72.1 ผู้ออกแบบ 10 ธ.ค.: มือถือแนวนอน (สูง < 500) = กรอบนอน กว้าง 1.41 เท่าของสูง */
+@media (min-aspect-ratio:100/141) and (max-height:500px){body{width:min(100vw,calc(100vh*1.41))}}
 #app{position:fixed;top:0;bottom:0;left:0;right:0;width:100%;overflow:hidden;background:#9ad6ea}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .scr{position:absolute;inset:0;display:none;pointer-events:none}.scr.on{display:block}.scr>*{pointer-events:auto}
