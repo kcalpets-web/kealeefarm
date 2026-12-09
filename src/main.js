@@ -1289,9 +1289,9 @@ function petInfo(id, dir) { /* v0.72.9 ผู้ออกแบบ 9 ธ.ค.: �
   const body = petTab === 's' ? skillRows(u) : petTab === 'p' ? `<div class="pprof">${prof.filter(r => r[2]).map(([i, k, v]) => `<div><span>${i}</span><div><small>${k}</small><b>${v}</b></div></div>`).join('')}</div>`
     : `${expH}<div class="pinfo2">${statRows(u, p.lv < cap ? BL.petUnit({ ...p, lv: p.lv + 1 }, 0) : null)}${jewelRow(p)}</div>`;
   pop(`<h2 class="pinh">${L.indexOf(id) + 1} / ${L.length}</h2>
-    <div class="pilay"><div class="pibig">${petCd(p, BL.power(u), wsite, true, `<div class="btn ${canUp ? 'gold' : 'sec'} pupc" data-pupg>${top ? '👑 สูงสุด' : `⭐ ${sh(p.sp)}/${UP_SHARD}`}${canUp ? '<i class="rdot"></i>' : ''}</div>`)}</div>
+    <div class="pilay"><div class="pibig">${petCd(p, BL.power(u), wsite, true)}</div>
     <div class="pirt">${tabs}<div class="ptbody">${body}</div>
-    ${wsite ? `<div class="btn big sec" data-wsite="${wsite}" style="margin-top:8px">🐾 ทำงานที่${JOB[JB.kindOf(wsite)].name} <small>แตะเพื่อไปดู</small></div>` : `<div class="btn big ${on ? 'sec' : away || S.team.length >= TEAM ? 'off' : 'green'}" data-tm="${p.id}" style="margin-top:8px">${on ? '✓ อยู่ในทีม <small>แตะเพื่อออกจากทีม</small>' : away ? '🧭 ออกสำรวจอยู่' : S.team.length >= TEAM ? `ทีมเต็ม (${S.team.length}/${TEAM}) <small>เอาน้องตัวอื่นออกก่อน</small>` : `＋ เข้าทีม <small>(${S.team.length}/${TEAM})</small>`}</div>`}
+    <div class="btn big ${canUp ? 'gold' : 'sec'} pupb" data-pupg style="margin-top:8px">${top ? '👑 อัปสูงสุดแล้ว' : `⭐ อัปดาว/ขอบ <small>เศษ ${sh(p.sp)}/${UP_SHARD}</small>`}${canUp ? '<i class="rdot"></i>' : ''}</div>
     </div></div>
     <div class="wfx" data-back>✕</div>`, e => {
     if (e.target.closest('[data-back]')) return petsPop();
@@ -2184,7 +2184,7 @@ const TUT = [
   { id: 'cook', t: () => mOn() ? '🍲 แตะ ＋ เลือกผัก → ทำอาหาร' : '🍲 แตะหม้อยักษ์', tg: () => tEl('#modal [data-pgo]:not(.off)') || tEl('#modal [data-pk]') || tEl('#modal [data-padd]') || (mOn() ? tEl('#modal [data-x]') : null) || tEl('.omenu [data-ob="0"]') || tNavBack() || tWorld('granary'), ok: () => !!S.pot },
   { id: 'egg2', t: '🎁 แถมไข่ฟรีอีกใบ! ได้น้องไว้เข้าทีมสู้ · 🛒 ร้าน → 🥚 ไข่ → เปิด', go: () => tGive(EGGS.egg.gem ? { gem: EGGS.egg.gem } : {}), tg: tShop('egg', '[data-e1="egg"]'), ok: () => (S.stat.egg || 0) >= 2 },
   { id: 'back2', t: () => hOn() ? '🎉 ได้น้องใหม่! แตะ เยี่ยม!' : '🏡 กลับฟาร์ม · แตะ ◀ กลับ', tg: () => hOn() ? tEl('#hOk') : tNavBack(), ok: () => mode === 'game' && !build && !hOn() },
-  { id: 'team', t: () => tEl(`#modal [data-tm="${tEp()}"]`) ? '＋ แตะ เข้าทีม · ทีมสู้ได้ 3 ตัว (น้องในทีมไม่ไปทำงานในฟาร์ม)' : tEl(`#modal [data-pi="${tEp()}"]`) ? '🐾 แตะน้องตัวใหม่' : '⚔️ จัดทีมสู้ · แตะ 🐾 สัตว์', tg: () => tEl(`#modal [data-tm="${tEp()}"]`) || tEl(`#modal [data-pi="${tEp()}"]`) || tNav('pets'), ok: () => S.team.includes(tEp()) },
+  { id: 'team', t: () => tEl(`#modal [data-tin="${tEp()}"]`) ? '＋ แตะน้องตัวใหม่ เข้าทีม · ทีมสู้ได้ 3 ตัว (น้องในทีมไม่ไปทำงานในฟาร์ม)' : tEl('#modal [data-pteam]') ? '⚔️ แตะ จัดทีม' : '⚔️ จัดทีมสู้ · แตะ 🐾 สัตว์', tg: () => tEl(`#modal [data-tin="${tEp()}"]`) || tEl('#modal [data-pteam]') || tNav('pets'), ok: () => S.team.includes(tEp()) },
 ];
 const tEp = () => S.tut.ep || Math.max(...S.pets.map(p => p.id));
 const TUT_AT = { field: [-5, 0], granary: [0, 1], cardbench: [4, 1], mill: [-4, 5] }; /* ที่วางเริ่มต้นในสอนเล่น */
