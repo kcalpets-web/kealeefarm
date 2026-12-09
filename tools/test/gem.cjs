@@ -39,7 +39,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   const jid = await ev(() => { const F = __kf.logic, S = __kf.S; let id = -1; for (let x = -6; x < 7 && id < 0; x++) for (let z = -6; z < 7; z++) { const r = F.place(S, 'jewelbench', x, z); if (r) { id = r.o.id; break } } __kf.sync(); return id });
   if (jid < 0) errs.push('วางโต๊ะช่างเครื่องประดับไม่ได้'); await ev(id => (__kf.staffAll(), __kf.gemPop(id)), jid); await W(300);
   if (!/โต๊ะช่างเครื่องประดับ/.test(await modal())) errs.push('ต้องเปิดหน้าโต๊ะช่างเครื่องประดับ');
-  if (await ev(() => !!document.querySelector('#modal [data-gs]')) || !/ถัดไป: .*สร้อยควอตซ์ · ปลด Lv 11/.test(await modal()) || await ev(() => !!document.querySelector('#modal [data-pr="j_neck_quartz"]'))) errs.push('v0.68.1 ไม่มีแท็บช่อง · Lv 10 เห็นแหวน 4 · สร้อยยังล็อก (ถัดไป Lv 11)');
+  if (await ev(() => !!document.querySelector('#modal [data-gs]')) || await ev(() => document.querySelectorAll('#modal .pcd.lock').length) !== 8 || !/Lv 11/.test(await ev(() => document.querySelector('#modal [data-plock="j_neck_quartz"]').textContent)) || await ev(() => !!document.querySelector('#modal [data-pr="j_neck_quartz"]'))) errs.push('v0.68.1 ไม่มีแท็บช่อง · Lv 10 เห็นแหวน 4 · การ์ด 🔒 8 ใบ (สร้อยควอตซ์ Lv 11)');
   if (!/แหวนทับทิม/.test(await modal()) || !/\+6%/.test(await modal())) errs.push("แท็บเครื่องประดับต้องบอกแหวนทับทิม +6%");
   await ev(() => __kfGo('j_ring_ruby')); await W(200); await shot('g5-jewel');
   await ev(id => { const o = __kf.S.objs.find(o => o.id === id); o.q.forEach(j => j.end = Date.now() - 1000); (__kf.staffAll(), __kf.gemPop(id)) }, jid); await W(300);

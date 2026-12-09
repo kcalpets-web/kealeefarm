@@ -1343,7 +1343,8 @@ function prodH(o, list, P) {
   const p = o && JB.pets(S, site)[0], sp = o ? JB.speed(S, site) : 0, J = o && JOB[o.k], E = p ? JB.enOf(p) : 0;
   const head = o ? petHead(site) : '';
   const dup = q => list.some(x => x !== q && P.nm(x) === P.nm(q)) /* สูตรอื่นที่ได้ของเดียวกัน (เช่น ไม้แผ่นจากไม้เนื้อแข็ง) → บอกวัตถุดิบ */;
-  const cards = list.map(q => `<div class="pcd ${q === r ? 'on' : ''} ${P.mx(q) ? '' : 'dim'}" data-pr="${q}"><b>${P.ic(q)}</b><span>${P.nm(q)}</span><small>${P.sub ? P.sub(q) : 'มี ' + fmt(P.own(q))}</small>${dup(q) ? `<i class="pfrom">${Object.keys(CR.RECIPES[q].in).map(P.inIc).join('')}</i>` : ''}</div>`).join('');
+  const lkc = (P.locked || []).map(q => `<div class="pcd lock" data-plock="${q}"><b>${P.ic(q)}</b><span>${P.nm(q)}</span><small>🔒 Lv ${CR.recipeLock(S, q).lv}</small></div>`).join(''); /* v0.68.2 การ์ด 🔒 ของที่ยังไม่ปลด ต่อท้าย */
+  const cards = list.map(q => `<div class="pcd ${q === r ? 'on' : ''} ${P.mx(q) ? '' : 'dim'}" data-pr="${q}"><b>${P.ic(q)}</b><span>${P.nm(q)}</span><small>${P.sub ? P.sub(q) : 'มี ' + fmt(P.own(q))}</small>${dup(q) ? `<i class="pfrom">${Object.keys(CR.RECIPES[q].in).map(P.inIc).join('')}</i>` : ''}</div>`).join('') + lkc;
   const ins = R ? Object.entries(R.in).map(([k, v]) => `<span class="${P.have(k) >= v * Math.max(1, n) ? '' : 'bad'}">${P.inIc(k)}<i data-pin="${v}">${v * Math.max(1, n)}</i></span>`).join(' ') : '';
   const det = R ? `<div class="pdet"><b>${P.ic(r)} ${P.nm(r)} ${P.field ? '' : `<em data-pnv>×${outN(r) * Math.max(1, n)}</em>`}</b><div class="s">${ins ? `ใช้ ${ins}` : '🆓 ไม่ใช้วัตถุดิบ'}${mx ? '' : ' · <b class="bad">ของไม่พอ</b>'}${capC ? ` · 📦 ความจุต่อรอบ ${capC}` : ''}</div>${P.note ? `<div class="s">${P.note(r)}</div>` : ''}</div>
     ${P.noN ? '' : `<div class="pslide ${mx ? '' : 'off'}"><div class="btn sec cm" data-pm="-1">−</div><small>1</small><input type="range" min="1" max="${Math.max(1, mx)}" value="${Math.max(1, n)}" data-pn ${mx > 1 ? '' : 'disabled'}><small>${mx}</small><div class="btn sec cm" data-pm="1">＋</div></div>`}` : '';
@@ -1363,6 +1364,7 @@ function prodH(o, list, P) {
 /* คลิกในหน้าที่ผลิต · คืน true ถ้าจัดการแล้ว */
 function prodClick(e, o, P, again) {
   const key = o ? o.id : 'home', site = o && JB.siteOfObj(o);
+  const lk = e.target.closest('[data-plock]'); if (lk) { const q = lk.dataset.plock; toast(`🔒 ${P.nm(q)} ปลดที่ Lv ${CR.recipeLock(S, q).lv}`); return true }
   const c = e.target.closest('[data-pr]'); if (c) { pSel[key] = c.dataset.pr; again(); return true }
   const m = e.target.closest('[data-pm]'); if (m) { const mx = o && !P.field ? Math.min(P.mx(pSel[key], o), CR.capN(S, o, pSel[key])) : P.mx(pSel[key]); if (!mx) { toast('ของไม่พอ'); return true } pNum[key] = Math.max(1, Math.min(mx, (pNum[key] || 1) + +m.dataset.pm)); again(); return true }
   if (o && e.target.closest('[data-pup]')) { stOpen(o, again); return true }
@@ -1417,8 +1419,8 @@ function gemPop(id) {
   const grades = QUAL.length < 2 ? '' : `<div class="gqs">${QUAL.map((Q, q) => `<div class="btn ${q === gmQ ? 'gold' : 'sec'}" data-gq="${q}">${q ? Q.ic : '⚪'}<small>${q ? Q.name.replace('ดาว', '') : 'ปกติ'}</small></div>`).join('')}</div>`;
   const slots = ''; /* v0.68.1 ไม่มีแท็บช่องแล้ว: เครื่องประดับทั้งหมดในรายการเดียว · ปลดทีละชิ้นตามเลเวลผู้เล่น (GM.JEWEL_LV) */
   const P = prodP({ ic: r => jIc(r, 40), nm: r => nmOf(r), own: r => S.inv[r] || 0, have: k => S.inv[k] || 0, inIc: k => ITEMS[k] && (ITEMS[k].cut || ITEMS[k].ore) ? jIcR(k) : icOf(k) });
-  const all = gmTab === 'cut' ? GM.GEMS.map(g => GM.cutKey(g, gmQ)) : Object.keys(GM.SLOTS).flatMap(sl => GM.GEMS.map(g => GM.jKey(sl, g, gmQ))), list = all.filter(r => !CR.recipeLock(S, r)), nxt = all.find(r => CR.recipeLock(S, r));
-  const lock = !GM.isOpen(S), body = lock ? `<div class="s" style="padding:30px 10px;text-align:center">🔒 ปลดล็อกที่ Lv ${GM.GEM.lv}</div>` : `${slots}${grades}${prodH(o, list, P)}${gmTab === 'jewel' && list.includes(pSel[o.id]) ? `<div class="s" style="color:#3a8a3a;text-align:center;margin-top:4px">${GM.bonusTxt(GM.jewelBonus(pSel[o.id]))}</div>` : ''}${nxt ? `<div class="s" style="margin-top:6px;text-align:center">🔒 ถัดไป: ${ITEMS[nxt].ic} ${ITEMS[nxt].name} · ปลด Lv ${CR.recipeLock(S, nxt).lv}</div>` : ''}<div class="s" style="margin-top:6px;text-align:center">${gmTab === 'cut' ? 'พลอยดิบจากเหมือง ⛏️ · เกรดของพลอยติดไปถึงเครื่องประดับ' : 'ใส่ให้น้องที่ 🐾 สัตว์เลี้ยง → แตะช่องเครื่องประดับ · เกรดสูง = โบนัสมากขึ้น'}</div>`;
+  const all = gmTab === 'cut' ? GM.GEMS.map(g => GM.cutKey(g, gmQ)) : Object.keys(GM.SLOTS).flatMap(sl => GM.GEMS.map(g => GM.jKey(sl, g, gmQ))), list = all.filter(r => !CR.recipeLock(S, r)); P.locked = all.filter(r => CR.recipeLock(S, r));
+  const lock = !GM.isOpen(S), body = lock ? `<div class="s" style="padding:30px 10px;text-align:center">🔒 ปลดล็อกที่ Lv ${GM.GEM.lv}</div>` : `${slots}${grades}${prodH(o, list, P)}${gmTab === 'jewel' && list.includes(pSel[o.id]) ? `<div class="s" style="color:#3a8a3a;text-align:center;margin-top:4px">${GM.bonusTxt(GM.jewelBonus(pSel[o.id]))}</div>` : ''}<div class="s" style="margin-top:6px;text-align:center">${gmTab === 'cut' ? 'พลอยดิบจากเหมือง ⛏️ · เกรดของพลอยติดไปถึงเครื่องประดับ' : 'ใส่ให้น้องที่ 🐾 สัตว์เลี้ยง → แตะช่องเครื่องประดับ · เกรดสูง = โบนัสมากขึ้น'}</div>`;
   pop(`<h2>${BUILD[o.k].ic} ${BUILD[o.k].name}</h2>${seg}<div class="gbody pbody">${body}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
     if (prodClick(e, o, P, again)) return;
     const gq = e.target.closest('[data-gq]'); if (gq) { gmQ = +gq.dataset.gq; return again() }
