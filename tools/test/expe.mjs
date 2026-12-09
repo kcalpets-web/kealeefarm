@@ -16,8 +16,8 @@ ok(!X.send(s, 'k1', [ids[0]], t0), 'เกาะละ 1 ทีม');
 { const pv = X.preview(s, 'k1', ids, 14 * 60e3); ok(pv.none, 'ต่ำกว่า 15 นาที = ไม่ได้อะไร') }
 { const pv = X.preview(s, 'k1', ids, 2 * H); ok(pv.items.wood >= 12 && pv.items.coin === 80 && pv.exp === 400 && pv.gemRolls === 2, '2 ชม. = ไม้ 12+ · 🪙80 · EXP 400 · ลุ้นเพชร 2 ครั้ง') }
 ok(X.elapsed(X.cur(s, 'k1'), t0 + 20 * H) === 8 * H && X.full(X.cur(s, 'k1'), t0 + 9 * H), 'สะสมสูงสุด 8 ชม.');
-{ const w0 = s.inv.wood || 0, e0 = s.pets.find(p => p.id === ids[0]); const lv0 = e0.lv, r = X.recall(s, 'k1', t0 + 20 * H, () => 0);
-  ok(r && r.gem === 8 && s.inv.wood > w0 && (e0.lv > lv0) && !P.away(s, ids[0]) && !X.cur(s, 'k1'), 'รับของ 8 ชม.: ของ + เพชร + EXP · น้องกลับมา') }
+{ const w0 = s.inv.wood || 0, e0 = s.pets.find(p => p.id === ids[0]); const lv0 = e0.lv, ex0 = e0.exp, r = X.recall(s, 'k1', t0 + 20 * H, () => 0);
+  ok(r && r.gem === 8 && s.inv.wood > w0 && (e0.exp > ex0 && e0.lv === lv0) && !P.away(s, ids[0]) && !X.cur(s, 'k1'), 'รับของ 8 ชม.: ของ + เพชร + ✨ (ไม่ขึ้นเลเวลเอง) · น้องกลับมา') }
 { X.send(s, 'k1', ids, t0); const c0 = s.inv.coin, r = X.recall(s, 'k1', t0 + 10 * 60e3); ok(r.none && s.inv.coin === c0 && !P.away(s, ids[0]), 'เรียกกลับก่อน 15 นาที = ไม่ได้ของ · น้องกลับ') }
 { ok(X.preview(s, 'k1', ids.slice(0, 1), H).items.wood === Math.floor(EXPE.k1.mats.wood / 3 * (1 + X.bonus(s, 'k1', ids.slice(0, 1)))), 'ส่ง 1 ตัว = ของ 1/3') }
 // ⚡ กวาด
