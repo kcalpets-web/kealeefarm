@@ -4,9 +4,9 @@
 import { ITEMS, MAT_VAL } from './farm.js';
 import { RECIPES } from './craft.js';
 export const CARDS = {
-  card1: { name: 'การ์ดธรรมดา', ic: '🃏', mul: 1, lv: 1, slv: 0, in: { fiber: 4, plank: 1 }, sec: 120, val: 40 },
-  card2: { name: 'การ์ดเงิน', ic: '🎴', mul: 1.5, lv: 6, slv: 1, in: { bar_ag: 1, fiber: 4 }, sec: 300, val: 120 },
-  card3: { name: 'การ์ดทอง', ic: '🎫', mul: 2.2, lv: 8, slv: 2, in: { bar_au: 1, fiber: 6 }, sec: 600, val: 300 },
+  card1: { name: 'การ์ดธรรมดา', ic: '🃏', mul: 1, lv: 1, slv: 0, in: { wood: 5 }, /* v0.71 ผู้ออกแบบ 10 ธ.ค.: ไม้ 5 */ sec: 120, val: 40 },
+  card2: { name: 'การ์ดเงิน', ic: '🎴', mul: 1.5, lv: 3, slv: 1, in: { plank: 3 }, /* v0.71 โต๊ะขั้น 2 · ไม้แผ่น (🏭 Lv 3) */ sec: 300, val: 120 },
+  card3: { name: 'การ์ดทอง', ic: '🎫', mul: 2.2, lv: 5, slv: 2, in: { bar_cu: 1, plank: 2 }, /* v0.71 โต๊ะขั้น 3 · แท่งทองแดง (🔥 Lv 5) */ sec: 600, val: 300 },
 };
 export const CAGES = CARDS; /* ชื่อเดิม (ร่างแรกเป็นกรง) */
 export const OLD_CAGE = { cage1: 'card1', cage2: 'card2', cage3: 'card3' };

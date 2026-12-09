@@ -16,6 +16,7 @@ repo: `kcalpets-web/kealeefarm` (เดิมชื่อ kealee2 · เปล�
 ```
 index.html            หน้าเกม + CSS
 sw.js                 ออฟไลน์ (scope ./) · เปลี่ยน VERSION ทุกครั้งที่ปล่อย
+src/data/soil.js      🏜️ v0.71 ดิน/ดินถม (ITEMS soil sod · RECIPES.sod · BUILD/JOB soilworks โรงถมดิน · SOIL ดินจากผจญภัย mob/stage/chest/expeH · EXPAND_SOD ขยายเกาะด้วย 🟩) · ภาพ src/art/soil.js (SOIL_PARTS · ICONS_SOIL · tools/art/soil.html) · เกาะเริ่ม BASE_CHUNKS 2×3 + GRID ใน farm.js (s.islv) · 🖥️ จอกว้าง = กรอบ 1:1.41 (index.html @media min-aspect-ratio · body transform → ของ fixed อยู่ในกรอบ · พิกัดจอ = ลบ body rect)
 src/data/farm.js      ตัวเลขฟาร์ม (VER · ผัก · สิ่งก่อสร้าง · สิ่งกีดขวาง · เควส · ขนาดฟาร์ม)
 src/core/save.js      เซฟ/โหลด (แยกตามผู้เล่น: Guest / g_<uid>)
 src/core/audio.js     🎵 เสียง (สังเคราะห์ Web Audio): INST เครื่องดนตรี · TRACKS farm island battle mine beach · SFX · AU {unlock pause setVol music sfx} · main.js MUS (mode → เพลง · เช็กทุก 300ms) · sfx(k) · ตั้งค่า [data-vol] · เก็บ kealeefarm_vol · tools/test/audio.cjs

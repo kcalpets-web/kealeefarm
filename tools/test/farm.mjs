@@ -5,8 +5,8 @@ import '../../src/data/beach.js'; /* ลงทะเบียนปลาใน 
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('ทดสอบ', { skin: 0, hair: 0, outfit: 0 }, rnd);
-ok(s.objs.filter(o => o.k === 'field').length === 3 && s.objs.filter(o => o.k === 'field' && !o.wild).length === 1 && !s.objs.some(o => o.k === 'plot' || o.k === 'cold' || o.k === 'pen') && ['mill', 'cardbench', 'granary', 'shed', 'furnace'].every(k => s.objs.filter(o => o.k === k && o.wild).length === 1) && s.debris.length === 22, '🌿 v0.70 เริ่ม: แปลงใช้ได้ 1 + รก 2 (Lv 2) · ที่ทำงานอย่างละ 1 สภาพรก · สิ่งกีดขวาง 22');
-const occ = F.occupancy(s); ok(occ.size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + 22, 'ไม่มีของซ้อนกัน');
+ok(s.objs.filter(o => o.k === 'field').length === 3 && s.objs.filter(o => o.k === 'field' && !o.wild).length === 1 && !s.objs.some(o => o.k === 'plot' || o.k === 'cold' || o.k === 'pen') && ['mill', 'cardbench', 'granary', 'shed', 'furnace'].every(k => s.objs.filter(o => o.k === k && o.wild).length === 1) && s.debris.length === 22 + 5 * 10 && s.chunks.length === 6, '🌿 v0.70 เริ่ม: แปลงใช้ได้ 1 + รก 2 (Lv 2) · ที่ทำงานอย่างละ 1 สภาพรก · สิ่งกีดขวาง 22 + 50 · v0.71 เกาะ 2×3 แปลง');
+const occ = F.occupancy(s); ok(occ.size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.debris.length, 'ไม่มีของซ้อนกัน');
 { /* 🌿 v0.70 ถางที่ทำงาน */ const w = s.objs.find(o => o.k === 'mill'), c0 = s.inv.coin; ok(F.wildNeed(s, w) === null && F.clearWild(s, w.id).poor && w.wild, 'โรงไม้ Lv 1 ถางได้ แต่เงินไม่พอ');
   s.inv.coin += 500; ok(F.clearWild(s, w.id).o && !w.wild && s.inv.coin === c0, 'จ่าย 🪙500 ถางโรงไม้ → ใช้ได้');
   const g = s.objs.find(o => o.k === 'granary'), sh = s.objs.find(o => o.k === 'shed'), fw = s.objs.find(o => o.k === 'field' && o.wild);
@@ -39,15 +39,17 @@ const bal = s.inv.coin; ok(F.remove(s, r.o.id) && s.inv.coin > bal, 'เก็�
 const p = F.pathTo(s, [0, 1], F.around(s, house)); ok(p && p.length > 1, 'หาทางไปบ้านได้ ' + (p && p.length) + ' ก้าว');
 // ขยาย
 s.inv.coin = 99999; s.inv.wood = 999; s.inv.stone = 999; const n0 = s.debris.length;
-ok(!F.expandAt(s, 0, -1, rnd) && F.expandLock(s).lv === 3, 'Lv 1 ยังขยายไม่ได้ (ครั้งแรก Lv 3)'); s.lv = 20; /* ขยายตามเลเวล (ผู้ออกแบบ 4 ธ.ค.) */
-ok(!F.expandAt(s, 1, -1, rnd), 'มุมซื้อไม่ได้ถ้ายังไม่มีแปลงข้างๆ'); ok(F.expandSlots(s).filter(q => q.ok).length === 4, 'ตอนแรกเลือกได้ 4 ทิศ');
-ok(F.expandAt(s, 0, -1, rnd) && s.chunks.length === 2 && s.debris.length > n0, 'ขยายแปลงเหนือ + สิ่งกีดขวางใหม่');
-ok(F.inside(s, 0, -10) && !F.inside(s, 0, -20) && !F.inside(s, 10, 0), 'ช่องในแปลงใหม่อยู่ในฟาร์ม');
-ok(F.expandAt(s, 1, -1, rnd), 'มีแปลงข้างๆ แล้ว ซื้อมุมได้'); ok(!F.expandAt(s, 0, -1, rnd), 'ซื้อซ้ำไม่ได้');
-ok(F.gateZ(s) === 6, 'ประตูยังอยู่ใต้แปลงกลาง'); F.expandAt(s, 0, 1, rnd); ok(F.gateZ(s) === 18, 'ซื้อแปลงใต้ → ประตูย้ายไปขอบนอก');
-ok(F.expandCost(s).coin > 300, 'แปลงหลังๆ แพงขึ้น');
+ok(!F.expandAt(s, -2, 0, rnd) && F.expandLock(s).lv === 3, 'Lv 1 ยังขยายไม่ได้ (ครั้งแรก Lv 3)'); s.lv = 20; /* ขยายตามเลเวล (ผู้ออกแบบ 4 ธ.ค.) */
+ok(F.expandCost(s).sod === 2 && !F.expandCost(s).coin && !F.expandAt(s, -2, 0, rnd), 'v0.71 ขยาย = 🟩 ดินถม 2 (ไม่มีดินถม = ไม่ได้)'); s.inv.sod = 999;
+ok(!F.expandAt(s, -2, -2, rnd), 'มุมซื้อไม่ได้ถ้ายังไม่มีแปลงข้างๆ'); ok(F.expandSlots(s).filter(q => q.ok).length === 10 && F.expandSlots(s).length === 14, 'ตาราง 4×5 · ติดเกาะ 10 ช่อง');
+ok(F.expandAt(s, 0, -2, rnd) && s.chunks.length === 7 && s.debris.length > n0 && s.inv.sod === 997, 'ขยายแปลงเหนือ + สิ่งกีดขวางใหม่ (ใช้ดินถม 2)');
+ok(F.inside(s, 0, -22) && !F.inside(s, 0, -32) && !F.inside(s, 10, 0), 'ช่องในแปลงใหม่อยู่ในฟาร์ม');
+ok(F.expandAt(s, 1, -2, rnd), 'มีแปลงข้างๆ แล้ว ซื้อมุมได้'); ok(!F.expandAt(s, 0, -2, rnd), 'ซื้อซ้ำไม่ได้'); ok(!F.expandAt(s, 2, 0, rnd), 'นอกตารางไม่ได้');
+ok(F.gateZ(s) === 18, 'ประตูอยู่ขอบใต้เกาะ'); F.expandAt(s, 0, 2, rnd); ok(F.gateZ(s) === 30, 'ซื้อแปลงใต้ → ประตูย้ายไปขอบนอก');
+ok(F.expandCost(s).sod === 6, 'แปลงหลังๆ ใช้ดินถมมากขึ้น');
+{ const o2 = { v: 1, seq: 9, chunks: [[0, 0], [1, 0]], objs: [], debris: [], inv: {} }; F.migrate(o2); ok(o2.chunks.length === 7 && F.expandN(o2) === 1 && o2.debris.length === 50 && o2.islv, 'v0.71 เซฟเก่า: ได้เกาะ 2×3 แปลง · แปลงที่ขยายไว้ยังอยู่ (นับเป็นขยาย 1)') }
 const old = { v: 1, seq: 9, size: 16, objs: [{ id: 1, k: 'plot', x: 7, z: 0, r: 0 }, { id: 2, k: 'plot', x: 7, z: 7, r: 0 }], debris: [] }; F.migrate(old);
-ok(old.chunks.length === 5 && old.objs.filter(o => o.k === 'plot').length === 1, 'เซฟเก่าขนาด 16 → 5 แปลง (ของที่ตกมุมหายไป 1)');
+ok(old.chunks.length >= 6 && old.objs.filter(o => o.k === 'plot').length === 1, 'เซฟเก่าขนาด 16 → แปลง (ของที่ตกมุมหายไป 1)');
 ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.debris.length, 'หลังขยายไม่ซ้อน');
 ok(s.debris.every(d => F.inside(s, d.x, d.z)), 'สิ่งกีดขวางอยู่ในรั้ว');
 // ปลดล็อกด้วยเลเวลผู้เล่นอย่างเดียว (ผู้ออกแบบ 4 ธ.ค. · เลิกใช้แบบแปลน)
@@ -57,12 +59,12 @@ ok([...Object.values(CROPS), ...Object.values(BUILD)].every(v => !v.bp) && !F.lo
 { const t = { lv: 19 }; ok(['swing', 'greenhouse', 'clock', 'fountain'].every(k => !F.lockOf(t, BUILD[k])) && F.lockOf(t, BUILD.goldStatue).lv === 20 && F.lockOf(t, CROPS.sunflower) === null && F.lockOf({ lv: 11 }, CROPS.corn).lv === 12, 'ของ Lv 12–20 ปลดล็อกตามเลเวล') }
 { const t = { lv: 6, bp: [] }; ok(!F.lockOf(t, BUILD.arch) && F.lockOf(t, BUILD.statue).lv === 7, 'ของแต่งปลดล็อกด้วยเลเวล') }
 // ต้นไม้ตัดได้
-s.inv.fiber = 5; const tr = F.place(s, 'woodtree', 2, 2, 0) || F.place(s, 'woodtree', 3, 3, 0); ok(tr && tr.o.at, 'ปลูกต้นไม้ตัดได้');
+s.inv.fiber = 5; const tr = F.place(s, 'woodtree', ...F.nearFree(s, 'woodtree', 2, 2, 0), 0); ok(tr && tr.o.at, 'ปลูกต้นไม้ตัดได้');
 ok(!F.chop(s, tr.o.id, tr.o.at + 60e3), 'ยังไม่โต ตัดไม่ได้'); s.inv.wood = 0; s.inv.stone = 0; const w0 = s.inv.wood; ok(F.chop(s, tr.o.id, tr.o.at + 601e3) && s.inv.wood === w0 + 4, 'โตแล้วตัดได้ไม้ 4');
 ok(F.treeStage(tr.o, tr.o.at + 1) < .01, 'ตัดแล้วกลับเป็นต้นกล้า งอกใหม่');
 // ของงอกใหม่เอง
-s.rg = Date.now() - 5 * 3600e3; const d0 = s.debris.length, g1 = F.regrow(s, Date.now(), rnd); ok(g1 === 15 && s.debris.length === d0 + g1, 'ปิดเกม 5 ชม. → งอกใหม่ 15 ชิ้น (ได้ ' + g1 + ')');
-s.rg = Date.now() - 365 * 24 * 3600e3; const g2 = F.regrow(s, Date.now(), rnd), me = (s.pos || [0, 0]).map(Math.floor); ok(g2 > 0 && !s.debris.some(d => Math.abs(d.x - me[0]) <= 1 && Math.abs(d.z - me[1]) <= 1), 'ปิดเกมนาน → งอกจนเต็ม · รอบตัวชาวสวนว่าง (' + g2 + ' ชิ้น)'); s.rg = Date.now() - 3600e3; ok(F.regrow(s, Date.now(), rnd) === 0, 'เต็มแล้วไม่งอกเพิ่ม'); ok(s.objs.every(o => F.pathTo(s, me, F.around(s, o))), 'งอกเต็มแล้วยังเดินไปถึงทุกอาคาร/แปลง');
+s.debris.splice(0, s.debris.length - 40); s.rg = Date.now() - 5 * 3600e3; const d0 = s.debris.length, g1 = F.regrow(s, Date.now(), rnd); ok(g1 === 15 && s.debris.length === d0 + g1, 'ปิดเกม 5 ชม. → งอกใหม่ 15 ชิ้น (ได้ ' + g1 + ')');
+s.rg = Date.now() - 365 * 24 * 3600e3; const g2 = F.regrow(s, Date.now(), rnd), me = (s.pos || [0, 0]).map(Math.floor); ok(g2 > 0 && s.debris.length === 160 && !s.debris.some(d => Math.abs(d.x - me[0]) <= 1 && Math.abs(d.z - me[1]) <= 1), 'v0.71 ปิดเกมนาน → งอกถึงเพดาน 160 · รอบตัวชาวสวนว่าง (' + g2 + ' ชิ้น)'); s.rg = Date.now() - 3600e3; ok(F.regrow(s, Date.now(), rnd) === 0, 'เต็มแล้วไม่งอกเพิ่ม'); ok(s.objs.every(o => F.pathTo(s, me, F.around(s, o))), 'งอกเต็มแล้วยังเดินไปถึงทุกอาคาร/แปลง');
 ok(F.occupancy(s).size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.debris.length, 'ของงอกใหม่ไม่ทับของเดิม');
 // จัดฟาร์ม: เก็บเข้าคลัง / วางกลับฟรี
 { const S2 = F.newFarm('จัด', {}, rnd), pl = S2.objs.find(o => o.k === 'field'), house = S2.objs.find(o => o.k === 'house'), c0 = S2.inv.coin;

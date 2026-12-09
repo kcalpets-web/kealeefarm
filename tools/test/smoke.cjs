@@ -121,13 +121,13 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => __kf.save()); await p.reload(); await p.waitForTimeout(800); await p.click('[data-l="guest"]'); await p.waitForTimeout(1200);
   const ld = await ev(() => ({ name: __kf.S.name, objs: __kf.S.objs.length })); console.log('โหลด:', JSON.stringify(ld)); if (ld.name !== 'ลิน') errs.push('โหลดเซฟไม่ได้');
   // ขยายฟาร์ม
-  await ev(() => { Object.assign(__kf.S.inv, { coin: 9999, wood: 999, stone: 999 }) }); await p.click('[data-a="me"]'); await p.waitForTimeout(300); await shot('10-house');
+  await ev(() => { Object.assign(__kf.S.inv, { coin: 9999, wood: 999, stone: 999, sod: 20 }); __kf.S.lv = Math.max(__kf.S.lv, 3) /* v0.71 ขยายด้วย 🟩 ดินถม */ }); await p.click('[data-a="me"]'); await p.waitForTimeout(300); await shot('10-house');
   await p.click('[data-e]'); await p.waitForTimeout(900); await shot('11a-expand-pick');
-  await p.click('.etag[data-c="1,-1"]'); await p.waitForTimeout(200); // มุม = ล็อก
-  await p.click('.etag[data-c="0,-1"]'); await p.waitForTimeout(500); await shot('11b-expand-sel');
+  await p.click('.etag[data-c="1,-2"]'); await p.waitForTimeout(200); /* มุม = ล็อก */
+  await p.click('.etag[data-c="1,0"]'); await p.waitForTimeout(500); await shot('11b-expand-sel');
   await p.click('[data-ex="go"]'); await p.waitForTimeout(1200); await shot('11c-expanded');
-  if (await ev(() => __kf.S.chunks.length) !== 2) errs.push('ขยายฟาร์มไม่ได้');
-  await ev(() => { __kf.view.teleport(.5, -7) }); await p.waitForTimeout(1200); await shot('11d-new-chunk');
+  if (await ev(() => __kf.S.chunks.length) !== 7 || await ev(() => __kf.S.inv.sod) !== 18) errs.push('ขยายฟาร์มไม่ได้');
+  await ev(() => { __kf.view.teleport(18, 6) }); await p.waitForTimeout(1200); await shot('11d-new-chunk');
   await p.click('[data-tab="bag"]'); await p.waitForTimeout(300); await shot('12-bag');
   const over = await ev(() => [...document.querySelectorAll('#hud *,#nav *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) }).length); if (over) errs.push('ล้นจอ ' + over);
   await b.close(); console.log(errs.length ? '❌\n' + errs.join('\n') : '✅ ผ่าน'); process.exit(errs.length ? 1 : 0);

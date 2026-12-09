@@ -7,6 +7,7 @@ import { K4_NODE } from './k4.js';
 import { GRANARY_PARTS, SHED_PARTS, penParts } from './kitchen.js';
 import { COLD_PARTS } from './cold.js';
 import { MILL_PARTS, millPile } from './mill.js';
+import { SOIL_PARTS } from './soil.js';
 export { millPile };
 import { furnace } from './smelt.js';
 import { overgrow, dull, lockSign } from './overgrow.js';
@@ -185,9 +186,9 @@ const CACHE = new Map();
 export function make(T, k, fn, opt) { if (!CACHE.has(k)) CACHE.set(k, model(T, fn(), opt)); return CACHE.get(k).clone() }
 export { model };
 // 🍳 โต๊ะครัว + 🐾 คอกแบบใหม่ (ผู้ออกแบบ 6 ธ.ค.) · คอกตามขั้น/ประตูวาดใน farm/view (penParts)
-Object.assign(BUILD_PARTS, { cardbench: () => cardBench(1, 1), granary: () => giantPot(0), /* v0.54 🍲 หม้อยักษ์ */ shed: SHED_PARTS, cold: COLD_PARTS, mill: MILL_PARTS, furnace: () => furnace(1), jewelbench: () => jewelBench(1), gembench: () => gemBench(1), gemLamp: DECO_GEM.gq, gemFount: DECO_GEM.ga, rubyCat: DECO_GEM.gr, dragonGate: DECO_GEM.gd, pen: () => penParts(0, false) });
+Object.assign(BUILD_PARTS, { cardbench: () => cardBench(1, 1), granary: () => giantPot(0), /* v0.54 🍲 หม้อยักษ์ */ shed: SHED_PARTS, cold: COLD_PARTS, mill: MILL_PARTS, soilworks: SOIL_PARTS, furnace: () => furnace(1), jewelbench: () => jewelBench(1), gembench: () => gemBench(1), gemLamp: DECO_GEM.gq, gemFount: DECO_GEM.ga, rubyCat: DECO_GEM.gr, dragonGate: DECO_GEM.gd, pen: () => penParts(0, false) });
 /* 🌿 v0.70 ที่ทำงานสภาพรก (ยังไม่ถาง): โมเดลหม่น + เถาวัลย์ + ป้าย (🔒 / พร้อมถาง) · แบบ C (ผู้ออกแบบ 10 ธ.ค.) */
 const WILD_BASE = { furnace: () => furnace(0), jewelbench: () => jewelBench(0), gembench: () => gemBench(0), cardbench: () => cardBench(1, 0) };
-const WILD_SEED = { field: 2, mill: 3, cardbench: 5, granary: 4, shed: 6, furnace: 7, gembench: 8, jewelbench: 9 };
+const WILD_SEED = { soilworks: 10, field: 2, mill: 3, cardbench: 5, granary: 4, shed: 6, furnace: 7, gembench: 8, jewelbench: 9 };
 export function wildParts(k, ready) { const f = WILD_BASE[k] || BUILD_PARTS[k], base = typeof f === 'function' ? f() : f; return [...dull(base, .4), ...overgrow(base, WILD_SEED[k] || 3, 'a'), ...lockSign(base, ready)] }
 export { penParts };

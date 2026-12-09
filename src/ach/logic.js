@@ -1,7 +1,7 @@
 // KEALEE FARM · 🏆 ความสำเร็จ (ผู้ออกแบบ 4 ธ.ค.): ทำครบ → กดรับ 💎 เอง · ได้ครั้งเดียวต่อข้อ · s.ach = [id ที่รับแล้ว]
 import { STAGES, KINGDOMS } from '../data/stages.js';
 import * as SL from '../stage/logic.js';
-import { give } from '../farm/logic.js';
+import { give, expandN } from '../farm/logic.js';
 
 const tier = (id, ic, t, v, steps) => steps.map(([n, gem]) => ({ id: `${id}${n}`, ic, t: t(n), need: n, gem, v }));
 export const ACH = [
@@ -12,7 +12,7 @@ export const ACH = [
   ...tier('lv', '🧑‍🌾', n => `ชาวสวน Lv ${n}`, s => s.lv, [[5, 20], [10, 40], [15, 60], [20, 100]]),
   ...tier('pets', '🐾', n => `มีน้อง ${n} ชนิด`, s => (s.pets || []).length, [[10, 20], [20, 40], [40, 80], [60, 150]]),
   ...tier('harv', '🥕', n => `เก็บผัก ${n} ครั้ง`, s => (s.stat || {}).harvest || 0, [[50, 10], [200, 30], [1000, 60]]),
-  ...tier('exp', '🗺️', n => `ขยายฟาร์ม ${n} แปลง`, s => (s.chunks || [1]).length - 1, [[1, 10], [3, 30], [6, 60]]),
+  ...tier('exp', '🗺️', n => `ขยายฟาร์ม ${n} แปลง`, s => s.chunks ? expandN(s) : 0, [[1, 10], [3, 30], [6, 60]]),
   ...tier('win', '⚔️', n => `ชนะมอนสเตอร์ ${n} ตัว`, s => (s.stat || {}).win || 0, [[50, 10], [200, 30], [1000, 60]]),
 ];
 export const got = (s, a) => (s.ach || []).includes(a.id);

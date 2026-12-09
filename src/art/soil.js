@@ -35,3 +35,5 @@ export const soilPile = k => k <= 0 ? [] : [[.4, 0, .45], [.68, 0, .45], [.4, 0,
 /* ไอคอนวัตถุดิบ: 🟫 ดิน (กองดินร่วน) · 🧱 ดินถม (ก้อนดินมีหญ้า) */
 export const SOIL_ICON = () => [...mound(0, 0, .5, 1.0), P('sphere', [.16, .12, .14], [.42, .06, .36], DIRT2), P('sphere', [.12, .1, .12], [-.4, .05, .38], DIRT3)];
 export const SOD_ICON = () => sodBlock(0, 0, 0, .9);
+/* ไอคอนวัตถุดิบ (main.js วาดตอนเปิดเกม · ICO 'soil' 'sod' · อีโมจิ 🏜️ 🟩 ชี้มาที่ภาพนี้) */
+export const ICONS_SOIL = [['soil', '🏜️', 'ดิน', SOIL_ICON], ['sod', '🟩', 'ดินถม', SOD_ICON]];

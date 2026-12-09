@@ -16,7 +16,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await ev(() => __kf.S.noAuto = 1);
   if (await ev(() => !!document.querySelector('#nav [data-tab="beach"], #nav [data-tab="mine"]'))) errs.push('เมนูล่างต้องไม่มีปุ่มชายหาด/เหมือง');
   if ((await ev(() => __kf.view.landIds().sort().join())) !== 'boat,hut,mine,pier') errs.push('เกาะต้องมี ท่าน้ำ เรือ กระท่อม เหมือง');
-  const landTap = async id => { await ev(id => { const [x, z] = __kf.view.landPos(id); __kf.view.lookAt(x, z - 5, 1) }, id); await W(900);
+  const landTap = async id => { await ev(id => { const [x, , z] = __kf.view.landPos(id); __kf.view.lookAt(x, z + 3, 1) }, id); await W(900);
     const pt = await ev(id => { const p = __kf.view.landPos(id), [x, y] = __kf.view.toScreen(...p), o = document.getElementById('ov').getBoundingClientRect(); return [x + o.left, y + o.top] }, id);
     await p.mouse.move(pt[0], pt[1]); await p.mouse.down(); await p.mouse.up(); await W(300); return ev(() => [...document.querySelectorAll('.omenu .gatebtn')].map(e => e.innerText.replace(/\s+/g, ' ')).join('|')) };
   const om = await landTap('boat'); await shot('b3-boat-menu');

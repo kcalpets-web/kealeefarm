@@ -3,7 +3,8 @@
 import * as BC from '../bag/core.js';
 import { RECIPES } from '../data/craft.js';
 export { STORES } from '../data/farm.js';
-import { PEN_UP } from '../data/farm.js';
+import { PEN_UP, BASE_CHUNKS, GRID, BASE_DEBRIS, REGROW_MAX } from '../data/farm.js';
+import { EXPAND_SOD } from '../data/soil.js';
 import { REGROW_SEC, REGROW_MIX, CH, MAX_R, EXPAND_COST, EXPAND_LV, LAYOUT_COST, DEBRIS_PER_CHUNK, DEBRIS_MIX, CROPS, BUILD, DEBRIS, QUESTS, QUEST_OLD, ITEMS, xpNeed, STORES, storeCap, SLOT_MAX, MAT_VAL, LUCK, QUAL, qKey } from '../data/farm.js';
 
 // ---------- แปลงฟาร์ม (chunk) ----------
@@ -32,7 +33,7 @@ export function walkable(s, x, z, occ = occupancy(s)) { if (!inside(s, x, z)) re
 // ---------- เริ่มฟาร์มใหม่ ----------
 export function newFarm(name, look, rnd = Math.random) {
   const s = {
-    v: 1, name, look, lv: 1, xp: 0, chunks: [[0, 0]], rg: Date.now(), seq: 0, q: 0, qd: [], wk: 0, stat: {}, qv2: 1, bp: [], t: Date.now(), pos: [0.5, 1.5],
+    v: 1, name, look, lv: 1, xp: 0, chunks: BASE_CHUNKS.map(c => [...c]), rg: Date.now(), seq: 0, q: 0, qd: [], wk: 0, stat: {}, qv2: 1, bp: [], t: Date.now(), pos: [0.5, 1.5],
     inv: { coin: 150, gem: 100, wood: 0, stone: 0, fiber: 0, carrot: 0, wheat: 0, cabbage: 0, pumpkin: 0 },
     objs: [], debris: [],
   };
@@ -40,13 +41,13 @@ export function newFarm(name, look, rnd = Math.random) {
   add(s, 'field', -5, 0, 0); s.fldv = 1; /* 🌱 แปลงผัก 3×3 ฟรี 1 แปลง */
   s.penx = 1; /* v0.50 ไม่มีคอก (น้องเดินอิสระ) */ s.granv = s.shedv = s.coldv = 1; s.coldx = 1;
   s.sitev = 1; ensureSites(s); /* 🌿 v0.70 ที่ทำงานครบทุกอย่างตั้งแต่ต้น (รก = ยังไม่ถาง) */
-  spawnDebris(s, 0, 0, 22, rnd, true);
+  spawnDebris(s, 0, 0, 22, rnd, true); for (const [cx, cz] of BASE_CHUNKS) if (cx || cz) spawnDebris(s, cx, cz, BASE_DEBRIS, rnd); s.islv = 1;
   return s;
 }
 /* 🌿 v0.70 ที่ทำงาน (ผู้ออกแบบ 10 ธ.ค.): อย่างละ 1 (แปลงผักเพิ่มตามเลเวล BUILD.field.max) · มีในฟาร์มตั้งแต่ต้น สภาพรก (o.wild) · ถึงเลเวล → จ่ายค่าถาง (= ราคาสร้างเดิม) แล้วใช้ได้ · ไม่มีในร้าน · ย้ายได้ เก็บ/ขายไม่ได้ */
-export const SITES = ['field', 'mill', 'cardbench', 'granary', 'shed', 'furnace', 'gembench', 'jewelbench'];
+export const SITES = ['field', 'mill', 'cardbench', 'granary', 'shed', 'soilworks', 'furnace', 'gembench', 'jewelbench']; /* 🟫 v0.71 โรงถมดิน */
 export const isSite = k => !!(BUILD[k] || {}).site;
-const SITE_AT = { field: [-5, 0], mill: [3, 1], cardbench: [-5, 5], granary: [3, -5], shed: [-5, -5], furnace: [6, 5], gembench: [6, -2], jewelbench: [-8, -2] };
+const SITE_AT = { field: [-5, 0], mill: [2, 2], cardbench: [-5, 5], granary: [3, -9], shed: [-9, -6], furnace: [-13, 3], gembench: [-13, -3], jewelbench: [-13, 9], soilworks: [1, 9] }; /* v0.71 เกาะ 2×3 แปลง: กระจายที่ทำงาน */
 /* แปลงผักจะมีกี่แปลงในฟาร์ม (รวมที่รก) = จำนวนขั้นถัดไป (เห็นแปลงที่จะได้ล่วงหน้า 1 ขั้น) */
 const siteWant = (s, k) => { const m = BUILD[k].max; if (!Array.isArray(m)) return 1; const nx = m.find(([lv]) => (s.lv || 1) < lv); return nx ? nx[1] : m[m.length - 1][1] };
 export const wildOf = (s, k) => s.objs.filter(o => o.k === k && o.wild);
@@ -307,8 +308,8 @@ export function chop(s, id, now = Date.now(), rnd = Math.random) {
 // คิดย้อนหลังตามเวลาที่ผ่านไป · ช่องว่างใดก็ได้ในฟาร์ม ยกเว้นช่องที่ชาวสวนยืน และหน้าประตู
 export function regrow(s, now = Date.now(), rnd = Math.random) {
   if (!s.rg) s.rg = now;
-  const due = Math.floor((now - s.rg) / (REGROW_SEC * 1000)); if (due <= 0) return 0;
-  s.rg += due * REGROW_SEC * 1000;
+  let due = Math.floor((now - s.rg) / (REGROW_SEC * 1000)); if (due <= 0) return 0;
+  s.rg += due * REGROW_SEC * 1000; due = Math.min(due, Math.max(0, REGROW_MAX - s.debris.length)); if (!due) return 0; /* v0.71 เกาะใหญ่ขึ้น: งอกเองไม่เกิน REGROW_MAX ชิ้น */
   let n = 0;
   const occ = occupancy(s), free = [], me = (s.pos || [0, 0]).map(Math.floor), gz = gateZ(s);
   for (const [cx, cz] of s.chunks) { const [x0, z0] = chunkMin(cx, cz); for (let x = x0; x < x0 + CH; x++) for (let z = z0; z < z0 + CH; z++) if (!occ.has(key(x, z)) && !(Math.abs(x - me[0]) <= 1 && Math.abs(z - me[1]) <= 1) && !(Math.abs(x + .5) < 1.5 && z === gz - 1)) free.push([x, z]) }
@@ -326,12 +327,15 @@ export function regrow(s, now = Date.now(), rnd = Math.random) {
 
 // ---------- ขยายฟาร์ม ----------
 // แปลงรอบๆ ในตาราง 3×3 · ok = ซื้อได้ (ติดขอบกับแปลงที่มี) · มุมต้องมีแปลงข้างๆ ก่อน
-export const expandCost = s => EXPAND_COST[s.chunks.length - 1] || null;
-export const expandLv = s => EXPAND_LV[s.chunks.length - 1] || 0;
+const isBase = c => BASE_CHUNKS.some(b => b[0] === c[0] && b[1] === c[1]);
+export const expandN = s => s.chunks.filter(c => !isBase(c)).length; /* ขยายไปแล้วกี่แปลง (นอกเกาะเริ่ม) */
+export const EXPAND_MAX = EXPAND_SOD.length;
+export const expandCost = s => EXPAND_SOD[expandN(s)] ? { sod: EXPAND_SOD[expandN(s)] } : null; /* v0.71 ดินถมอย่างเดียว */
+export const expandLv = s => EXPAND_LV[expandN(s)] || 0;
 export const expandLock = s => s.lv < expandLv(s) ? { lv: expandLv(s) } : null;
 export function expandSlots(s) {
   const out = [];
-  for (let cx = -MAX_R; cx <= MAX_R; cx++) for (let cz = -MAX_R; cz <= MAX_R; cz++) {
+  for (let cx = GRID.x[0]; cx <= GRID.x[1]; cx++) for (let cz = GRID.z[0]; cz <= GRID.z[1]; cz++) {
     if (owns(s, cx, cz)) continue;
     const ok = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => owns(s, cx + a, cz + b));
     out.push({ c: [cx, cz], ok });
@@ -357,6 +361,7 @@ export function migrate(s) {
     if (nests.length || stored) { s.eggs = s.eggs || {}; for (const o of nests) if (o.egg) s.eggs[o.egg] = (s.eggs[o.egg] || 0) + 1;
       const extra = Math.max(0, nests.length + stored - 1); if (extra) give(s, { coin: 200 * extra, wood: 5 * extra, fiber: 5 * extra });
       s.objs = s.objs.filter(o => o.k !== 'nest'); if (s.store) delete s.store.nest } }
+  if (s.chunks && !s.islv) { s.islv = 1; for (const c of BASE_CHUNKS) if (!owns(s, ...c)) { s.chunks.push([...c]); if (s.objs.every(o => BUILD[o.k])) spawnDebris(s, c[0], c[1], BASE_DEBRIS, Math.random) } } /* 🏝️ v0.71 เกาะเริ่ม 2×3 แปลง */
   return s;
 }
 

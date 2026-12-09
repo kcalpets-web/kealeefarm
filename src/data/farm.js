@@ -1,8 +1,10 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.70.0';
+export const VER = '0.71.0';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
-export const CH = 12, MAX_R = 1; // MAX_R = รัศมีตาราง (1 → 3×3 = 9 แปลง)
+export const CH = 12, MAX_R = 1; // (เดิม) MAX_R = รัศมีตาราง 3×3
+/* 🏝️ v0.71 (ผู้ออกแบบ 10 ธ.ค.): เกาะเริ่ม 2×3 แปลง (24×36 ≈ กว้าง:ยาว 1:1.41 พอดีจอแนวตั้ง) · ขยายได้ในตาราง GRID x −2…1 z −2…2 · ขยายด้วย 🧱 ดินถม (src/data/soil.js EXPAND_SOD) */
+export const BASE_CHUNKS = [[-1, -1], [0, -1], [-1, 0], [0, 0], [-1, 1], [0, 1]], GRID = { x: [-2, 1], z: [-2, 2] }, BASE_DEBRIS = 10, REGROW_MAX = 160;
 // ราคาแพงขึ้นตามจำนวนแปลงที่มีแล้ว (ไม่ขึ้นกับทิศ) · index = แปลงที่ 2…9
 export const EXPAND_COST = [{ coin: 300, wood: 20 }, { coin: 500, wood: 40, stone: 20 }, { coin: 800, wood: 60, stone: 40 }, { coin: 1200, wood: 90, stone: 60 },
   { coin: 1800, wood: 120, stone: 90 }, { coin: 2600, wood: 160, stone: 120 }, { coin: 3600, wood: 220, stone: 160 }, { coin: 5000, wood: 300, stone: 220 }];
@@ -173,7 +175,7 @@ export const QUESTS = [
   { id: 'fix', t: '🏘️ ซ่อมหมู่บ้านบนเกาะ 1 จุด', tip: 'แตะ 🗺️ ผจญภัย → เดินไปป้าย 🔨', ok: s => Object.values(s.isl || {}).some(k => (k.fix || []).length), give: { gem: 20 }, go: { nav: 'adv' }, auto: 1 },
   { id: 'lv3', t: 'ชาวสวนถึง Lv 3', tip: 'ทำงานในฟาร์มเพื่อเก็บ EXP', ok: s => s.lv >= 3, give: { coin: 100 } },
   { id: 'order', t: '📋 ส่งออเดอร์ 1 ใบ', tip: 'แตะ 📋 ออเดอร์', ok: s => n(s, 'order') >= 1, give: { gem: 10 }, go: { nav: 'ord' }, auto: 1 },
-  { id: 'expand', t: 'ขยายฟาร์ม 1 แปลง', tip: 'แตะ 🛒 ร้าน → ↔️ ขยาย', ok: s => s.chunks.length >= 2, give: { coin: 200 }, go: { nav: 'build' } },
+  { id: 'expand', t: 'ขยายเกาะ 1 แปลง', tip: 'Lv 3 · ถาง 🏜️ โรงถมดิน → ส่งน้องอัดดินถม (🏜️ ดินได้จากผจญภัย) → 🛒 ร้าน → ↔️ ขยาย', ok: s => s.chunks.some(c => !BASE_CHUNKS.some(b => b[0] === c[0] && b[1] === c[1])), give: { coin: 200 }, go: { obj: 'soilworks' } },
   { id: 'lv4', t: 'ชาวสวนถึง Lv 4', tip: 'Lv 3 เปิด 🏭 แปรรูป · Lv 4 เปิด 🎣 ท่าน้ำ · ทำงานในฟาร์ม/ผจญภัยเพื่อเก็บ EXP', ok: s => s.lv >= 4, give: { coin: 100 }, auto: 1 },
   { id: 'egg', t: '🥚 เปิดไข่ได้น้องเพิ่ม', tip: 'น้องทุกตัวมีงานแล้ว · 🛒 ร้าน → ไข่ → 💎10 (ไข่หายาก) · น้องใหม่เข้าทีมก่อน เลือกไป 🏭 ได้เลย', ok: s => n(s, 'egg') >= 1 || (s.pets || []).length >= 4, give: { coin: 50 }, go: { nav: 'build', cat: 'egg', sel: '[data-e1="egg"]' }, auto: 1 },
   { id: 'proc', t: '🏭 แปรรูปวัตถุดิบ 1 ชิ้น', tip: 'Lv 3 · ถาง 🏭 โรงงานและคลัง → ใส่น้อง → เลือกสูตร (เช่น ไม้แผ่น)', ok: s => n(s, 'proc') >= 1, give: { coin: 50 }, go: { obj: 'shed' }, auto: 1 },

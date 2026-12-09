@@ -41,6 +41,8 @@ import { setLineRes } from './art/kit.js';
 import * as MN from './mine/logic.js';
 import { MINE, ORES, BANDS, bandOf } from './data/mine.js';
 import { ICONS_SMELT } from './art/smelt.js';
+import { ICONS_SOIL } from './art/soil.js';
+import { SOIL } from './data/soil.js';
 import { ICONS_CARD } from './art/cards.js';
 import { ICONS_GEM } from './art/gem.js';
 import * as GM from './gem/logic.js';
@@ -595,9 +597,10 @@ function islBattleEnd(r, c, cg = []) {
   let html = '';
   const wm = c.kind === 'mob' && (isl.mobs || []).find(m => m.id === c.mob && m.wild != null);
   if (wm && !S.tut && !(r === 'win' && cg.some(([sp, g]) => sp === wm.wild && g))) { if (r !== 'win') { isl.dead.add(c.mob); iv.removeMob(c.mob) } setTimeout(() => toast(`💨 ${SPECIES[wm.wild].name}หนีไปแล้ว · อาจโผล่อีกตอนมาเกาะครั้งหน้า`), r === 'win' ? 1600 : 400) } /* 💨 v0.60.3 ภูตป่าหนี */
-  if (r === 'win' && c.kind === 'mob') { const sp = spoils(), got = { coin: sp.coin }; for (const [k, v] of Object.entries((FOES[c.mk] || {}).drop || {})) got[k] = (got[k] || 0) + v;
+  const ki = Math.max(0, KINGDOMS.findIndex(k => k.id === kid)); /* 🏜️ v0.71 ดินจากผจญภัย */
+  if (r === 'win' && c.kind === 'mob') { const sp = spoils(), got = { coin: sp.coin, soil: SOIL.mob(ki) }; for (const [k, v] of Object.entries((FOES[c.mk] || {}).drop || {})) got[k] = (got[k] || 0) + v;
     islLoot(got); isl.dead.add(c.mob); iv.removeMob(c.mob); toast(`🏆 ชนะ! +${sp.exp} EXP · ` + Object.entries(got).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); if (sp.ups.length) toast('⬆️ เลเวลอัป! ' + sp.ups.join(' · ')) }
-  else if (r === 'win') { const sp = spoils(), stars = 1 + (allies.every(u => u.hp > 0) ? 1 : 0) + (fast ? 1 : 0), rec = SL.record(S, kid, n, stars), got = { coin: sp.coin }; let extra = '';
+  else if (r === 'win') { const sp = spoils(), stars = 1 + (allies.every(u => u.hp > 0) ? 1 : 0) + (fast ? 1 : 0), rec = SL.record(S, kid, n, stars), got = { coin: sp.coin, soil: SOIL.stage(ki) }; let extra = '';
     if (rec.first) { const bonus = FIRST_COIN(SL.gNum(kid, n), st); got.coin += bonus; const gm = FIRST_GEM(st); if (gm) got.gem = gm;
       const g = IL.grant(S, kid, n); if (g && g.item) extra += `<div class="row" style="background:#fff3c8"><span class="ic">${IITEMS[g.item].ic}</span><div><b>ได้ ${IITEMS[g.item].t}!</b><div class="s">ใช้เปิดทางบนเกาะ · ดูใน 🎒 ของผจญภัย</div></div></div>`;
       if (g && g.frag) extra += `<div class="row" style="background:#e8f4ff"><span class="ic">🗺️</span><div><b>เศษแผนที่ ${IL.ensure(S, kid).frag}/${FRAG_NEED}</b><div class="s">${IL.ensure(S, kid).frag >= FRAG_NEED ? 'ครบแล้ว! เปิดเกาะถัดไปได้' : 'ครบ 4 ชิ้น = เปิดเกาะถัดไป'}</div></div></div>` }
@@ -821,6 +824,7 @@ function lvUp(n) {
   });
 }
 function onUse(o) {
+  if (o.wild) { gateHide(); return wildPop(o) } /* v0.71 แปลงรกแตะตรงๆ (view เรียก onUse) = หน้าถาง */
   if (o.deb) { const D = DEBRIS[o.k], fb = F.fullFor(S, D.give); if (fb) return fullToast(fb); view.work(o, D.sec, () => { const r = wkRun(o, () => F.clearDebris(S, o.id)); if (r && r.full) return fullToast(r.full); if (r) { view.pop(o, lootTxt(r)); luckFx(r); bagBump(); view.sync(); lvUp(r.up); after() } }); return }
   if (o.k === 'field') return fieldPop(o.id); /* 🌱 v0.50 แปลง = หน้าที่ผลิต */
   if (F.isField(o)) {
@@ -834,7 +838,7 @@ function onUse(o) {
   }
   if (o.k === 'sellbox') return sellPop();
   if (o.k === 'house') return enterHome();
-  if (o.k === 'shed' || o.k === 'furnace' || o.k === 'mill' || o.k === 'cardbench') return wbPop(o.id);
+  if (o.k === 'shed' || o.k === 'furnace' || o.k === 'mill' || o.k === 'cardbench' || o.k === 'soilworks') return wbPop(o.id);
   if (o.k === 'gembench' || o.k === 'jewelbench') return gemPop(o.id);
   if (o.k === 'granary') return potPop();
   if (o.k === 'cold') return coldPop(o.id);
@@ -1120,7 +1124,7 @@ function makeIcons() {
     /* ชุด 1 เงิน/วัตถุดิบ · ชุด 2 ผัก · ชุด 4 เมนู/ปุ่ม = แทนอีโมจิ · ชุด 3 สิ่งก่อสร้าง/ของแต่งบ้าน = โมเดลจริง ใช้บนการ์ด (bic/fic) */
     const set3 = [...Object.keys(BUILD).filter(k => k !== 'house' && BUILD_PARTS[k] || k === 'woodtree').map(k => ['b:' + k, 'b:' + k, '', k === 'woodtree' ? WOODTREE_PARTS[2] : BUILD_PARTS[k], 0, {}, .86]),
       ...Object.keys(FURN).filter(k => FURN_PARTS[k]).map(k => ['f:' + k, 'f:' + k, '', FURN_PARTS[k], 0, {}, .86])];
-    for (const [k, e0, , fn, flat, opt, fit] of [...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS_ORE, ...ICONS_SMELT, ...ICONS_CARD, ...ICONS_GEM, ...ICONS2, ...ICONS4, ...ICONS5, ...set3]) { const e = e0.replace(/\uFE0F/g, '');
+    for (const [k, e0, , fn, flat, opt, fit] of [...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS_ORE, ...ICONS_SMELT, ...ICONS_SOIL, ...ICONS_CARD, ...ICONS_GEM, ...ICONS2, ...ICONS4, ...ICONS5, ...set3]) { const e = e0.replace(/\uFE0F/g, '');
       const m = new THREE.Group(); m.add(model(THREE, fn(), { shadow: 0, ...opt })); if (flat) { m.quaternion.copy(cam.quaternion); m.rotateY(.3) }
       m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar((fit || (flat ? 1.18 : 1)) / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0));
       sc.add(m); r.render(sc, cam); ICO[e] = r.domElement.toDataURL(); sc.remove(m) }
@@ -1128,7 +1132,7 @@ function makeIcons() {
   } catch (e) { }
   resize(); /* คืนความหนาเส้นขอบของฉากหลัก */
 }
-const ICO_EM = [...[...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS_ORE, ...ICONS_SMELT.filter(i => !i[1].startsWith('p:')), ...ICONS_CARD, ...ICONS_GEM.filter(i => !/^[jc]:/.test(i[1])), ...ICONS2, ...ICONS4, ...ICONS5].map(i => i[1]), ...Object.keys(ICON_ALIAS)].map(e => e.replace(/\uFE0F/g, '')), ICO_SRC = ICO_EM.join('|');
+const ICO_EM = [...[...ICONS, ...ICONS1B, ...ICONS_K2, ...ICONS_LATE, ...ICONS_K3, ...ICONS_K4, ...ICONS_ORE, ...ICONS_SMELT.filter(i => !i[1].startsWith('p:')), ...ICONS_SOIL, ...ICONS_CARD, ...ICONS_GEM.filter(i => !/^[jc]:/.test(i[1])), ...ICONS2, ...ICONS4, ...ICONS5].map(i => i[1]), ...Object.keys(ICON_ALIAS)].map(e => e.replace(/\uFE0F/g, '')), ICO_SRC = ICO_EM.join('|');
 const ICO_RE = new RegExp(`(?:${ICO_SRC})\uFE0F?`, 'u'), ICO_RE_G = new RegExp(`((?:${ICO_SRC})\uFE0F?)`, 'u');
 const bic = k => ICO['b:' + k] ? `<img class="ico icb" src="${ICO['b:' + k]}" alt="">` : BUILD[k].ic, fic = k => ICO['f:' + k] ? `<img class="ico icb" src="${ICO['f:' + k]}" alt="">` : FURN[k].ic;
 function icoText(n) {
@@ -1386,7 +1390,7 @@ function prodClick(e, o, P, again) {
 }
 /* แถบเลื่อน + นับเวลาถอยหลัง */
 /* ⇦ ⇨ v0.69 ผู้ออกแบบ 9 ธ.ค.: ที่ทำงานของน้องทุกที่ต่อกัน · ลูกศร/ปัด = ที่ถัดไป (ผู้ออกแบบ: ไม่เอาแถวไอคอนสถานะ ดูรก) */
-const SNAV = ['field', 'mill', 'mine', 'fish', 'shed', 'furnace', 'gembench', 'jewelbench', 'cardbench', 'granary']; /* granary = 🍲 หม้อยักษ์ (v0.69.2) */
+const SNAV = ['field', 'mill', 'mine', 'fish', 'shed', 'soilworks', 'furnace', 'gembench', 'jewelbench', 'cardbench', 'granary']; /* granary = 🍲 หม้อยักษ์ (v0.69.2) */
 const navSites = () => SNAV.flatMap(k => k === 'mine' || k === 'fish' ? lsObjs().filter(o => o.k === k) : S.objs.filter(o => o.k === k && !o.wild));
 const ARW = d => `<svg viewBox="0 0 40 30" width="40" height="30"><path d="${d < 0 ? 'M3 15 L17 3 L17 10 L37 10 L37 20 L17 20 L17 27 Z' : 'M37 15 L23 3 L23 10 L3 10 L3 20 L23 20 L23 27 Z'}" fill="#fff4d6" stroke="#3a2a18" stroke-width="3.2" stroke-linejoin="round"/></svg>`;
 function openObj(o, dir) { const id = o.land ? o.k : o.id; o.k === 'granary' ? potPop() : o.land ? wbPop(o.k) : o.k === 'gembench' || o.k === 'jewelbench' ? gemPop(id) : o.k === 'field' ? fieldPop(id) : wbPop(id);
@@ -1416,7 +1420,7 @@ function prodBind(o, P, again) {
 }
 function wbPop(id) {
   const o = typeof id === 'string' ? JB.landObj(S, id) : S.objs.find(q => q.id === id); if (!o) return close(); JB.tick(S, JB.siteOfObj(o)); o.q = o.q || [];
-  const fur = o.k === 'furnace', gen = o.k === 'mill' || o.k === 'cardbench' || o.land, again = () => wbPop(id);
+  const fur = o.k === 'furnace', gen = o.k === 'mill' || o.k === 'cardbench' || o.k === 'soilworks' || o.land, again = () => wbPop(id);
   const lp = CR.isLoop(o) ? { field: 1, noN: 1, go: '▶ เริ่ม' + JOB[o.k].verb, busy: 'กำลัง' + JOB[o.k].verb + '…' } : {}; /* ♾️ v0.55 ผลิตต่อเนื่องแบบแปลงผัก */
   const P = o.land ? prodP({ ic: r => CR.RECIPES[r].ic, nm: r => CR.RECIPES[r].nm, sub: () => 'ของสุ่ม', note: r => CR.RECIPES[r].note + (o.k === 'fish' ? ` · 📖 สมุดปลา ${BEL.bookN(S)} ชนิด` : ''), ...lp }) : prodP(lp); /* v0.53 ⛏️ เหมือง · 🎣 ท่าน้ำ */
   const list = CR.recipesOf(o.k).filter(r => !CR.recipeLock(S, r) && !CR.stLock(S, o, r)) /* ผู้ออกแบบ 6 ธ.ค.: เมนูที่ยังไม่ปลดล็อกไม่ต้องแสดง */;
@@ -1499,7 +1503,7 @@ function onObjTap(o) { wk.by = null;
   omenu(f(o));
 }
 /* 🌿 v0.70 ที่ทำงานรก (ผู้ออกแบบ 10 ธ.ค.): แตะ = ดูว่าปลดที่เลเวลไหน · ถึงแล้ว = จ่ายค่าถาง (= ราคาสร้างเดิม) → ใช้ได้ทันที */
-const WILD_TXT = { field: 'ปลูกผักให้น้องกิน', mill: 'ส่งน้องตัดไม้', cardbench: 'ทำการ์ดจับภูต', granary: 'ต้มอาหารให้น้องที่ทำงาน', shed: 'เก็บ/แปรรูปวัตถุดิบ', furnace: 'หลอมแร่เป็นแท่ง', gembench: 'เจียระไนพลอย', jewelbench: 'ทำเครื่องประดับให้น้อง' };
+const WILD_TXT = { field: 'ปลูกผักให้น้องกิน', mill: 'ส่งน้องตัดไม้', cardbench: 'ทำการ์ดจับภูต', soilworks: 'อัดดินถมไว้ขยายเกาะ', granary: 'ต้มอาหารให้น้องที่ทำงาน', shed: 'เก็บ/แปรรูปวัตถุดิบ', furnace: 'หลอมแร่เป็นแท่ง', gembench: 'เจียระไนพลอย', jewelbench: 'ทำเครื่องประดับให้น้อง' };
 function wildPop(o) { const b = BUILD[o.k], lv = F.wildNeed(S, o), c = b.cost || {}, ok = !lv && F.canPay(S, c);
   pop(`<h2>${b.name}</h2><div style="text-align:center"><div class="wicon">${bic(o.k)}</div>
     <div class="s" style="margin:6px 0">${WILD_TXT[o.k] || ''}</div>
@@ -1570,7 +1574,7 @@ function qArrowTick() {
   const t = qTarget(); if (!qArw) { qArw = document.createElement('div'); qArw.className = 'qArrow'; qArw.innerHTML = '<i></i>'; document.body.appendChild(qArw) }
   if (!t) { qArw.style.display = 'none'; return } qArw.style.display = '';
   let x, y, up = false; if (t.r) { x = t.r.left + t.r.width / 2; up = t.up || t.r.top < 70; y = up ? t.r.bottom + 2 : t.r.top - 2 } else { x = t.x; y = t.y }
-  const W = innerWidth, H = innerHeight, m = 30, cx = Math.max(m, Math.min(W - m, x)), cy = Math.max(m + 40, Math.min(H - m - 60, y));
+  const B = document.body.getBoundingClientRect(); x -= B.left; y -= B.top; const W = B.width, H = B.height, m = 30, /* v0.71 จอกว้าง = กรอบ 1:1.41 */ cx = Math.max(m, Math.min(W - m, x)), cy = Math.max(m + 40, Math.min(H - m - 60, y));
   let a = up ? 180 : 0; if (!t.r && (cx !== x || cy !== y)) a = Math.atan2(y - cy, x - cx) * 180 / Math.PI - 90;
   qArw.style.left = (t.r ? x : cx) + 'px'; qArw.style.top = (t.r ? y : cy) + 'px'; qArw.style.transform = `rotate(${a}deg)`;
 }
@@ -1671,24 +1675,24 @@ function housePop() {
   const n = F.expandCost(S);
   pop(`<h2>🏡 บ้านของ ${esc(S.name)}</h2>
     <div class="row"><span class="ic">⭐</span><div style="flex:1"><b>ชาวสวน Lv ${S.lv}</b><div class="bar" style="margin-top:4px"><i style="width:${S.xp / xpNeed(S.lv) * 100}%"></i></div><div class="s">XP ${S.xp} / ${xpNeed(S.lv)} · ได้จากเก็บผัก เลี้ยงน้อง เคลียร์พื้นที่ สร้างของ</div></div></div>
-    <div class="row"><span class="ic">🌾</span><div style="flex:1"><b>ฟาร์ม ${S.chunks.length} / 9 แปลง</b><div class="s">${n ? (F.expandLock(S) ? `🔒 แปลงถัดไปขยายได้ที่ชาวสวน Lv ${F.expandLv(S)}` : `แปลงถัดไป: ${cost(n)} · เลือกทิศเองได้`) : 'ขยายครบแล้ว'}</div></div>${n && !F.expandLock(S) ? `<div class="btn" data-e>ขยาย</div>` : ''}</div>
+    <div class="row"><span class="ic">🌾</span><div style="flex:1"><b>ขยายเกาะแล้ว ${F.expandN(S)} / ${F.EXPAND_MAX} ครั้ง</b><div class="s">${n ? (F.expandLock(S) ? `🔒 แปลงถัดไปขยายได้ที่ชาวสวน Lv ${F.expandLv(S)}` : `แปลงถัดไป: ${cost(n)} (🟩 ดินถม จาก 🏜️ โรงถมดิน) · เลือกทิศเองได้`) : 'ขยายครบแล้ว'}</div></div>${n && !F.expandLock(S) ? `<div class="btn" data-e>ขยาย</div>` : ''}</div>
     <div class="btn big" data-x style="margin-top:10px">ปิด</div>`, e => { if (e.target.closest('[data-e]')) { close(); openExpand() } });
 }
 // ---------- ขยายฟาร์ม: เลือกแปลงจาก 8 ช่องรอบฟาร์ม (แปลงละ 12×12) ----------
 let expSel = null;
 function openExpand() {
-  const c = F.expandCost(S); if (!c) return toast('ขยายฟาร์มครบ 9 แปลงแล้ว'); if (F.expandLock(S)) return toast(`🔒 ขยายฟาร์มครั้งถัดไปที่ชาวสวน Lv ${F.expandLv(S)}`);
+  const c = F.expandCost(S); if (!c) return toast('ขยายเกาะครบแล้ว'); if (F.expandLock(S)) return toast(`🔒 ขยายฟาร์มครั้งถัดไปที่ชาวสวน Lv ${F.expandLv(S)}`);
   if (build) nav('farm'); expSel = null; $('expUi').classList.add('on'); $('nav').style.display = 'none'; $('hud').style.display = 'none'; view.hideTools(); drawExpand();
 }
 function closeExpand() { expSel = null; view.setExpand(null); $('expUi').classList.remove('on'); $('nav').style.display = ''; $('hud').style.display = ''; hud() }
 function drawExpand() {
   const c = F.expandCost(S), slots = F.expandSlots(S); view.setExpand(slots, expSel, cost(c));
-  const ok = expSel && F.canPay(S, c), dir = expSel ? DIRS[(expSel[1] + 1) * 3 + expSel[0] + 1] : '';
-  $('expUi').innerHTML = `<div class="etop"><div class="res"><span class="pill">🪙 <b>${fmt(S.inv.coin)}</b></span><span class="pill">💎 <b>${fmt(S.inv.gem || 0)}</b></span><span class="pill">🪵 <b>${fmt(S.inv.wood || 0)}</b></span><span class="pill">🪨 <b>${fmt(S.inv.stone || 0)}</b></span></div></div>
-    <div class="esub"><span class="pill">↔️ เลือกพื้นที่ขยาย</span><br><span class="pill" style="font-size:12px;margin-top:6px">แปลงที่ ${S.chunks.length + 1} / 9 · แปลงละ 12×12 · ต้องติดกับฟาร์มที่มีอยู่</span></div>
+  const ok = expSel && F.canPay(S, c), dir = expSel ? DIRS[(Math.sign(expSel[1]) + 1) * 3 + Math.sign(expSel[0] + .5) + 1] : ''; /* v0.71 ทิศเทียบกลางเกาะ */
+  $('expUi').innerHTML = `<div class="etop"><div class="res"><span class="pill">🪙 <b>${fmt(S.inv.coin)}</b></span><span class="pill">💎 <b>${fmt(S.inv.gem || 0)}</b></span><span class="pill">🟩 <b>${fmt(S.inv.sod || 0)}</b></span></div></div>
+    <div class="esub"><span class="pill">↔️ เลือกพื้นที่ขยาย</span><br><span class="pill" style="font-size:12px;margin-top:6px">ขยายครั้งที่ ${F.expandN(S) + 1} / ${F.EXPAND_MAX} · แปลงละ 12×12 · ต้องติดกับฟาร์มที่มีอยู่</span></div>
     <div class="ecard">${expSel ? `<div style="display:flex;gap:10px;align-items:center"><span style="font-size:30px">🌳</span><div style="flex:1"><b style="font-size:16px">แปลงใหม่ · ทิศ${dir}</b><div class="s">มีหิน ต้นไม้ หญ้า ให้เคลียร์ · ก้อนใหญ่/ต้นใหญ่ใช้เวลานานแต่ได้ของเยอะ</div></div></div>
-      <div style="display:flex;gap:8px;margin-top:10px"><div class="btn sec" data-ex="back" style="flex:1">ยกเลิก</div><div class="btn ${ok ? '' : 'off'}" data-ex="go" style="flex:2">ขยาย ${cost(c)}</div></div>${ok ? '' : `<div class="s" style="text-align:center;margin-top:6px;color:#c0503a">ของไม่พอ · มี 🪙${fmt(S.inv.coin)} 🪵${S.inv.wood} 🪨${S.inv.stone}</div>`}`
-      : `<div style="text-align:center"><b>แตะแปลงที่มีกรอบ ＋ เพื่อเลือก</b><div class="s" style="margin-top:4px">ราคาแปลงนี้ ${cost(c)} · แปลงต่อไปแพงขึ้น</div></div>`}</div>
+      <div style="display:flex;gap:8px;margin-top:10px"><div class="btn sec" data-ex="back" style="flex:1">ยกเลิก</div><div class="btn ${ok ? '' : 'off'}" data-ex="go" style="flex:2">ขยาย ${cost(c)}</div></div>${ok ? '' : `<div class="s" style="text-align:center;margin-top:6px;color:#c0503a">ดินถมไม่พอ · มี 🟩${S.inv.sod || 0} · ทำที่ 🏜️ โรงถมดิน (ดิน 🏜️ ได้จากการผจญภัย)</div>`}`
+      : `<div style="text-align:center"><b>แตะแปลงที่มีกรอบ ＋ เพื่อเลือก</b><div class="s" style="margin-top:4px">แปลงนี้ใช้ ${cost(c)} · แปลงต่อไปใช้มากขึ้น</div></div>`}</div>
     <div class="eback tap" data-ex="back"><b>◀</b>กลับ</div>`; /* ปุ่มกลับแถบล่างแบบเดียวกับร้าน (ผู้ออกแบบ 5 ธ.ค.) */
 }
 const DIRS = ['ตะวันตกเฉียงเหนือ', 'เหนือ', 'ตะวันออกเฉียงเหนือ', 'ตะวันตก', '', 'ตะวันออก', 'ตะวันตกเฉียงใต้', 'ใต้', 'ตะวันออกเฉียงใต้'];
@@ -2125,7 +2129,7 @@ function tutTick() {
   tutB.classList.toggle('bat', mode === 'battle'); tutB.classList.toggle('mod', mOn());
   const t = show ? st.tg() : null; if (!t) { tutA.style.display = 'none'; return } tutA.style.display = '';
   let x, y, up = false; if (t.r) { x = t.r.left + t.r.width / 2; up = t.r.top < 140; y = up ? t.r.bottom + 2 : t.r.top - 2 } else { x = t.x; y = t.y }
-  const W = innerWidth, H = innerHeight, cx = Math.max(30, Math.min(W - 30, x)), cy = Math.max(70, Math.min(H - 60, y)); let a = up ? 180 : 0; if (!t.r && (cx !== x || cy !== y)) a = Math.atan2(y - cy, x - cx) * 180 / Math.PI - 90;
+  const B = document.body.getBoundingClientRect(); x -= B.left; y -= B.top; const W = B.width, H = B.height, cx = Math.max(30, Math.min(W - 30, x)), cy = Math.max(70, Math.min(H - 60, y)); let a = up ? 180 : 0; if (!t.r && (cx !== x || cy !== y)) a = Math.atan2(y - cy, x - cx) * 180 / Math.PI - 90;
   tutA.style.left = (t.r ? x : cx) + 'px'; tutA.style.top = (t.r ? y : cy) + 'px'; tutA.style.transform = `rotate(${a}deg)`;
 }
 function tutEnd(skip) {

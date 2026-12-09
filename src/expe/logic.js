@@ -1,7 +1,9 @@
 // 🧭 ส่งน้องสำรวจ (ไม่มีภาพ) · ผู้ออกแบบ 7 ธ.ค. · ตัวเลขใน src/data/islands.js (EXPE)
 // s.expe = { [kid]: { pets: [id…], t0 } } · รางวัลคิดตอนเรียกกลับ (ตามเวลาจริง ไม่เกิน 8 ชม.)
 import { EXPE, EXPE_MIN, EXPE_MAX, EXPE_PETS, EXPE_GEM, EXPE_BONUS } from '../data/islands.js';
-import { REC_LV, STAGES } from '../data/stages.js';
+import { REC_LV, STAGES, KINGDOMS } from '../data/stages.js';
+import { SOIL } from '../data/soil.js';
+const kiOf = kid => Math.max(0, KINGDOMS.findIndex(k => k.id === kid));
 import { FOES, expFor } from '../data/battle.js';
 import * as SL from '../stage/logic.js';
 import * as PL from '../pets/logic.js';
@@ -27,6 +29,7 @@ export function preview(s, kid, ids, ms) {
   if (ms < EXPE_MIN) return { h, none: 1, items: {}, exp: 0, gemRolls: 0 };
   const items = {}; for (const [m, v] of Object.entries(E.mats)) { const n = Math.floor(v * h * k * b); if (n) items[m] = n }
   const coin = Math.floor(E.coin * h * k); if (coin) items.coin = coin;
+  { const sl = Math.floor(SOIL.expeH(kiOf(kid)) * h * k); if (sl) items.soil = (items.soil || 0) + sl } /* 🏜️ v0.71 ดิน */
   return { h, items, exp: Math.floor(E.exp * h), gemRolls: Math.floor(h) };
 }
 export function can(s, kid, ids) {
@@ -50,6 +53,7 @@ export function sweepGive(kid, n) {
   const st = STAGES[kid][n - 1], items = { coin: 0 }; let exp = 0;
   for (const u of SL.foes(kid, n)) { const F = FOES[u.k] || {}; items.coin += ((u.wild != null ? 5 : F.coin) + u.lv * 2) * (u.guardian ? 3 : 1); exp += expFor(u.lv); for (const [m, v] of Object.entries(F.drop || {})) items[m] = (items[m] || 0) + v }
   if (st.mat) items[st.mat[0]] = (items[st.mat[0]] || 0) + st.mat[1];
+  items.soil = (items.soil || 0) + SOIL.stage(kiOf(kid)); /* 🏜️ v0.71 */
   return { items, exp };
 }
 export function sweep(s, kid, n, t = Date.now()) {

@@ -38,7 +38,7 @@ ok(JB.upgrade(s, site) && JB.L(s, site).sp === 1.5 && !JB.upCost(s, site) && !JB
 { s.jobs[site].pets.push(earth.id, 99999); ok(JB.trim(s, site) === 1 && s.jobs[site].pets.length === 1, 'เซฟเก่าน้องเกิน 1 = เรียกกลับ (trim)') }
 { const id0 = s.jobs[site].pets[0]; ok(!F.remove(s, m1.o.id) && !F.store(s, m1.o.id) && PL.away(s, id0), 'v0.70 รื้อ/เก็บโรงไม้ไม่ได้ (น้องยังทำงาน)') }
 /* 🃏 v0.52 โต๊ะทำการ์ด: ขั้น 1 การ์ดธรรมดา · ขั้น 2 การ์ดเงิน · ขั้น 3 การ์ดทอง */
-{ const c = F.newFarm('การ์ด', {}, rnd); c.lv = 3; Object.assign(c.inv, { wood: 999, stone: 999, plank: 99, brick: 99, fiber: 99, bar_ag: 9, bar_au: 9, coin: 99999 }); c.pets = [{ id: 701, sp: sp('water'), lv: 1, exp: 0, b: 0, st: 0 }]; c.team = [];
+{ const c = F.newFarm('การ์ด', {}, rnd); c.lv = 3; Object.assign(c.inv, { wood: 999, stone: 999, plank: 99, brick: 99, fiber: 99, bar_ag: 9, bar_au: 9, bar_cu: 9, coin: 99999 }); c.pets = [{ id: 701, sp: sp('water'), lv: 1, exp: 0, b: 0, st: 0 }]; c.team = [];
   const pl = F.clearWild(c, c.objs.find(q => q.k === 'cardbench').id); ok(pl.o && F.atMax(c, 'cardbench'), 'ถางโต๊ะทำการ์ด (มี 1 ตัว)'); const o = pl.o, st = 'cardbench:' + o.id;
   ok(CR.recipesOf('cardbench').sort().join() === 'card1,card2,card3' && !CR.recipesOf('shed').includes('card1'), 'การ์ดทำที่โต๊ะทำการ์ดเท่านั้น');
   JB.assign(c, st, 701, T); ok(CR.why(c, o.id, 'card1') === null && CR.why(c, o.id, 'card2') === 'lock' && CR.maxN(c, 'card2', o) === 0, 'ขั้น 1 = การ์ดธรรมดา · การ์ดเงินล็อก');

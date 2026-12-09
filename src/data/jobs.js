@@ -13,7 +13,7 @@ export const JOB = {
     lvs: [{ pets: 1, sp: 1 }, { pets: 1, sp: 1.25, up: { wood: 60, stone: 30, coin: 600 } }, { pets: 1, sp: 1.5, up: { wood: 150, stone: 80, coin: 2500 } }] }, /* ♾️ v0.55 ผลิตต่อเนื่อง ค้างได้ 100 · อัปขั้น = เร็วขึ้น */
   /* 🃏 v0.52 โต๊ะทำการ์ด (ผู้ออกแบบ 8 ธ.ค.): อัปขั้น = ทำการ์ดขั้นสูงขึ้น (RECIPES card* .slv) */
   cardbench: { name: 'โต๊ะทำการ์ด', ic: '🃏', verb: 'ทำการ์ด', st: 1, suit: { water: 1.5, leaf: 1.2 },
-    lvs: [{ pets: 1, sp: 1, cap: 20 }, { pets: 1, sp: 1, cap: 40, card: 'card2', up: { plank: 20, brick: 20, coin: 2000 } }, { pets: 1, sp: 1, cap: 60, card: 'card3', up: { bar_ag: 4, bar_au: 2, coin: 6000 } }] },
+    lvs: [{ pets: 1, sp: 1, cap: 20 }, { pets: 1, sp: 1, cap: 40, card: 'card2', up: { plank: 10, coin: 800 } }, { pets: 1, sp: 1, cap: 60, card: 'card3', up: { bar_cu: 4, plank: 10, coin: 2500 } }] /* v0.71 อัปขั้นให้ทันการ์ดเงิน (Lv 3) / ทอง (Lv 5) */ },
   /* v0.53 (ผู้ออกแบบ 8 ธ.ค.): เหมือง/ท่าน้ำ = ที่ผลิต (เลือกจำนวน → ทำ → ได้ของสุ่ม) · ความจุต่อรอบ 20/30/40/50/60 */
   mine: { name: 'เหมืองแร่', ic: '⛏️', verb: 'ขุดแร่', sec: 180, st: 1, suit: { earth: 1.5, fire: 1.2 },
     lvs: [{ pets: 1, sp: 1 }, { pets: 1, sp: 1.25, up: { stone: 120, coal: 20, coin: 1000 } }, { pets: 1, sp: 1.5, up: { bar_cu: 8, bar_fe: 6, coin: 3000 } },
