@@ -35,9 +35,9 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (await ev(() => !!__kf.S.pot) || !(await ev(() => !!__kf.S.potLast))) errs.push('ครบ 1 ชม. ต้องหยุดต้ม');
   await ev(() => __kf.granaryPop()); await W(300); if (!(await vis('#modal [data-padd]'))) errs.push('ต้มเสร็จแล้วกลับเป็นหน้าเลือก'); await close();
   /* v0.63 ⬆ อัปหม้อ: ขั้น 2 = ต้ม 2 ชม. · ของไม่พอ = ไม่อัป */
-  { await ev(() => { const S = __kf.S; S.potLv = 0; S.inv.plank = 0; __kf.granaryPop() }); await W(300);
+  { await ev(() => { const S = __kf.S; S.potLv = 0; S.inv.plank = 0; __kf.granaryPop() }); await W(300); await ev(() => document.querySelector('#modal [data-pup]').click()); await W(300); /* v0.71.1 ⬆ ซ้ายบน → หน้าอัป */
     await ev(() => document.querySelector('#modal [data-potup]').click()); await W(200); if (await ev(() => __kf.S.potLv || 0)) errs.push('ของไม่พอต้องอัปไม่ได้');
-    await ev(() => { const S = __kf.S; Object.assign(S.inv, { plank: 20, brick: 10, coin: (S.inv.coin || 0) + 1000 }); __kf.granaryPop() }); await W(300); await shot('pot7-up');
+    await ev(() => { const S = __kf.S; Object.assign(S.inv, { plank: 20, brick: 10, coin: (S.inv.coin || 0) + 1000 }); __kf.granaryPop() }); await W(300); await ev(() => document.querySelector('#modal [data-pup]').click()); await W(300); await shot('pot7-up');
     await ev(() => document.querySelector('#modal [data-potup]').click()); await W(300); await shot('pot8-lv2');
     const r = await ev(() => { const S = __kf.S, P = __kf.potLogic; delete S.pot; S.inv.carrot = (S.inv.carrot || 0) + 5; P.start(S, 'carrot'); const h = (S.pot.end - S.pot.st) / 3600e3; delete S.pot; return [S.potLv, S.inv.plank, h, /ขั้น 2/.test(document.getElementById('modal').innerText)].join() });
     if (r !== '1,0,2,true') errs.push('อัปหม้อขั้น 2 = 2 ชม. ' + r); await close() }

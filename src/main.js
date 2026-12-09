@@ -1718,21 +1718,21 @@ let gId = null;
 let potSel = null, potPick = false;
 function potPop() { const now = Date.now(); potRun(now); const P = S.pot, ks = POT.keys(S), again = () => potPop(); if (potSel && !ks.includes(potSel)) potSel = null;
   const hung = POT.hungry(S).length, wk = POT.workers(S).length, ic = k => itIc(k);
+  const upB = `<div class="btn sec pup" data-pup>⬆<small>ขั้น ${POT.lvOf(S) + 1}/${POT.POT_LVS.length}</small></div>`; /* v0.71.1 ⬆ ซ้ายบนแบบที่ผลิตอื่น → หน้าอัป potUpPop */
   let body;
   if (P) { const lt = POT.left(S, now), pc = Math.min(100, (1 - lt / (S.pot.end - S.pot.st)) * 100);
-    body = `<div class="phead wfh"><div class="pcirc potc on">${ic(P.k)}</div><div class="pen">${itNm(P.k)} · เหลือ ${fmt(POT.have(S, P.k))}</div></div>
+    body = `<div class="phead wfh"><div class="pcirc potc on">${ic(P.k)}</div><div class="pen">${itNm(P.k)} · เหลือ ${fmt(POT.have(S, P.k))}</div>${upB}</div>
       <div class="prun"><b>🔥 กำลังต้ม</b><small data-potl>⏱ ${hms(lt / 1000)}</small><i class="tbar"><i data-potb style="width:${pc}%"></i></i></div>
       <div class="s" style="text-align:center;margin-top:6px">น้องที่ทำงานอยู่และหิว (พลังงานต่ำกว่า ${POT.POT.hungry}) จะเดินมากินเองจนอิ่ม · มาแล้ว ${P.n} ครั้ง (${fmt(P.ate)} ชิ้น)<br>น้องทำงาน ${wk} ตัว${hung ? ` · หิวตอนนี้ ${hung} ตัว` : ''}</div>
       <div class="btn big blue" data-pbusy data-stop="แตะอีกครั้ง เพื่อหยุดต้ม" style="margin-top:10px">กำลังต้ม…<small>แตะเพื่อหยุด</small></div>` }
   else { const L = S.potLast;
-    body = `<div class="phead wfh"><div class="pcirc potc ${potSel ? '' : 'empty'}" data-padd>${potSel ? ic(potSel) : '<b>＋</b>'}${potSel ? '<i class="pswap">⟳</i>' : ''}</div><div class="pen">${potSel ? `${itNm(potSel)} · มี ${fmt(POT.have(S, potSel))} · ⚡${POT.en(potSel)}/ชิ้น` : 'แตะ ＋ เลือกวัตถุดิบ 1 อย่าง'}</div></div>
+    body = `<div class="phead wfh"><div class="pcirc potc ${potSel ? '' : 'empty'}" data-padd>${potSel ? ic(potSel) : '<b>＋</b>'}${potSel ? '<i class="pswap">⟳</i>' : ''}</div><div class="pen">${potSel ? `${itNm(potSel)} · มี ${fmt(POT.have(S, potSel))} · ⚡${POT.en(potSel)}/ชิ้น` : 'แตะ ＋ เลือกวัตถุดิบ 1 อย่าง'}</div>${upB}</div>
       ${potPick || !potSel ? (ks.length ? `<div class="pcards">${ks.map(k => `<div class="pcd ${k === potSel ? 'on' : ''}" data-pk="${k}"><b>${ic(k)}</b><span>${fmt(POT.have(S, k))}</span><small>⚡${POT.en(k)}</small></div>`).join('')}</div>` : '<div class="s" style="padding:14px;text-align:center">ไม่มีผัก/อาหาร · ปลูกที่ 🌱 แปลงผัก</div>') : ''}
       <div class="s" style="text-align:center;margin-top:6px">ต้ม ${POT.hOf(S)} ชม. · น้องที่ทำงานอยู่และหิว (พลังงานต่ำกว่า ${POT.POT.hungry}) จะเดินมากินเองจนอิ่ม · หม้อหยิบของจากคลังเท่าที่น้องกิน<br>หมดเวลาแล้วต้องป้อนเองที่หน้างาน 🍲${hung ? `<br><b style="color:#d04a3a">น้องหิวตอนนี้ ${hung} ตัว</b>` : ''}${L ? `<br>รอบที่แล้ว: น้องมากิน ${L.n} ครั้ง (${itIc(L.k)}×${fmt(L.ate)})` : ''}</div>
       <div class="btn big ${potSel ? 'green' : 'off'}" data-pgo style="margin-top:10px">🍲 ทำอาหาร (${POT.hOf(S)} ชม.)</div>` }
-  const lv = POT.lvOf(S), uc = POT.upCost(S), nx = POT.POT_LVS[lv + 1];
-  const upR = `<div class="row" style="margin-top:8px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>หม้อขั้น ${lv + 1}/${POT.POT_LVS.length} · ต้ม ${POT.hOf(S)} ชม.</b><div class="s">${nx ? `ขั้น ${lv + 2}: ต้ม ${nx.h} ชม. · ${cost(uc)}` : '⭐ ขั้นสูงสุดแล้ว'}</div></div>${nx ? `<div class="btn ${POT.canUp(S) ? 'gold' : 'off'}" data-potup>อัป</div>` : ''}</div>`;
-  pop(`<h2>🍲 หม้อยักษ์ <span class="s">ขั้น ${lv + 1}</span></h2><div class="pbody">${body}${upR}</div><div class="wfx" data-x>✕</div>`, e => {
-    if (e.target.closest('[data-potup]')) { if (!POT.upgrade(S)) return toast(uc ? 'ของไม่พอ: ' + cost(uc) : 'ขั้นสูงสุดแล้ว'); sfx('pop'); toast(`⬆ หม้อยักษ์ขั้น ${POT.lvOf(S) + 1}! ต้มได้ ${POT.hOf(S)} ชม.${S.pot ? ' (รอบหน้า)' : ''}`); after(); return again() }
+  const lv = POT.lvOf(S);
+  pop(`<h2>🍲 หม้อยักษ์ <span class="s">ขั้น ${lv + 1}</span></h2><div class="pbody">${body}</div><div class="wfx" data-x>✕</div>`, e => {
+    if (e.target.closest('[data-pup]')) return potUpPop(again);
     if (e.target.closest('[data-padd]')) { potPick = !potPick || !potSel; return again() }
     const k = e.target.closest('[data-pk]'); if (k) { potSel = k.dataset.pk; potPick = false; return again() }
     if (e.target.closest('[data-pgo]')) { if (!potSel) { potPick = true; return toast('แตะ ＋ เลือกวัตถุดิบก่อน') } if (!POT.start(S, potSel)) return toast('เริ่มไม่ได้ · ตรวจของในคลัง'); sfx('pop'); toast(`🍲 เริ่มต้ม${itNm(potSel)} · ${POT.hOf(S)} ชม.`); potRun(Date.now()); after(); view.sync && view.sync(); return again() }
@@ -1740,6 +1740,14 @@ function potPop() { const now = Date.now(); potRun(now); const P = S.pot, ks = P
     if (e.target.closest('[data-pcancel]')) { POT.stop(S); after(); view.sync && view.sync(); toast('หยุดต้มแล้ว'); return again() } });
   { const po = S.objs.find(q => q.k === 'granary'); if (po) siteNav(po) } /* v0.69.2 หม้อเข้ารอบ ⇦ ⇨ */
   curPop = 'pot'; clearTimeout(potPop.t); if (P) { const tok = curPop; potPop.t = setTimeout(function tk() { if (!modal.classList.contains('on') || curPop !== tok) return; const n2 = Date.now(); if (!S.pot) return again(); const lt = POT.left(S, n2), l = modal.querySelector('[data-potl]'), b = modal.querySelector('[data-potb]'); if (l) l.textContent = '⏱ ' + hms(lt / 1000); if (b) b.style.width = Math.min(100, (1 - lt / (S.pot.end - S.pot.st)) * 100) + '%'; potPop.t = setTimeout(tk, 1000) }, 1000) } }
+/* ⬆ หน้าอัปหม้อ (แบบเดียวกับหน้าอัปที่ผลิตอื่น jobPop back) */
+function potUpPop(back) { const lv = POT.lvOf(S), uc = POT.upCost(S), nx = POT.POT_LVS[lv + 1], again = () => potUpPop(back);
+  pop(`<h2>🍲 หม้อยักษ์ <span class="s">ขั้น ${lv + 1}/${POT.POT_LVS.length}</span></h2>
+    <div class="gcap"><b>⏱ ต้มได้รอบละ ${POT.hOf(S)} ชม.</b><small>ขั้นสูงขึ้น = ต้มได้นานขึ้น · น้องทำงานได้นานโดยไม่ต้องป้อนเอง</small></div>
+    ${nx ? `<div class="row" style="margin-top:6px;background:#fff6d8"><span class="ic">⬆</span><div style="flex:1;text-align:left"><b>ขั้น ${lv + 2}: ต้มได้ ${nx.h} ชม.</b><div class="s">${cost(uc)}</div></div><div class="btn ${POT.canUp(S) ? 'gold' : 'off'}" data-potup>อัป</div></div>` : '<div class="s" style="text-align:center;margin-top:8px">⭐ ขั้นสูงสุดแล้ว</div>'}
+    <div class="btn big sec" data-jb style="margin-top:8px">กลับ</div>`, e => {
+    if (e.target.closest('[data-jb]')) { close(); return back() }
+    if (e.target.closest('[data-potup]')) { if (!POT.upgrade(S)) return toast(uc ? 'ของไม่พอ: ' + cost(uc) : 'ขั้นสูงสุดแล้ว'); sfx('pop'); toast(`⬆ หม้อยักษ์ขั้น ${POT.lvOf(S) + 1}! ต้มได้ ${POT.hOf(S)} ชม.${S.pot ? ' (รอบหน้า)' : ''}`); after(); return again() } }) }
 /* ทุกวินาที: ป้อนน้องหิว → น้องเดินมากิน · ต้มเสร็จ = ภาพหม้อเปลี่ยน */
 let potT = 0;
 function potRun(now = Date.now()) { if (!S || !S.pot) return; const was = !!S.pot, fed = POT.tick(S, now); for (const f of fed) view && view.potEat && view.potEat(f.id); if (fed.length) after();
