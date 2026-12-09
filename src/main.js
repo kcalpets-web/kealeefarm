@@ -1334,6 +1334,7 @@ function petHead(site) { const J = JOB[JB.kindOf(site)], p = JB.pets(S, site)[0]
     <div class="pen ${!p ? '' : E <= 0 ? 'out' : E < 20 ? 'low' : ''}">${p ? E > 0 ? `${Math.ceil(E)}/${JB.PET_EN.max}` : '😫 0/' + JB.PET_EN.max : `ส่งน้องมา${J.verb}`}</div>
     <div class="s">${p ? `${petName(p)} Lv ${p.lv} · เร็ว ×${sp.toFixed(2)}${E > 0 ? ` · อีก ~${hlTxt(JB.hoursLeft(S, site))}` : ' · เหนื่อย'}` : `ธาตุที่เหมาะ: ${Object.entries(J.suit).map(([e, v]) => `${ELEM[e]} ×${v}`).join(' · ')}`}</div>
     <div class="btn pfeed ${p && E <= 0 ? 'gold' : p ? 'sec' : 'off'}" data-sfeed>🍲<small>ให้อาหาร</small></div><div class="btn sec pup" data-pup>⬆<small>ขั้น ${JB.lvOf(S, site) + 1}/${J.lvs.length}</small></div></div>` }
+/* v0.69.1 ผู้ออกแบบ 9 ธ.ค.: ปุ่มเริ่ม = เขียว · กำลังทำ = แดง · เก็บ = ทอง · ทำไม่ได้ = เทา */
 function prodH(o, list, P) {
   const key = o ? o.id : 'home', site = o && JB.siteOfObj(o), now = Date.now(); if (o) o.q = o.q || [];
   list = list.map((r, i) => [r, i, P.mx(r) > 0]).sort((a, b) => b[2] - a[2] || a[1] - b[1]).map(x => x[0]); /* ผู้ออกแบบ 8 ธ.ค.: ทำได้ตอนนี้ก่อน · ของไม่พอไว้ท้าย */
@@ -1351,14 +1352,14 @@ function prodH(o, list, P) {
   const j = o && o.q[0]; let st = '', btn;
   if (P.field) { const FC = CR.FIELD_CAP; /* 🌱 ผลิตต่อเนื่อง ทีละต้น · ค้างในแปลงสูงสุด 100 */
     if (j) { const d = CR.doneN(o, now); st = `<div class="prun ${d >= FC ? 'done' : ''}"><b>ความจุ <span data-fmade>${d}</span>/${FC}</b><small data-ptm>${fieldTxt(o, now)}</small><i class="tbar"><i data-pbar style="width:${d / FC * 100}%"></i></i><span class="plink" data-pcancel>${o.k === 'field' ? 'หยุดปลูก / เปลี่ยนผัก' : 'หยุด' + JOB[o.k].verb}</span></div>`;
-      btn = d ? `<div class="btn big gold" data-pget>เก็บ ${P.ic(j.r)} ×${d}</div>` : `<div class="btn big off" data-pbusy>${P.busy || 'กำลังโต…'}</div>` }
-    else if (R) { st = `${o.k === 'field' ? '' : det}<div class="ptm">⏱ ${o.k === 'field' ? 'ต้น' : 'ชิ้น'}ละ ${hms(R.sec / (sp || 1))} · เต็ม ${FC} ใน ${hms(R.sec * FC / (sp || 1))}</div>`; btn = `<div class="btn big ${mx && sp ? 'gold' : 'off'}" data-pgo>${P.go || 'ทำ'}</div>` }
+      btn = d ? `<div class="btn big gold" data-pget>เก็บ ${P.ic(j.r)} ×${d}</div>` : `<div class="btn big red" data-pbusy>${P.busy || 'กำลังโต…'}</div>` }
+    else if (R) { st = `${o.k === 'field' ? '' : det}<div class="ptm">⏱ ${o.k === 'field' ? 'ต้น' : 'ชิ้น'}ละ ${hms(R.sec / (sp || 1))} · เต็ม ${FC} ใน ${hms(R.sec * FC / (sp || 1))}</div>`; btn = `<div class="btn big ${mx && sp ? 'green' : 'off'}" data-pgo>${P.go || 'ทำ'}</div>` }
     const fdet = ''; /* ผู้ออกแบบ 8 ธ.ค.: แปลงผักไม่ต้องขึ้นรายละเอียด */
     return `${head}<div class="pcards">${cards || '<div class="s" style="padding:16px;text-align:center">ยังไม่มีผักที่ปลูกได้</div>'}</div><div class="pfoot">${j ? '' : fdet}${st}${btn}</div>` }
   if (j) { const done = j.end && j.end <= now, tot = j.end && j.st != null ? (j.end - j.st) / 1000 : 1, left = j.end ? (j.end - now) / 1000 : 0;
     const mdN = madeN(CR.madeOf(o, now)); st = `<div class="prun ${done ? 'done' : ''}"><b>${capC ? `ความจุ <span data-cmade>${mdN}</span>/${capC}` : `${P.ic(j.r)} ${P.nm(j.r)} ×${outN(j.r) * (j.n || 1)}`}</b><small data-ptm>${done ? '✓ เสร็จแล้ว' : j.end ? '⏱ ' + hms(left) : '⏸ หยุดรอ · ' + (p ? 'น้องเหนื่อย ให้อาหาร' : 'ส่งน้องก่อน')}</small><i class="tbar"><i data-pbar style="width:${done ? 100 : j.end ? Math.min(100, (1 - left / tot) * 100) : 0}%"></i></i>${done ? '' : '<span class="plink" data-pcancel>ยกเลิก คืนของ</span>'}</div>`;
-    btn = done ? `<div class="btn big gold" data-pget>เก็บ ${P.ic(j.r)} ×${outN(j.r) * (j.n || 1)}</div>` : `<div class="btn big off" data-pbusy>${P.busy || 'กำลังทำ…'}</div>` }
-  else { if (R && o) st = `<div class="ptm">⏱ <span data-ptm>${hms(R.sec * Math.max(1, n) / (sp || 1))}</span></div>`; btn = `<div class="btn big ${mx && (!o || sp) ? 'gold' : 'off'}" data-pgo>${P.go || 'ทำ'}</div>` }
+    btn = done ? `<div class="btn big gold" data-pget>เก็บ ${P.ic(j.r)} ×${outN(j.r) * (j.n || 1)}</div>` : `<div class="btn big red" data-pbusy>${P.busy || 'กำลังทำ…'}</div>` }
+  else { if (R && o) st = `<div class="ptm">⏱ <span data-ptm>${hms(R.sec * Math.max(1, n) / (sp || 1))}</span></div>`; btn = `<div class="btn big ${mx && (!o || sp) ? 'green' : 'off'}" data-pgo>${P.go || 'ทำ'}</div>` }
   return `${head}<div class="pcards">${cards || '<div class="s" style="grid-column:1/-1;padding:16px;text-align:center">ยังไม่มีของที่ทำได้</div>'}</div><div class="pfoot">${j ? '' : det}${st}${btn}</div>` /* กำลังทำ = ซ่อนแถบเลือกจำนวน (ทำทีละงาน) */;
 }
 /* คลิกในหน้าที่ผลิต · คืน true ถ้าจัดการแล้ว */
