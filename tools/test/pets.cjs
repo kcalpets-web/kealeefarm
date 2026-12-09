@@ -25,7 +25,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     await p.click('#modal [data-x]'); await p.waitForTimeout(200); await ev(() => __kf.nav('farm')) }
   // 3) หน้าสัตว์: เม็ดจุ๋ม Lv 30 ขอบเทา (ไม่จำกัดเลเวลตามขอบแล้ว) + เศษพอแลกถ่านแดง
   await ev(() => { const S = __kf.S, q = S.pets[0]; __kf.petLogic.gainExp(S, q.id, 1e12); S.shard[0] = 160; S.shard[1] = 40; __kf.petsPop() }); await p.waitForTimeout(300); await shot('p3-pets'); if (!(await ev(() => document.querySelectorAll('#modal .pgrid3 .pit').length >= 1))) errs.push('หน้าสัตว์ไม่เป็นการ์ด'); await ev(id => document.querySelector(`#modal [data-pi="${id}"]`).click(), await ev(() => __kf.S.pets[0].id)); await p.waitForTimeout(200); await shot('p3b-info');
-  { const t = await modal(); if (!/Lv 30\/30/.test(t) || !t.includes('Lv สูงสุดแล้ว') || t.includes('แลกถ่านแดง')) errs.push('หน้าสัตว์ไม่แสดงเพดาน/ตัน (หรือยังมีช่องแลก): ' + t.slice(0, 200)) }
+  { const t = await modal(); if (!/Lv 30\/30/.test(t) || !t.includes('สูงสุดแล้ว') || t.includes('แลกถ่านแดง')) errs.push('หน้าสัตว์ไม่แสดงเพดาน/ตัน (หรือยังมีช่องแลก): ' + t.slice(0, 200)) }
   await p.click('[data-fd]'); await p.waitForTimeout(200); if ((await modal()).includes('ป้อนเม็ดจุ๋ม')) errs.push('ตันขอบแล้วยังเปิดหน้าป้อนอาหาร');
   await p.click('#modal [data-pupg]'); await p.waitForTimeout(200); await shot('p3c-up'); /* v0.71.2 ⭐ ซ้ายบน → หน้าอัป */
   for (let i = 0; i < 4; i++) { await p.click('[data-up]'); await p.waitForTimeout(150) }

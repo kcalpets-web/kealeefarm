@@ -24,6 +24,7 @@ import * as XL from './expe/logic.js';
 import * as CT from './catch/logic.js';
 import * as JB from './job/logic.js';
 import { JOB } from './data/jobs.js';
+import { PROFILE } from './data/profile.js';
 import * as OR from './order/logic.js';
 import { ORD_N, ORD_GEM } from './data/orders.js';
 import { createIslandView } from './island/view.js';
@@ -1235,13 +1236,15 @@ let petSort = 'lv', petPage = 0, petOrder = [], petDD = '', petF = { el: '', rar
 const upN = () => S ? S.pets.filter(p => !isMaxUp(p) && (S.shard[p.sp] || 0) >= UP_SHARD).length : 0; /* 🔴 จุดแดงปุ่ม 🐾 */
 const suitJobs = el => { const L = Object.entries(JOB).filter(([, J]) => J.suit && J.suit[el]), m = Math.max(0, ...L.map(([, J]) => J.suit[el])); return L.filter(([, J]) => J.suit[el] === m).map(([k]) => k).slice(0, 2) }; /* 🐾 งานที่ถนัด (ตัวคูณสูงสุดของธาตุ) */
 const jobIc = k => { const u = ICO['b:' + k] || ICO['b:' + (k === 'fish' ? 'pier' : k)]; return u ? `<img src="${u}" alt="" title="${JOB[k].name}">` : `<i title="${JOB[k].name}">${JOB[k].ic}</i>` };
+/* 🃏 การ์ดน้อง (v0.72.8–9): ซ้ายบน ⚔️ ธาตุ · ขวาบน งานถนัด · ซ้ายล่าง ระดับ · ขวาล่าง Lv · ดาวเฉพาะที่อัป · big = หน้าน้อง (มีชื่อบนสุดกลาง) */
+function petCd(p, pw, wk, big) { const on = S.team.includes(p.id), B = BORDER[p.b || 0], canUp = !isMaxUp(p) && (S.shard[p.sp] || 0) >= UP_SHARD, el = SPECIES[p.sp].el, aw = !on && !wk && PL.away(S, p.id);
+  const tag = on ? '<em class="tm">✓ ทีม</em>' : wk ? '<em class="tm wk">🐾 ทำงาน</em>' : aw ? '<em class="tm aw">🧭 สำรวจ</em>' : '';
+  return `<div class="it pit pc3${big ? ' pbg' : ''}${on ? ' on' : ''}" ${big ? '' : `data-pi="${p.id}"`} style="border-color:${B.col};background:${EL_BG[el] || '#fff'}">${tag}${canUp && !big ? '<em class="new">อัปได้</em>' : ''}${big ? `<div class="pbn">${petName(p)}</div>` : ''}<div class="pcl"><span class="ppw">⚔️${pw}</span><span class="pel">${EL_INFO[el][0]}</span></div><div class="pjb">${suitJobs(el).map(jobIc).join('')}</div><b>${pic(p.sp, big ? 150 : 64)}</b>${p.st ? `<small class="pst" style="color:${B.col}">${'★'.repeat(p.st)}</small>` : ''}<span class="prr">${rtag(p.sp)}</span><span class="plv">Lv ${p.lv}</span></div>` }
 function petsPop() { /* v0.72.4 ผู้ออกแบบ 9 ธ.ค.: การ์ดใหญ่แถวละ 3 เลื่อนยาว · มุมซ้าย ⚔️พลัง ธาตุ ระดับ · มุมขวา ✓ ทีม / 🐾 ทำงาน / 🧭 สำรวจ · อัปได้ ขอบล่าง · เรียง ทีมก่อน → พลังมาก · v0.72.5 📖 สมุด (ซ้าย) + 🔍 กรอง (ขวา) เป็นปุ่มกลม */
   PL.ensure(S); const pw = new Map(S.pets.map(p => [p.id, BL.petPower(p)])), sh = sp => S.shard[sp] || 0, work = new Map(Object.entries(S.jobs || {}).flatMap(([k, j]) => (j.pets || []).map(id => [id, k])));
   const okF = p => (!petF.el || SPECIES[p.sp].el === petF.el) && (!petF.rar || SPECIES[p.sp].rar === petF.rar) && (!petF.up || (!isMaxUp(p) && sh(p.sp) >= UP_SHARD)), nF = (petF.el ? 1 : 0) + (petF.rar ? 1 : 0) + (petF.up ? 1 : 0);
   const EO = Object.keys(ELEM), byEl = petSort === 'el', list = S.pets.filter(okF).sort((a, b) => (byEl ? EO.indexOf(SPECIES[a.sp].el) - EO.indexOf(SPECIES[b.sp].el) : b.lv - a.lv) || (S.team.includes(b.id) ? 1 : 0) - (S.team.includes(a.id) ? 1 : 0) || pw.get(b.id) - pw.get(a.id) || a.sp - b.sp); /* ↕️ v0.72.7 เรียง: Lv (มากไปน้อย) / ธาตุ · เท่ากัน = ทีมก่อน → พลัง */ petOrder = list.map(p => p.id);
-  const cards = list.map(p => { const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), canUp = !isMaxUp(p) && sh(p.sp) >= UP_SHARD, el = SPECIES[p.sp].el, wk = work.get(p.id), aw = !on && !wk && PL.away(S, p.id);
-    const tag = on ? '<em class="tm">✓ ทีม</em>' : wk ? '<em class="tm wk">🐾 ทำงาน</em>' : aw ? '<em class="tm aw">🧭 สำรวจ</em>' : '';
-    return `<div class="it pit pc3${on ? ' on' : ''}" data-pi="${p.id}" style="border-color:${B.col};background:${EL_BG[el] || '#fff'}">${tag}${canUp ? '<em class="new">อัปได้</em>' : ''}<div class="pcl"><span class="ppw">⚔️${pw.get(p.id)}</span><span class="pel">${EL_INFO[el][0]}</span></div><div class="pjb">${suitJobs(el).map(jobIc).join('')}</div><b>${pic(p.sp, 64)}</b><div class="pnm">${petName(p)}</div>${p.st ? `<small class="pst" style="color:${B.col}">${'★'.repeat(p.st)}</small>` : ''}<span class="prr">${rtag(p.sp)}</span><span class="plv">Lv ${p.lv}</span></div>` }).join(''); /* v0.72.8 ผู้ออกแบบ: ซ้ายบน ⚔️ ธาตุ · ขวาบน งานที่ถนัด · ซ้ายล่าง ระดับ · ขวาล่าง Lv · ดาวเฉพาะที่อัปแล้ว · ไม่มีหลอด EXP */
+  const cards = list.map(p => petCd(p, pw.get(p.id), work.get(p.id))).join('');
   pop(`<div class="phead pph"><div class="btn sec pup" data-alb>📖<small>สมุด ${CT.count(S)}/${SPECIES.length}</small>${CT.canClaim(S) ? '<i class="rdot"></i>' : ''}</div><h2>🐾 สัตว์เลี้ยง</h2><div class="s">ทีม ${S.team.length}/${TEAM} ${powTag(teamPow())}</div><div class="btn sec psrt" data-psrt>${byEl ? EL_INFO[EO[0]][0] : '⭐'}<small>${byEl ? 'ธาตุ' : 'เลเวล'}</small></div><div class="btn ${nF ? 'gold' : 'sec'} pfeed" data-pflt>🔍<small>${nF ? 'กรอง ' + nF : 'กรอง'}</small></div></div>
     ${nF ? `<div class="s pfln">แสดง ${list.length}/${S.pets.length} ตัว · <u data-pclr>ล้างตัวกรอง</u></div>` : ''}${list.length ? `<div class="pgrid3">${cards}</div>` : `<div class="s pempty">${S.pets.length ? 'ไม่มีน้องที่ตรงตัวกรอง' : 'ยังไม่มีน้อง · ได้น้องจาก 🥚 ไข่ หรือ 🃏 จับภูตป่า'}</div>`}
     <div class="btn big ptbtn" data-pteam>⚔️ จัดทีม <small>${S.team.length}/${TEAM}</small></div><div class="wfx" data-x>✕</div>`, e => {
@@ -1274,20 +1277,25 @@ function petFiltPop() { /* 🔍 v0.72.5 กรองน้อง: ธาตุ �
     if (e.target.closest('[data-pclr]')) { petF = { el: '', rar: '', up: 0, pw: 0 }; return petsPop() }
     if (e.target.closest('[data-pfok]')) return petsPop() });
 }
-function petInfo(id, dir) {
+let petTab = 'd'; /* 📊 d รายละเอียด · 💥 s สกิล · 📖 p โปรไฟล์ */
+function petInfo(id, dir) { /* v0.72.9 ผู้ออกแบบ 9 ธ.ค.: การ์ดใหญ่กลางจอ (ชื่อบนสุด) · ⭐ อัป ซ้าย · 🍪 ป้อน ขวา · แท็บ รายละเอียด/สกิล/โปรไฟล์ */
   petDD = '';
   PL.ensure(S); const p = S.pets.find(q => q.id === id); if (!p) return petsPop(); const sh = sp => S.shard[sp] || 0;
-  const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), u = BL.petUnit(p, 0), full = PL.isFull(p), top = isMaxUp(p), canUp = !top && sh(p.sp) >= UP_SHARD, away = PL.away(S, p.id), wsite = (Object.entries(S.jobs || {}).find(([, j]) => j.pets.includes(p.id)) || [])[0];
-  /* v0.71.2 ผู้ออกแบบ 10 ธ.ค.: หน้าน้องแบบเดียวกับหน้าที่ผลิต · ⇦ ⇨ น้องตัวอื่น · ⭐ อัป ซ้าย · วงน้อง กลาง · 🍪 ป้อน ขวา · เศษ/อัปดาว = หน้าแยก petUpPop */
-  pop(`<h2>${petName(p)} ${rtag(p.sp)}</h2>
-    <div class="phead"><div class="pcirc pbig" style="border-color:${B.col}">${pic(p.sp, 64)}</div>
-      <div class="pen">Lv ${p.lv}/${cap} ${starTxt(p)} ${powTag(BL.power(u))}${p.lv < cap ? `<em class="pup">+${BL.petPower({ ...p, lv: p.lv + 1 }) - BL.power(u)}</em>` : ''}</div>
-      <div class="s">ขอบ${B.name} · ธาตุ${ELEM[SPECIES[p.sp].el]}${full ? ' · <b style="color:#d0702a">Lv สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง</b>' : ''}</div><div class="bar" style="width:100%;margin-top:4px"><i style="width:${full ? 100 : Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div><div class="s pexp">${full ? 'EXP เต็มแล้ว' : `EXP ${fmt(Math.floor(p.exp))}/${fmt(petExpNeed(p.lv))} · ป้อนอาหารเพื่อขึ้นเลเวล`}</div>
-      <div class="btn pfeed ${full || away ? 'off' : 'sec'}" data-fd="${p.id}">🍪<small>${full ? 'Lv เต็ม' : wsite ? 'ทำงานอยู่' : away ? 'สำรวจอยู่' : 'ป้อน'}</small></div><div class="btn ${canUp ? 'gold' : 'sec'} pup" data-pupg>${top ? '👑' : '⭐'}<small>${top ? 'สูงสุด' : `เศษ ${sh(p.sp)}/${UP_SHARD}`}</small>${canUp ? '<i class="rdot"></i>' : ''}</div></div>
-    <div class="pinfo2">${statRows(u, p.lv < cap ? BL.petUnit({ ...p, lv: p.lv + 1 }, 0) : null)}${jewelRow(p)}</div>${skillRows(u)}
-    ${wsite ? `<div class="btn big sec" data-wsite="${wsite}" style="margin-top:10px">🐾 ทำงานที่${JOB[JB.kindOf(wsite)].name} <small>แตะเพื่อไปดู</small></div>` : `<div class="btn big ${on ? 'sec' : away || S.team.length >= TEAM ? 'off' : 'green'}" data-tm="${p.id}" style="margin-top:10px">${on ? '✓ อยู่ในทีม <small>แตะเพื่อออกจากทีม</small>' : away ? '🧭 ออกสำรวจอยู่' : S.team.length >= TEAM ? `ทีมเต็ม (${S.team.length}/${TEAM}) <small>เอาน้องตัวอื่นออกก่อน</small>` : `＋ เข้าทีม <small>(${S.team.length}/${TEAM})</small>`}</div>`}
+  const on = S.team.includes(p.id), cap = capOf(p), u = BL.petUnit(p, 0), full = PL.isFull(p), top = isMaxUp(p), canUp = !top && sh(p.sp) >= UP_SHARD, away = PL.away(S, p.id), wsite = (Object.entries(S.jobs || {}).find(([, j]) => j.pets.includes(p.id)) || [])[0];
+  const L = petOrder.includes(id) ? petOrder : S.pets.map(q => q.id), PF = PROFILE[p.sp] || [], B = BORDER[p.b || 0], el = SPECIES[p.sp].el;
+  const tabs = `<div class="ptabs">${[['d', '📊 รายละเอียด'], ['s', '💥 สกิล'], ['p', '📖 โปรไฟล์']].map(([k, t]) => `<div class="${petTab === k ? 'on' : ''}" data-ptab="${k}">${t}</div>`).join('')}</div>`;
+  const expH = `<div class="pxp"><div class="bar"><i style="width:${full ? 100 : Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div><div class="s">${full ? `Lv ${p.lv}/${cap} สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง` : `Lv ${p.lv}/${cap} · EXP ${fmt(Math.floor(p.exp))}/${fmt(petExpNeed(p.lv))} · ป้อนอาหารเพื่อขึ้นเลเวล`}${p.lv < cap ? ` · <b class="pupv">⚔️ +${BL.petPower({ ...p, lv: p.lv + 1 }) - BL.power(u)}</b>` : ''}</div></div>`;
+  const prof = [['🧬', 'เผ่าพันธุ์', PF[0]], ['✨', 'ธาตุ · ระดับ', `${EL_INFO[el][0]} ${ELEM[el]} · ${RAR[SPECIES[p.sp].rar].name || SPECIES[p.sp].rar}`], ['📏', 'ส่วนสูง', PF[1] != null ? PF[1] + ' ซม.' : ''], ['⚖️', 'น้ำหนัก', PF[2] != null ? PF[2] + ' กก.' : ''], ['🎨', 'สี', PF[3]], ['🖼️', 'ขอบ', B.name], ['🍓', 'ของชอบ', PF[4]], ['💬', 'นิสัย', PF[5]]];
+  const body = petTab === 's' ? skillRows(u) : petTab === 'p' ? `<div class="pprof">${prof.filter(r => r[2]).map(([i, k, v]) => `<div><span>${i}</span><div><small>${k}</small><b>${v}</b></div></div>`).join('')}</div>`
+    : `${expH}<div class="pinfo2">${statRows(u, p.lv < cap ? BL.petUnit({ ...p, lv: p.lv + 1 }, 0) : null)}${jewelRow(p)}</div>`;
+  pop(`<h2 class="pinh">${L.indexOf(id) + 1} / ${L.length}</h2>
+    <div class="pilay"><div class="pibig">${petCd(p, BL.power(u), wsite, true)}<div class="btn ${canUp ? 'gold' : 'sec'} pup" data-pupg>${top ? '👑' : '⭐'}<small>${top ? 'สูงสุด' : `เศษ ${sh(p.sp)}/${UP_SHARD}`}</small>${canUp ? '<i class="rdot"></i>' : ''}</div><div class="btn pfeed ${full || away ? 'off' : 'sec'}" data-fd="${p.id}">🍪<small>${full ? 'Lv เต็ม' : wsite ? 'ทำงานอยู่' : away ? 'สำรวจอยู่' : 'ป้อน'}</small></div></div>
+    <div class="pirt">${tabs}<div class="ptbody">${body}</div>
+    ${wsite ? `<div class="btn big sec" data-wsite="${wsite}" style="margin-top:8px">🐾 ทำงานที่${JOB[JB.kindOf(wsite)].name} <small>แตะเพื่อไปดู</small></div>` : `<div class="btn big ${on ? 'sec' : away || S.team.length >= TEAM ? 'off' : 'green'}" data-tm="${p.id}" style="margin-top:8px">${on ? '✓ อยู่ในทีม <small>แตะเพื่อออกจากทีม</small>' : away ? '🧭 ออกสำรวจอยู่' : S.team.length >= TEAM ? `ทีมเต็ม (${S.team.length}/${TEAM}) <small>เอาน้องตัวอื่นออกก่อน</small>` : `＋ เข้าทีม <small>(${S.team.length}/${TEAM})</small>`}</div>`}
+    </div></div>
     <div class="wfx" data-back>✕</div>`, e => {
     if (e.target.closest('[data-back]')) return petsPop();
+    { const t = e.target.closest('[data-ptab]'); if (t) { petTab = t.dataset.ptab; return petInfo(id) } }
     if (e.target.closest('[data-pupg]')) return petUpPop(id);
     { const sk = e.target.closest('[data-skl]'); if (sk) return skillPop(u, sk.dataset.skl, () => petInfo(id)) }
     { const ws = e.target.closest('[data-wsite]'); if (ws) return openSite(ws.dataset.wsite) }
