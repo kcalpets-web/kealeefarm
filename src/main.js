@@ -676,7 +676,7 @@ function batPlay(ev) { const e = ev.find(x => (x.t === 'hit' || x.t === 'block')
   if (!u || window.__kfNoCut) { bv.play(ev); return 0 }
   const foe = u.side === 'f', ms = foe ? 650 : 1000, el = document.createElement('div');
   el.className = 'bcut ' + (foe ? 'f' : 'a'); el.style.setProperty('--c', foe ? '#d8402a' : EL_COL[u.el] || '#f2a92a'); el.style.setProperty('--ms', ms + 'ms');
-  el.innerHTML = `<div class="bcb"><div class="bcl"></div><div class="bcp">${uPic(u, foe ? 96 : 140)}</div><div class="bct"><small>${foe ? `⚠️ ${u.name}` : `${u.name} Lv ${u.lv}`}</small><b>${e.sk.ic} ${e.sk.n}</b>${foe && BL.shieldReady(bat) ? '<i>🛡️ กดโล่!</i>' : ''}</div></div>`;
+  el.innerHTML = `<div class="bcb"><div class="bcp">${uPic(u, foe ? 96 : 140)}</div><div class="bct"><small>${foe ? `⚠️ ${u.name}` : `${u.name} Lv ${u.lv}`}</small><b>${e.sk.ic} ${e.sk.n}</b>${foe && BL.shieldReady(bat) ? '<i>🛡️ กดโล่!</i>' : ''}</div></div>`;
   document.body.appendChild(el); sfx(foe ? 'hit' : 'levelup'); bcut = performance.now() + ms; setTimeout(() => { el.remove(); if (bv) bv.play(ev) }, ms); return ms }
 const mulTxt = m => m > 1 ? '<b style="color:#3a9a2a">ชนะทาง</b>' : m < 1 ? '<b style="color:#c0503a">แพ้ทาง</b>' : '';
 // 📊 ค่าพลัง (ผู้ออกแบบ 5 ธ.ค.): แถบเทียบกับตัวที่เก่งสุดในเลเวลเดียวกัน · nx = ค่าเมื่อขึ้นเลเวลถัดไป (โชว์ +)
