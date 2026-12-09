@@ -69,7 +69,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   if (!(await ev(() => __kf.jobLogic.speed(__kf.S, 'mine')) > 0)) errs.push('ให้อาหารแล้วต้องผลิตต่อ'); await shot('j9-fed');
   await ev(() => document.querySelector('#modal [data-wfb]').click()); await W(300); if (!/เหมือง/.test(await modal())) errs.push('กลับจากให้อาหาร → หน้าเหมือง');
   /* 🏭 ที่ผลิต: ปุ่ม จัดน้อง + ให้อาหาร คู่กัน */
-  await ev(() => { __kf.staffAll(); const o = __kf.S.objs.find(o => o.k === 'shed'); __kf.wbPop(o.id) }); await W(300); await shot('j10-shed');
+  await ev(() => { const o = __kf.S.objs.find(o => o.k === 'shed'); delete o.wild; /* v0.70 ถาง */ __kf.staffAll(); __kf.wbPop(o.id) }); await W(300); await shot('j10-shed');
   if (!(await ev(() => !!document.querySelector('#modal .phead [data-pswap]') && !!document.querySelector('#modal .phead [data-sfeed]')))) errs.push('โรงงานต้องมีวงน้อง ⟳ + ให้อาหาร');
   await ev(() => document.querySelector('#modal [data-sfeed]').click()); await W(300); if (!/ให้อาหารน้อง/.test(await modal())) errs.push('โรงงาน → หน้าให้อาหาร');
   console.log(errs.length ? '❌ ' + errs.join('\n') : '✅ ผ่าน'); await b.close(); process.exit(errs.length ? 1 : 0);
