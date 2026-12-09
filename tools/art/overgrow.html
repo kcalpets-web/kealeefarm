@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>overgrow</title>
+<style>body{margin:0;background:#2a2420;font-family:'Noto Sans Thai',sans-serif;color:#f4ecd8;padding:14px;width:1300px}h3{margin:12px 0 6px;font-size:16px}.r{display:flex;gap:10px;flex-wrap:wrap}.r div{text-align:center;font-size:13px}img{display:block;border-radius:10px}</style></head><body>
+<!-- 🌿 v0.70 ที่ทำงานรก (ยังไม่ถึงเลเวล) · แบบ A เถาวัลย์ไต่ · แบบ B คลุมมิด · แบบ C = A + ป้าย 🔒 -->
+<div id="k"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { BUILD_PARTS } from '../../src/art/models.js';
+import { overgrow, dull, lockSign } from '../../src/art/overgrow.js';
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1);
+const cam = new THREE.PerspectiveCamera(40, 1, .1, 100);
+function sc() { const s = new THREE.Scene(); s.background = new THREE.Color(0xa8d878); s.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.5)); const d = new THREE.DirectionalLight(0xfff0d8, 1.8); d.position.set(3, 6, 4); s.add(d);
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshLambertMaterial({ color: 0x8ac860 })); g.rotation.x = -Math.PI / 2; s.add(g); return s }
+const pk = k => { const f = BUILD_PARTS[k]; return typeof f === 'function' ? f() : f };
+const KS = [['mill', '🪵 โรงไม้'], ['granary', '🍲 หม้อยักษ์'], ['cardbench', '🃏 โต๊ะการ์ด'], ['furnace', '🔥 เตาหลอม']];
+const box = document.getElementById('k');
+for (const [st, nm] of [['x', 'ปกติ (ใช้งานได้)'], ['a', 'แบบ A · เถาวัลย์ไต่ + พุ่มรอบ'], ['b', 'แบบ B · คลุมมิด'], ['c', 'แบบ C · แบบ A + ป้าย 🔒']]) {
+  box.insertAdjacentHTML('beforeend', `<h3>${nm}</h3><div class="r" id="r${st}"></div>`);
+  KS.forEach(([k, kn], i) => { const s = sc(), base = pk(k);
+    const parts = st === 'x' ? base : [...dull(base, st === 'b' ? .55 : .4), ...overgrow(base, i + 3, st === 'b' ? 'b' : 'a'), ...(st === 'c' ? lockSign(base) : [])];
+    s.add(model(THREE, parts, { shadow: .3 }));
+    R.setSize(400, 400); setLineRes(400, 400); cam.position.set(3.6, 3.6, 4.6); cam.lookAt(0, .7, 0); R.render(s, cam);
+    document.getElementById('r' + st).insertAdjacentHTML('beforeend', `<div><img src="${R.domElement.toDataURL()}" style="width:300px">${kn}</div>`) }) }
+document.title = 'ready';
+</script></body></html>
