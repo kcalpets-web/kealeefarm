@@ -1284,11 +1284,11 @@ function petInfo(id, dir) { /* v0.72.9 ผู้ออกแบบ 9 ธ.ค.: �
   const L = petOrder.includes(id) ? petOrder : S.pets.map(q => q.id), canL = PL.canLv(p), need = petExpNeed(p.lv);
   const tabs = `<div class="ptabs">${[['d', '📊 รายละเอียด'], ['s', '💥 สกิล']].map(([k, t]) => `<div class="${petTab === k ? 'on' : ''}" data-ptab="${k}">${t}${(k === 's' ? canUp : canL) && petTab !== k ? '<i class="rdot"></i>' : ''}</div>`).join('')}</div>`;
   const body = petTab === 's' ? skillRows(u)
-    : `<div class="plvr"><div class="plvb"><div class="bar"><i style="width:${p.lv >= cap ? 100 : Math.min(100, p.exp / need * 100)}%"></i></div><small>${p.lv >= cap ? `Lv ${cap} สูงสุด · อัปดาว/ขอบเพื่อปลดเพิ่ม` : `✨ Spirit ${fmt(Math.floor(p.exp))}/${fmt(need)}`}</small></div><div class="btn ${canL ? 'gold' : 'off'} plvbtn" data-plv>⬆ อัปเลเวล${canL ? '<i class="rdot"></i>' : ''}</div></div><div class="pinfo2">${statRows(u, p.lv < cap ? BL.petUnit({ ...p, lv: p.lv + 1 }, 0) : null)}${jewelRow(p)}</div>`;
+    : `<div class="pinfo2">${statRows(u, p.lv < cap ? BL.petUnit({ ...p, lv: p.lv + 1 }, 0) : null)}${jewelRow(p)}</div>`;
   pop(`<h2 class="pinh">${L.indexOf(id) + 1} / ${L.length}</h2>
     <div class="pilay"><div class="pibig">${petCd(p, BL.power(u), wsite, true)}</div>
-    <div class="pirt">${tabs}<div class="ptbody${petTab === 's' ? '' : ' tall'}">${body}</div>
-    ${petTab === 's' ? `<div class="btn big ${canUp ? 'gold' : 'sec'} pupb" data-pupg style="margin-top:8px">${top ? '👑 อัปสูงสุดแล้ว' : `⭐ อัปดาว/ขอบ <small>เศษ ${sh(p.sp)}/${UP_SHARD}</small>`}${canUp ? '<i class="rdot"></i>' : ''}</div>` : ''}
+    <div class="pirt">${tabs}<div class="ptbody">${body}</div>
+    ${petTab !== 's' ? `<div class="btn big ${canL ? 'gold' : 'sec'} plvb2" data-plv style="margin-top:8px;--pf:${p.lv >= cap ? 100 : Math.min(100, p.exp / need * 100)}%">${p.lv >= cap ? `👑 Lv ${cap} สูงสุด` : `⬆ อัปเลเวล <small>✨ ${fmt(Math.floor(p.exp))}/${fmt(need)}</small>`}${canL ? '<i class="rdot"></i>' : ''}</div>` : ''}${petTab === 's' ? `<div class="btn big ${canUp ? 'gold' : 'sec'} pupb" data-pupg style="margin-top:8px">${top ? '👑 อัปสูงสุดแล้ว' : `⭐ อัปดาว/ขอบ <small>เศษ ${sh(p.sp)}/${UP_SHARD}</small>`}${canUp ? '<i class="rdot"></i>' : ''}</div>` : ''}
     </div></div>
     <div class="wfx" data-back>✕</div>`, e => {
     if (e.target.closest('[data-back]')) return petsPop();
