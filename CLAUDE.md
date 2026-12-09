@@ -121,6 +121,7 @@ NODE_PATH=$(npm root -g) node tools/test/audio.cjs /tmp/kfau      # 🎵 เพ�
 NODE_PATH=$(npm root -g) node tools/test/worker.cjs /tmp/kfwk   # คนงาน + แตะของ = ไอคอน
 NODE_PATH=$(npm root -g) node tools/test/layout.cjs /tmp/kflay  # ทุกจอ (ดูภาพ)
 NODE_PATH=$(npm root -g) node tools/test/tut.cjs /tmp/kftut      # 🎓 สอนเล่น: บอทแตะตามลูกศรจนจบ + ข้าม
+NODE_PATH=$(npm root -g) node tools/test/gallery.cjs /tmp/kfgal   # 🖼️ ภาพทุกหน้าต่างเมนู (ร้าน คลัง สัตว์ ที่ผลิต เกาะ ต่อสู้ จับ) · ไม่ใช่เทสต์
 NODE_PATH=$(npm root -g) node tools/test/newplayer.cjs /tmp/np   # 🧑‍🌾 ไล่เล่นผู้เล่นใหม่ตามเควสถึง Lv 6 (ข้ามเวลา · ขั้นตอนใน tools/test/np/ · log.txt)
 grep -rlE "[a-z0-9._-]+@[a-z0-9-]+\.[a-z]{2,}" src index.html && echo "มีอีเมล!"   # ต้องไม่มีผล
 ```
