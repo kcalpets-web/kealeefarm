@@ -26,7 +26,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
     if (s.id === 'team' && s.txt !== last2) { last2 = s.txt; await p.waitForTimeout(300); await shot('team-' + sn) } /* ภาพทุกขั้นย่อยของจัดทีม */
     if (s.cine) { await p.click('.bCine b').catch(() => {}); await p.waitForTimeout(1500); continue }
     if (s.a && !/rotate\((0|180)deg\)/.test(s.a[2])) { const [x, y] = s.a, cx = 195, cy = 422; await p.mouse.click(cx + (x - cx) * .6, cy + (y - cy) * .6); await p.waitForTimeout(900); continue } /* เป้าอยู่นอกจอ = แตะพื้นไปทางลูกศร */
-    if (s.a) { const [x, y, tr] = s.a, up = /180deg/.test(tr), dy = /rotate\(0deg\)/.test(tr) ? 12 : up ? -12 : 0; await p.mouse.click(x, y + dy); await p.waitForTimeout(700) } else await p.waitForTimeout(400);
+    if (s.a) { const [x, y, tr] = s.a, up = /180deg/.test(tr), dy = /rotate\(0deg\)/.test(tr) ? 12 + [0, 0, 25, 40][same % 4] : up ? -12 : 0; if (await p.$('.pmenu')) await p.mouse.click(20, 780); /* น้องเดินมาบังเป้า → ปิดเมนูน้องแล้วแตะต่ำลง */ await p.mouse.click(x, y + dy); await p.waitForTimeout(700) } else await p.waitForTimeout(400);
     if (++same > 120) { errs.push('ค้างที่ขั้น ' + s.id); await shot('stuck-' + s.id); break }
   }
   await p.waitForTimeout(1200); await shot('end');
