@@ -10,7 +10,7 @@ import { createHomeView } from './home/view.js';
 import * as H from './home/logic.js';
 import { createBattleView } from './battle/view.js';
 import * as BL from './battle/logic.js';
-import { FOES, expFor, elemMul, PET_STATS, statAt, GAUGE, SHIELD_NEED, HP_MUL, HIT_POW } from './data/battle.js';
+import { FOES, expFor, elemMul, PET_STATS, statAt, GAUGE, SHIELD_NEED, HP_MUL, HIT_POW, SK_TIER, BEATS } from './data/battle.js';
 import { FURN, ROOM, ROOM_COST } from './data/home.js';
 import * as AC from './ach/logic.js';
 import * as PL from './pets/logic.js';
@@ -669,7 +669,18 @@ function statRows(u, nx) {
   return `<div class="pst">${ST_ROWS.map(([k, ic, n]) => { const a = v(u, k), r = nx ? (k === 'hp' ? (nx.max - u.max) / HP_MUL : nx[k] - u[k]) : 0, d = r >= .95 ? Math.round(r) : +r.toFixed(1);
     return `<div class="sr"><span>${ic} ${n}</span><i class="sb ${k}"><i style="width:${Math.min(100, a / ref[k] * 100)}%"></i></i><b>${a}</b><em>${d > 0 ? '+' + d : ''}</em></div>` }).join('')}</div>`;
 }
-const skillRows = u => `<div class="psk">${u.skills.map(k => `<div><span>${k.ic}</span><b>${k.n}</b><small>พลัง ${k.pow} · ตีครบ ${k.need} ครั้ง</small></div>`).join('')}<div><span>🛡️</span><b>โล่</b><small>ตีครบ ${SHIELD_NEED} ครั้ง · กันสกิลศัตรู 1 ครั้ง</small></div></div>`;
+/* v0.71.3 ผู้ออกแบบ 10 ธ.ค.: สกิลไม่รู้ว่าคืออะไร → หัวข้อ + บอกแรงกี่เท่าตีปกติ/ชาร์จกี่ครั้ง · แตะการ์ด = skillPop วิธีใช้ */
+const SK_TAG = { s: 'ท่าเบา', m: 'ท่ากลาง', h: 'ท่าแรง' };
+const skillRows = u => `<div class="psh">💥 สกิลในการต่อสู้ <small>แตะดูวิธีใช้</small></div><div class="psk">${u.skills.map((k, i) => `<div data-skl="${i}"><span>${k.ic}</span><b>${k.n} <em class="sktag ${k.t}">${SK_TAG[k.t] || ''}</em></b><small>แรง ×${+(k.pow / HIT_POW).toFixed(1)} · ตีโดน ${k.need} ครั้ง</small></div>`).join('')}<div data-skl="sh"><span>🛡️</span><b>โล่</b><small>กันสกิลศัตรู · ตีโดน ${SHIELD_NEED} ครั้ง</small></div></div>`;
+function skillPop(u, i, back) { const k = i === 'sh' ? null : u.skills[+i], el = u.el || (SPECIES[u.sp] || {}).el, win = BEATS[el], lose = Object.keys(BEATS).find(e => BEATS[e] === el);
+  const row = (ic, t, d) => `<div class="row" style="margin-top:6px"><span class="ic">${ic}</span><div style="flex:1;text-align:left"><b>${t}</b><div class="s">${d}</div></div></div>`;
+  pop(`<h2>${k ? `${k.ic} ${k.n} <em class="sktag ${k.t}">${SK_TAG[k.t] || ''}</em>` : '🛡️ โล่'}</h2>
+    ${k ? row('⚡', `แรง ×${+(k.pow / HIT_POW).toFixed(1)} ของการตีปกติ`, `ท่าเบา ×${+(SK_TIER.s.pow / HIT_POW).toFixed(1)} · ท่ากลาง ×${+(SK_TIER.m.pow / HIT_POW).toFixed(1)} · ท่าแรง ×${+(SK_TIER.h.pow / HIT_POW).toFixed(1)} · ยิ่งแรงยิ่งชาร์จนาน`)
+      + row('🔋', `ชาร์จ: น้องตีโดนศัตรูครบ ${k.need} ครั้ง`, 'น้องตีเองอัตโนมัติ · ตีโดน 1 ครั้ง = เกจขึ้น 1 ช่อง')
+      + row('👆', 'ใช้: เกจเต็ม → แตะปุ่มสกิลตอนต่อสู้', 'ปุ่มสว่างเมื่อพร้อม · ใช้แล้วเกจเริ่มนับใหม่ · เปิด ⏩ ออโต้ = น้องใช้เอง')
+      + (el && win ? row(EL_INFO[el] ? EL_INFO[el][0] : '✨', `ธาตุ${ELEM[el]}: แรง ×1.5 ใส่ธาตุ${ELEM[win]}`, `ตีธาตุ${ELEM[lose]}เบาลง (×0.67) · ธาตุอื่นแรงปกติ`) : '')
+    : row('🔋', `ชาร์จ: ตีโดนศัตรูครบ ${SHIELD_NEED} ครั้ง`, 'ทุกตัวมีโล่ · ชาร์จพร้อมกับสกิล') + row('👆', 'ใช้: แตะปุ่มโล่ตอนต่อสู้', 'กันสกิลศัตรูครั้งถัดไปได้ 100% · ใช้ตอนศัตรูเกจใกล้เต็ม')}
+    <div class="btn big sec" data-jb style="margin-top:10px">กลับ</div>`, e => { if (e.target.closest('[data-jb]')) return back() }) }
 const teamPets = () => S.team.map(id => S.pets.find(p => p.id === id)).filter(Boolean), teamPow = () => teamPets().reduce((a, p) => a + BL.petPower(p), 0);
 const recPow = (kid, n) => [0, 1, 2].slice(0, Math.min(3, SL.foes(kid, n).length)).reduce((a, sp) => a + BL.petPower({ sp, rar: 'B', lv: REC_LV[kid][n - 1] }), 0); /* v0.61.2: น้องระดับ B ที่เลเวลแนะนำ · จำนวนตัว = จำนวนศัตรู (สูงสุด 3) */
 const powTag = v => `<span class="pow">⚡${v}</span>`;
@@ -1213,10 +1224,10 @@ function eggOpen(k, ok) {
   hatchShow(r, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() });
 }
 // สัตว์เลี้ยง (ผู้ออกแบบ 4 ธ.ค.): กรอบสี = ขอบ (ขั้นพลัง · ไม่จำกัดเลเวลแล้ว) · ป้าย B/R/E/L = ระดับ · ดาว 3 ดวงต่อขอบ · อัปด้วยเศษชนิดเดียวกัน 40 ชิ้น · แลกน้องที่ยังไม่มี
-let petPage = 0, petDD = '', petF = { el: '', rar: '', up: 0, pw: 0 }; const PET_PG = 25; /* ตัวกรอง (ผู้ออกแบบ 4 ธ.ค.): ธาตุ · ระดับ · อัปได้ */ /* ผู้ออกแบบ 4 ธ.ค.: 5×5 ต่อหน้า */
+let petPage = 0, petOrder = [], petDD = '', petF = { el: '', rar: '', up: 0, pw: 0 }; const PET_PG = 25; /* ตัวกรอง (ผู้ออกแบบ 4 ธ.ค.): ธาตุ · ระดับ · อัปได้ */ /* ผู้ออกแบบ 4 ธ.ค.: 5×5 ต่อหน้า */
 function petsPop(pg = petPage) { /* ผู้ออกแบบ 4 ธ.ค.: จัดเป็นการ์ดแบบหน้าแลกน้อง · แตะการ์ด = ดูรายละเอียด */
   PL.ensure(S); const all = S.pets, pw = new Map(S.pets.map(p => [p.id, BL.petPower(p)])), list0 = S.pets.slice().sort((a, b) => petF.pw ? pw.get(b.id) - pw.get(a.id) : (S.team.includes(b.id) ? 1 : 0) - (S.team.includes(a.id) ? 1 : 0) || b.lv - a.lv || a.sp - b.sp), sh = sp => S.shard[sp] || 0;
-  const okF = p => (!petF.el || SPECIES[p.sp].el === petF.el) && (!petF.rar || SPECIES[p.sp].rar === petF.rar) && (!petF.up || (!isMaxUp(p) && sh(p.sp) >= UP_SHARD)), list = list0.filter(okF);
+  const okF = p => (!petF.el || SPECIES[p.sp].el === petF.el) && (!petF.rar || SPECIES[p.sp].rar === petF.rar) && (!petF.up || (!isMaxUp(p) && sh(p.sp) >= UP_SHARD)), list = list0.filter(okF); petOrder = list.map(p => p.id); /* v0.71.3 ⇦ ⇨ หน้าน้องเรียงตามที่เห็น */
   const elT = v => v ? `${EL_INFO[v][0]} ${ELEM[v]}` : 'ทุกธาตุ', rarT = v => v ? `${rtag0(v)} ${RAR[v].name || v}` : 'ทุกระดับ';
   const opts = petDD === 'el' ? ['', ...Object.keys(ELEM)].map(v => [v, elT(v)]) : petDD === 'rar' ? ['', 'B', 'R', 'E', 'L'].map(v => [v, rarT(v)]) : [];
   const dd = (k, t) => `<div class="fdd${petDD === k ? ' open' : ''}${petF[k] ? ' on' : ''}" data-dd="${k}">${t} <i>▾</i></div>`;
@@ -1242,13 +1253,14 @@ function petInfo(id, dir) {
   pop(`<h2>${petName(p)} ${rtag(p.sp)}</h2>
     <div class="phead"><div class="pcirc pbig" style="border-color:${B.col}">${pic(p.sp, 64)}</div>
       <div class="pen">Lv ${p.lv}/${cap} ${starTxt(p)} ${powTag(BL.power(u))}${p.lv < cap ? `<em class="pup">+${BL.petPower({ ...p, lv: p.lv + 1 }) - BL.power(u)}</em>` : ''}</div>
-      <div class="s">ขอบ${B.name} · ธาตุ${ELEM[SPECIES[p.sp].el]}${full ? ' · <b style="color:#d0702a">Lv สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง</b>' : ''}</div><div class="bar" style="width:100%;margin-top:4px"><i style="width:${full ? 100 : Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div>
-      <div class="btn pfeed ${full || away ? 'off' : 'sec'}" data-fd="${p.id}">🍪<small>ป้อน</small></div><div class="btn ${canUp ? 'gold' : 'sec'} pup" data-pupg>${top ? '👑' : '⭐'}<small>${top ? 'สูงสุด' : `อัป ${sh(p.sp)}/${UP_SHARD}`}</small></div></div>
+      <div class="s">ขอบ${B.name} · ธาตุ${ELEM[SPECIES[p.sp].el]}${full ? ' · <b style="color:#d0702a">Lv สูงสุดแล้ว · อัปดาว/ขอบเพื่อเพิ่มพลัง</b>' : ''}</div><div class="bar" style="width:100%;margin-top:4px"><i style="width:${full ? 100 : Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></div><div class="s pexp">${full ? 'EXP เต็มแล้ว' : `EXP ${fmt(Math.floor(p.exp))}/${fmt(petExpNeed(p.lv))} · ป้อนอาหารเพื่อขึ้นเลเวล`}</div>
+      <div class="btn pfeed ${full || away ? 'off' : 'sec'}" data-fd="${p.id}">🍪<small>${full ? 'Lv เต็ม' : wsite ? 'ทำงานอยู่' : away ? 'สำรวจอยู่' : 'ป้อน'}</small></div><div class="btn ${canUp ? 'gold' : 'sec'} pup" data-pupg>${top ? '👑' : '⭐'}<small>${top ? 'สูงสุด' : `เศษ ${sh(p.sp)}/${UP_SHARD}`}</small>${canUp ? '<i class="rdot"></i>' : ''}</div></div>
     <div class="pinfo2">${statRows(u, p.lv < cap ? BL.petUnit({ ...p, lv: p.lv + 1 }, 0) : null)}${jewelRow(p)}</div>${skillRows(u)}
-    ${wsite ? `<div class="btn big sec" data-wsite="${wsite}" style="margin-top:10px">🐾 ทำงานที่${JOB[JB.kindOf(wsite)].name} <small>แตะเพื่อไปดู</small></div>` : `<div class="btn big ${on ? 'sec' : away ? 'off' : 'green'}" data-tm="${p.id}" style="margin-top:10px">${on ? '✓ อยู่ในทีม <small>แตะเพื่อออกจากทีม</small>' : away ? '🧭 ออกสำรวจอยู่' : '＋ เข้าทีม'}</div>`}
+    ${wsite ? `<div class="btn big sec" data-wsite="${wsite}" style="margin-top:10px">🐾 ทำงานที่${JOB[JB.kindOf(wsite)].name} <small>แตะเพื่อไปดู</small></div>` : `<div class="btn big ${on ? 'sec' : away || S.team.length >= TEAM ? 'off' : 'green'}" data-tm="${p.id}" style="margin-top:10px">${on ? '✓ อยู่ในทีม <small>แตะเพื่อออกจากทีม</small>' : away ? '🧭 ออกสำรวจอยู่' : S.team.length >= TEAM ? `ทีมเต็ม (${S.team.length}/${TEAM}) <small>เอาน้องตัวอื่นออกก่อน</small>` : `＋ เข้าทีม <small>(${S.team.length}/${TEAM})</small>`}</div>`}
     <div class="wfx" data-back>✕</div>`, e => {
     if (e.target.closest('[data-back]')) return petsPop();
     if (e.target.closest('[data-pupg]')) return petUpPop(id);
+    { const sk = e.target.closest('[data-skl]'); if (sk) return skillPop(u, sk.dataset.skl, () => petInfo(id)) }
     { const ws = e.target.closest('[data-wsite]'); if (ws) return openSite(ws.dataset.wsite) }
     const js = e.target.closest('[data-js]'); if (js) return jewelPick(id, js.dataset.js);
     const tm = e.target.closest('[data-tm]'); if (tm) { const id = +tm.dataset.tm, on = S.team.includes(id); if (!PL.setTeam(S, id, !on)) toast(on ? 'ทีมต้องมีอย่างน้อย 1 ตัว' : PL.away(S, id) ? '🧭 น้องออกสำรวจอยู่ · เรียกกลับที่ 🗺️ แผนที่โลก' : `ทีมเต็มแล้ว (${TEAM} ตัว)`); after(); view.sync(); return petInfo(id) }
@@ -1257,7 +1269,7 @@ function petInfo(id, dir) {
   petNav(id);
 }
 /* ⇦ ⇨ น้องตัวอื่น (ลำดับเดียวกับหน้าสัตว์ · ปัดซ้าย/ขวาได้) */
-function petNav(id) { const L = S.pets.map(q => q.id), i = L.indexOf(id), h = modal.querySelector('.card > h2'); if (i < 0 || L.length < 2 || !h) return;
+function petNav(id) { const L = petOrder.includes(id) ? petOrder : S.pets.map(q => q.id), i = L.indexOf(id), h = modal.querySelector('.card > h2'); if (i < 0 || L.length < 2 || !h) return;
   const go = d => { sfx && sfx('tap'); petInfo(L[(i + d + L.length) % L.length], d) };
   const w = document.createElement('div'); w.className = 'snav'; h.replaceWith(w);
   w.innerHTML = `<div class="snr"><div class="sarw" data-snav="-1">${ARW(-1)}</div><div class="snt">${h.outerHTML}</div><div class="sarw" data-snav="1">${ARW(1)}</div></div>`;
