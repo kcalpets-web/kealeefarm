@@ -1380,8 +1380,26 @@ function prodClick(e, o, P, again) {
   return false;
 }
 /* แถบเลื่อน + นับเวลาถอยหลัง */
+/* ⇦ ⇨ v0.69 ผู้ออกแบบ 9 ธ.ค.: ที่ทำงานของน้องทุกที่ต่อกัน · ลูกศร/ปัด = ที่ถัดไป · จุดสถานะ 🟢 ทำอยู่ 🟡 รอเก็บ 🔴 ว่าง (แตะจุด = ไปที่นั้น) */
+const SNAV = ['field', 'mill', 'mine', 'fish', 'shed', 'furnace', 'gembench', 'jewelbench', 'cardbench'];
+const navSites = () => SNAV.flatMap(k => k === 'mine' || k === 'fish' ? lsObjs().filter(o => o.k === k) : S.objs.filter(o => o.k === k));
+function siteSt(o) { const j = o.q && o.q[0], now = Date.now(); if (!JB.pets(S, JB.siteOfObj(o)).length || !j) return 'idle';
+  if (CR.isLoop(o)) return CR.doneN(o, now) >= CR.FIELD_CAP ? 'done' : 'run'; return j.end && j.end <= now ? 'done' : j.end ? 'run' : 'idle' }
+const ST_TXT = { run: 'กำลังทำ', done: 'เสร็จแล้ว รอเก็บ', idle: 'ว่าง' };
+const ARW = d => `<svg viewBox="0 0 40 30" width="40" height="30"><path d="${d < 0 ? 'M3 15 L17 3 L17 10 L37 10 L37 20 L17 20 L17 27 Z' : 'M37 15 L23 3 L23 10 L3 10 L3 20 L23 20 L23 27 Z'}" fill="#fff4d6" stroke="#3a2a18" stroke-width="3.2" stroke-linejoin="round"/></svg>`;
+function openObj(o, dir) { const id = o.land ? o.k : o.id; o.land ? wbPop(o.k) : o.k === 'gembench' || o.k === 'jewelbench' ? gemPop(id) : o.k === 'field' ? fieldPop(id) : wbPop(id);
+  const c = modal.querySelector('.card'); if (c && dir) { c.classList.remove('snl', 'snr'); void c.offsetWidth; c.classList.add(dir < 0 ? 'snl' : 'snr') } }
+function siteNav(o) { const L = navSites(), i = L.indexOf(o), h = modal.querySelector('.card > h2'); if (i < 0 || L.length < 2 || !h || modal.querySelector('.snav')) return;
+  const go = d => { sfx && sfx('tap'); openObj(L[(i + d + L.length) % L.length], d) };
+  const w = document.createElement('div'); w.className = 'snav'; h.replaceWith(w);
+  w.innerHTML = `<div class="sarw" data-snav="-1">${ARW(-1)}</div><div class="snt">${h.outerHTML}<div class="sdots">${L.map((q, n) => `<i class="sd ${siteSt(q)} ${n === i ? 'cur' : ''}" data-sdot="${n}" title="${JOB[q.k].ic} ${JOB[q.k].name} · ${ST_TXT[siteSt(q)]}"></i>`).join('')}</div></div><div class="sarw" data-snav="1">${ARW(1)}</div>`;
+  w.onclick = e => { e.stopPropagation(); const a = e.target.closest('[data-snav]'); if (a) return go(+a.dataset.snav); const d = e.target.closest('[data-sdot]'); if (d && +d.dataset.sdot !== i) openObj(L[+d.dataset.sdot], +d.dataset.sdot < i ? -1 : 1) };
+  const c = modal.querySelector('.card'); let x0 = null, y0 = 0;
+  c.onpointerdown = e => { x0 = e.target.closest('.pcards,input,.pslide') ? null : e.clientX; y0 = e.clientY };
+  c.onpointerup = e => { if (x0 == null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null; if (Math.abs(dx) > 60 && Math.abs(dy) < 50) go(dx < 0 ? 1 : -1) } }
 function prodBind(o, P, again) {
   const key = o ? o.id : 'home', sl = modal.querySelector('[data-pn]');
+  if (o) siteNav(o);
   { const c = modal.querySelector('.pcards'), on = c && c.querySelector('.pcd.on'); if (c && prodBind.x != null && prodBind.k === key) c.scrollLeft = prodBind.x; else if (on) c.scrollLeft = Math.max(0, on.offsetLeft - c.offsetLeft - 8); if (c) c.onscroll = () => { prodBind.x = c.scrollLeft; prodBind.k = key } } /* แถวเดียวเลื่อนข้าง · จำตำแหน่งตอนวาดใหม่ */
   if (sl) { const upd = () => { const n = pNum[key] = +sl.value, r = pSel[key], R = CR.RECIPES[r]; const v = modal.querySelector('[data-pnv]'); if (v) v.textContent = '×' + outN(r) * n;
       modal.querySelectorAll('[data-pin]').forEach(i => { const need = +i.dataset.pin * n; i.textContent = need }); const t = modal.querySelector('.ptm [data-ptm]'); if (t && o) t.textContent = hms(R.sec * n / (JB.speed(S, JB.siteOfObj(o)) || 1)) };
@@ -1583,7 +1601,7 @@ const siteObj = site => site.includes(':') ? S.objs.find(q => q.id === +site.spl
 /* น้องว่างงานเพราะอะไร · null = กำลังทำงาน */
 function petWhy(site, now = Date.now()) { const o = siteObj(site); if (!o) return null; const j = (o.q || [])[0]; if (j && j.end && j.end > now) return null;
   if (!j) return ['idle', '💤']; if (j.end) return ['full', '📦']; return ['tired', '😫'] }
-function openSite(site) { const o = siteObj(site); if (!o) return; o.land ? wbPop(o.k) : o.k === 'gembench' ? gemPop(o.id) : o.k === 'field' ? fieldPop(o.id) : wbPop(o.id) }
+function openSite(site) { const o = siteObj(site); if (!o) return; openObj(o) }
 function closePetMenu() { if (!pmEl) return; pmEl.remove(); pmEl = null; cancelAnimationFrame(pmRaf); view.holdPet(pmId, false); pmId = null }
 const cropOf = k => CROPS[k] || CROPS[(ITEMS[k] || {}).base];
 /* ⭐ ผู้ออกแบบ 8 ธ.ค.: EXP น้องได้ 2 ทาง = ต่อสู้/ผจญภัย + อาหารปรุงแล้ว · ผักดิบไม่ให้ EXP (ผัก = พลังงานทำงาน) */
