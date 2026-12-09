@@ -1231,20 +1231,21 @@ function eggOpen(k, ok) {
   hatchShow(r, () => { mode = 'game'; show('game'); view.setActive(true); view.sync(); resize(); catalog() });
 }
 // สัตว์เลี้ยง (ผู้ออกแบบ 4 ธ.ค.): กรอบสี = ขอบ (ขั้นพลัง · ไม่จำกัดเลเวลแล้ว) · ป้าย B/R/E/L = ระดับ · ดาว 3 ดวงต่อขอบ · อัปด้วยเศษชนิดเดียวกัน 40 ชิ้น · แลกน้องที่ยังไม่มี
-let petPage = 0, petOrder = [], petDD = '', petF = { el: '', rar: '', up: 0, pw: 0 }; const PET_PG = 25; /* ตัวกรอง (ผู้ออกแบบ 4 ธ.ค.): ธาตุ · ระดับ · อัปได้ */ /* ผู้ออกแบบ 4 ธ.ค.: 5×5 ต่อหน้า */
+let petSort = 'pw', petPage = 0, petOrder = [], petDD = '', petF = { el: '', rar: '', up: 0, pw: 0 }; const PET_PG = 25; /* ตัวกรอง (ผู้ออกแบบ 4 ธ.ค.): ธาตุ · ระดับ · อัปได้ */ /* ผู้ออกแบบ 4 ธ.ค.: 5×5 ต่อหน้า */
 const upN = () => S ? S.pets.filter(p => !isMaxUp(p) && (S.shard[p.sp] || 0) >= UP_SHARD).length : 0; /* 🔴 จุดแดงปุ่ม 🐾 */
 function petsPop() { /* v0.72.4 ผู้ออกแบบ 9 ธ.ค.: การ์ดใหญ่แถวละ 3 เลื่อนยาว · มุมซ้าย ⚔️พลัง ธาตุ ระดับ · มุมขวา ✓ ทีม / 🐾 ทำงาน / 🧭 สำรวจ · อัปได้ ขอบล่าง · เรียง ทีมก่อน → พลังมาก · v0.72.5 📖 สมุด (ซ้าย) + 🔍 กรอง (ขวา) เป็นปุ่มกลม */
   PL.ensure(S); const pw = new Map(S.pets.map(p => [p.id, BL.petPower(p)])), sh = sp => S.shard[sp] || 0, work = new Map(Object.entries(S.jobs || {}).flatMap(([k, j]) => (j.pets || []).map(id => [id, k])));
   const okF = p => (!petF.el || SPECIES[p.sp].el === petF.el) && (!petF.rar || SPECIES[p.sp].rar === petF.rar) && (!petF.up || (!isMaxUp(p) && sh(p.sp) >= UP_SHARD)), nF = (petF.el ? 1 : 0) + (petF.rar ? 1 : 0) + (petF.up ? 1 : 0);
-  const list = S.pets.filter(okF).sort((a, b) => (S.team.includes(b.id) ? 1 : 0) - (S.team.includes(a.id) ? 1 : 0) || pw.get(b.id) - pw.get(a.id) || a.sp - b.sp); petOrder = list.map(p => p.id);
+  const EO = Object.keys(ELEM), byEl = petSort === 'el', list = S.pets.filter(okF).sort((a, b) => (byEl ? EO.indexOf(SPECIES[a.sp].el) - EO.indexOf(SPECIES[b.sp].el) : 0) || (S.team.includes(b.id) ? 1 : 0) - (S.team.includes(a.id) ? 1 : 0) || pw.get(b.id) - pw.get(a.id) || a.sp - b.sp); /* ↕️ v0.72.6 เรียง: ⚔️ พลัง (ทีมก่อน) / ธาตุ */ petOrder = list.map(p => p.id);
   const cards = list.map(p => { const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), canUp = !isMaxUp(p) && sh(p.sp) >= UP_SHARD, el = SPECIES[p.sp].el, wk = work.get(p.id), aw = !on && !wk && PL.away(S, p.id);
     const tag = on ? '<em class="tm">✓ ทีม</em>' : wk ? '<em class="tm wk">🐾 ทำงาน</em>' : aw ? '<em class="tm aw">🧭 สำรวจ</em>' : '';
     return `<div class="it pit pc3${on ? ' on' : ''}" data-pi="${p.id}" style="border-color:${B.col};background:${EL_BG[el] || '#fff'}">${tag}${canUp ? '<em class="new">อัปได้</em>' : ''}<div class="pcl"><span class="ppw">⚔️${pw.get(p.id)}</span><span class="pel">${EL_INFO[el][0]}</span>${rtag(p.sp)}</div><b>${pic(p.sp, 64)}</b><div>${petName(p)}</div><small>Lv ${p.lv}/${cap}</small><small>${starTxt(p)}</small><i class="tbar"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></i></div>` }).join('');
-  pop(`<div class="phead pph"><div class="btn sec pup" data-alb>📖<small>สมุด ${CT.count(S)}/${SPECIES.length}</small>${CT.canClaim(S) ? '<i class="rdot"></i>' : ''}</div><h2>🐾 สัตว์เลี้ยง</h2><div class="s">ทีม ${S.team.length}/${TEAM} ${powTag(teamPow())}</div><div class="btn ${nF ? 'gold' : 'sec'} pfeed" data-pflt>🔍<small>${nF ? 'กรอง ' + nF : 'กรอง'}</small></div></div>
+  pop(`<div class="phead pph"><div class="btn sec pup" data-alb>📖<small>สมุด ${CT.count(S)}/${SPECIES.length}</small>${CT.canClaim(S) ? '<i class="rdot"></i>' : ''}</div><h2>🐾 สัตว์เลี้ยง</h2><div class="s">ทีม ${S.team.length}/${TEAM} ${powTag(teamPow())}</div><div class="btn sec psrt" data-psrt>${byEl ? EL_INFO[EO[0]][0] : '⚔️'}<small>${byEl ? 'ธาตุ' : 'พลัง'}</small></div><div class="btn ${nF ? 'gold' : 'sec'} pfeed" data-pflt>🔍<small>${nF ? 'กรอง ' + nF : 'กรอง'}</small></div></div>
     ${nF ? `<div class="s pfln">แสดง ${list.length}/${S.pets.length} ตัว · <u data-pclr>ล้างตัวกรอง</u></div>` : ''}${list.length ? `<div class="pgrid3">${cards}</div>` : `<div class="s pempty">${S.pets.length ? 'ไม่มีน้องที่ตรงตัวกรอง' : 'ยังไม่มีน้อง · ได้น้องจาก 🥚 ไข่ หรือ 🃏 จับภูตป่า'}</div>`}
     <div class="wfx" data-x>✕</div>`, e => {
     if (e.target.closest('[data-alb]')) return albumPop();
     if (e.target.closest('[data-pflt]')) return petFiltPop();
+    if (e.target.closest('[data-psrt]')) { petSort = byEl ? 'pw' : 'el'; toast(petSort === 'el' ? '↕️ เรียงตามธาตุ' : '↕️ เรียงตามพลัง ⚔️'); return petsPop() }
     if (e.target.closest('[data-pclr]')) { petF = { el: '', rar: '', up: 0, pw: 0 }; return petsPop() }
     const c = e.target.closest('[data-pi]'); if (c) return petInfo(+c.dataset.pi) });
 }
