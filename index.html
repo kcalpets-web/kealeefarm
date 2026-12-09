@@ -284,6 +284,14 @@ body:not(.navBar) #nav:not(.hide){display:grid;grid-template-columns:repeat(3,50
 .bgrid .qs b{font-size:26px}.bgrid .qs b img.ico{width:36px;height:36px}.bgrid .qs small{font-size:12px}
 .bgrid.mini{grid-template-columns:repeat(10,1fr);gap:3px;max-height:none;margin-top:4px}.bgrid.mini .qs b{font-size:16px}.bgrid.mini .qs b img.ico{width:22px;height:22px}.bgrid.mini .qs small{font-size:9px}.bgrid.mini .qs.qk{outline:none}
 .bmini{background:#f6eedc;border-radius:12px;padding:6px 6px 8px;margin:6px 0}.bmini .bh{display:flex;align-items:center;gap:6px;font-weight:900;font-size:14px}.bmini .bh .btn{flex:none;padding:5px 9px;font-size:13px;margin:0}
+
+/* ✕ v0.72.3 ปุ่มปิดกลมแทนแถบ ◀ กลับ (ผู้ออกแบบ 9 ธ.ค.): ร้าน · แผนที่โลก/ด่าน · ขยายเกาะ */
+body.navBar #nav{left:50%!important;right:auto!important;width:52px;height:52px;padding:0;transform:translateX(-50%);border-radius:50%;background:#fff;border:3px solid #e0d0a8;box-shadow:0 3px 0 #d8c8a0}
+body.navBar #nav .navBack{font-size:22px!important;font-weight:900;border-radius:50%!important}
+body.navBar #buildBar,body.navBar #ghostBar{bottom:calc(68px + env(safe-area-inset-bottom))}
+.eback{left:50%;right:auto;width:52px;height:52px;transform:translateX(-50%);border-radius:50%;background:#fff;border:3px solid #e0d0a8;box-shadow:0 3px 0 #d8c8a0;font-size:22px;font-weight:900}
+.eback:active,body.navBar #nav:active{transform:translateX(-50%) scale(.94)}
+.sfoot{height:calc(68px + env(safe-area-inset-bottom))}.stop{bottom:calc(20px + env(safe-area-inset-bottom))}.smap{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 </style></head>
 <body>
 <div id="app">

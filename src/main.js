@@ -230,7 +230,7 @@ function drawStages(scroll) {
       gi += len; return `<div class="sband" style="top:${top}px;height:${bot - top}px;background:linear-gradient(to top,${c} 0,${c} 55%,${c2} 100%)"></div><div class="ksign" style="top:${sy}px;${side}"><span class="pill">${K.ic} ${K.name}${SL.kOpen(S, K.id) ? '' : ' 🔒'} · ⭐ ${SL.stars(S, K.id)}/${STAR_MAX(K.id)}</span></div>` }).join('');
   const tot = KINGDOMS.reduce((a, K) => a + SL.stars(S, K.id), 0), totM = KINGDOMS.reduce((a, K) => a + STAR_MAX(K.id), 0);
   $('stgUi').innerHTML = `<div class="smap"><div class="spath" style="height:${H}px">${bands}${stones}${nodes}</div></div><div class="sfoot"></div><div class="stop"><span class="pill">🗺️ ผจญภัย</span><span class="pill">⭐ ${tot}/${totM}</span></div>
-    <div class="eback tap" data-sg="back"><b>◀</b>กลับ</div>`; /* ปุ่มกลับแถบล่างแบบเดียวกับร้าน (ผู้ออกแบบ 6 ธ.ค.) */
+    <div class="eback tap" data-sg="back">✕</div>`; /* ปุ่มกลับแถบล่างแบบเดียวกับร้าน (ผู้ออกแบบ 6 ธ.ค.) */
   if (scroll) { const m = $('stgUi').querySelector('.smap'); m.scrollTop = y(cur - 1) - m.clientHeight * .6 }
 }
 $('stgUi').addEventListener('click', e => {
@@ -253,7 +253,7 @@ function stagePop(kid, n) {
     ${(() => { const tp = teamPow(), rp = recPow(kid, n), ok = tp >= rp, hard = tp < rp * .8;
       return `<div class="spow ${ok ? 'ok' : hard ? 'bad' : 'mid'}"><div><small>ทีมเรา</small><b>⚡${tp}</b></div><div><small>แนะนำ</small><b>⚡${rp}</b></div><span>${ok ? '✓ พร้อมสู้' : hard ? '⚠️ ยากมาก' : 'สู้ได้ ลุ้นๆ'}</span></div>` })()}
     <div class="s" style="margin:8px 2px 4px">ทีม</div><div style="display:flex;gap:6px">${team.map(p => `<span class="pill">${pic(p.sp, 22)} Lv ${p.lv}</span>`).join('')}</div>
-    <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big sec" data-x style="flex:1">ปิด</div><div class="btn big" data-go style="flex:2">🗺️ ออกสำรวจ</div></div>`,
+    <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big" data-go style="flex:2">🗺️ ออกสำรวจ</div></div><div class="wfx" data-x>✕</div>`,
     e => { if (e.target.closest('[data-go]')) { close(); startStage(kid, n) } });
 }
 // ---------- 🗺️ แผนที่ไม่รู้จบ (ผู้ออกแบบ 5 ธ.ค.): สุ่มใหม่ทุกรอบ · 3 เควส = 3 ดาว · 3 นาที (หยุดตอนสู้) · นาทีสุดท้ายมอนสเตอร์ไล่ · ชาวสวนเดินคนเดียว ----------
@@ -380,7 +380,7 @@ function openWorld() {
   SL.ensure(S); stg = { kid: 'world' }; if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
   const U = $('stgUi'), W = U.clientWidth || 390, VH = U.clientHeight || 844, wide = W > VH; /* 📐 v0.72.2 จอแนวนอน: เกาะเรียงซ้าย→ขวา ย่อให้พอดีความสูง เห็นทั้งแผนที่ */
   const cur = Math.max(0, KINGDOMS.findIndex(K => !(IL.has(K.id) ? IL.ensure(S, K.id).frag >= FRAG_NEED : SL.best(S, K.id, 10))));
-  const AV = VH - 130, sc = wide ? Math.max(.4, Math.min(1, AV / 340)) : 1, SX = 290 * sc, H = wide ? AV : 230 * 2 + (KINGDOMS.length - 1) * 330, WW = wide ? Math.max(W, SX * (KINGDOMS.length - 1) + 260 * sc) : W;
+  const AV = VH - 76, sc = wide ? Math.max(.4, Math.min(1, AV / 400)) : 1, SX = 290 * sc, H = wide ? AV : 230 * 2 + (KINGDOMS.length - 1) * 330, WW = wide ? Math.max(W, SX * (KINGDOMS.length - 1) + 260 * sc) : W;
   const px = i => wide ? (WW - SX * (KINGDOMS.length - 1)) / 2 + i * SX : (W_POS[i] || [50])[0] * W / 100, y = i => wide ? AV / 2 - 14 * sc + (i % 2 ? -1 : 1) * AV * .06 : H - 230 - i * 330;
   const open = K => IL.has(K.id) ? IL.islandOpen(S, K.id) : SL.kOpen(S, K.id);
   const isles = KINGDOMS.map((K, i) => { const o = open(K), has = IL.has(K.id), st = SL.stars(S, K.id), fr = has ? IL.ensure(S, K.id).frag : 0;
@@ -391,7 +391,7 @@ function openWorld() {
     return wide ? `<path d="M${x0 + 110 * sc} ${y0} C ${(x0 + x1) / 2} ${y0}, ${(x0 + x1) / 2} ${y1}, ${x1 - 110 * sc} ${y1}" class="${i < cur ? 'on' : ''}"/>` : `<path d="M${x0} ${y0 - 60} C ${x0} ${(y0 + y1) / 2}, ${x1} ${(y0 + y1) / 2}, ${x1} ${y1 + 90}" class="${i < cur ? 'on' : ''}"/>` }).join('');
   const tot = KINGDOMS.reduce((a, K) => a + SL.stars(S, K.id), 0), totM = KINGDOMS.reduce((a, K) => a + STAR_MAX(K.id), 0);
   $('stgUi').className = 'on world' + (wide ? ' wide' : ''); $('stgUi').innerHTML = `<div class="smap"><div class="spath" style="height:${H}px;width:${WW}px"><svg class="wroute" width="${WW}" height="${H}">${route}</svg>${isles}</div></div><div class="sfoot"></div><div class="stop"><span class="pill">🗺️ แผนที่โลก</span><span class="pill">⭐ ${tot}/${totM}</span></div>
-    <div class="eback tap" data-sg="back"><b>◀</b>กลับ</div>`;
+    <div class="eback tap" data-sg="back">✕</div>`;
   const m = $('stgUi').querySelector('.smap'); if (wide) m.scrollLeft = px(cur) - m.clientWidth / 2; else m.scrollTop = y(cur) - m.clientHeight * .45;
 }
 // ---------- 🧭 ส่งน้องสำรวจ + ⚡ กวาดแคมป์ (ผู้ออกแบบ 7 ธ.ค.) · ตรรกะ src/expe/logic.js ----------
@@ -407,7 +407,7 @@ function expePop(kid, pick = []) {
       <div class="bar" style="width:100%;margin:6px 0"><i style="width:${ms / EXPE_MAX * 100}%"></i></div><div class="s" style="text-align:center">${fl ? '🎒 เต็มแล้ว (8 ชม.) · รับของได้เลย' : `สำรวจมา ${hm(ms)} / 8 ชม.`}</div>
       <div class="list" style="margin-top:8px">${pv.none ? `<div class="row"><span class="ic">⏳</span><div><b>ยังไม่ได้ของ</b><div class="s">ต้องสำรวจอย่างน้อย 15 นาที (อีก ${hm(EXPE_MIN - ms + 59e3)})</div></div></div>`
         : `<div class="row"><span class="ic">🎒</span><div><b>${itemsTxt(pv.items)}</b><div class="s">EXP +${fmt(pv.exp)} ต่อตัว${pv.gemRolls ? ` · 💎 ลุ้น ${pv.gemRolls} ครั้ง` : ''}</div></div></div>`}</div>
-      <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big sec" data-x style="flex:1">ปิด</div><div class="btn big" data-rc style="flex:2">${pv.none ? '↩️ เรียกกลับ' : '🎒 เรียกกลับ + รับของ'}</div></div>`, ev => {
+      <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big" data-rc style="flex:2">${pv.none ? '↩️ เรียกกลับ' : '🎒 เรียกกลับ + รับของ'}</div></div><div class="wfx" data-x>✕</div>`, ev => {
       if (!ev.target.closest('[data-rc]')) return; if (pv.none && !ev.target.closest('[data-rc]').dataset.ok) { const b = ev.target.closest('[data-rc]'); b.dataset.ok = 1; b.textContent = 'ยังไม่ได้ของ · แตะอีกครั้งเพื่อเรียกกลับ'; return }
       const r = XL.recall(S, kid); after(); view.sync && view.sync(); if (!r || r.none) { toast('↩️ น้องกลับมาแล้ว (ยังไม่ได้ของ)'); close(); return back() }
       pop(`<h2>🎒 น้องกลับจากสำรวจ!</h2><div class="s" style="text-align:center">สำรวจ ${hm(r.h * 3600e3)}</div><div class="list" style="margin-top:8px"><div class="row"><span class="ic">🎒</span><div><b>${itemsTxt(r.items)}</b><div class="s">EXP +${fmt(r.exp)} ต่อตัว${r.sold ? ` · คลังเต็ม ขายเป็น 🪙${fmt(r.sold)}` : ''}</div></div></div>
@@ -418,7 +418,7 @@ function expePop(kid, pick = []) {
   pop(`<h2>🧭 ส่งน้องสำรวจ${K.name}</h2><div class="s" style="text-align:center">ได้ของตามเวลาจริง สูงสุด 8 ชม. · ต่ำกว่า 15 นาทีไม่ได้อะไร<br>น้องในทีมสู้ส่งไม่ได้ · เลือก 1–${EXPE_PETS} ตัว (${pick.length}/${EXPE_PETS})</div>
     <div class="xgrid">${cand.map(p => `<div class="xit ${pick.includes(p.id) ? 'on' : ''}" data-xp="${p.id}">${pick.includes(p.id) ? '<i>✓</i>' : ''}${pic(p.sp, 36)}<b>Lv ${p.lv}</b><small>⚡${BL.petPower(p)}</small></div>`).join('') || '<div class="s" style="grid-column:1/-1;text-align:center;margin:10px">ไม่มีน้องว่าง (น้องนอกทีม) · ได้น้องเพิ่มจาก 🥚 ไข่</div>'}</div>
     <div class="row" style="margin-top:8px"><span class="ic">⏱️</span><div><b>ต่อชั่วโมง: ${per ? itemsTxt(per.items) : itemsTxt({ ...E.mats, coin: E.coin })}</b><div class="s">EXP +${E.exp} ต่อตัว · 💎 ลุ้น ${EXPE_GEM[0] * 100}% ทุกชั่วโมง${per ? ` · ${pick.length}/${EXPE_PETS} ตัว` : ' (3 ตัว)'}${bo > 0 ? ` · 💪 แรงกว่าแนะนำ ของ +${Math.round(bo * 100)}%` : ''}</div></div></div>
-    <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big sec" data-x style="flex:1">ปิด</div><div class="btn big ${pick.length ? '' : 'off'}" data-xgo style="flex:2">🧭 ส่งสำรวจ</div></div>`, ev => {
+    <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big ${pick.length ? '' : 'off'}" data-xgo style="flex:2">🧭 ส่งสำรวจ</div></div><div class="wfx" data-x>✕</div>`, ev => {
     const c = ev.target.closest('[data-xp]'); if (c) { const id = +c.dataset.xp; if (pick.includes(id)) return expePop(kid, pick.filter(q => q !== id)); if (pick.length >= EXPE_PETS) return toast(`เลือกได้ ${EXPE_PETS} ตัว`); return expePop(kid, [...pick, id]) }
     if (!ev.target.closest('[data-xgo]')) return; const why = XL.can(S, kid, pick); if (why) return toast(why); XL.send(S, kid, pick); after(); view.sync && view.sync(); close(); toast(`🧭 ส่งน้อง ${pick.length} ตัวไปสำรวจ${K.name}แล้ว`); back() });
 }
@@ -432,7 +432,7 @@ function jobMain(site) {
     <div class="prun ${j.n >= c ? 'done' : ''}"><b>ความจุ ${fmt(j.n)}/${fmt(c)}</b><small>${sub}</small><i class="tbar"><i style="width:${c ? Math.min(100, j.n / c * 100) : 0}%"></i></i></div>
     ${K === 'fish' ? `<div class="s" style="text-align:center">📖 สมุดปลา ${BEL.bookN(S)} ชนิด · ชนิดใหม่ได้ 💎</div>` : ''}
     <div class="btn big ${gotN ? 'gold' : 'off'}" data-jc>${gotN ? 'เก็บ ' + itemsTxt(j.got) : 'ยังไม่มีของ'}</div></div></div>
-    <div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+    <div class="wfx" data-x>✕</div>`, e => {
     if (e.target.closest('[data-pup]')) return jobPop(site, false, again);
     if (e.target.closest('[data-pswap]')) return jobPop(site, true, again);
     if (e.target.closest('[data-sfeed]')) { if (!p) { toast(`🐾 ส่งน้องมา${J.verb}ก่อน`); return jobPop(site, true, again) } return workFeedPop(site, again) }
@@ -476,7 +476,7 @@ function orderPop() {
       <div class="orw"><span>🪙 ${fmt(r.coin)} <small style="font-weight:600;color:#8a7a5a">+${r.xp} EXP</small></span>${o.done ? '' : `${rr > 0 ? `<div class="btn sec" data-orr="${i}">🔄</div>` : ''}<div class="btn ${ok ? '' : 'off'}" data-ogo="${i}">📦 ส่งของ</div>`}</div></div>` };
   pop(`<h2>📋 ออเดอร์วันนี้</h2><div class="s" style="text-align:center">ส่งของได้ 🪙 1.5 เท่าของราคาขาย (ขอเกรดดาว 2 เท่า) · ออเดอร์ใหม่ทุกเที่ยงคืน</div>
     <div class="bar" style="width:100%;margin:8px 0 2px"><i style="width:${done / ORD_N * 100}%"></i></div><div class="s" style="text-align:center">${O.gem ? `🎁 ส่งครบ ${ORD_N} ใบแล้ว · ได้ 💎${ORD_GEM}` : `ส่งแล้ว ${done}/${ORD_N} · ครบ ${ORD_N} ใบได้ 💎${ORD_GEM}`}${rr > 0 ? ' · 🔄 เปลี่ยนออเดอร์ได้อีก ' + rr + ' ครั้ง' : ''}</div>
-    <div style="max-height:56vh;overflow:auto;margin-top:6px">${O.list.map(card).join('')}</div><div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, e => {
+    <div style="max-height:56vh;overflow:auto;margin-top:6px">${O.list.map(card).join('')}</div><div class="wfx" data-x>✕</div>`, e => {
     const g = e.target.closest('[data-ogo]'); if (g) { const i = +g.dataset.ogo; if (!OR.canDo(S, O.list[i])) return toast('ของยังไม่ครบ'); const r = OR.deliver(S, i); if (!r) return; after(); toast(`📦 ส่งของแล้ว! +${fmt(r.coin)}🪙`); if (r.gem) toast(`🎁 ส่งครบ ${ORD_N} ใบ! +${r.gem}💎`); if (r.up) lvUp(r.up); return orderPop() }
     const rr = e.target.closest('[data-orr]'); if (rr) { if (!OR.reroll(S, +rr.dataset.orr)) return toast('วันนี้เปลี่ยนออเดอร์ครบแล้ว'); after(); toast('🔄 เปลี่ยนออเดอร์แล้ว'); return orderPop() } });
 }
@@ -490,7 +490,7 @@ function sweepPop(kid) {
   const rows = STAGES[kid].map((st, i) => { const n = i + 1, b = SL.best(S, kid, n), left = SL.shardLeft(S, kid, n), ok = SL.canSweep(S, kid, n), sp = SL.shardSp(kid, n);
     return `<div class="row ${ok ? '' : 'dim'}"><span class="ic">${st.boss ? '👑' : st.g ? '⚔️' : '⛺'}</span><div style="flex:1"><b>ด่าน ${SL.gNum(kid, n)} ${'★'.repeat(b)}${'☆'.repeat(3 - b)}</b><div class="s">${b < 3 ? 'ต้องได้ 3 ดาวก่อน' : `เหลือ ${left}/${SHARD_WEEK} ครั้งสัปดาห์นี้`}${sp != null ? ` · 🧩 ${SPECIES[sp].name}` : ''}</div></div><div class="btn ${ok ? '' : 'off'}" data-swn="${n}">⚡ กวาด</div></div>` }).join('');
   pop(`<h2>⚡ กวาดแคมป์${K.name}</h2><div class="s" style="text-align:center">แคมป์ 3 ดาว ได้รางวัลทันที (เหรียญ ของ EXP ทีม เศษน้อง)<br>แคมป์ละ ${SHARD_WEEK} ครั้ง/สัปดาห์ (รวมกับสู้เอง) · รีเซ็ตทุกวันจันทร์</div><div class="list" style="max-height:52vh;overflow:auto;margin-top:6px">${rows}</div>
-    <div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, ev => { const b = ev.target.closest('[data-swn]'); if (!b) return; const n = +b.dataset.swn; if (!SL.canSweep(S, kid, n)) return toast(SL.best(S, kid, n) < 3 ? 'ต้องได้ 3 ดาวก่อน' : 'ครบโควตาสัปดาห์นี้แล้ว'); sweepOne(kid, n); sweepPop(kid); openWorld() });
+    <div class="wfx" data-x>✕</div>`, ev => { const b = ev.target.closest('[data-swn]'); if (!b) return; const n = +b.dataset.swn; if (!SL.canSweep(S, kid, n)) return toast(SL.best(S, kid, n) < 3 ? 'ต้องได้ 3 ดาวก่อน' : 'ครบโควตาสัปดาห์นี้แล้ว'); sweepOne(kid, n); sweepPop(kid); openWorld() });
 }
 function islEnter(kid) {
   if (!S.team.some(id => S.pets.find(p => p.id === id))) return toast('ยังไม่มีสัตว์ในทีม');
@@ -552,7 +552,7 @@ function islBagPop(tab = 'item', sel, go) {
     const use = id => I.obs.filter(o => (o.need || []).includes(id)).map(o => `${o.ic} ${o.t}${IL.isOpen(S, kid, o.id) ? ' ✓' : ''}`).join(' · ');
     return pop(`<h2>🎒 กระเป๋า</h2>${seg}<div class="s" style="margin:4px 2px">🧰 ของผจญภัย</div>${have.length ? `<div class="list">${have.map(([id, it]) => `<div class="row"><span class="ic">${it.ic}</span><div style="flex:1"><b>${it.t}${items[id] > 1 ? ` ×${items[id]}` : ''}</b><div class="s">${it.tool ? '🔧 เครื่องมือ ใช้ได้ไม่หมด' : 'ใช้แล้วหมด'}${use(id) ? ` · ใช้เปิด ${use(id)}` : ''}</div></div></div>`).join('')}</div>` : '<div class="s" style="text-align:center;margin:8px 0">ยังไม่มีของ · ชนะหัวหน้าแคมป์ ⛺ เพื่อรับของ</div>'}
       <div class="s" style="margin:10px 2px 4px">🍲 อาหาร (ป้อนได้ที่แท็บ 🐾 น้อง)</div>${foods.length ? `<div class="grid">${foods.map(k => `<div class="cell"><span>${FOODS[k].ic}</span><b>×${fN(k)}</b><small>+${Math.round(HEAL_FOOD[k] * 100)}% ❤️</small></div>`).join('')}</div>` : '<div class="s" style="text-align:center;margin:6px 0">' + (onIsl ? 'ไม่มีอาหารในเป้ · ใส่อาหารลงเป้ก่อนออกจากฟาร์ม (🗄️ คลัง → 🍲)' : 'ไม่มีอาหาร · ทำได้ที่ 🏚️ โรงครัว / 🍳 ครัว หรือซื้อในร้าน') + '</div>'}
-      <div class="s" style="text-align:center;margin-top:8px">🗺️ เศษแผนที่ ${IL.ensure(S, kid).frag}/${FRAG_NEED} · ครบ = เปิดเกาะถัดไป</div><div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, tabs);
+      <div class="s" style="text-align:center;margin-top:8px">🗺️ เศษแผนที่ ${IL.ensure(S, kid).frag}/${FRAG_NEED} · ครบ = เปิดเกาะถัดไป</div><div class="wfx" data-x>✕</div>`, tabs);
   }
   if (!team.length) return; if (!team.some(p => p.id === sel)) sel = team.slice().sort((a, b) => IL.hp(S, a.id) - IL.hp(S, b.id))[0].id;
   const p0 = team.find(p => p.id === sel), full = IL.hp(S, sel) >= 1, down = IL.teamDown(S, S.team);
@@ -561,7 +561,7 @@ function islBagPop(tab = 'item', sel, go) {
       <div class="bbar"><span>HP</span><i class="hp"><i style="width:${h * 100}%;background:${hpCol(h)}"></i></i><span>${Math.round(h * 100)}%</span></div></div>${h <= 0 ? '<span class="s">หมดแรง</span>' : ''}</div>` }).join('')}</div>
     <div class="s" style="margin:8px 2px 4px">🍲 ป้อน ${SPECIES[p0.sp].name} ${full ? '· เลือดเต็มแล้ว' : ''}</div>
     ${foods.length ? `<div class="grid">${foods.map(k => `<div class="cell tap ${full ? 'off' : ''}" data-ff="${k}"><span>${FOODS[k].ic}</span><b>×${fN(k)}</b><small>+${Math.round(HEAL_FOOD[k] * 100)}% ❤️</small></div>`).join('')}</div>` : '<div class="s" style="text-align:center;margin:6px 0">' + (onIsl ? 'ไม่มีอาหารในเป้ · ใส่อาหารลงเป้ก่อนออกจากฟาร์ม (🗄️ คลัง → 🍲)' : 'ไม่มีอาหาร · ทำได้ที่ 🏚️ โรงครัว / 🍳 ครัว หรือซื้อในร้าน') + '</div>'}
-    <div style="display:flex;gap:8px;margin-top:10px"><div class="btn big sec" data-x style="flex:1">ปิด</div>${go && !down ? '<div class="btn big" data-fgo style="flex:2">🏝️ ไปผจญภัย</div>' : ''}</div>`,
+    <div style="display:flex;gap:8px;margin-top:10px">${go && !down ? '<div class="btn big" data-fgo style="flex:2">🏝️ ไปผจญภัย</div>' : ''}</div><div class="wfx" data-x>✕</div>`,
     e => { if (tabs(e)) return; const a = e.target.closest('[data-fp],[data-ff],[data-fgo]'); if (!a) return;
       if (a.hasAttribute('data-fgo')) { close(); return islEnter(go) }
       if (a.dataset.fp) return islBagPop('pet', +a.dataset.fp || a.dataset.fp, go);
@@ -585,7 +585,7 @@ function islNodePop(n) {
     <div class="spow ${tp >= rp ? 'ok' : tp < rp * .8 ? 'bad' : 'mid'}"><div><small>ทีมเรา</small><b>⚡${tp}</b></div><div><small>แนะนำ</small><b>⚡${rp}</b></div><span>${tp >= rp ? '✓ พร้อมสู้' : tp < rp * .8 ? '⚠️ ยากมาก' : 'สู้ได้ ลุ้นๆ'}</span></div>
     <div class="s" style="margin:8px 2px 4px">ทีม · ❤️ เลือดเต็มทุกครั้งที่เริ่มสู้</div><div style="display:flex;gap:6px;flex-wrap:wrap">${team}</div>
     ${b >= 3 ? `<div class="btn big blue ${SL.canSweep(S, kid, n) ? '' : 'off'}" data-sw style="margin-top:10px">⚡ กวาด (ไม่ต้องสู้) · เหลือ ${SL.shardLeft(S, kid, n)}/${SHARD_WEEK} สัปดาห์นี้</div>` : ''}
-    <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big sec" data-x style="flex:1">ปิด</div><div class="btn big" data-go style="flex:2">⚔️ สู้</div></div>`,
+    <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big" data-go style="flex:2">⚔️ สู้</div></div><div class="wfx" data-x>✕</div>`,
     e => { if (e.target.closest('[data-sw]')) { if (!SL.canSweep(S, kid, n)) return toast('ครบโควตาสัปดาห์นี้แล้ว'); sweepOne(kid, n); close(); islSync(); return }
       if (!e.target.closest('[data-go]')) return; close(); islFight(n) });
 }
@@ -640,7 +640,7 @@ $('islHud').addEventListener('click', e => {
   if (a.dataset.ih === 'feed') return islFeedPop(a.dataset.pid && (+a.dataset.pid || a.dataset.pid));
   if (a.dataset.ih === 'home') return islLeave('🏡 กลับฟาร์มแล้ว · กลับไปเกาะได้ที่ปุ่ม ⚔️ ผจญภัย (เดินต่อจากที่ค้างไว้)');
   if (a.dataset.ih === 'world') { islLeave(); return openWorld() }
-  if (a.dataset.ih === 'map') { pop(`<h2>🗺️ ${ISLANDS[isl.kid].name}</h2><canvas class="iBig" width="560" height="680"></canvas><div class="s" style="text-align:center">สำรวจแล้ว ${Math.round(IL.explored(S, isl.kid) * 100)}% · 🔴 ตัวเรา · 🟡 ผ่านแล้ว</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`); iv.drawMap(modal.querySelector('.iBig'), true) }
+  if (a.dataset.ih === 'map') { pop(`<h2>🗺️ ${ISLANDS[isl.kid].name}</h2><canvas class="iBig" width="560" height="680"></canvas><div class="s" style="text-align:center">สำรวจแล้ว ${Math.round(IL.explored(S, isl.kid) * 100)}% · 🔴 ตัวเรา · 🟡 ผ่านแล้ว</div><div class="wfx" data-x>✕</div>`); iv.drawMap(modal.querySelector('.iBig'), true) }
 });
 // ---------- ⚔️ v0.60 ต่อสู้เรียลไทม์ (ผู้ออกแบบ 8 ธ.ค.): สองฝั่งตีเอง · แถบ 10 ช่องนับการตี · ครบ = ปุ่มสกิลสว่าง กดใช้ · 🛡️ โล่ตีครบ 4 กันสกิลศัตรู · แตะการ์ดน้องสำรอง = เปลี่ยนตัว (3 วิ) · หมดเวลา = แพ้ ----------
 let bv = null, bat = null, bctx = null, bend = false, bauto = localStorage.getItem('kealeefarm_auto') === '1', bsig = ''; /* ออโต้จำค่าไว้ข้ามการสู้ */
@@ -806,7 +806,7 @@ function albumPop(pg = albPage) { const n = CT.count(S), PG = 12, pages = Math.c
   pop(`<h2>📖 สมุดการ์ด <span class="s">${n}/${SPECIES.length}</span></h2>
     <div class="albg">${g ? `<div style="flex:1"><div class="s">สะสมครบ ${g[0]} ใบ → 💎${g[1]}</div><i class="tbar"><i style="width:${Math.min(100, n / g[0] * 100)}%"></i></i></div><div class="btn ${CT.canClaim(S) ? '' : 'off'}" data-acl>รับ 💎${g[1]}</div>` : '<b>🏆 สะสมครบทุกใบแล้ว!</b>'}</div>
     <div class="agrid">${cards}</div><div class="pnav"><div class="btn ${albPage ? '' : 'off'}" data-apg="${albPage - 1}">◀</div><b>${albPage + 1} / ${pages}</b><div class="btn ${albPage < pages - 1 ? '' : 'off'}" data-apg="${albPage + 1}">▶</div></div>
-    <div style="display:flex;gap:8px;margin-top:8px"><div class="btn big sec" data-apet style="flex:1">◀ 🐾 สัตว์</div><div class="btn big sec" data-x style="flex:1">ปิด</div></div>`, e => {
+    <div style="display:flex;gap:8px;margin-top:8px"><div class="btn big sec" data-apet style="flex:1">◀ 🐾 สัตว์</div></div><div class="wfx" data-x>✕</div>`, e => {
     const pgb = e.target.closest('[data-apg]'); if (pgb && !pgb.classList.contains('off')) return albumPop(+pgb.dataset.apg);
     if (e.target.closest('[data-acl]')) { const gem = CT.claim(S); if (!gem) return toast(`ยังสะสมไม่ครบ ${g[0]} ใบ`); sfx('win'); toast(`📖 ได้ 💎${gem}!`); after(); return albumPop() }
     if (e.target.closest('[data-apet]')) return petsPop();
@@ -922,7 +922,7 @@ function nav(t) {
   if (t === 'set') { settingsPop(); return }
   if (t === 'adv') { if (!S.boat) return boatIntro(); const k = islOf(); if (k) return islEnter(k); openWorld(); return }
   if (t === 'pets') { petsPop(); return }
-  tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => { return `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>` }).join('') + '<div class="navBack" data-back><b>◀</b>กลับ</div><div class="navTog" data-tog><b class="o">✕</b><b class="c">☰</b><i class="nd"></i></div>'; $('nav').classList.toggle('hide', localStorage.getItem('kealeefarm_navmenu') === '0'); navBadge(); document.body.classList.toggle('navBar', build); /* เปิดร้าน = เต็มจอ + ปุ่ม ◀ กลับ ด้านล่าง · กลับฟาร์ม = ปุ่มกลมเล็ก (ผู้ออกแบบ 5 ธ.ค.) */
+  tab = t; build = t === 'build'; view.setBuild(build); $('nav').innerHTML = NAV.map(([id, ic, nm, lk]) => { return `<div class="${tab === id ? 'on' : ''} ${lk ? 'lk' : ''}" data-tab="${id}"><b>${lk ? '🔒' : ic}</b>${nm}</div>` }).join('') + '<div class="navBack" data-back>✕</div><div class="navTog" data-tog><b class="o">✕</b><b class="c">☰</b><i class="nd"></i></div>'; $('nav').classList.toggle('hide', localStorage.getItem('kealeefarm_navmenu') === '0'); navBadge(); document.body.classList.toggle('navBar', build); /* เปิดร้าน = เต็มจอ + ปุ่ม ◀ กลับ ด้านล่าง · กลับฟาร์ม = ปุ่มกลมเล็ก (ผู้ออกแบบ 5 ธ.ค.) */
   $('buildBar').classList.toggle('on', build); if (!build) document.body.classList.remove('shopFull'); if (build) catalog(); else $('ghostBar').classList.remove('on'); hud();
 }
 /* เมนูปุ่มกลมเล็กล่างขวา กดซ่อนได้ (ผู้ออกแบบ 5 ธ.ค. · แบบเดียวกับแผนที่ผจญภัย) */
@@ -1214,7 +1214,7 @@ function achPop() {
   const side = `<div class="seg">${TB.map(([c, i, n]) => { const r = L.filter(a => inT(a, c)), dn = r.filter(a => AC.got(S, a)).length, rd = r.some(a => AC.ready(S, a));
     return `<div class="${achTab === c ? 'on' : ''}" data-at="${c}"><span class="si">${i}</span>${n}<small>${c === 'rdy' ? r.length : dn + '/' + r.length}</small>${rd ? '<i class="dot"></i>' : ''}</div>` }).join('')}</div>`;
   const list = L.filter(a => inT(a, achTab));
-  pop(`<h2>🏆 ความสำเร็จ</h2><div class="s" style="text-align:center;margin-bottom:6px">ทำครบแล้วกดรับ 💎 · 💎 ใช้เปิดไข่ที่ 🛒 ร้าน</div><div class="sbox">${side}<div class="sbody achl">${list.map(row).join('') || '<div class="s" style="padding:14px 6px;text-align:center">ยังไม่มีที่พร้อมรับ</div>'}</div></div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, ev => {
+  pop(`<h2>🏆 ความสำเร็จ</h2><div class="s" style="text-align:center;margin-bottom:6px">ทำครบแล้วกดรับ 💎 · 💎 ใช้เปิดไข่ที่ 🛒 ร้าน</div><div class="sbox">${side}<div class="sbody achl">${list.map(row).join('') || '<div class="s" style="padding:14px 6px;text-align:center">ยังไม่มีที่พร้อมรับ</div>'}</div></div><div class="wfx" data-x>✕</div>`, ev => {
     const t = ev.target.closest('[data-at]'); if (t) { achTab = t.dataset.at; return achPop() }
     const b = ev.target.closest('[data-ac]'); if (!b) return; const g = AC.claim(S, b.dataset.ac); if (!g) return toast('ยังทำไม่ครบ'); toast(`🏆 ได้ 💎${g}!`); after(); const sc = document.querySelector('.achl').scrollTop; achPop(); document.querySelector('.achl').scrollTop = sc });
 }
@@ -1244,7 +1244,7 @@ function petsPop(pg = petPage) { /* ผู้ออกแบบ 4 ธ.ค.: จ�
   const cards = list.slice(petPage * PET_PG, petPage * PET_PG + PET_PG).map(p => { const on = S.team.includes(p.id), B = BORDER[p.b || 0], cap = capOf(p), canUp = !isMaxUp(p) && sh(p.sp) >= UP_SHARD;
     return `<div class="it pit${on ? ' on' : ''}" data-pi="${p.id}" style="border-color:${B.col}">${on ? '<em class="tm">✓ ทีม</em>' : ''}${canUp ? '<em class="new">อัปได้</em>' : ''}<b>${pic(p.sp, 40)}${rtag(p.sp)}</b><div>${petName(p)}</div><small>Lv ${p.lv}/${cap}</small><small>${starTxt(p)} <span class="ppw">⚡${pw.get(p.id)}</span></small><i class="tbar"><i style="width:${Math.min(100, p.exp / petExpNeed(p.lv) * 100)}%"></i></i></div>` }).join('');
   pop(`<h2>🐾 สัตว์เลี้ยง <span class="s">ทีม ${S.team.length}/${TEAM} ${powTag(teamPow())}</span></h2><div class="btn sec albb" data-alb>📖 สมุดการ์ด ${CT.count(S)}/${SPECIES.length}${CT.canClaim(S) ? ' <em class="new">💎</em>' : ''}</div>${filt}${list.length ? `<div class="pgrid">${cards}</div><div class="pnav"><div class="btn ${petPage ? '' : 'off'}" data-pg="${petPage - 1}">◀</div><b>${petPage + 1} / ${pages}</b><div class="btn ${petPage < pages - 1 ? '' : 'off'}" data-pg="${petPage + 1}">▶</div></div>` : `<div class="s pempty">${all.length ? 'ไม่มีน้องที่ตรงตัวกรอง' : 'ยังไม่มีสัตว์'}</div>`}
-    <div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+    <div class="wfx" data-x>✕</div>`, e => {
     if (e.target.closest('[data-alb]')) return albumPop();
     const d = e.target.closest('[data-dd]'); if (d) { petDD = petDD === d.dataset.dd ? '' : d.dataset.dd; return petsPop() }
     const f = e.target.closest('[data-pf]'); if (f) { const [k, v] = f.dataset.pf.split(':'); petF[k] = k === 'up' || k === 'pw' ? +v : v; petDD = ''; return petsPop(0) }
@@ -1697,7 +1697,7 @@ function feedPop(id, back) { /* ป้อนจากคลัง: อาหา�
     <div style="max-height:52vh;overflow:auto">${food.length ? `<div class="s" style="margin:2px">🍳 อาหาร (EXP มาก)</div><div class="list">${food.map(f => row(f, S.food[f[0]])).join('')}</div>` : ''}
     ${raw.length ? `<div class="s" style="margin:8px 2px 2px">🥕 ผักดิบ (EXP น้อย · ทำอาหารที่ 🏚️ โรงครัว ได้ EXP มากกว่า)</div><div class="list">${raw.map(c => row(c, S.inv[c[0]])).join('')}</div>` : ''}
     ${food.length || raw.length ? '' : '<div class="s" style="text-align:center;margin:12px 0">ไม่มีอาหารปรุงแล้ว · ทำที่ 🏚️ โรงครัว หรือซื้อที่ 🛒 ร้าน<br>(ผักดิบไม่ให้ EXP · ใช้ป้อนเป็นพลังงานทำงาน)</div>'}</div>
-    <div class="btn big sec" data-back style="margin-top:10px">${back === null ? 'ปิด' : 'กลับ'}</div>`, e => {
+    ${back === null ? '<div class="wfx" data-back>✕</div>' : '<div class="btn big sec" data-back style="margin-top:10px">กลับ</div>'}`, e => {
     if (e.target.closest('[data-back]')) return back === null ? close() : goBack();
     const qp = e.target.closest('[data-qpin]'); if (qp) { const k = qp.dataset.qpin, l = qPins(); if (l.includes(k)) S.qfeed = l.filter(q => q !== k); else { if (l.length >= QMAX) return toast(`ปุ่มลัดเลือกได้ ${QMAX} อย่าง · แตะ ★ เพื่อเอาออกก่อน`); S.qfeed = [...l, k] } after(); return feedPop(id, back) }
     const r = e.target.closest('[data-food]'); if (!r) return; if (!((FOODS[r.dataset.food] ? S.food : S.inv)[r.dataset.food] > 0)) return toast('ไม่มีในคลัง'); if (full) return toast(`Lv 30 สูงสุดแล้ว`); const res = PL.feed(S, id, r.dataset.food); if (!res) return; after(); view.heart && view.heart(id); if (res.up) toast(`⭐ ${petName(p)} Lv ${res.lv}!`); if (res.pup) lvUp(res.pup); feedPop(id, back);
@@ -1712,7 +1712,7 @@ function toast(t) { const d = document.createElement('div'); d.textContent = t; 
 function sellPop() { /* 📦 ผู้ออกแบบ 8 ธ.ค.: ผักขายไม่ได้แล้ว · กล่องขายของ = ขายของอื่นในคลัง (ปลา วัตถุดิบ แร่ ฯลฯ) ทีละอย่าง */
   const have = Object.keys(S.inv).filter(k => S.inv[k] > 0 && F.canSell(k)).sort((a, b) => (!!ITEMS[a].card - !!ITEMS[b].card) || S.inv[b] * F.valOf(b) - S.inv[a] * F.valOf(a)).map(k => [k, ITEMS[k]]); /* v0.60.2 การ์ดจับภูตไว้ท้าย (ผู้เล่นใหม่เผลอขายการ์ดฟรี) */
   pop(`<h2>📦 กล่องขายของ</h2>${have.length ? `<div class="list" style="max-height:56vh;overflow:auto">${have.map(([k, c]) => `<div class="row tap${c.q ? ' q' + c.q : ''}" data-sell="${k}"><span class="ic">${c.ic}</span><div style="flex:1"><b>${c.name}${qTag(k)} ×${fmt(S.inv[k])}</b><div class="s">ชิ้นละ 🪙${F.valOf(k)}</div></div><b>›</b></div>`).join('')}</div>
-    <div class="s" style="text-align:center;margin-top:6px">แตะของเพื่อเลือกจำนวนที่จะขาย · 🥕 ผักขายไม่ได้ (ใช้ป้อนน้อง/ทำอาหาร)</div>` : '<div class="s" style="text-align:center;margin:14px 0">ยังไม่มีของให้ขาย · 🥕 ผักขายไม่ได้ (ใช้ป้อนน้อง/ทำอาหาร)</div>'}<div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, e => {
+    <div class="s" style="text-align:center;margin-top:6px">แตะของเพื่อเลือกจำนวนที่จะขาย · 🥕 ผักขายไม่ได้ (ใช้ป้อนน้อง/ทำอาหาร)</div>` : '<div class="s" style="text-align:center;margin:14px 0">ยังไม่มีของให้ขาย · 🥕 ผักขายไม่ได้ (ใช้ป้อนน้อง/ทำอาหาร)</div>'}<div class="wfx" data-x>✕</div>`, e => {
     const sl = e.target.closest('[data-sell]'); if (sl) return sellItemPop(sl.dataset.sell, sellPop) });
 }
 function housePop() {
@@ -1720,7 +1720,7 @@ function housePop() {
   pop(`<h2>🏡 บ้านของ ${esc(S.name)}</h2>
     <div class="row"><span class="ic">⭐</span><div style="flex:1"><b>ชาวสวน Lv ${S.lv}</b><div class="bar" style="margin-top:4px"><i style="width:${S.xp / xpNeed(S.lv) * 100}%"></i></div><div class="s">XP ${S.xp} / ${xpNeed(S.lv)} · ได้จากเก็บผัก เลี้ยงน้อง เคลียร์พื้นที่ สร้างของ</div></div></div>
     <div class="row"><span class="ic">🌾</span><div style="flex:1"><b>ขยายเกาะแล้ว ${F.expandN(S)} / ${F.EXPAND_MAX} ครั้ง</b><div class="s">${n ? (F.expandLock(S) ? `🔒 แปลงถัดไปขยายได้ที่ชาวสวน Lv ${F.expandLv(S)}` : `แปลงถัดไป: ${cost(n)} (🟩 ดินถม จาก 🏜️ โรงถมดิน) · เลือกทิศเองได้`) : 'ขยายครบแล้ว'}</div></div>${n && !F.expandLock(S) ? `<div class="btn" data-e>ขยาย</div>` : ''}</div>
-    <div class="btn big" data-x style="margin-top:10px">ปิด</div>`, e => { if (e.target.closest('[data-e]')) { close(); openExpand() } });
+    <div class="wfx" data-x>✕</div>`, e => { if (e.target.closest('[data-e]')) { close(); openExpand() } });
 }
 // ---------- ขยายฟาร์ม: เลือกแปลงจาก 8 ช่องรอบฟาร์ม (แปลงละ 12×12) ----------
 let expSel = null;
@@ -1737,7 +1737,7 @@ function drawExpand() {
     <div class="ecard">${expSel ? `<div style="display:flex;gap:10px;align-items:center"><span style="font-size:30px">🌳</span><div style="flex:1"><b style="font-size:16px">แปลงใหม่ · ทิศ${dir}</b><div class="s">มีหิน ต้นไม้ หญ้า ให้เคลียร์ · ก้อนใหญ่/ต้นใหญ่ใช้เวลานานแต่ได้ของเยอะ</div></div></div>
       <div style="display:flex;gap:8px;margin-top:10px"><div class="btn sec" data-ex="back" style="flex:1">ยกเลิก</div><div class="btn ${ok ? '' : 'off'}" data-ex="go" style="flex:2">ขยาย ${cost(c)}</div></div>${ok ? '' : `<div class="s" style="text-align:center;margin-top:6px;color:#c0503a">ดินถมไม่พอ · มี 🟩${S.inv.sod || 0} · ทำที่ 🏜️ โรงถมดิน (ดิน 🏜️ ได้จากการผจญภัย)</div>`}`
       : `<div style="text-align:center"><b>แตะแปลงที่มีกรอบ ＋ เพื่อเลือก</b><div class="s" style="margin-top:4px">แปลงนี้ใช้ ${cost(c)} · แปลงต่อไปใช้มากขึ้น</div></div>`}</div>
-    <div class="eback tap" data-ex="back"><b>◀</b>กลับ</div>`; /* ปุ่มกลับแถบล่างแบบเดียวกับร้าน (ผู้ออกแบบ 5 ธ.ค.) */
+    <div class="eback tap" data-ex="back">✕</div>`; /* ปุ่มกลับแถบล่างแบบเดียวกับร้าน (ผู้ออกแบบ 5 ธ.ค.) */
 }
 const DIRS = ['ตะวันตกเฉียงเหนือ', 'เหนือ', 'ตะวันออกเฉียงเหนือ', 'ตะวันตก', '', 'ตะวันออก', 'ตะวันตกเฉียงใต้', 'ใต้', 'ตะวันออกเฉียงใต้'];
 function onExpandTap(c) {
@@ -1803,7 +1803,7 @@ function granaryPop(tab = gTab, inHome = false, id = gId) {
   const gq = !inHome && F.granaries(S).find(q => q.id === gId) || null; if (gq) JB.tick(S, JB.siteOfObj(gq)); const again = () => granaryPop(gTab, inHome);
   const P = prodP(gq ? {} : { mx: r => CR.maxCook(S, r) }), list = CR.recipesOf('granary').filter(r => !CR.recipeLock(S, r));
   const body = cookT ? (list.length ? prodH(gq, list, P) : '<div class="s" style="padding:20px;text-align:center">ยังไม่มีเมนูที่ทำได้ · ปลูกผักให้ปลดล็อกก่อน</div>') : gBar('granary') + upRowOf(gq) + bagBody('granary');
-  pop(`<h2>${inHome ? '🍳 ครัว' : '🏚️ โรงครัว'}</h2><div class="gbody ${body.includes('pcards') ? 'pbody' : ''}">${body}</div><div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+  pop(`<h2>${inHome ? '🍳 ครัว' : '🏚️ โรงครัว'}</h2><div class="gbody ${body.includes('pcards') ? 'pbody' : ''}">${body}</div><div class="wfx" data-x>✕</div>`, e => {
     const t = e.target.closest('[data-gt]'); if (t) return granaryPop(t.dataset.gt);
     if (cookT && prodClick(e, gq, P, again)) return;
     const sc = e.target.closest('[data-sell]'); if (sc) return sellItemPop(sc.dataset.sell, () => granaryPop('bag'));
@@ -1853,14 +1853,14 @@ function bagPop(t = bagTab) {
   const TB = [['bag', '🎒', 'เป้'], ['all', '📦', 'ของทั้งหมด']];
   const side = `<div class="seg">${TB.map(([c, i, n]) => `<div class="${t === c ? 'on' : ''}" data-bt="${c}"><span class="si">${i}</span>${n}</div>`).join('')}</div>`;
   const body = t === 'bag' ? bagMini() : allBody();
-  pop(`<h2>🎒 ของของฉัน</h2><div class="sbox">${side}<div class="sbody">${body}</div></div><div class="btn big" data-x style="margin-top:10px">ปิด</div>`, e => {
+  pop(`<h2>🎒 ของของฉัน</h2><div class="sbox">${side}<div class="sbody">${body}</div></div><div class="wfx" data-x>✕</div>`, e => {
     const b = e.target.closest('[data-bt]'); if (b) return bagPop(b.dataset.bt);
     const f = e.target.closest('[data-bf]'); if (f) { bagF = f.dataset.bf; return bagPop('all') }
     if (bagMiniTap(e, () => bagPop(t))) return;
     const c = e.target.closest('[data-sell]'); if (c) sellItemPop(c.dataset.sell, () => bagPop(t)) }) }
 /* 🔨 สร้างของแต่งด้วยวัตถุดิบ (เดิมแท็บในคลัง · v0.72 อยู่ที่ร้าน → ตกแต่ง) */
 function makePop() { const l = Object.entries(BUILD).filter(([k, b]) => !b.fixed && F.canCraft(k) && !F.lockOf(S, b)).sort(([a], [b]) => F.canPay(S, F.matCost(b)) - F.canPay(S, F.matCost(a)));
-  pop(`<h2>🔨 สร้างด้วยวัตถุดิบ</h2><div class="cat" style="flex-wrap:wrap;justify-content:center;overflow-x:hidden;overflow-y:auto;max-height:58vh">${l.map(([k, b]) => { const c = F.matCost(k); return `<div class="it ${F.canPay(S, c) ? '' : 'poor'}" data-mk="${k}"><b>${bic(k)}</b><div>${b.name}</div><small>${cost(c)}</small><small>${b.w}×${b.d}</small></div>` }).join('') || '<div class="s" style="padding:14px 6px">ยังไม่มีของที่สร้างได้</div>'}</div><div class="s" style="text-align:center;margin-top:4px">ใช้วัตถุดิบล้วน ไม่ใช้เหรียญ · ปลดล็อกของใหม่ตามเลเวล/ซ่อมหมู่บ้าน</div><div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, e => {
+  pop(`<h2>🔨 สร้างด้วยวัตถุดิบ</h2><div class="cat" style="flex-wrap:wrap;justify-content:center;overflow-x:hidden;overflow-y:auto;max-height:58vh">${l.map(([k, b]) => { const c = F.matCost(k); return `<div class="it ${F.canPay(S, c) ? '' : 'poor'}" data-mk="${k}"><b>${bic(k)}</b><div>${b.name}</div><small>${cost(c)}</small><small>${b.w}×${b.d}</small></div>` }).join('') || '<div class="s" style="padding:14px 6px">ยังไม่มีของที่สร้างได้</div>'}</div><div class="s" style="text-align:center;margin-top:4px">ใช้วัตถุดิบล้วน ไม่ใช้เหรียญ · ปลดล็อกของใหม่ตามเลเวล/ซ่อมหมู่บ้าน</div><div class="wfx" data-x>✕</div>`, e => {
     const m = e.target.closest('[data-mk]'); if (m) { const k = m.dataset.mk, c = F.matCost(k); if (!F.canPay(S, c)) return toast('วัตถุดิบไม่พอ: ' + cost(c)); close(); bcat = 'deco'; nav('build'); gHow = 'mat'; const [x, z] = view.screenCenterTile(); view.setGhost({ k, x, z, r: 0 }); view.ghostTo(x, z); ghostBar(); return } }) }
 // ขายของในยุ้ง (ผู้ออกแบบ 6 ธ.ค.): เลื่อนเลือกจำนวน 0 ➡️ ที่มี · ผัก = ราคาขาย · วัตถุดิบ = MAT_VAL
 // 💎 ซื้อเศษด้วยเพชร (ผู้ออกแบบ 6 ธ.ค.): B 1 · R 5 · E 10 · L 15 ต่อชิ้น · น้องที่ยังไม่มี = เศษครบแลกได้ · มีแล้ว = ใช้อัปดาว
@@ -1942,7 +1942,7 @@ function settingsPop() {
     ${S && S.wk ? '' : '<!--'}<div class="row tap" data-s="auto"><span class="ic">🧑‍🌾</span><div style="flex:1"><b>ชาวสวนทำงานเอง</b><div class="s">เก็บผักที่สุก · เคลียร์หญ้า/หิน/ตอ · ตัดต้นไม้ · เดินเล่น</div></div><b>${S && S.noAuto ? 'ปิด' : 'เปิด'}</b></div>${S && S.wk ? '' : '-->'}
     <div class="row tap" data-s="acc"><span class="ic">${user ? '☁️' : '👤'}</span><div style="flex:1"><b>${user ? esc(user.name || 'บัญชี Google') : 'Guest'}</b><div class="s">${user ? 'เซฟบนคลาวด์ · แตะเพื่อออกจากระบบ' : 'เซฟอยู่บนเครื่องนี้ · แตะเพื่อไปหน้าเข้าสู่ระบบ'}</div></div><b>›</b></div>
     <div class="row tap" data-s="reset"><span class="ic">🗑️</span><div style="flex:1"><b style="color:#b0442e">ลบเซฟแล้วเริ่มใหม่</b></div><b>›</b></div>
-    <div class="s" style="text-align:center;margin-top:10px">KEALEE FARM v${VER} · เซฟอยู่บนเครื่องนี้เท่านั้น</div><div class="btn big" data-x style="margin-top:10px">ปิด</div>`, e => {
+    <div class="s" style="text-align:center;margin-top:10px">KEALEE FARM v${VER} · เซฟอยู่บนเครื่องนี้เท่านั้น</div><div class="wfx" data-x>✕</div>`, e => {
     const r = e.target.closest('[data-s]'); if (!r) return;
     if (r.dataset.s === 'auto') { S.noAuto = !S.noAuto ? 1 : 0; after(); toast(S.noAuto ? '🧑‍🌾 ชาวสวนพักงาน · แตะของเพื่อสั่งทีละอย่าง' : '🧑‍🌾 ชาวสวนทำงานเองแล้ว'); return settingsPop() }
     if (r.dataset.s === 'low') { low = !low; localStorage.setItem('kealeefarm_low', low ? '1' : '0'); location.reload() }
@@ -1981,7 +1981,7 @@ function homeHud() {
 }
 function homeShop() {
   const list = Object.entries(FURN).filter(([, f]) => !F.lockOf(S, f)), h = H.ensure(S);
-  pop(`<h2>🛋️ ของแต่งบ้าน</h2><div class="s" style="text-align:center;margin-bottom:6px">ซื้อแล้วเข้าคลังบ้าน → ✏️ จัดบ้าน เพื่อวาง · ตกแต่งอย่างเดียว</div><div class="list">${list.map(([k, f]) => `<div class="row" data-hb="${k}"><span class="ic">${fic(k)}</span><div style="flex:1"><b>${f.name}</b><div class="s">${f.w}×${f.d} ช่อง${f.walk ? ' · เดินทับได้' : ''}${h.store[k] ? ' · ในคลัง ' + h.store[k] : ''}</div></div><div class="btn ${S.inv.coin >= f.coin ? '' : 'off'}">🪙${f.coin}</div></div>`).join('')}</div><div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`,
+  pop(`<h2>🛋️ ของแต่งบ้าน</h2><div class="s" style="text-align:center;margin-bottom:6px">ซื้อแล้วเข้าคลังบ้าน → ✏️ จัดบ้าน เพื่อวาง · ตกแต่งอย่างเดียว</div><div class="list">${list.map(([k, f]) => `<div class="row" data-hb="${k}"><span class="ic">${fic(k)}</span><div style="flex:1"><b>${f.name}</b><div class="s">${f.w}×${f.d} ช่อง${f.walk ? ' · เดินทับได้' : ''}${h.store[k] ? ' · ในคลัง ' + h.store[k] : ''}</div></div><div class="btn ${S.inv.coin >= f.coin ? '' : 'off'}">🪙${f.coin}</div></div>`).join('')}</div><div class="wfx" data-x>✕</div>`,
     e => { const r = e.target.closest('[data-hb]'); if (!r) return; const k = r.dataset.hb; if (!H.buy(S, k)) return toast('🪙 เหรียญไม่พอ'); toast(`🛋️ ซื้อ${FURN[k].name}แล้ว · ไปที่ ✏️ จัดบ้าน เพื่อวาง`); after(); homeShop(); homeHud() });
 }
 function homeEditPress(o) { if (!o) return false; home.setGhost({ k: o.k, x: o.x, z: o.z, r: o.r || 0, moving: o }); homeHud(); return true }
@@ -2022,7 +2022,7 @@ function onLand(id) { wk.by = null; const k = 'L:' + id; if (gateId === k) retur
 function bfixPop(id) {
   const f = BFIX[id], c = BEL.canFix(S, id), have = Object.entries(f.cost).map(([k, v]) => { const n = S.inv[k] || 0; return `<span class="${n >= v ? '' : 'bad'}">${ITEMS[k].ic} ${fmt(n)}/${fmt(v)}</span>` }).join(' · ');
   pop(`<h2>🔨 ซ่อม${f.name}</h2><div style="font-size:44px;text-align:center">${f.ic}</div><div class="s" style="text-align:center">${f.gives}</div><div class="s bcost" style="text-align:center;margin-top:8px;font-weight:800">${have}</div>
-    <div class="btn big ${c.ok ? '' : 'off'}" data-bfix style="margin-top:10px">🔨 ซ่อมเลย</div><div class="btn big sec" data-x style="margin-top:6px">ปิด</div>`, e => {
+    <div class="btn big ${c.ok ? '' : 'off'}" data-bfix style="margin-top:10px">🔨 ซ่อมเลย</div><div class="wfx" data-x>✕</div>`, e => {
     if (!e.target.closest('[data-bfix]')) return; if (!BEL.repair(S, id)) return toast(c.why || 'ของไม่พอ'); close(); after(); view.sync(); toast(`✨ ซ่อม${f.name}แล้ว! ${f.gives}`); if (id === 'pier') setTimeout(() => wbPop('fish'), 600) });
 }
 /* 📖 สมุดปลา: จับได้ = เห็นชื่อ จำนวน เกรดดีสุด · ยังไม่เคย = ❔ · จับครั้งแรก = 💎 */
@@ -2030,7 +2030,7 @@ function bookPop() {
   const b = BEL.ensure(S), bk = b.book || {}, best = b.best || {}, all = Object.entries(FISH);
   const cells = all.map(([k, f]) => { const n = bk[k] || 0, rc = f.junk ? '#8a7a6a' : rarCol(f.rar), q = best[k] || 0;
     return `<div class="cell" style="border:3px solid ${n ? rc : '#d8ccb4'};${n ? '' : 'opacity:.55'}">${q ? `<i class="qb">${QUAL[q].ic}</i>` : ''}<span>${n ? f.ic : '❔'}</span><b>${n ? '×' + fmt(n) : ''}</b><small>${n ? f.name : '???'}<br><em style="font-style:normal;color:${rc};font-weight:800">${f.junk ? 'ของแปลก' : f.rar + (n ? '' : ` · 💎${BOOK_GEM[f.rar]}`)}</em></small></div>` }).join('');
-  pop(`<h2>📖 สมุดปลา</h2><div class="s" style="text-align:center">จับได้ ${BEL.bookN(S)}/${all.filter(([, f]) => !f.junk).length} ชนิด · ปลาชนิดใหม่ = 💎</div><div class="grid" style="margin-top:6px">${cells}</div><div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`);
+  pop(`<h2>📖 สมุดปลา</h2><div class="s" style="text-align:center">จับได้ ${BEL.bookN(S)}/${all.filter(([, f]) => !f.junk).length} ชนิด · ปลาชนิดใหม่ = 💎</div><div class="grid" style="margin-top:6px">${cells}</div><div class="wfx" data-x>✕</div>`);
 }
 // ---------- วนลูป ----------
 let last = performance.now(), saveT = 3, hudT = 0;
@@ -2065,14 +2065,14 @@ function healPick(i) { const q = BG.ensure(S).sl[i], team = teamPets(); if (!q |
   pop(`<h2>${f.ic} ป้อน${f.name}ให้ใคร?</h2><div class="s" style="text-align:center;margin-bottom:6px">ฟื้นเลือด +${Math.round(HEAL_FOOD[q.k] * 100)}% ❤️ · ในเป้ ×${q.n}</div>
     <div class="list">${team.map(p => { const h = IL.hp(S, p.id); return `<div class="row tap ${h >= 1 ? 'off' : ''}" data-hp="${p.id}"><span class="ic">${pic(p.sp, 30)}</span><div style="flex:1"><b>${SPECIES[p.sp].name} Lv ${p.lv}</b>
       <div class="bbar"><span>HP</span><i class="hp"><i style="width:${h * 100}%;background:${hpCol(h)}"></i></i><span>${Math.round(h * 100)}%</span></div></div>${h >= 1 ? '<span class="s">เต็ม</span>' : h <= 0 ? '<span class="s">หมดแรง</span>' : ''}</div>` }).join('')}</div>
-    <div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, e => { const a = e.target.closest('[data-hp]'); if (!a) return; const id = +a.dataset.hp || a.dataset.hp;
+    <div class="wfx" data-x>✕</div>`, e => { const a = e.target.closest('[data-hp]'); if (!a) return; const id = +a.dataset.hp || a.dataset.hp;
       if (IL.hp(S, id) >= 1) return toast('❤️ เลือดเต็มแล้ว'); const r = IL.healBag(S, [id], i); if (!r || r.why) return;
       const p = team.find(x => x.id === id); toast(`${f.ic} ${SPECIES[p.sp].name} ❤️ ${Math.round(r.hp * 100)}%`); save(S); after(); if (isl) islHud(); BG.ensure(S).sl[i] && BG.ensure(S).sl[i].k === r.k ? healPick(i) : close() }) }
 /* 🍲 อาหารในยุ้ง → ใส่เป้ (ไว้กินในเหมือง/นอกฟาร์ม) */
 function foodBagPop(k) { const f = FOODS[k], have = (S.food || {})[k] || 0; if (!have) return;
   pop(`<h2>🎒 ใส่${f.name}ลงเป้</h2><div style="text-align:center;font-size:40px">${f.ic}</div><div class="s" style="text-align:center">มีในคลัง ${fmt(have)} · ในเป้ ${fmt(BG.count(S, k))}<br>แตะอาหารบนแถบด่วน = กินทันที</div>
     <div style="display:flex;gap:6px;margin-top:10px">${[1, 5, 10].filter(n => n < have).map(n => `<div class="btn sec" data-fb="${n}" style="flex:1">+${n}</div>`).join('')}</div><div class="btn gold" data-fb="${have}" style="margin-top:6px">ใส่ทั้งหมด (${fmt(have)})</div>
-    <div class="btn big sec" data-x style="margin-top:10px">ปิด</div>`, e => { const b = e.target.closest('[data-fb]'); if (!b) return; const g = BG.fromStore(S, k, +b.dataset.fb); if (!g) return toast('🎒 เป้เต็ม'); toast(`🎒 ใส่เป้ ${g}${f.ic}`); after(); foodBagPop(k) }) }
+    <div class="wfx" data-x>✕</div>`, e => { const b = e.target.closest('[data-fb]'); if (!b) return; const g = BG.fromStore(S, k, +b.dataset.fb); if (!g) return toast('🎒 เป้เต็ม'); toast(`🎒 ใส่เป้ ${g}${f.ic}`); after(); foodBagPop(k) }) }
 const QB_MODES = ['island']; /* v0.46: เป้ = แถบด่วน ใช้นอกฟาร์มเท่านั้น */
 modal.addEventListener('click', e => { const f = e.target.closest('[data-fbag]'); if (f) foodBagPop(f.dataset.fbag) });
 function qbar() {
@@ -2096,7 +2096,7 @@ function bagFull(sel = -1) {
   const acts = farm ? `<div style="display:flex;gap:6px;margin-top:8px"><div class="btn ${b.sl.some(x => x && BG.inStore(S, x.k)) ? 'gold' : 'off'}" data-bstack style="flex:3">⇩ เทเข้าคลัง</div><div class="btn ${BG.used(S) ? 'sec' : 'off'}" data-bdump style="flex:2">เททั้งหมด</div></div>` : `<div class="s" style="text-align:center;margin-top:8px">กลับฟาร์มเพื่อย้ายของเข้า 🏚️ โรงครัว / 🏭 คลัง</div>`;
   const adv = Object.entries(IITEMS).filter(([id]) => (IL.items(S)[id] || 0) > 0), advH = adv.length ? `<div class="s" style="margin:8px 2px 4px;text-align:left">🧰 ของผจญภัย (ไม่กินช่อง · ใช้เปิดทางบนเกาะ)</div><div class="grid">${adv.map(([id, x]) => `<div class="cell"><span>${x.ic}</span><b>${x.t}</b><small>${IL.items(S)[id] > 1 ? '×' + IL.items(S)[id] : x.tool ? '🔧 ใช้ซ้ำได้' : ''}</small></div>`).join('')}</div>` : '';
   const up = nx ? `<div class="wrow" style="margin-top:8px"><b class="wic">🎒</b><div style="flex:1;text-align:left"><b>ขยายเป้เป็น ${nx.n} ช่อง</b><div class="s">🪙${fmt(nx.coin)}</div></div><div class="btn ${(S.inv.coin || 0) >= nx.coin ? 'gold' : 'off'}" data-bup>ขยาย</div></div>` : '';
-  pop(`<h2>🎒 เป้ <small class="s">${BG.used(S)}/${b.n} ช่อง</small></h2>${cats}${grid}${info}${acts}${advH}${up}${farm ? '<div class="btn big sec" data-bback style="margin-top:8px">↩ กลับ 🗄️ คลัง</div>' : ''}<div class="btn big sec" data-x style="margin-top:8px">ปิด</div>`, e => {
+  pop(`<h2>🎒 เป้ <small class="s">${BG.used(S)}/${b.n} ช่อง</small></h2>${cats}${grid}${info}${acts}${advH}${up}${farm ? '<div class="btn big sec" data-bback style="margin-top:8px">↩ กลับ 🗄️ คลัง</div>' : ''}<div class="wfx" data-x>✕</div>`, e => {
     const bc = e.target.closest('[data-bc]'); if (bc) { bagCat = bc.dataset.bc; return bagFull(-1) }
     const c = e.target.closest('[data-bs]'); if (c) { const i = +c.dataset.bs; if (bagSel >= 0 && bagSel !== i && b.sl[bagSel]) { BG.swap(S, bagSel, i); after(); return bagFull(-1) } return bagFull(b.sl[i] && bagSel !== i ? i : -1) }
     if (e.target.closest('[data-bback]')) return bagPop();
