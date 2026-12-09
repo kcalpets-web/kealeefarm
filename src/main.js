@@ -333,7 +333,7 @@ function exEnd() {
   let then = null;
   const html = res.ok ? `<h2>🏆 ผ่านด่าน ${SL.gNum(kid, n)}!</h2><div class="s" style="text-align:center">${why}</div><div class="sstar big" style="text-align:center">${starRow(res.stars)}</div>${cond}${rec.gain ? `<div class="s" style="text-align:center;margin:4px 0">⭐ +${rec.gain} ดาวใหม่</div>` : ''}
       <div class="s" style="margin:8px 2px 4px">ของที่ได้</div><div class="grid">${cells || '<div class="s">ไม่มี</div>'}</div>${extra}
-      <div style="display:flex;gap:8px;margin-top:10px"><div class="btn big off" data-rs="retry" style="flex:1">🔁 อีกครั้ง</div>${hasNext ? '<div class="btn big" data-rs="next" style="flex:1">ด่านถัดไป ▶</div>' : '<div class="btn big" data-x style="flex:1">แผนที่</div>'}</div>`
+      <div style="display:flex;gap:8px;margin-top:10px"><div class="btn big sec" data-rs="retry" style="flex:1">🔁 อีกครั้ง</div>${hasNext ? '<div class="btn big" data-rs="next" style="flex:1">ด่านถัดไป ▶</div>' : '<div class="btn big" data-x style="flex:1">แผนที่</div>'}</div>`
     : `<h2>${why || '😵 ไม่ผ่าน'}</h2><div class="s" style="text-align:center;margin:4px 0 8px">ยังไม่ชนะหัวหน้าด่าน · ได้ของ ${FAIL_PART * 100}% จากที่เก็บมา</div>${cond}
       <div class="s" style="margin:8px 2px 4px">ของที่ได้</div><div class="grid">${cells || '<div class="s" style="grid-column:1/-1;text-align:center">ไม่ได้อะไรเลย</div>'}</div>
       <div class="s" style="text-align:center;margin-top:6px">กลับไปฝึกน้องให้เก่งขึ้น หรือพาตัวที่ชนะทางธาตุมา</div>
@@ -584,7 +584,7 @@ function islNodePop(n) {
     ${!b && (it || FRAG_AT.includes(n)) ? `<div class="row" style="background:#fff3c8;margin-top:8px"><span class="ic">${it ? it.ic : '🗺️'}</span><div><b>ผ่านครั้งแรกได้ ${[it && `${it.ic} ${it.t}`, FRAG_AT.includes(n) && '🗺️ เศษแผนที่'].filter(Boolean).join(' + ')}</b><div class="s">${it ? 'ใช้เปิดทางไปด่านถัดไป' : ''}</div></div></div>` : ''}
     <div class="spow ${tp >= rp ? 'ok' : tp < rp * .8 ? 'bad' : 'mid'}"><div><small>ทีมเรา</small><b>⚔️${tp}</b></div><div><small>แนะนำ</small><b>⚡${rp}</b></div><span>${tp >= rp ? '✓ พร้อมสู้' : tp < rp * .8 ? '⚠️ ยากมาก' : 'สู้ได้ ลุ้นๆ'}</span></div>
     <div class="s" style="margin:8px 2px 4px">ทีม · ❤️ เลือดเต็มทุกครั้งที่เริ่มสู้</div><div style="display:flex;gap:6px;flex-wrap:wrap">${team}</div>
-    ${b >= 3 ? `<div class="btn big blue ${SL.canSweep(S, kid, n) ? '' : 'off'}" data-sw style="margin-top:10px">⚡ กวาด (ไม่ต้องสู้) · เหลือ ${SL.shardLeft(S, kid, n)}/${SHARD_WEEK} สัปดาห์นี้</div>` : ''}
+    ${b >= 3 ? `<div class="btn big ${SL.canSweep(S, kid, n) ? '' : 'off'}" data-sw style="margin-top:10px">⚡ กวาด (ไม่ต้องสู้) · เหลือ ${SL.shardLeft(S, kid, n)}/${SHARD_WEEK} สัปดาห์นี้</div>` : ''}
     <div style="display:flex;gap:8px;margin-top:12px"><div class="btn big" data-go style="flex:2">⚔️ สู้</div></div><div class="wfx" data-x>✕</div>`,
     e => { if (e.target.closest('[data-sw]')) { if (!SL.canSweep(S, kid, n)) return toast('ครบโควตาสัปดาห์นี้แล้ว'); sweepOne(kid, n); close(); islSync(); return }
       if (!e.target.closest('[data-go]')) return; close(); islFight(n) });
@@ -1003,7 +1003,7 @@ const gOff = (k, r) => { const [w, d] = F.dims(k, r); return [Math.floor((w - 1)
 let gHow = 'coin'; /* ของตกแต่ง: 'coin' = ซื้อจากร้าน · 'mat' = สร้างจาก 🎒 คลัง */
 function ghostBar() {
   const g = view.ghost; $('ghostBar').classList.toggle('on', !!g); $('buildBar').classList.toggle('on', build && !g); document.body.classList.toggle('shopFull', build && !g); if (!g) return;
-  $('ghostBar').innerHTML = `<div class="btn off" data-g="x">✕</div><div class="btn blue" data-g="r">⟳ หมุน</div>${g.moving ? '' : `<span class="s">${BUILD[g.k].name} · ${cost(F.costOf(g.k, gHow))}</span>`}<div class="btn" data-g="ok">✔ ${g.moving ? 'ย้าย' : 'วาง'}</div>`;
+  $('ghostBar').innerHTML = `<div class="btn sec" data-g="x">✕</div><div class="btn sec" data-g="r">⟳ หมุน</div>${g.moving ? '' : `<span class="s">${BUILD[g.k].name} · ${cost(F.costOf(g.k, gHow))}</span>`}<div class="btn" data-g="ok">✔ ${g.moving ? 'ย้าย' : 'วาง'}</div>`;
 }
 $('ghostBar').addEventListener('click', e => {
   const t = e.target.closest('[data-g]'); if (!t) return; const g = view.ghost; if (!g) return;
@@ -1063,11 +1063,11 @@ function layTap(x, z, o) {
 }
 function drawLay() {
   const g = view.ghost, inv = invList(), L = F.lays(S);
-  $('layUi').innerHTML = `<div class="etop"><span class="pill">✏️ จัดฟาร์ม</span><span style="display:flex;gap:6px"><span class="btn off" data-ly="cancel" style="padding:6px 12px">✕ ยกเลิก</span><span class="btn" data-ly="save" style="padding:6px 12px">✔ บันทึก</span></span></div>
+  $('layUi').innerHTML = `<div class="etop"><span class="pill">✏️ จัดฟาร์ม</span><span style="display:flex;gap:6px"><span class="btn sec" data-ly="cancel" style="padding:6px 12px">✕ ยกเลิก</span><span class="btn" data-ly="save" style="padding:6px 12px">✔ บันทึก</span></span></div>
     <div class="lslot">${L.list.map((_, i) => `<span class="ls${i === L.cur ? ' on' : ''}" data-ls="${i}">แบบ ${i + 1}</span>`).join('')}${F.layCost(S) ? `<span class="ls add" data-ly="buy">＋ ช่อง 🪙${fmt(F.layCost(S).coin)}</span>` : ''}</div>
     <div class="ltools"><span class="ls" data-ly="all">🧺 ยกออกหมด</span><span class="ls${ed.erase ? ' on' : ''}" data-ly="erase">🧽 โหมดเก็บ: ${ed.erase ? 'เปิด' : 'ปิด'}</span></div>
     <div class="lbar">${g ? `<div class="lgh"><b>${bic(g.k)} ${BUILD[g.k].name}</b><span class="s"> · ลากหรือแตะพื้นเพื่อย้าย</span>
-        <div style="display:flex;gap:6px;margin-top:6px"><div class="btn off" data-ly="x" style="flex:1">✕</div><div class="btn blue" data-ly="r" style="flex:1">⟳ หมุน</div><div class="btn blue" data-ly="st" style="flex:1.3">⬇️ ลงแถบ</div><div class="btn" data-ly="ok" style="flex:1.3">✔ วาง</div></div></div>`
+        <div style="display:flex;gap:6px;margin-top:6px"><div class="btn sec" data-ly="x" style="flex:1">✕</div><div class="btn sec" data-ly="r" style="flex:1">⟳ หมุน</div><div class="btn sec" data-ly="st" style="flex:1.3">⬇️ ลงแถบ</div><div class="btn" data-ly="ok" style="flex:1.3">✔ วาง</div></div></div>`
       : `<div class="s" style="text-align:center;margin-bottom:5px">${ed.erase ? 'แตะของในฟาร์ม = ยกลงแถบ' : 'กดค้างที่ของแล้วลากเพื่อย้าย · แตะ/ลากของในแถบขึ้นไปวาง'}</div>
       <div class="linv">${inv.length ? inv.map(([k, n]) => `<div class="it" data-un="${k}"><b>${bic(k)}</b><div>${BUILD[k].name}</div><small>×${n}</small></div>`).join('') : '<div class="s" style="padding:14px;width:100%;text-align:center">วางครบทุกชิ้นแล้ว ✨</div>'}</div>`}</div>`;
 }
@@ -1098,7 +1098,7 @@ function onBuildTap(x, z, o) {
   if (lay) return layTap(x, z, o);
   if (view.ghost) { view.ghostTo(x, z); return }
   if (!o || o.deb) return;
-  const B = BUILD[o.k]; pop(`<h2>${bic(o.k)} ${B.name}</h2><div style="display:flex;gap:8px;margin-top:12px"><div class="btn blue big" data-p="mv" style="flex:1">↔️ ย้าย</div>${B.fixed ? '' : `<div class="btn big" data-p="rm" style="flex:1">📦 เก็บคืน</div>`}</div>
+  const B = BUILD[o.k]; pop(`<h2>${bic(o.k)} ${B.name}</h2><div style="display:flex;gap:8px;margin-top:12px"><div class="btn big" data-p="mv" style="flex:1">↔️ ย้าย</div>${B.fixed ? '' : `<div class="btn big sec" data-p="rm" style="flex:1">📦 เก็บคืน</div>`}</div>
     <div class="s" style="text-align:center;margin-top:8px">${B.fixed ? 'ของนี้ย้ายได้แต่เก็บไม่ได้' : 'เก็บคืนได้ของกลับครบ' + (o.crop ? ' · ต้องเก็บผักก่อน' : '')}</div>`, e => {
     const p = e.target.closest('[data-p]'); if (!p) return; close();
     if (p.dataset.p === 'mv') { view.setGhost({ k: o.k, x: o.x, z: o.z, r: o.r, moving: o }); ghostBar() }
@@ -1580,7 +1580,7 @@ function wildPop(o) { const b = BUILD[o.k], lv = F.wildNeed(S, o), c = b.cost ||
   pop(`<h2>${b.name}</h2><div style="text-align:center"><div class="wicon">${bic(o.k)}</div>
     <div class="s" style="margin:6px 0">${WILD_TXT[o.k] || ''}</div>
     ${lv ? `<div class="wlock">🔒 ปลดที่ชาวสวน Lv ${lv} <small>(ตอนนี้ Lv ${S.lv})</small></div>` : `<div class="s">เถาวัลย์ปกคลุมอยู่ · ถางแล้วใช้งานได้ทันที</div><div class="s" style="margin-top:4px">ค่าถาง ${costH(c)}</div>`}
-    ${lv ? '' : `<div class="btn big ${ok ? 'green' : 'off'}" data-wclear style="margin-top:10px">🪓 ถางเถาวัลย์</div>`}</div><div class="wfx" data-x>✕</div>`, e => {
+    ${lv ? '' : `<div class="btn big ${ok ? '' : 'off'}" data-wclear style="margin-top:10px">🪓 ถางเถาวัลย์</div>`}</div><div class="wfx" data-x>✕</div>`, e => {
     if (!e.target.closest('[data-wclear]')) return; const r = F.clearWild(S, o.id); if (!r.o) return toast(r.poor ? 'ของไม่พอ: ' + cost(c) : r.why);
     sfx('pop'); close(); view.sync && view.sync(); view.clearFx && view.clearFx(o); toast(`🌿 ถาง${b.name}แล้ว · ใช้งานได้!`); after(); hud(); if (r.up) lvUp(r.up) }) }
 function omenu(btns) { gateEl = document.createElement('div'); gateEl.className = 'omenu';
@@ -1998,13 +1998,13 @@ function homeHud() {
   let top = `<div class="atop"><span class="pill tap" data-hv="exit">🚪 ออกจากบ้าน</span><span class="pill">🪙 ${fmt(S.inv.coin)}</span></div>`, bot;
   if (hmode === 'edit') {
     top = `<div class="atop"><span class="pill">✏️ จัดบ้าน</span><span class="btn" data-hv="done" style="padding:6px 14px">✔ เสร็จ</span></div>`;
-    bot = `<div class="lbar">${g ? `<div><b>${fic(g.k)} ${FURN[g.k].name}</b><span class="s"> · ลากหรือแตะพื้นเพื่อย้าย</span><div style="display:flex;gap:6px;margin-top:6px"><div class="btn off" data-hv="x" style="flex:1">✕</div><div class="btn blue" data-hv="r" style="flex:1">⟳ หมุน</div><div class="btn blue" data-hv="st" style="flex:1.3">⬇️ เก็บ</div><div class="btn" data-hv="ok" style="flex:1.3">✔ วาง</div></div></div>`
+    bot = `<div class="lbar">${g ? `<div><b>${fic(g.k)} ${FURN[g.k].name}</b><span class="s"> · ลากหรือแตะพื้นเพื่อย้าย</span><div style="display:flex;gap:6px;margin-top:6px"><div class="btn sec" data-hv="x" style="flex:1">✕</div><div class="btn sec" data-hv="r" style="flex:1">⟳ หมุน</div><div class="btn sec" data-hv="st" style="flex:1.3">⬇️ เก็บ</div><div class="btn" data-hv="ok" style="flex:1.3">✔ วาง</div></div></div>`
       : `<div class="s" style="text-align:center;margin-bottom:5px">กดค้างที่ของแล้วลากเพื่อย้าย · แตะของในแถบเพื่อวาง · ช่องประตูวางของไม่ได้</div><div class="linv">${st.length ? st.map(([k, n]) => `<div class="it" data-hun="${k}"><b>${fic(k)}</b><div>${FURN[k].name}</div><small>×${n}</small></div>`).join('') : '<div class="s" style="padding:14px;width:100%;text-align:center">ไม่มีของในคลังบ้าน · ซื้อได้ที่ 🛋️ ร้าน</div>'}</div>`}</div>`;
   } else if (hmode === 'room') {
     const n = H.nextRoom(S), l = H.roomLock(S);
-    top = `<div class="atop"><span class="pill">➕ ต่อเติมห้อง (${H.ensure(S).rooms.length} ห้อง)</span><span class="btn off" data-hv="rdone" style="padding:6px 14px">✕ ปิด</span></div>`;
+    top = `<div class="atop"><span class="pill">➕ ต่อเติมห้อง (${H.ensure(S).rooms.length} ห้อง)</span><span class="btn sec" data-hv="rdone" style="padding:6px 14px">✕ ปิด</span></div>`;
     bot = `<div class="lbar" style="text-align:center">${!n ? '<b>ต่อเติมครบทุกห้องที่มีตอนนี้แล้ว ✨</b><div class="s">ห้องเพิ่มเติมจะมาในอัปเดตถัดไป</div>' : l && l.lv ? `<b>🔒 ห้องถัดไปปลดล็อกที่ชาวสวน Lv ${l.lv}</b><div class="s">ได้เลเวลจากปลูกผัก · เลี้ยงน้อง</div>` : `<b>ห้องถัดไป: ${cost(n.cost)}</b><div class="s">แตะช่องสีเขียวที่ติดกับห้องเดิมเพื่อต่อเติม</div>`}</div>`;
-  } else bot = `<div class="abot"><div class="btn big" data-hv="shop" style="flex:1">🛋️ ร้าน</div><div class="btn big blue" data-hv="edit" style="flex:1">✏️ จัดบ้าน</div><div class="btn big blue" data-hv="room" style="flex:1">➕ ต่อห้อง</div></div>`;
+  } else bot = `<div class="abot"><div class="btn big" data-hv="shop" style="flex:1">🛋️ ร้าน</div><div class="btn big" data-hv="edit" style="flex:1">✏️ จัดบ้าน</div><div class="btn big" data-hv="room" style="flex:1">➕ ต่อห้อง</div></div>`;
   $('homeHud').innerHTML = top + bot;
 }
 function homeShop() {
@@ -2120,7 +2120,7 @@ function bagFull(sel = -1) {
   if (bagCat !== 'all' && !BG.catN(S, bagCat)) bagCat = 'all'; const showI = x => bagCat === 'all' || (x && BG.catOf(x.k) === bagCat);
   const cats = `<div class="bcats">${BG.CATS.map(([c, ic, t]) => { const n = BG.catN(S, c); return c !== 'all' && !n ? '' : `<div class="${bagCat === c ? 'on' : ''}" data-bc="${c}">${ic} ${t}${c === 'all' ? '' : ` <small>${n}</small>`}</div>` }).join('')}</div>`;
   const grid = `<div class="bgrid">${b.sl.map((x, i) => showI(x) ? `<div class="qs${x ? '' : ' e'}${i === bagSel ? ' sel' : ''}${i < BG.BAG.quick ? ' qk' : ''}" data-bs="${i}">${slotH(x)}</div>` : '').join('')}</div>`;
-  const info = q ? `<div class="wrow" style="margin-top:8px"><b class="wic">${it ? it.ic : '❔'}</b><div style="flex:1;text-align:left"><b>${it ? it.name : q.k}${qTag(q.k)}</b><div class="s">${fmt(q.n)} ชิ้น · แตะช่องอื่นเพื่อสลับ/รวมกอง</div></div>${mode === 'island' && HEAL_FOOD[q.k] ? '<div class="btn blue" data-buse style="flex:none">ป้อน</div>' : ''}${BG.sellable(q.k) ? '<div class="btn gold" data-bsell style="flex:none">🪙 ขาย</div>' : ''}<div class="btn ${bagDrop === bagSel ? 'red' : 'sec'}" data-bdrop style="flex:none">${bagDrop === bagSel ? 'ทิ้งเลย?' : '🗑️'}</div>${farm ? `<div class="btn gold" data-bin style="flex:none">เข้าคลัง</div>` : ''}</div>` : `<div class="s" style="text-align:center;margin-top:8px">แตะช่องเพื่อเลือก · 10 ช่องแรก (ขอบเขียว) = แถบด่วน</div>`;
+  const info = q ? `<div class="wrow" style="margin-top:8px"><b class="wic">${it ? it.ic : '❔'}</b><div style="flex:1;text-align:left"><b>${it ? it.name : q.k}${qTag(q.k)}</b><div class="s">${fmt(q.n)} ชิ้น · แตะช่องอื่นเพื่อสลับ/รวมกอง</div></div>${mode === 'island' && HEAL_FOOD[q.k] ? '<div class="btn" data-buse style="flex:none">ป้อน</div>' : ''}${BG.sellable(q.k) ? '<div class="btn gold" data-bsell style="flex:none">🪙 ขาย</div>' : ''}<div class="btn ${bagDrop === bagSel ? 'red' : 'sec'}" data-bdrop style="flex:none">${bagDrop === bagSel ? 'ทิ้งเลย?' : '🗑️'}</div>${farm ? `<div class="btn gold" data-bin style="flex:none">เข้าคลัง</div>` : ''}</div>` : `<div class="s" style="text-align:center;margin-top:8px">แตะช่องเพื่อเลือก · 10 ช่องแรก (ขอบเขียว) = แถบด่วน</div>`;
   const acts = farm ? `<div style="display:flex;gap:6px;margin-top:8px"><div class="btn ${b.sl.some(x => x && BG.inStore(S, x.k)) ? 'gold' : 'off'}" data-bstack style="flex:3">⇩ เทเข้าคลัง</div><div class="btn ${BG.used(S) ? 'sec' : 'off'}" data-bdump style="flex:2">เททั้งหมด</div></div>` : `<div class="s" style="text-align:center;margin-top:8px">กลับฟาร์มเพื่อย้ายของเข้า 🏚️ โรงครัว / 🏭 คลัง</div>`;
   const adv = Object.entries(IITEMS).filter(([id]) => (IL.items(S)[id] || 0) > 0), advH = adv.length ? `<div class="s" style="margin:8px 2px 4px;text-align:left">🧰 ของผจญภัย (ไม่กินช่อง · ใช้เปิดทางบนเกาะ)</div><div class="grid">${adv.map(([id, x]) => `<div class="cell"><span>${x.ic}</span><b>${x.t}</b><small>${IL.items(S)[id] > 1 ? '×' + IL.items(S)[id] : x.tool ? '🔧 ใช้ซ้ำได้' : ''}</small></div>`).join('')}</div>` : '';
   const up = nx ? `<div class="wrow" style="margin-top:8px"><b class="wic">🎒</b><div style="flex:1;text-align:left"><b>ขยายเป้เป็น ${nx.n} ช่อง</b><div class="s">🪙${fmt(nx.coin)}</div></div><div class="btn ${(S.inv.coin || 0) >= nx.coin ? 'gold' : 'off'}" data-bup>ขยาย</div></div>` : '';
