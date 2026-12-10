@@ -64,9 +64,9 @@ export function wildNeed(s, o) { const b = BUILD[o.k]; if (!o.wild) return null;
 export function ensureSites(s) { pruneWild(s); let n = 0; for (const k of SITES) { if (!BUILD[k]) continue; const [x, z] = SITE_AT[k] || [0, 4];
     while (s.objs.filter(o => o.k === k).length + ((s.store || {})[k] || 0) < siteWant(s, k)) { const o = addFree(s, k, x, z); if (!o) break; o.wild = 1; n++ } }
   return n }
-/* ถางที่รก: จ่ายค่าถาง → ใช้งานได้ · คืน {o, up} หรือ {why, lv} */
+/* ถางที่รก (ฟรี): ถึงเลเวล → ใช้งานได้ · คืน {o, up} หรือ {why, lv} */
 export function clearWild(s, id) { const o = s.objs.find(q => q.id === id); if (!o || !o.wild) return { why: 'ไม่ได้รก' }; const lv = wildNeed(s, o); if (lv) return { why: `ปลดที่ชาวสวน Lv ${lv}`, lv };
-  const c = BUILD[o.k].cost || {}; if (!pay(s, c)) return { why: 'ของไม่พอ', poor: 1 }; delete o.wild; o.paid = c; stat(s, 'built_' + o.k); stat(s, 'cleared'); const up = gainXp(s, 1); ensureSites(s); return { o, up } }
+  delete o.wild; o.paid = {}; /* v0.77 ผู้ออกแบบ 10 ธ.ค.: ถึงเลเวล = ถางฟรี ไม่ต้องจ่าย */ stat(s, 'built_' + o.k); stat(s, 'cleared'); const up = gainXp(s, 1); ensureSites(s); return { o, up } }
 /* เซฟเก่า: ที่ทำงานเกิน → คืนค่าสร้าง (เก็บหลังที่ขั้นสูงสุด · ของค้างคืนคลัง · น้องกลับ) · ที่ยังไม่มี → วางสภาพรก · ที่มีอยู่แล้วใช้ต่อได้แม้เลเวลยังไม่ถึง */
 export function migSites(s) { if (s.sitev) return 0; s.sitev = 1; let n = 0; s.store = s.store || {};
   for (const k of SITES) { if (!BUILD[k]) continue; const m = k === 'field' ? Math.max(1, maxOf(s, k)) : 1;

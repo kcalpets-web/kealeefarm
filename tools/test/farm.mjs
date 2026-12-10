@@ -7,8 +7,7 @@ let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } e
 const s = F.newFarm('ทดสอบ', { skin: 0, hair: 0, outfit: 0 }, rnd);
 ok(s.objs.filter(o => o.k === 'field').length === 1 && s.objs.filter(o => o.k === 'field' && !o.wild).length === 1 && !s.objs.some(o => o.k === 'plot' || o.k === 'cold' || o.k === 'pen') && ['mill', 'cardbench', 'granary', 'shed', 'furnace'].every(k => s.objs.filter(o => o.k === k && o.wild).length === 1) && s.debris.length === 22 + 5 * 10 && s.chunks.length === 6, '🌿 v0.70 เริ่ม: แปลงใช้ได้ 1 (v0.77 ไม่มีแปลงรกล่วงหน้า) · ที่ทำงานอย่างละ 1 สภาพรก · สิ่งกีดขวาง 22 + 50 · v0.71 เกาะ 2×3 แปลง');
 const occ = F.occupancy(s); ok(occ.size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.debris.length, 'ไม่มีของซ้อนกัน');
-{ /* 🌿 v0.70 ถางที่ทำงาน */ const w = s.objs.find(o => o.k === 'mill'), c0 = s.inv.coin; ok(F.wildNeed(s, w) === null && F.clearWild(s, w.id).poor && w.wild, 'โรงไม้ Lv 1 ถางได้ แต่เงินไม่พอ');
-  s.inv.coin += 500; ok(F.clearWild(s, w.id).o && !w.wild && s.inv.coin === c0, 'จ่าย 🪙500 ถางโรงไม้ → ใช้ได้');
+{ /* 🌿 v0.70 ถางที่ทำงาน */ const w = s.objs.find(o => o.k === 'mill'), c0 = s.inv.coin; s.inv.coin = 0; ok(F.wildNeed(s, w) === null && F.clearWild(s, w.id).o && !w.wild && s.inv.coin === 0, 'v0.77 ถึงเลเวล = ถางฟรี (ไม่มีเงินก็ถางได้)'); s.inv.coin = c0;
   const g = s.objs.find(o => o.k === 'granary'), sh = s.objs.find(o => o.k === 'shed');
   ok(F.wildNeed(s, g) === 2 && F.wildNeed(s, sh) === 3 && F.clearWild(s, g.id).lv === 2, 'หม้อ Lv 2 · โรงงาน Lv 3');
   ok(!F.place(s, 'mill', ...F.nearFree(s, 'mill', 2, 2, 0), 0) && !F.canStore(w) && !F.remove(s, w.id), 'ที่ทำงานสร้างเพิ่ม/เก็บ/ขายไม่ได้');

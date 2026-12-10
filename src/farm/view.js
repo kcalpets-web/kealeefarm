@@ -386,8 +386,31 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     if (seaP) { for (let i = 0; i < seaP.count; i++) seaP.setZ(i, Math.sin(T * 1.3 + sph[i]) * .04); seaP.needsUpdate = true } if (boat) { boat.position.y = .05 + Math.sin(T * 1.5) * .04; boat.rotation.z = Math.sin(T * 1.1) * .02 } /* 🌊 คลื่น */
     if ((cropT -= dt) <= 0) { cropT = .5; sync() }
     placeTools();
-    if ((badgeT -= dt) <= 0 || moving) { badgeT = .1; updBadges(now) } sparkAnim(T);
+    if ((badgeT -= dt) <= 0 || moving) { badgeT = .1; updBadges(now) } sparkAnim(T); clrTick(dt);
   }
+  /* 🌿 v0.77 อนิเมชันถาง (ผู้ออกแบบ 10 ธ.ค. · แบบซ่อมบนเกาะ): กล้องเลื่อนไปหา → เถาวัลย์สั่น ใบไม้ปลิว → swap() ถางจริง → อาคารเด้งขึ้น + ประกาย
+     clearAnim(o, swap, cap) → Promise · clearSkip() = เร่งจบ (แตะข้าม) */
+  const PG = new THREE.BoxGeometry(1, 1, 1), parts = []; let clr = null, pop = null, clrSkip = false;
+  function spark(x, y, z, vx, vy, vz, c, life, g, sz) { const m = new THREE.Mesh(PG, new THREE.MeshBasicMaterial({ color: c, transparent: true })); m.position.set(x, y, z); m.scale.setScalar(sz); m.rotation.set(Math.random() * 3, Math.random() * 3, 0); scene.add(m); parts.push({ m, v: new THREE.Vector3(vx, vy, vz), life, g, t: 0 }) }
+  const RN = k => (Math.random() - .5) * 2 * k, pick = a => a[Math.floor(Math.random() * a.length)], back = u => { const c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2) };
+  const LEAF = [0x5fa83a, 0x7cc44a, 0x3f8a2e, 0x9ad86a, 0x8a5a30, 0xb07a44];
+  function clrTick(dt) {
+    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t += dt; p.v.y += p.g * dt; p.v.multiplyScalar(1 - Math.min(.5, dt * 1.2)); p.m.position.addScaledVector(p.v, dt); p.m.rotation.x += dt * 6; p.m.rotation.z += dt * 4; p.m.material.opacity = Math.max(0, 1 - p.t / p.life); if (p.t >= p.life) { scene.remove(p.m); p.m.material.dispose(); parts.splice(i, 1) } }
+    if (clr) { clr.t += dt; const n = nodes.get(clr.o.id), [cx, cz] = center(clr.o), k = Math.min(1, clr.t / 1.2); if (n) { n.g.position.x = cx + Math.sin(clr.t * 48) * .05 * (.4 + k); n.g.rotation.z = Math.sin(clr.t * 29) * .03 * (.4 + k); n.g.scale.setScalar(1 + .04 * Math.sin(clr.t * 20)) }
+      if ((clr.e -= dt) <= 0) { clr.e = .12; const [w, d] = F.dims(clr.o.k, clr.o.r); for (let i = 0; i < 5; i++) spark(cx + RN(w / 2), .4 + Math.random() * 1.2, cz + RN(d / 2), RN(1.6), 1.5 + Math.random() * 2, RN(1.6), pick(LEAF), 1.1, -5, .1 + Math.random() * .08) } }
+    if (pop) { pop.t += dt; const n = nodes.get(pop.id), u = Math.min(1, pop.t / .5); if (n) n.g.scale.setScalar(.15 + .85 * back(u)); if (u >= 1) pop = null }
+  }
+  function clearAnim(o, swap, cap = () => {}) {
+    clrSkip = false; const [cx, cz] = center(o), z0 = zoom, wait = sec => new Promise(r => { const t0 = performance.now(), f = () => clrSkip || performance.now() - t0 >= sec * 1e3 ? r() : setTimeout(f, 30); f() });
+    return (async () => {
+      free = true; camT.set(cx, 0, cz + .3); zoom = Math.max(ZMIN, Math.min(zoom, .7)); cap(0); await wait(.5);
+      clr = { o, t: 0, e: 0 }; await wait(1.4); const n0 = nodes.get(o.id); clr = null; if (n0) { n0.g.position.x = cx; n0.g.rotation.z = 0; n0.g.scale.setScalar(1) }
+      const [w, d] = F.dims(o.k, o.r); for (let i = 0; i < 40; i++) { const a = Math.random() * 6.283; spark(cx + Math.cos(a) * w * .3, .5 + Math.random(), cz + Math.sin(a) * d * .3, Math.cos(a) * (2 + Math.random() * 2.5), 2 + Math.random() * 3, Math.sin(a) * (2 + Math.random() * 2.5), pick(LEAF), 1.4, -6, .12 + Math.random() * .1) }
+      swap(); pop = { id: o.id, t: 0 }; const n = nodes.get(o.id); if (n) n.g.scale.setScalar(.15);
+      for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283; spark(cx + Math.cos(a) * w * .55, .2, cz + Math.sin(a) * d * .55, Math.cos(a) * 2.4, 1 + Math.random() * 1.4, Math.sin(a) * 2.4, i % 3 ? 0xffffff : 0xfff2a0, .8, -2, .09) }
+      for (let i = 0; i < 18; i++) spark(cx + RN(w * .4), 1 + Math.random() * 1.5, cz + RN(d * .4), RN(1.2), 2 + Math.random() * 2, RN(1.2), pick([0xffd84a, 0xfff2a0, 0xff9ad0, 0x9af07a]), 1.5, -3, .09);
+      efx.play('levelUp', new THREE.Vector3(cx, 0, cz), 1.8); cap(1); await wait(2.2);
+      if (pop) { const m = nodes.get(o.id); if (m) m.g.scale.setScalar(1); pop = null } zoom = z0; free = false })() }
   function resize(w, h) { cam.aspect = w / h; cam.updateProjectionMatrix() }
   function render() { renderer.render(scene, cam) }
   return {
@@ -396,6 +419,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
     setBuild, setGhost, ghostTo, ghostRotate, get ghost() { return ghost }, screenCenterTile, tileAt: (x, y) => groundAt(x, y),
     toScreen, nodePos: o => center(o), farmerPos: () => [pos.x, pos.y], clearFx: o => { const [x, z] = center(o); efx.play('levelUp', new THREE.Vector3(x, 0, z), 1.8) }, lvFx: () => efx.play('levelUp', new THREE.Vector3(pos.x, 0, pos.y), 1.3), farmerTile: () => [Math.floor(pos.x), Math.floor(pos.y)], petCount: () => petObjs.length, holdPet: (id, on) => { for (const q of petObjs) q.hold = on && q.id === id; const q = petObjs.find(q => q.id === id); if (q && on) q.o.rotation.y = Math.atan2(cam.position.x - q.p.x, cam.position.z - q.p.y) }, gateAt: o => { const [cx, cz] = center(o); return local(o, cx, cz, 0, F.dims(o.k, 0)[1] / 2) } /* ตำแหน่งประตูหน้า คอก/บ้าน (โลก) */, petScreen: id => { const q = petObjs.find(q => q.id === id); return q && toScreen(q.p.x, .35, q.p.y) }, petsOut: () => petObjs.filter(q => q.box.out).map(q => q.id), heart: id => { const q = petObjs.find(q => q.id === id); if (!q) return; q.hop = .5; const [x, y] = toScreen(q.p.x, 1, q.p.y), d = document.createElement('div'); d.className = 'pop'; d.textContent = '💗'; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) }, teleport: (x, z) => { pos.set(x, z); path = null; free = false },
     pop: (o, txt) => { const [cx, cz] = center(o), [x, y] = toScreen(cx, 1.1, cz), d = document.createElement('div'); d.className = 'pop'; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; overlay.appendChild(d); setTimeout(() => d.remove(), 1100) },
+    clearAnim, clearSkip: () => { clrSkip = true }, get clearing() { return !!clr || !!pop },
     lookAt: (x, z, zm) => { camT.x = x; camT.z = z; if (zm) zoom = zm; free = true },
     landPos: id => landAt[id], landIds: () => Object.keys(landAt),
     potEat: id => { const q = petObjs.find(q => q.id === id && q.work), o = S().objs.find(o => o.k === 'granary'); if (!q || !o || q.trip) return false; const [cx, cz] = center(o), W = q.work, a = Math.atan2(W.x - cx, W.z - cz), x = cx + Math.sin(a) * 1.35, z = cz + Math.cos(a) * 1.35; q.trip = { t: 0, x, z, cx, cz, d: Math.min(8, Math.max(1.2, Math.hypot(x - W.x, z - W.z) / 2.6)) }; return true }, /* 🍲 น้องเดินมากินที่หม้อ */

@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.76.7';
+export const VER = '0.76.8';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // (เดิม) MAX_R = รัศมีตาราง 3×3
@@ -183,7 +183,7 @@ export const QUESTS = [
   { id: 'lv4', t: 'ชาวสวนถึง Lv 4', tip: 'Lv 3 เปิด 🏭 แปรรูป · Lv 4 เปิด 🎣 ท่าน้ำ · ทำงานในฟาร์ม/ผจญภัยเพื่อเก็บ EXP', ok: s => s.lv >= 4, give: { coin: 100 }, auto: 1 },
   { id: 'egg', t: '🥚 เปิดไข่ได้น้องเพิ่ม', tip: 'น้องทุกตัวมีงานแล้ว · 🛒 ร้าน → ไข่ → 💎10 (ไข่หายาก) · น้องใหม่เข้าทีมก่อน เลือกไป 🏭 ได้เลย', ok: s => n(s, 'egg') >= 1 || (s.pets || []).length >= 4, give: { coin: 50 }, go: { nav: 'build', cat: 'egg', sel: '[data-e1="egg"]' }, auto: 1 },
   { id: 'proc', t: '🏭 แปรรูปวัตถุดิบ 1 ชิ้น', tip: 'Lv 3 · ถาง 🏭 โรงงานและคลัง → ใส่น้อง → เลือกสูตร (เช่น ไม้แผ่น)', ok: s => n(s, 'proc') >= 1, give: { coin: 50 }, go: { obj: 'shed' }, auto: 1 },
-  { id: 'cardbench', t: '🃏 ถางโต๊ะทำการ์ด', tip: 'แตะโต๊ะทำการ์ดที่รก (ลูกศรชี้) → ถาง · ใช้ 🪙800', ok: s => s.objs.some(o => o.k === 'cardbench' && !o.wild), give: { coin: 100 }, go: { obj: 'cardbench', wild: 1 }, auto: 1 },
+  { id: 'cardbench', t: '🃏 ถางโต๊ะทำการ์ด', tip: 'แตะโต๊ะทำการ์ดที่รก (ลูกศรชี้) → ถาง (ฟรี)', ok: s => s.objs.some(o => o.k === 'cardbench' && !o.wild), give: { coin: 100 }, go: { obj: 'cardbench', wild: 1 }, auto: 1 },
   /* 🏖️ ชายหาด */
   { id: 'beach', t: '🏖️ ไปดูท่าน้ำริมหาด', tip: 'แตะท่าน้ำริมเกาะ (ลูกศรชี้)', ok: s => n(s, 'beach') >= 1, give: { coin: 30 }, go: { land: 'pier' }, auto: 1 },
   { id: 'pierfix', t: '🔨 ซ่อมท่าน้ำริมหาด', tip: 'แตะท่าน้ำริมเกาะ → 🔨 ซ่อม', ok: s => ((s.beach || {}).fix || []).includes('pier'), give: { coin: 50 }, go: { land: 'pier' }, auto: 1 },

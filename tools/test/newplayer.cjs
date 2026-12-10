@@ -30,7 +30,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [], log = [], notes = [];
   await shot('farm-start'); console.log(JSON.stringify(await st()));
   /* debug: ส่งออกฟังก์ชันให้ขั้นต่อไป */
   global.H = { p, W, ev, modal, shot, tap, st, skip, closeAll, claim, objScr, tapObj, tapDeb, arrow, errs, log, notes };
-  try { await require(path.join(__dirname, 'np', 'steps.cjs'))(global.H) } catch (e) { errs.push('สคริปต์หยุด: ' + e.message.split('\n')[0]); await p.screenshot({ path: `${OUT}/zz-stop.png` }) }
+  try { await require(path.join(__dirname, 'np', 'steps.cjs'))(global.H) } catch (e) { errs.push('สคริปต์หยุด: ' + e.message.split('\n')[0] + ' @ ' + ((e.stack || '').match(/steps\d*\.cjs:\d+/g) || []).join(' ')); await p.screenshot({ path: `${OUT}/zz-stop.png` }) }
   fs.writeFileSync(`${OUT}/log.txt`, [...log, '', '📝 หมายเหตุ', ...notes, '', '❌', ...errs].join('\n'));
   console.log('\n' + log.join('\n') + '\n📝 ' + notes.join('\n📝 ') + (errs.length ? '\n❌ ' + errs.slice(0, 10).join('\n') : ''));
   await b.close();
