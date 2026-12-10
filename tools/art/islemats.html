@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>islemats</title>
+<style>body{margin:0;background:#f4ecd8;font-family:'Noto Sans Thai',sans-serif;color:#3a3020;padding:14px;width:860px}h3{margin:10px 0 6px;font-size:16px}.g{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.c{background:#fffdf5;border-radius:14px;padding:6px;text-align:center}</style></head><body>
+<!-- 🧺 ของเก็บบนเกาะ (ผู้ออกแบบ 10 ธ.ค.) · จุดเก็บบนแผนที่ + ไอคอน -->
+<h3>🧺 ของเก็บบนเกาะ · เกาะละ 3 ชนิด (จุดเก็บบนแผนที่ · ไอคอน)</h3><div class="g" id="k"></div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, setLineRes } from '../../src/art/kit.js';
+import { NODE, ICON } from '../../src/art/islemats.js';
+const NM = { im_straw: 'ฟางทอง', im_clover: 'ใบโคลเวอร์', im_bloom: 'ดอกไม้ป่า', im_shell: 'หอยมุก', im_cattail: 'ธูปฤาษี', im_petal: 'กลีบบัว', im_moss: 'มอสเรืองแสง', im_amber: 'ยางอำพัน', im_feather: 'ขนนกป่า', im_obsid: 'ออบซิเดียน', im_sulfur: 'ผลึกกำมะถัน', im_scale: 'เกล็ดมังกร' };
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setClearColor(0, 0);
+const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); sc.add(d);
+const cam = new THREE.OrthographicCamera(-.62, .62, .62, -.62, .1, 20); cam.position.set(1.6, 1.9, 3); cam.lookAt(0, .32, 0);
+const box = new THREE.Box3(), v = new THREE.Vector3();
+function shot(fn, sz, fit) { R.setSize(sz, sz); setLineRes(sz * .55, sz * .55); const m = model(THREE, fn(), { shadow: 0 }); m.updateMatrixWorld(true); box.setFromObject(m); box.getSize(v); m.scale.setScalar(fit / Math.max(v.x, v.y, v.z)); m.updateMatrixWorld(true); box.setFromObject(m); box.getCenter(v); m.position.sub(v).add(new THREE.Vector3(0, .32, 0)); sc.add(m); R.render(sc, cam); sc.remove(m); return R.domElement.toDataURL() }
+const K = document.getElementById('k');
+for (const k of Object.keys(NODE)) K.insertAdjacentHTML('beforeend', `<div class="c"><img src="${shot(NODE[k], 300, .95)}" style="width:100%"><br><img src="${shot(ICON[k], 96, .86)}" style="width:48px"><br><small>${NM[k]}</small></div>`);
+document.title = 'ready';
+</script></body></html>
