@@ -21,7 +21,7 @@ const FAKE = `window.firebase = window.firebase || (() => {
 const errs = []; const ok = (c, m) => { console.log(c ? '✓' : '❌', m); if (!c) errs.push(m) };
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage();
-  await ctx.addInitScript(() => { window.__kfNoTut = 1; window.__kfNoPick = 1; window.__kfNoCut = 1; window.__kfNoEgEv = 1 }); /* ไม่สอนเล่น (ทดสอบระบบอื่น · สอนเล่นทดสอบที่ tut.cjs) */
+  await ctx.addInitScript(() => { window.__kfNoTut = 1; window.__kfNoPick = 1; window.__kfNoCut = 1; window.__kfNoEgEv = 1; window.__kfNoHelp = 1 }); /* ไม่สอนเล่น (ทดสอบระบบอื่น · สอนเล่นทดสอบที่ tut.cjs) */
   await ctx.route('https://www.gstatic.com/**', r => r.fulfill({ body: FAKE, contentType: 'text/javascript' }));
   await ctx.route('https://kcalpets-web.github.io/kealeefarm/**', r => { let f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/kealeefarm/, '')); if (f.endsWith('/')) f += 'index.html'; r.fulfill({ body: fs.readFileSync(f), contentType: T[path.extname(f)] || 'application/octet-stream' }) });
   await ctx.route('https://kcalpets-web.github.io/kealeefarm/sw.js', r => r.fulfill({ status: 404, body: '' }));

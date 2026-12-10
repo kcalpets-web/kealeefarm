@@ -93,4 +93,8 @@ ok(BORDER.length === 5, 'ขอบ 5 สี เทา เขียว ฟ้า 
   ok(P.lvUp(t, b.id) === 2 && P.solOf(t) === 31 - petExpNeed(1) && t.stat.lvup === 1, 'กดอัป หักจากกองกลาง');
   ok(P.lvUp(t, a.id) === 0 && a.lv === 1, 'กองกลางไม่พอ อัปไม่ได้');
 }
+{ /* 🐾 v0.77.0 น้องผู้ช่วย Lv 4/5/6 */ const h = { lv: 3, pets: [], team: [], shard: {}, seq: 0, inv: {} }; P.gain(h, 34, true);
+  ok(P.giveHelpers(h).length === 0, 'Lv 3 ยังไม่ได้น้องผู้ช่วย'); h.lv = 5; const a = P.giveHelpers(h);
+  ok(a.length === 2 && SPECIES[a[0].sp].el === 'earth' && SPECIES[a[1].sp].el === 'water' && a[0].sp !== 34 && h.team.length === 1, 'Lv 5 → ผู้ช่วยดิน + น้ำ (ไม่ซ้ำ · ไม่เข้าทีม)');
+  ok(P.giveHelpers(h).length === 0, 'ให้ครั้งเดียว'); h.lv = 6; ok(P.giveHelpers(h).map(p => SPECIES[p.sp].el).join() === 'fire', 'Lv 6 → ผู้ช่วยไฟ') }
 console.log(fail ? `❌ ${fail} ข้อ` : '✅ ผ่าน'); process.exit(fail ? 1 : 0);

@@ -91,3 +91,12 @@ export function feed(s, petId, k) {
   bag[k]--; const up = 0; /* ✨ v0.73 อาหารไม่ให้ EXP แล้ว */ s.stat.feed = (s.stat.feed || 0) + 1; return { up, lv: p.lv, pup: gainXp(s, FEED_XP) };
 }
 export { BUILD };
+/* 🐾 v0.77.0 น้องผู้ช่วย (ผู้ออกแบบ 10 ธ.ค.: น้องว่างไม่พอทำงาน · ทีมทำงานไม่ได้): ถึง Lv 4/5/6 ได้น้องใหม่ฟรี (ไม่ซ้ำ · ธาตุเหมาะกับที่ทำงานช่วงนั้น · ระดับต่ำสุดก่อน)
+   ไม่เข้าทีม · s.helpg = เลเวลที่ให้แล้ว · เซฟเก่าที่เลเวลถึงแล้วได้ด้วย · คืนรายการน้องที่ได้ */
+export const HELPER = { 4: 'earth', 5: 'water', 6: 'fire' };
+const RANK = { B: 0, R: 1, E: 2, L: 3 };
+export function giveHelpers(s) { ensure(s); const g = s.helpg || (s.helpg = []), out = [];
+  for (const [lv, el] of Object.entries(HELPER)) { if ((s.lv || 1) < +lv || g.includes(+lv)) continue;
+    const pool = SPECIES.map((q, sp) => ({ q, sp })).filter(x => x.q.rar !== 'L' && !has(s, x.sp)), pick = (pool.filter(x => x.q.el === el).sort((a, b) => RANK[a.q.rar] - RANK[b.q.rar])[0]) || pool.sort((a, b) => RANK[a.q.rar] - RANK[b.q.rar])[0];
+    g.push(+lv); if (!pick) continue; const r = gain(s, pick.sp, false); if (r.pet) out.push(r.pet) }
+  return out }
