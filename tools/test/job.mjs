@@ -46,7 +46,7 @@ ok(JB.upgrade(s, site) && JB.L(s, site).sp === 1.5 && !JB.upCost(s, site) && !JB
   ok(JB.upgrade(c, st) && CR.why(c, o.id, 'card3') === null && JB.cap(c, st) === 60, 'ขั้น 3 = ปลดการ์ดทอง · ความจุ 60') }
 // ⛏️ เหมือง: แร่ตามระดับ · 💎/💠
 { const m = F.newFarm('เหมือง', {}, rnd); m.pets = [mk('earth')].map(p => (m.seq = 500, p)); m.team = []; m.inv.coin = 1e6; m.inv.stone = 999; m.inv.coal = 99; m.inv.bar_cu = 99; m.inv.bar_fe = 99; m.inv.bar_ag = 99; m.inv.bar_au = 99;
-  const p = m.pets[0]; ok(JB.can(m, 'mine', p.id) === 'ปลดล็อกที่ชาวสวน Lv 5', 'เหมืองล็อก Lv 5 (v0.70)'); m.lv = 6; ok(JB.assign(m, 'mine', p.id, T) && JB.suitTag('mine', p) === 2, 'ส่งน้องดินขุดแร่ (เหมาะมาก)');
+  const p = m.pets[0]; { const l0 = m.lv; m.lv = 1; ok(JB.can(m, 'mine', p.id) === 'ปลดล็อกที่ชาวสวน Lv 2', 'เหมืองล็อก Lv 2 (v0.76.4)'); m.lv = l0 } m.lv = 6; ok(JB.assign(m, 'mine', p.id, T) && JB.suitTag('mine', p) === 2, 'ส่งน้องดินขุดแร่ (เหมาะมาก)');
   /* ♾️ v0.55 เหมือง = ผลิตต่อเนื่อง (ของสุ่ม) ค้างได้ 100 */
   ok(JB.isSt('mine') && CR.isLoop(JB.landObj(m, 'mine')), 'เหมือง = ผลิตต่อเนื่อง');
   { const j = CR.enqueue(m, 'mine', 'm_dig', T, 50); ok(j && j.n === 100 && j.roll.length === 100, 'เริ่มขุด = ค้างได้ 100 (สุ่มของไว้)'); const g = CR.collect(m, 'mine', T + 40 * 3600e3), g0 = Object.keys(g).filter(k => k !== 'full');

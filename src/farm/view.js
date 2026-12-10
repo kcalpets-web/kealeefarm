@@ -9,7 +9,7 @@ import * as F from './logic.js';
 import { part as P } from '../art/kit.js';
 import { palm, pier as pierArt, fishSpot, fishSpotBroken, hut as hutArt, hutBroken } from '../art/beach.js';
 import { boatParts } from '../intro/boat.js';
-import { mineCave } from '../art/mine.js';
+import { mineCave } from '../art/mine.js'; import { MINE } from '../data/mine.js';
 import { giantPot } from '../art/pot.js';
 import { cardBench } from '../art/cards.js';
 import { doneN } from '../craft/logic.js';
@@ -84,7 +84,7 @@ export function createFarmView({ renderer, canvas, overlay, getState, hooks }) {
   const landPts = bd => { const L = LAND(bd); return [[L.hut[0], L.hut[1] - .3, 2.2, 1.6], [L.mine[0] - .8, L.mine[1] - .8, 2.8, 2.8]] };
   const land = new THREE.Group(); scene.add(land); let landKey = '', boat = null, landAt = {}, workAt = {};
   function buildLand() {
-    const s = S(), bd = F.bounds(s), L = LAND(bd), fix = id => ((s.beach && s.beach.fix) || []).includes(id), mOpen = (s.lv || 1) >= 6;
+    const s = S(), bd = F.bounds(s), L = LAND(bd), fix = id => ((s.beach && s.beach.fix) || []).includes(id), mOpen = (s.lv || 1) >= MINE.lv;
     const key = [bd.x0, bd.x1, bd.z0, bd.z1, fix('pier'), fix('hut'), mOpen].join(); if (key === landKey) return; landKey = key; land.clear();
     const put = (k, fn, x, y, z, ry = 0) => { const g = make(THREE, k, fn, { shadow: .5 }); g.position.set(x, y, z); g.rotation.y = ry; land.add(g); return g };
     const [px, pz] = L.pier; put('l_pier' + +fix('pier'), () => pierArt(15, !fix('pier')), px, -.1, pz);

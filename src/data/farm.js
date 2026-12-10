@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.76.3';
+export const VER = '0.76.4';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // (เดิม) MAX_R = รัศมีตาราง 3×3
@@ -188,7 +188,7 @@ export const QUESTS = [
   { id: 'fishcook', t: '🍣 ทำอาหารจากปลา', tip: 'แตะ 🏡 บ้าน → ✏️ จัดบ้าน วาง 🍳 ชุดครัว (มีให้แล้ว) → แตะครัว → ปลาย่าง', ok: s => n(s, 'fcook') >= 1, give: { coin: 60 }, go: { obj: 'house' }, auto: 1 },
   { id: 'book5', t: '📖 ตกปลาให้ได้ 5 ชนิด', tip: 'ส่งน้องธาตุน้ำตกปลา · อัปท่าน้ำ = ปลาดีขึ้น', ok: s => Object.keys((s.beach || {}).book || {}).filter(k => !['f_boot', 'f_bottle'].includes(k)).length >= 5, give: { gem: 20 }, go: { land: 'pier' }, auto: 1 },
   /* ⛏️ เหมืองแร่ (Lv 5) */
-  { id: 'mine', t: '⛏️ ส่งน้องขุดแร่', tip: 'ชาวสวน Lv 5 · แตะปากถ้ำเหมืองมุมเกาะ → ส่งน้อง', ok: s => n(s, 'dig') >= 5 || !!((s.jobs || {}).mine || { pets: [] }).pets.length, give: { coin: 80 }, go: { land: 'mine' }, auto: 1 },
+  { id: 'mine', t: '⛏️ ส่งน้องขุดแร่', tip: 'ได้ 🪙 + แร่ · แตะปากถ้ำเหมืองมุมเกาะ → ส่งน้อง', ok: s => n(s, 'dig') >= 5 || !!((s.jobs || {}).mine || { pets: [] }).pets.length, give: { coin: 80 }, go: { land: 'mine' }, auto: 1 },
   { id: 'mine5', t: '⛏️ เก็บของจากเหมือง 20 ชิ้น', tip: 'แตะปากถ้ำเหมือง → เก็บ', ok: s => ((s.mine || {}).best || 0) >= 5 || n(s, 'job_mine') >= 20, give: { gem: 10 }, go: { land: 'mine' }, auto: 1 },
   { id: 'furnace', t: '🔥 ถางเตาหลอม', tip: 'Lv 5 · แตะเตาหลอมที่รก (ลูกศรชี้) → ถาง', ok: s => n(s, 'built_furnace') >= 1 || s.objs.some(o => o.k === 'furnace' && !o.wild), give: { coin: 200 }, go: { obj: 'furnace', wild: 1 }, auto: 1 },
   { id: 'smelt', t: '🧱 หลอมแท่งทองแดง 1 แท่ง', tip: 'แตะ 🔥 เตาหลอม → แร่ทองแดง 3 + ถ่านหิน 1', ok: s => n(s, 'smelt') >= 1, give: { coin: 150 }, go: { obj: 'furnace' }, auto: 1 },
