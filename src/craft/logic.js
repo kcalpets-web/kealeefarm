@@ -22,7 +22,7 @@ export const cropOk = (s, o, k) => cropIdx(k) <= lvOf(s, 'field:' + o.id);
 const wb = (s, id) => { if (typeof id === 'string') return landObj(s, id); const o = s.objs.find(q => q.id === id && isStation(q)); if (o) o.q = o.q || []; return o };
 /* v0.53 ของที่ได้จาก d ชุดแรกของงาน (สุ่มไว้ตอนสั่ง j.roll · สูตรปกติ = out × d) */
 export const outOf = (j, d = j.n || 1) => { if (!j.roll) return Object.fromEntries(Object.entries(RECIPES[j.r].out).map(([k, v]) => [k, v * d])); const o = {}; for (const u of j.roll.slice(0, d)) for (const [k, v] of Object.entries(u)) o[k] = (o[k] || 0) + v; return o };
-const noGem = o => Object.fromEntries(Object.entries(o).filter(([k]) => !isFood(k) && k !== 'gem'));
+const noGem = o => Object.fromEntries(Object.entries(o).filter(([k]) => !isFood(k) && k !== 'gem' && k !== 'coin')); /* 💎🪙 ไม่กินที่เก็บ */
 /* เข้าคลัง/อาหาร · 🐟 สมุดปลา (ชนิดใหม่ = 💎) · สถิติงานน้อง job_<ชนิด> (เควส) */
 function give(s, R, items, got, n) { s.food = s.food || {}; for (const [k, v] of Object.entries(items)) { if (isFood(k)) s.food[k] = (s.food[k] || 0) + v; else s.inv[k] = (s.inv[k] || 0) + v; got[k] = (got[k] || 0) + v }
   if (!R.rnd) return; s.stat = s.stat || {}; s.stat['job_' + R.rnd] = (s.stat['job_' + R.rnd] || 0) + n;

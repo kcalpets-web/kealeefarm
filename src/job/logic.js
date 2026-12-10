@@ -67,12 +67,12 @@ export function book(s, k, q) { s.beach = s.beach || { fix: [] }; const b = s.be
   s.stat = s.stat || {}; s.stat.fish = (s.stat.fish || 0) + 1; if (FISH[k].rar && FISH[k].rar !== 'B') s.stat['fish' + FISH[k].rar] = (s.stat['fish' + FISH[k].rar] || 0) + 1; return fresh && FISH[k].rar ? BOOK_GEM[FISH[k].rar] : 0 }
 /* v0.53 ที่ผลิตบนหาด: สุ่มของ 1 ชิ้น (สมุดปลานับตอนเก็บ) */
 export function rollUnit(kind, lv, rnd = Math.random) { const o = {}, add = (k, n = 1) => { o[k] = (o[k] || 0) + n };
-  if (kind === 'mine') { add(rollMine(lv, rnd)); if (rnd() < MINE_JOB.gem(lv)) add('gem'); if (rnd() < MINE_JOB.spirit(lv)) add('spirit'); return o }
+  if (kind === 'mine') { add(rollMine(lv, rnd)); if (rnd() < MINE_JOB.gem(lv)) add('gem'); if (rnd() < MINE_JOB.spirit(lv)) add('spirit'); { const [p, a, b, m] = MINE_JOB.coin; if (rnd() < p) add('coin', a + Math.floor(rnd() * (b - a + 1)) + m * lv) } return o }
   const f = rollFish(lv, rnd); add(qKey(f.k, f.q)); return o }
 function roll(s, site, j, rnd) {
   const kind = kindOf(site), add = (k, n = 1) => { j.got[k] = (j.got[k] || 0) + n };
   if (kind === 'mill') { add('wood'); return }
-  if (kind === 'mine') { add(rollMine(j.lv, rnd)); if (rnd() < MINE_JOB.gem(j.lv)) add('gem'); if (rnd() < MINE_JOB.spirit(j.lv)) add('spirit'); return }
+  if (kind === 'mine') { add(rollMine(j.lv, rnd)); if (rnd() < MINE_JOB.gem(j.lv)) add('gem'); if (rnd() < MINE_JOB.spirit(j.lv)) add('spirit'); { const [p, a, b, m] = MINE_JOB.coin; if (rnd() < p) add('coin', a + Math.floor(rnd() * (b - a + 1)) + m * j.lv) } return }
   const f = rollFish(j.lv, rnd); add(qKey(f.k, f.q)); const g = book(s, f.k, f.q); if (g) add('gem', g);
 }
 /* คิดย้อนหลัง: ทุกตัวช่วยกัน · เต็มเพดาน = หยุด (ไม่สะสมเศษ · ไม่กินอาหาร) · น้องกินอาหารตามเวลาทำงาน หมด = หยุด · คืนจำนวนชิ้นใหม่ */
@@ -119,8 +119,8 @@ export const cands = (s, site) => s.pets.filter(p => !busy(s, p.id) && !(s.team 
 export function collect(s, site, now = Date.now(), rnd = Math.random) {
   if (!has(s, site)) return null; tick(s, site, now, rnd); const j = s.jobs[site], got = {}; let n = 0, full = null;
   for (const [k, v] of Object.entries(j.got)) { if (!v) { delete j.got[k]; continue }
-    const t = k === 'gem' ? v : Math.min(v, roomFor(s, k)); if (t < v) full = 1; if (!t) continue;
-    s.inv[k] = (s.inv[k] || 0) + t; got[k] = t; j.got[k] -= t; if (!j.got[k]) delete j.got[k]; if (k !== 'gem') { n += t; j.n -= t } }
+    const t = k === 'gem' || k === 'coin' ? v : Math.min(v, roomFor(s, k)); if (t < v) full = 1; if (!t) continue;
+    s.inv[k] = (s.inv[k] || 0) + t; got[k] = t; j.got[k] -= t; if (!j.got[k]) delete j.got[k]; if (k !== 'gem' && k !== 'coin') { n += t; j.n -= t } }
   j.n = Math.max(0, j.n); s.stat = s.stat || {}; s.stat['job_' + kindOf(site)] = (s.stat['job_' + kindOf(site)] || 0) + n;
   return { got, n, left: j.n, full, up: n ? gainXp(s, Math.ceil(n / 2)) : 0 };
 }

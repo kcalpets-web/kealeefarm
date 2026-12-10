@@ -50,7 +50,7 @@ ok(JB.upgrade(s, site) && JB.L(s, site).sp === 1.5 && !JB.upCost(s, site) && !JB
   /* ♾️ v0.55 เหมือง = ผลิตต่อเนื่อง (ของสุ่ม) ค้างได้ 100 */
   ok(JB.isSt('mine') && CR.isLoop(JB.landObj(m, 'mine')), 'เหมือง = ผลิตต่อเนื่อง');
   { const j = CR.enqueue(m, 'mine', 'm_dig', T, 50); ok(j && j.n === 100 && j.roll.length === 100, 'เริ่มขุด = ค้างได้ 100 (สุ่มของไว้)'); const g = CR.collect(m, 'mine', T + 40 * 3600e3), g0 = Object.keys(g).filter(k => k !== 'full');
-    ok(g0.length && g0.every(k => k === 'gem' || k === 'spirit' || k === 'stone' || k === 'coal' || (ITEMS[k] && ITEMS[k].ore && ['copper'].includes(ITEMS[k].ob || k))) && m.stat.job_mine === 100 && j.roll.length === 100, 'ขั้น 1 = หิน ถ่าน ทองแดง: ' + g0.join(',')) }
+    ok(g0.length && g0.every(k => k === 'gem' || k === 'coin' || k === 'spirit' || k === 'stone' || k === 'coal' || (ITEMS[k] && ITEMS[k].ore && ['copper'].includes(ITEMS[k].ob || k))) && m.stat.job_mine === 100 && j.roll.length === 100, 'ขั้น 1 = หิน ถ่าน ทองแดง (+🪙 v0.76.3): ' + g0.join(',')) }
   for (let i = 0; i < 4; i++) JB.upgrade(m, 'mine'); ok(JB.lvOf(m, 'mine') === 4 && JOB.mine.lvs.map(l => l.sp).join() === '1,1.25,1.5,1.75,2', 'อัปเหมือง 5 ขั้น · เร็วขึ้น');
   let n = 0, deep = 0, gem = 0; for (let h = 1; h < 40; h++) { const t0 = T + h * 1e8; m.inv = { coin: 0 }; JB.landObj(m, 'mine').q = []; m.pets[0].en = 100; CR.enqueue(m, 'mine', 'm_dig', t0); const c = CR.collect(m, 'mine', t0 + 9e7); for (const [k, v] of Object.entries(c)) { n += k === 'gem' ? 0 : v; if (ITEMS[k] && ['mithril', 'dragon'].includes(ITEMS[k].ob || k)) deep += v; if (k === 'gem') gem += v } }
   ok(deep > 0 && gem > 0, `ขั้น 5 เจอแร่ลึก ${deep}/${n} · 💎 ${gem}`) }

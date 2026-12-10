@@ -1523,7 +1523,7 @@ function wbPop(id) {
   const o = typeof id === 'string' ? JB.landObj(S, id) : S.objs.find(q => q.id === id); if (!o) return close(); JB.tick(S, JB.siteOfObj(o)); o.q = o.q || [];
   const fur = o.k === 'furnace', gen = o.k === 'mill' || o.k === 'cardbench' || o.k === 'soilworks' || o.land, again = () => wbPop(id);
   const lp = CR.isLoop(o) ? { field: 1, noN: 1, go: '▶ เริ่ม' + JOB[o.k].verb, busy: 'กำลัง' + JOB[o.k].verb + '…' } : {}; /* ♾️ v0.55 ผลิตต่อเนื่องแบบแปลงผัก */
-  const P = o.land ? prodP({ ic: r => CR.RECIPES[r].ic, nm: r => CR.RECIPES[r].nm, sub: () => 'ของสุ่ม', note: r => CR.RECIPES[r].note + (o.k === 'fish' ? ` · 📖 สมุดปลา ${BEL.bookN(S)} ชนิด` : ''), ...lp }) : prodP(lp); /* v0.53 ⛏️ เหมือง · 🎣 ท่าน้ำ */
+  const P = o.land ? prodP({ ic: r => CR.RECIPES[r].ic, nm: r => CR.RECIPES[r].nm, sub: () => o.k === 'mine' ? 'แร่ · 🪙 · ลุ้น 💎' : 'ของสุ่ม', note: r => CR.RECIPES[r].note + (o.k === 'fish' ? ` · 📖 สมุดปลา ${BEL.bookN(S)} ชนิด` : ''), ...lp }) : prodP(lp); /* v0.53 ⛏️ เหมือง · 🎣 ท่าน้ำ */
   const list = CR.recipesOf(o.k).filter(r => !CR.recipeLock(S, r) && !CR.stLock(S, o, r)) /* ผู้ออกแบบ 6 ธ.ค.: เมนูที่ยังไม่ปลดล็อกไม่ต้องแสดง */;
   const seg = '' /* ผู้ออกแบบ 8 ธ.ค.: ไม่มีแท็บวัตถุดิบในคลัง (การ์ดบอกจำนวนแล้ว · ดูทั้งหมดที่ 📦 คลัง) */, lockMat = !gen && S.lv < (fur ? SM.SMELT.lv : CR.MAT_LV); /* v0.52 🪵 โรงไม้ · 🃏 โต๊ะทำการ์ด ใช้หน้านี้ด้วย */
   const body = lockMat ? `<div class="s" style="padding:30px 10px;text-align:center">🔒 ${fur ? 'หลอมแร่' : 'แปรรูป'}ปลดล็อกที่ Lv ${fur ? SM.SMELT.lv : CR.MAT_LV}<br>${fur ? 'แร่จากเหมือง → แท่งแร่ ใช้อัปเหมือง/ทำเครื่องประดับ' : 'ไม้แผ่น อิฐ เชือก ใช้สร้างของใหม่ในร้าน'}</div>` : prodH(o, list, P);
