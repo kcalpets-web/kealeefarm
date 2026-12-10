@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..'), OUT = process.argv[2] || '/tmp/kfsn', T = { '.html': 'text/html', '.js': 'text/javascript' }; fs.mkdirSync(OUT, { recursive: true });
 (async () => { const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true }), errs = [];
-  await ctx.addInitScript(() => { window.__kfNoTut = 1; window.__kfNoPick = 1; window.__kfNoCut = 1; window.__kfNoHint = 1; window.__kfNoPick = 1; window.__kfNoCut = 1 });
+  await ctx.addInitScript(() => { window.__kfNoTut = 1; window.__kfNoPick = 1; window.__kfNoCut = 1; window.__kfNoEgEv = 1; window.__kfNoHint = 1; window.__kfNoPick = 1; window.__kfNoCut = 1 });
   await ctx.route('http://kf.local/**', r => { let f = path.join(ROOT, new URL(r.request().url()).pathname.replace(/^\/kealeefarm/, '')); if (f.endsWith('/')) f += 'index.html'; r.fulfill({ body: fs.readFileSync(f), contentType: T[path.extname(f)] || 'application/octet-stream' }) });
   const p = await ctx.newPage(), W = ms => p.waitForTimeout(ms), ev = (f, a) => p.evaluate(f, a);
   p.on('pageerror', e => errs.push('pageerror: ' + e.message));
