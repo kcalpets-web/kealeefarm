@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.76.1';
+export const VER = '0.76.2';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // (เดิม) MAX_R = รัศมีตาราง 3×3
@@ -168,7 +168,7 @@ export const QUESTS = [
   { id: 'cook', t: '🍲 ต้มหม้อยักษ์ให้น้อง', tip: 'Lv 2 · หม้อยังรก = แตะแล้วถางก่อน · แตะ 🍲 หม้อยักษ์ → ＋ เลือกผัก/อาหาร → ทำอาหาร · 1 ชม. น้องที่ทำงานแล้วหิวจะมากินเอง', ok: s => n(s, 'pot') >= 1 || n(s, 'cook') >= 1, give: { coin: 40 }, go: { obj: 'granary' }, auto: 1 },
   { id: 'feed', t: '⬆ อัปเลเวลน้อง 1 ครั้ง', tip: 'ชนะการต่อสู้ได้ ✨ Spirit of Luthonia (หารให้น้องที่ไปสู้) · ครบแล้วแตะ 🐾 สัตว์ → เลือกน้อง → ⬆ อัปเลเวล', ok: s => n(s, 'feed') >= 1 || n(s, 'lvup') >= 1, give: { coin: 40 }, go: { nav: 'pets' }, auto: 1 }, /* ✨ v0.73 เดิม = ป้อนอาหาร (id เดิม) */
   /* 🏡 ขยายฟาร์ม: โรงไม้ → ส่งน้องทำงาน · Lv 4 แปรรูปไม้แผ่น → 🃏 โต๊ะการ์ด (ต้องใช้ไม้แผ่น) */
-  { id: 'plot', t: '🌿 ถางแปลงผักเพิ่ม 1 แปลง', tip: 'Lv 2 · แตะแปลงผักที่รก (ลูกศรชี้) → ถาง', ok: s => n(s, 'built_field') >= 1 || n(s, 'built_plot') >= 1 || s.objs.filter(o => o.k === 'field' && !o.wild).length >= 2, give: { wood: 5 }, go: { obj: 'field', wild: 1 } },
+  { id: 'plot', t: '🛒 ซื้อแปลงผักเพิ่ม 1 แปลง', tip: 'Lv 2 · แตะ 🛒 ร้าน → แปลงผัก → วาง', ok: s => n(s, 'built_plot') >= 1 || s.objs.filter(o => o.k === 'field' && !o.wild).length >= 2, give: { wood: 5 }, go: { nav: 'build', card: 'field' } },
   { id: 'path', t: 'ทำทางเดินหิน 4 ช่อง', tip: 'แตะ 🛒 ร้าน → ทางเดินหิน', ok: s => n(s, 'built_path') >= 4, give: { coin: 40 }, go: { nav: 'build', card: 'path' } },
   { id: 'mill', t: '🪵 ถางโรงผลิตไม้', tip: 'แตะโรงผลิตไม้ที่รก (ลูกศรชี้) → ถาง · ส่งน้องตัดไม้ได้ไม้เรื่อยๆ', ok: s => s.objs.some(o => o.k === 'mill' && !o.wild), give: { coin: 60 }, go: { obj: 'mill', wild: 1 }, auto: 1 },
   { id: 'staff', t: '🐾 ส่งน้องไปทำงาน', tip: 'แตะ 🪵 โรงผลิตไม้ → แตะวงน้อง → เลือกน้องที่จับมา (น้องนอกทีม)', ok: s => Object.entries(s.jobs || {}).some(([k, j]) => !k.startsWith('field') && j.pets.length), give: { coin: 40 }, go: { obj: 'mill' }, auto: 1 }, /* v0.54 โรงครัวไม่ใช้น้องแล้ว */

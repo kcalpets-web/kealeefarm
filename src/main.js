@@ -959,10 +959,10 @@ $('nav').addEventListener('click', e => { if (e.target.closest('[data-back]')) r
 
 // ---------- โหมดสร้าง ----------
 let bcat = 'deco'; /* v0.72.2 ไม่มีแท็บ 🌱 ฟาร์มแล้ว (ที่ผลิตถางในฟาร์ม · เมล็ดอยู่ที่แปลง) */
-const BCATS = ['egg', 'trade', 'shard', 'food', 'mat', 'deco'];
+const BCATS = ['egg', 'trade', 'shard', 'food', 'mat', 'farm', 'deco']; /* v0.76.2 🟫 ฟาร์ม = แปลงผักแปลงถัดไป */
 // ---------- ของใหม่ในร้าน (ผู้ออกแบบ 4 ธ.ค.): ปลดล็อกแล้วแต่ยังไม่เคยเห็น = "ใหม่!" · S.seen = รายการที่เปิดดูแล้ว ----------
 function shopItems() {
-  return [...Object.entries(BUILD).filter(([k, b]) => !b.fixed && !b.hide && !b.site && !(b.max === 1 && F.atMax(S, k))).map(([k, b]) => ({ key: 'b:' + k, cat: b.cat, it: b, ic: bic(k), nm: b.name })),
+  return [...Object.entries(BUILD).filter(([k, b]) => !b.fixed && !b.hide && F.buyable(k) && !(F.maxOf(S, k) === 1 && F.atMax(S, k))).map(([k, b]) => ({ key: 'b:' + k, cat: b.cat, it: b, ic: bic(k), nm: b.name })),
     ...Object.entries(EGGS).map(([k, e]) => ({ key: 'e:' + k, cat: 'egg', it: e, ic: e.ic, nm: e.name })),
     ...Object.entries(FOODS).filter(([, f]) => !f.noBuy).map(([k, f]) => ({ key: 'f:' + k, cat: 'food', it: f, ic: f.ic, nm: f.name }))];
 }
@@ -977,11 +977,11 @@ function catalog() { catalog0(); const g = document.querySelector('#buildBar .se
 function catalog0() {
   // ร้าน (ผู้ออกแบบ 3 ธ.ค.): ฟาร์ม · ไข่ · อาหาร · ตกแต่ง · ขยาย · ไข่/อาหารซื้อเก็บไว้ · ของฟาร์ม/ตกแต่งซื้อแล้ววางทันที
   if (!BCATS.includes(bcat)) bcat = 'deco';
-  view.setBuild(bcat === 'deco');
+  view.setBuild(bcat === 'deco' || bcat === 'farm');
   /* ของที่ไม่ต้องวางในฟาร์ม (ไข่ · อาหาร · แลกน้อง) = หน้าร้านเต็มจอ ไม่ต้องเห็นฟาร์ม (ผู้ออกแบบ 4 ธ.ค.) */
   /* ทุกหมวดเต็มจอแบบแลกน้อง ไม่เด้งขึ้นลง (ผู้ออกแบบ 4 ธ.ค.) · เลือกของฟาร์ม/ตกแต่ง → ร้านหลบ เห็นฟาร์มเพื่อวาง (ghostBar) */
   $('buildBar').classList.add('full'); document.body.classList.toggle('shopFull', build && !view.ghost)
-  const seg = `<div class="seg">${[['egg', '🥚 ไข่'], ['trade', '🧩 แลกน้อง'], ['shard', '💎 ซื้อเศษ'], ['food', '🍪 อาหาร'], ['mat', '🪵 วัตถุดิบ'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}${c !== bcat && newList(c).length ? '<i class="dot"></i>' : ''}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
+  const seg = `<div class="seg">${[['egg', '🥚 ไข่'], ['trade', '🧩 แลกน้อง'], ['shard', '💎 ซื้อเศษ'], ['food', '🍪 อาหาร'], ['mat', '🪵 วัตถุดิบ'], ['farm', '🟫 แปลงผัก'], ['deco', '🌸 ตกแต่ง']].map(([c, n]) => `<div class="${bcat === c ? 'on' : ''}" data-cat="${c}">${n}${c !== bcat && newList(c).length ? '<i class="dot"></i>' : ''}</div>`).join('')}<div data-cat="exp">↔️ ขยาย</div></div>`;
   const NEW = '<em class="new">ใหม่!</em>', fresh = new Set(newList(bcat).map(q => q.key)); setTimeout(() => { markSeen(bcat); navBadge() }, 0); // เห็นแล้วรอบนี้ → รอบหน้าไม่ขึ้น
   if (bcat === 'shard') { /* 💎 ซื้อเศษ แยกจากแลกน้อง (ผู้ออกแบบ 6 ธ.ค.): น้องที่มีแล้ว (อัปดาว/ขอบ) ก่อน · ตามด้วยที่ยังไม่มี (สะสมไว้แลก) */
     $('buildBar').innerHTML = seg + `<div class="cat">${shardCards()}</div><div class="s" style="text-align:center;margin-top:4px">ราคาต่อเศษ 1 ชิ้น: B 1💎 · R 5💎 · E 10💎 · L 15💎 · มี 💎 ${fmt(S.inv.gem || 0)}</div>`; return }
@@ -1006,9 +1006,9 @@ function catalog0() {
       <div class="s" style="text-align:center;margin-top:4px">${bcat === 'egg' ? 'แตะไข่ = ซื้อแล้วเปิดเลย · B R E L = ระดับ · ได้ตัวที่มีแล้ว = 🧩 เศษ 40 → แลกน้องที่ 🧩' : 'ซื้ออาหาร → ให้อาหารที่ 🐾 สัตว์'}</div>`;
     return;
   }
-  const list = Object.entries(BUILD).filter(([, b]) => !b.fixed && !b.hide && !b.site && b.cat === bcat && !F.lockOf(S, b)); // แสดงเฉพาะของที่ปลดล็อกแล้ว
+  const list = Object.entries(BUILD).filter(([k, b]) => !b.fixed && !b.hide && F.buyable(k) && b.cat === bcat && !F.lockOf(S, b)); // แสดงเฉพาะของที่ปลดล็อกแล้ว
   $('buildBar').innerHTML = seg + `
-   <div class="cat">${list.map(([k, b]) => { const lock = F.lockOf(S, b), c = F.costOf(k, 'coin'), ok = F.canPay(S, c); const mx = F.maxOf(S, k), full = F.atMax(S, k); return `<div class="it ${lock ? 'lock' : full ? 'poor' : ok ? '' : 'poor'}" data-b="${k}">${fresh.has('b:' + k) ? NEW : ''}<b>${lock ? '🔒' : bic(k)}</b><div>${b.name}</div><small>${lock ? lockTxt(lock) : full ? 'สร้างครบแล้ว' : cost(c)}</small><small>${mx < Infinity ? `${F.builtN(S, k)}/${mx} หลัง` : `${b.w}×${b.d}`}</small></div>` }).join('')}</div>
+   <div class="cat">${list.map(([k, b]) => { const lock = F.lockOf(S, b), c = F.costOf(k, 'coin'), ok = F.canPay(S, c); const mx = F.maxOf(S, k), full = F.atMax(S, k); return `<div class="it ${lock ? 'lock' : full ? 'poor' : ok ? '' : 'poor'}" data-b="${k}">${fresh.has('b:' + k) ? NEW : ''}<b>${lock ? '🔒' : bic(k)}</b><div>${b.name}</div><small>${lock ? lockTxt(lock) : full ? (b.fix ? '✨ มีแล้ว' : F.nextMax(S, k) ? `Lv ${F.nextMax(S, k)[0]} ซื้อเพิ่ม` : 'สร้างครบแล้ว') : cost(c)}</small><small>${b.fix ? '✨ ชิ้นเดียว' : mx < Infinity ? `${F.builtN(S, k)}/${mx} หลัง` : `${b.w}×${b.d}`}</small></div>` }).join('')}</div>
    <div class="s" style="text-align:center;margin-top:4px">${bcat === 'deco' ? 'ร้านขายเป็นเหรียญ · มีวัตถุดิบครบ สร้างเองฟรี 👇' : 'เลือกของ → ร้านหลบให้เห็นฟาร์ม → เลื่อนไปจุดที่จะวาง → ✔ วาง'}</div>${bcat === 'deco' ? '<div class="btn sec" data-mkp style="margin:6px auto 0;max-width:280px">🔨 สร้างด้วยวัตถุดิบ</div>' : ''}`;
 }
 $('buildBar').addEventListener('click', e => {
@@ -1027,7 +1027,7 @@ $('buildBar').addEventListener('click', e => {
   { const l = F.lockOf(S, B); if (l) return toast(lockMsg(l)) } if (F.atMax(S, k)) return toast(maxMsg(k)); gHow = 'coin'; if (!F.canPay(S, F.costOf(k, gHow))) return toast('ของไม่พอ: ' + cost(F.costOf(k, gHow)));
   let [x, z] = view.screenCenterTile(); { const [ox, oz] = gOff(k, 0), ta = S.tut && TUT_AT[k]; if (ta) { [x, z] = [ta[0] + ox, ta[1] + oz]; view.lookAt(ta[0] + 1, ta[1] + 1) } /* 🎓 สอนเล่น: วางห่างกัน แตะง่าย */ if (!F.canPlace(S, k, x - ox, z - oz, 0)) { const p = F.nearFree(S, k, x - ox, z - oz, 0); if (p) [x, z] = [p[0] + ox, p[1] + oz] } } /* v0.61 เริ่มที่ช่องว่างใกล้สุด */ view.setGhost({ k, x, z, r: 0 }); view.ghostTo(x, z); ghostBar();
 });
-const maxMsg = k => { const nx = F.nextMax(S, k); return `${BUILD[k].ic} สร้าง${BUILD[k].name}ครบ ${F.maxOf(S, k)} หลังแล้ว${nx ? ` · Lv ${nx[0]} สร้างได้ ${nx[1]}` : ''}` };
+const maxMsg = k => { if (BUILD[k].fix) return `✨ ${BUILD[k].name} เป็นของพิเศษจากเกาะ มีได้ชิ้นเดียว`; const nx = F.nextMax(S, k); return `${BUILD[k].ic} สร้าง${BUILD[k].name}ครบ ${F.maxOf(S, k)} หลังแล้ว${nx ? ` · Lv ${nx[0]} สร้างได้ ${nx[1]}` : ''}` };
 const gOff = (k, r) => { const [w, d] = F.dims(k, r); return [Math.floor((w - 1) / 2), Math.floor((d - 1) / 2)] }; /* ghostTo = จุดกลาง */
 let gHow = 'coin'; /* ของตกแต่ง: 'coin' = ซื้อจากร้าน · 'mat' = สร้างจาก 🎒 คลัง */
 function ghostBar() {
@@ -1916,7 +1916,7 @@ function bagPop(t = bagTab) {
     if (bagMiniTap(e, () => bagPop(t))) return;
     const c = e.target.closest('[data-sell]'); if (c) sellItemPop(c.dataset.sell, () => bagPop(t)) }) }
 /* 🔨 สร้างของแต่งด้วยวัตถุดิบ (เดิมแท็บในคลัง · v0.72 อยู่ที่ร้าน → ตกแต่ง) */
-function makePop() { const l = Object.entries(BUILD).filter(([k, b]) => !b.fixed && F.canCraft(k) && !F.lockOf(S, b)).sort(([a], [b]) => F.canPay(S, F.matCost(b)) - F.canPay(S, F.matCost(a)));
+function makePop() { const l = Object.entries(BUILD).filter(([k, b]) => !b.fixed && F.canCraft(k) && !F.lockOf(S, b) && !F.atMax(S, k)).sort(([a], [b]) => F.canPay(S, F.matCost(b)) - F.canPay(S, F.matCost(a)));
   pop(`<h2>🔨 สร้างด้วยวัตถุดิบ</h2><div class="cat" style="flex-wrap:wrap;justify-content:center;overflow-x:hidden;overflow-y:auto;max-height:58vh">${l.map(([k, b]) => { const c = F.matCost(k); return `<div class="it ${F.canPay(S, c) ? '' : 'poor'}" data-mk="${k}"><b>${bic(k)}</b><div>${b.name}</div><small>${cost(c)}</small><small>${b.w}×${b.d}</small></div>` }).join('') || '<div class="s" style="padding:14px 6px">ยังไม่มีของที่สร้างได้</div>'}</div><div class="s" style="text-align:center;margin-top:4px">ใช้วัตถุดิบล้วน ไม่ใช้เหรียญ · ปลดล็อกของใหม่ตามเลเวล/ซ่อมหมู่บ้าน</div><div class="wfx" data-x>✕</div>`, e => {
     const m = e.target.closest('[data-mk]'); if (m) { const k = m.dataset.mk, c = F.matCost(k); if (!F.canPay(S, c)) return toast('วัตถุดิบไม่พอ: ' + cost(c)); close(); bcat = 'deco'; nav('build'); gHow = 'mat'; const [x, z] = view.screenCenterTile(); view.setGhost({ k, x, z, r: 0 }); view.ghostTo(x, z); ghostBar(); return } }) }
 // ขายของในยุ้ง (ผู้ออกแบบ 6 ธ.ค.): เลื่อนเลือกจำนวน 0 ➡️ ที่มี · ผัก = ราคาขาย · วัตถุดิบ = MAT_VAL

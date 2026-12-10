@@ -5,16 +5,19 @@ import '../../src/data/beach.js'; /* ลงทะเบียนปลาใน 
 let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('❌', m) } else console.log('✓', m) };
 const s = F.newFarm('ทดสอบ', { skin: 0, hair: 0, outfit: 0 }, rnd);
-ok(s.objs.filter(o => o.k === 'field').length === 3 && s.objs.filter(o => o.k === 'field' && !o.wild).length === 1 && !s.objs.some(o => o.k === 'plot' || o.k === 'cold' || o.k === 'pen') && ['mill', 'cardbench', 'granary', 'shed', 'furnace'].every(k => s.objs.filter(o => o.k === k && o.wild).length === 1) && s.debris.length === 22 + 5 * 10 && s.chunks.length === 6, '🌿 v0.70 เริ่ม: แปลงใช้ได้ 1 + รก 2 (Lv 2) · ที่ทำงานอย่างละ 1 สภาพรก · สิ่งกีดขวาง 22 + 50 · v0.71 เกาะ 2×3 แปลง');
+ok(s.objs.filter(o => o.k === 'field').length === 1 && s.objs.filter(o => o.k === 'field' && !o.wild).length === 1 && !s.objs.some(o => o.k === 'plot' || o.k === 'cold' || o.k === 'pen') && ['mill', 'cardbench', 'granary', 'shed', 'furnace'].every(k => s.objs.filter(o => o.k === k && o.wild).length === 1) && s.debris.length === 22 + 5 * 10 && s.chunks.length === 6, '🌿 v0.70 เริ่ม: แปลงใช้ได้ 1 (v0.77 ไม่มีแปลงรกล่วงหน้า) · ที่ทำงานอย่างละ 1 สภาพรก · สิ่งกีดขวาง 22 + 50 · v0.71 เกาะ 2×3 แปลง');
 const occ = F.occupancy(s); ok(occ.size === s.objs.reduce((a, o) => a + F.foot(o).length, 0) + s.debris.length, 'ไม่มีของซ้อนกัน');
 { /* 🌿 v0.70 ถางที่ทำงาน */ const w = s.objs.find(o => o.k === 'mill'), c0 = s.inv.coin; ok(F.wildNeed(s, w) === null && F.clearWild(s, w.id).poor && w.wild, 'โรงไม้ Lv 1 ถางได้ แต่เงินไม่พอ');
   s.inv.coin += 500; ok(F.clearWild(s, w.id).o && !w.wild && s.inv.coin === c0, 'จ่าย 🪙500 ถางโรงไม้ → ใช้ได้');
-  const g = s.objs.find(o => o.k === 'granary'), sh = s.objs.find(o => o.k === 'shed'), fw = s.objs.find(o => o.k === 'field' && o.wild);
-  ok(F.wildNeed(s, g) === 2 && F.wildNeed(s, sh) === 3 && F.wildNeed(s, fw) === 2 && F.clearWild(s, g.id).lv === 2, 'หม้อ Lv 2 · โรงงาน Lv 3 · แปลงที่ 2 Lv 2');
+  const g = s.objs.find(o => o.k === 'granary'), sh = s.objs.find(o => o.k === 'shed');
+  ok(F.wildNeed(s, g) === 2 && F.wildNeed(s, sh) === 3 && F.clearWild(s, g.id).lv === 2, 'หม้อ Lv 2 · โรงงาน Lv 3');
   ok(!F.place(s, 'mill', ...F.nearFree(s, 'mill', 2, 2, 0), 0) && !F.canStore(w) && !F.remove(s, w.id), 'ที่ทำงานสร้างเพิ่ม/เก็บ/ขายไม่ได้');
-  s.lv = 2; ok(F.ensureSites(s) === 1 && s.objs.filter(o => o.k === 'field').length === 4, 'Lv 2 เห็นแปลงที่ 4 (ปลด Lv 10) เพิ่ม');
-  s.inv.coin += 72 * 3; for (const f of s.objs.filter(o => o.k === 'field' && o.wild)) F.clearWild(s, f.id);
-  ok(s.objs.filter(o => o.k === 'field' && !o.wild).length === 3 && F.wildNeed(s, s.objs.find(o => o.k === 'field' && o.wild)) === 10, 'Lv 2 ถางแปลงได้ถึง 3 · แปลงที่ 4 รอ Lv 10');
+  ok(s.objs.filter(o => o.k === 'field').length === 1 && F.atMax(s, 'field') && F.buyable('field') && !F.buyable('mill'), '🛒 v0.77 แปลงผักบนเกาะ 1 แปลง · Lv 1 ซื้อเพิ่มไม่ได้');
+  s.lv = 2; s.inv.coin += 72 * 3; ok(F.ensureSites(s) === 0 && s.objs.filter(o => o.k === 'field').length === 1, 'Lv 2 ไม่มีแปลงรกโผล่เพิ่ม');
+  const bf = () => F.place(s, 'field', ...F.nearFree(s, 'field', 0, 8, 0), 0); ok(bf() && bf() && !bf() && F.builtN(s, 'field') === 3, 'Lv 2 ซื้อแปลงจากร้านได้ถึง 3 (รวมแปลงบนเกาะ)');
+  for (const f of s.objs.filter(o => o.k === 'field' && !o.wild && o.id > 100)) s.objs.splice(s.objs.indexOf(f), 1);
+  { const t = { objs: [{ id: 1, k: 'field', x: 0, z: 0, r: 0 }, { id: 2, k: 'field', x: 5, z: 0, r: 0, wild: 1 }, { id: 3, k: 'mill', x: 9, z: 0, r: 0, wild: 1 }], store: {} }; ok(F.pruneWild(t) === 1 && t.objs.length === 2, 'เซฟเก่า: แปลงรกที่โผล่ล่วงหน้า → เอาออก') }
+  { const sp = Object.keys(BUILD).find(k => BUILD[k].fix), t = { lv: 5, objs: [], store: { [sp]: 2 }, inv: { coin: 0 }, limv: 1 }; ok(F.maxOf(t, sp) === 1 && F.migLimit(t) === 1 && t.store[sp] === 1, '✨ ของแต่งเกาะมีได้ชิ้นเดียว · เซฟเก่าเกิน → คืน') }
   s.lv = 1;
   const o2 = F.newFarm('เก่า', { skin: 0, hair: 0, outfit: 0 }, rnd); delete o2.sitev; o2.objs = o2.objs.filter(o => o.k !== 'cardbench' && o.k !== 'mill' && !(o.k === 'field' && o.wild)); o2.objs.forEach(o => delete o.wild); o2.lv = 4; o2.store = { mill: 1 };
   const m1 = { id: 900, k: 'mill', x: 3, z: 1, r: 0 }, m2 = { id: 901, k: 'mill', x: 6, z: 5, r: 0 }; o2.objs.push(m1, m2); o2.jobs = { 'mill:901': { pets: [], lv: 2, got: {} }, 'mill:900': { pets: [], lv: 1, got: { wood: 5 } } }; const cc = o2.inv.coin, w0 = o2.inv.wood || 0;
