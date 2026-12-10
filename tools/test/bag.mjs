@@ -40,4 +40,7 @@ s.inv.coin = 1e6; ok(!B.nextUp(s) && !B.upgrade(s) && s.inv.coin === 1e6, '120 �
 /* 🗂️ หมวดในเป้ */
 ok(B.catOf('kibble') === 'food' && B.catOf('carrot') === 'crop' && B.catOf('wood') === 'mat' && B.catOf('copper') === 'ore', 'หมวด: อาหาร ผัก วัตถุดิบ แร่');
 { const t = F.newFarm('หมวด', {}); B.add(t, 'wood', 3); B.add(t, 'carrot', 2); ok(B.catN(t, 'all') === 2 && B.catN(t, 'crop') === 1 && B.catN(t, 'fish') === 0, 'นับช่องตามหมวด') }
+import '../../src/data/soil.js';
+{ const t = F.newFarm('ดิน', {}); const s0 = t.inv.soil || 0, r = B.loot(t, { soil: 5, wood: 2 }); ok(t.inv.soil === s0 + 5 && B.count(t, 'soil') === 0 && B.count(t, 'wood') === 2 && !Object.keys(r.over).length, '🏜️ v0.76.7 ดินจากเกาะเข้าคลังเลย · ไม้เข้าเป้');
+  B.add(t, 'soil', 7); ok(B.noBagMig(t) === 7 && B.count(t, 'soil') === 0 && t.inv.soil === s0 + 12, 'เซฟเก่า: ดินในเป้ → คลัง') }
 console.log(fail ? `❌ ไม่ผ่าน ${fail}` : '✅ ผ่านทั้งหมด'); process.exit(fail ? 1 : 0);

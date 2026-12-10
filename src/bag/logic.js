@@ -34,5 +34,8 @@ export const nextUp = s => BAG.up.find(u => u.n > ensure(s).n) || null;
 export function upgrade(s) { const u = nextUp(s); if (!u || !pay(s, { coin: u.coin })) return null; ensure(s).n = u.n; ensure(s); return u }
 
 /* 🏝️ ของจากเกาะ/หีบ/มอนสเตอร์: เงิน 🪙💎 เข้ากระเป๋าตังค์ · วัตถุดิบเข้า 🎒 เป้ · เป้เต็ม = เข้าคลัง (เต็มอีก = ขาย) · คืน { bag, over, sold } */
-export function loot(s, items = {}) { const bag = {}, rest = {}; for (const [k, v] of Object.entries(items)) { if (!v) continue; if (!counted(k)) { s.inv[k] = (s.inv[k] || 0) + v; continue } const a = add(s, k, v); if (a) bag[k] = a; if (a < v) rest[k] = v - a }
-  const st = Object.keys(rest).length ? stash(s, rest) : { sold: 0 }; return { bag, over: rest, sold: st.sold || 0 } }
+export const NO_BAG = new Set(['soil']); /* 🏜️ v0.76.7 ดินจากเกาะเข้าคลังเลย (ไม่ได้ใช้บนเกาะ · โรงถมดินใช้ของในคลัง) */
+export function loot(s, items = {}) { const bag = {}, rest = {}, direct = {}; for (const [k, v] of Object.entries(items)) { if (!v) continue; if (!counted(k)) { s.inv[k] = (s.inv[k] || 0) + v; continue } if (NO_BAG.has(k)) { direct[k] = v; continue } const a = add(s, k, v); if (a) bag[k] = a; if (a < v) rest[k] = v - a }
+  const st = Object.keys(rest).length ? stash(s, rest) : { sold: 0 }, sd = Object.keys(direct).length ? stash(s, direct) : { sold: 0 }; return { bag, over: rest, sold: (st.sold || 0) + (sd.sold || 0), store: direct } }
+/* เซฟเก่า: ดินในเป้ → คลัง */
+export function noBagMig(s) { const b = ensure(s); let n = 0; b.sl.forEach((q, i) => { if (q && NO_BAG.has(q.k)) n += toStore(s, i) }); return n }
