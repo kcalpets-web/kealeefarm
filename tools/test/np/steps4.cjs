@@ -41,5 +41,8 @@ module.exports = async H => { const { p, W, ev, modal, shot, tap, st, skip, clos
   /* pierfix (🪵20 🌿10 🪙100) */ await qa('pierfix'); await waitFor(() => { const i = __kf.S.inv; return i.coin >= 100 && i.wood >= 20 && i.fiber >= 10 }, 'ของซ่อมท่าน้ำ'); await landTap('pier'); await ev(() => document.querySelector('#modal [data-bfix]')?.click()); await W(1500); await shot('pier-fixed'); await closeAll(); await claim();
   /* fish */ await qa('fish'); const fid = await getPet('ท่าน้ำ'); await landTap('pier'); await ev(() => document.querySelector('#modal [data-pswap]')?.click()); await W(400); await ev(id => document.querySelector(`#modal [data-jp="${id}"]`)?.click(), fid); await W(400); await ev(() => document.querySelector('#modal [data-pgo]')?.click()); await W(300); await shot('fish-staff'); await closeAll(); await claim();
   console.log(JSON.stringify(await st())); await shot('after-fish');
+  /* millup (v0.76.9): โรงไม้ขั้น 2 (🪵60 🪨30 🪙600) */ await qa('millup'); await waitFor(() => { const i = __kf.S.inv; return i.coin >= 600 && i.wood >= 60 && i.stone >= 30 }, 'ของอัปโรงไม้');
+  await tapObj('mill'); await ev(() => document.querySelector('#modal [data-pup]')?.click()); await W(400); await shot('millup-pop'); await ev(() => document.querySelector('#modal [data-ju]')?.click()); await W(500); await shot('millup-done');
+  if (!(await st()).ok) notes.push('อัปโรงไม้ไม่สำเร็จ: ' + (await modal()).slice(0, 160).replace(/\n/g, ' ')); await closeAll(); await claim();
   await require(__dirname + '/steps5.cjs')({ ...H, waitFor, landTap, getPet, toIsland, toFarm, lvTo });
 };

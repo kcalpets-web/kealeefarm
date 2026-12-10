@@ -1,5 +1,5 @@
 // KEALEE FARM · ข้อมูลฟาร์ม (ตัวเลขทั้งหมดอยู่ที่นี่)
-export const VER = '0.76.8';
+export const VER = '0.76.9';
 export const SAVE_KEY = 'kealeefarm_save_v1';
 // ฟาร์ม = แปลงละ 12×12 (CH) บนตาราง 3×3 · เริ่มที่แปลงกลาง [0,0] · ขยายได้ทีละแปลง ต้องติดขอบกับแปลงที่มี (ผู้ออกแบบ 3 ธ.ค.)
 export const CH = 12, MAX_R = 1; // (เดิม) MAX_R = รัศมีตาราง 3×3
@@ -188,6 +188,7 @@ export const QUESTS = [
   { id: 'beach', t: '🏖️ ไปดูท่าน้ำริมหาด', tip: 'แตะท่าน้ำริมเกาะ (ลูกศรชี้)', ok: s => n(s, 'beach') >= 1, give: { coin: 30 }, go: { land: 'pier' }, auto: 1 },
   { id: 'pierfix', t: '🔨 ซ่อมท่าน้ำริมหาด', tip: 'แตะท่าน้ำริมเกาะ → 🔨 ซ่อม', ok: s => ((s.beach || {}).fix || []).includes('pier'), give: { coin: 50 }, go: { land: 'pier' }, auto: 1 },
   { id: 'fish', t: '🎣 ส่งน้องตกปลา', tip: 'แตะท่าน้ำริมเกาะ → 🎣 ส่งน้อง', ok: s => n(s, 'fish') >= 1 || !!((s.jobs || {}).fish || { pets: [] }).pets.length, give: { coin: 40 }, go: { land: 'pier' }, auto: 1 },
+  { id: 'millup', t: '⬆ อัปโรงไม้เป็นขั้น 2', tip: 'แตะโรงผลิตไม้ → ⬆ ขั้น → อัป (🪵60 🪨30 🪙600) · ผลิตเร็วขึ้น ×1.25', ok: s => Object.entries(s.jobs || {}).some(([k, j]) => k.startsWith('mill:') && (j.lv || 0) >= 1), give: { gem: 20 }, go: { obj: 'mill' }, auto: 1 }, /* v0.76.9 ผู้ออกแบบ 10 ธ.ค.: ที่ใช้เงินช่วง Lv 5 (ถางฟรีแล้ว) */
   { id: 'hutfix', t: '🛖 ซ่อมกระท่อมชาวประมง', tip: 'แตะกระท่อมริมหาด → 🔨 ซ่อม', ok: s => ((s.beach || {}).fix || []).includes('hut'), give: { gem: 10 }, go: { land: 'hut' }, auto: 1 },
   { id: 'fishcook', t: '🍣 ทำอาหารจากปลา', tip: 'แตะ 🏡 บ้าน → ✏️ จัดบ้าน วาง 🍳 ชุดครัว (มีให้แล้ว) → แตะครัว → ปลาย่าง', ok: s => n(s, 'fcook') >= 1, give: { coin: 60 }, go: { obj: 'house' }, auto: 1 },
   { id: 'book5', t: '📖 ตกปลาให้ได้ 5 ชนิด', tip: 'ส่งน้องธาตุน้ำตกปลา · อัปท่าน้ำ = ปลาดีขึ้น', ok: s => Object.keys((s.beach || {}).book || {}).filter(k => !['f_boot', 'f_bottle'].includes(k)).length >= 5, give: { gem: 20 }, go: { land: 'pier' }, auto: 1 },

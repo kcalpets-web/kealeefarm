@@ -434,11 +434,27 @@ function jobMain(site) {
     ${K === 'fish' ? `<div class="s" style="text-align:center">📖 สมุดปลา ${BEL.bookN(S)} ชนิด · ชนิดใหม่ได้ 💎</div>` : ''}
     <div class="btn big ${gotN ? 'gold' : 'off'}" data-jc>${gotN ? 'เก็บ ' + itemsTxt(j.got) : 'ยังไม่มีของ'}</div></div></div>
     <div class="wfx" data-x>✕</div>`, e => {
-    if (e.target.closest('[data-pup]')) return jobPop(site, false, again);
+    if (e.target.closest('[data-pup]')) return upPop(site, again);
     if (e.target.closest('[data-pswap]')) return jobPop(site, true, again);
     if (e.target.closest('[data-sfeed]')) { if (!p) { toast(`🐾 ส่งน้องมา${J.verb}ก่อน`); return jobPop(site, true, again) } return workFeedPop(site, again) }
     if (e.target.closest('[data-jc]')) { if (!gotN) return toast('ยังไม่มีของ'); const g = JB.collect(S, site); if (g.full && !g.n && !g.got.gem) return toast('คลังเต็ม · ขายของในคลังก่อน'); sfx('harvest'); toast(`${J.ic} เก็บ ${itemsTxt(g.got)}${g.full ? ' · คลังเต็ม ของที่เหลือรออยู่' : ''}`); after(); view.sync && view.sync(); return again() } });
 }
+/* ⬆ v0.76.9 หน้าอัปที่ผลิต (ผู้ออกแบบ 10 ธ.ค.: หน้าเก่าดูแปลก ไม่เหมือนหน้างาน): ภาพที่ผลิต · ขั้นตอนนี้ → ขั้นถัดไป · เทียบผล · ของที่ใช้ (มี/ต้องใช้) · ปุ่มอัปใหญ่ · กลับ */
+function upPop(site, back) {
+  const K = JB.kindOf(site), J = JOB[K], j = JB.job(S, site), lv = j.lv || 0, cl = J.lvs[lv] || {}, nl = J.lvs[lv + 1], uc = JB.upCost(S, site), lk = JB.upLock(S, site), ok = JB.canUp(S, site), again = () => upPop(site, back);
+  const o = site.includes(':') ? S.objs.find(q => q.id === +site.split(':')[1]) : null, icon = o ? bic(o.k) : `<span style="font-size:50px;line-height:1">${J.ic}</span>`;
+  const eff = (L, R) => [L.sp && !(R && R.sp === L.sp) && `⚡ เร็ว ×${L.sp.toFixed(2)}`, L.cap && !(R && R.cap === L.cap) && `📦 ความจุ ${fmt(L.cap)}`, L.crop && `${CROPS[L.crop].ic} ปลด${CROPS[L.crop].name}`].filter(Boolean).join('<br>') || '—'; /* R = ขั้นก่อน → โชว์แค่ที่เปลี่ยน */
+  const extra = K === 'mine' ? '⛏️ ขุดได้แร่ลึกขึ้น' : K === 'fish' ? '🎣 ได้ปลาดีขึ้น' : '';
+  pop(`<h2>⬆ อัป${J.name}</h2><div class="upv"><div class="upic">${icon}</div>
+    <div class="uplv"><span>ขั้น ${lv + 1}</span>${nl ? `<b>➜</b><span class="nx">ขั้น ${lv + 2}</span>` : '<span class="nx">⭐ สูงสุด</span>'}<small>/${J.lvs.length}</small></div></div>
+    ${nl ? `<div class="upcmp"><div><small>ตอนนี้</small><b>${eff(cl)}</b></div><i>➜</i><div class="nx"><small>ขั้น ${lv + 2}</small><b>${eff(nl, cl)}</b></div></div>
+    ${extra ? `<div class="s" style="text-align:center;margin-top:4px">${extra}</div>` : ''}
+    <div class="upcost"><small>ใช้</small>${costH(uc)}</div>
+    ${lk ? `<div class="wlock" style="margin-top:6px">🔒 ${lk}</div>` : ''}
+    <div class="btn big ${ok ? 'gold' : 'off'}" data-ju style="margin-top:8px">⬆ อัปเป็นขั้น ${lv + 2}</div>` : `<div class="upcmp one"><div><small>ตอนนี้</small><b>${eff(cl)}</b></div></div><div class="s" style="text-align:center;margin-top:8px">⭐ ขั้นสูงสุดแล้ว</div>`}
+    <div class="btn big sec" data-jb style="margin-top:8px">กลับ</div>`, e => {
+    if (e.target.closest('[data-jb]')) { close(); return back ? back() : null }
+    if (e.target.closest('[data-ju]')) { if (lk) return toast('🔒 ' + lk); if (!JB.upgrade(S, site)) return toast(uc ? 'ของไม่พอ: ' + cost(uc) : 'ขั้นสูงสุดแล้ว'); sfx('pop'); toast(`⬆ ${J.name}ขั้น ${JB.job(S, site).lv + 1}!`); after(); view.sync && view.sync(); o && view.clearFx && view.clearFx(o); close(); return back ? back() : again() } }) }
 function jobPop(site, pickMode = false, back = null) {
   if (!pickMode && !back && !JB.isSt(site)) return jobMain(site);
   const J = JOB[JB.kindOf(site)], again = (pm = false) => jobPop(site, pm, back); JB.tick(S, site); const j = JB.job(S, site), c = JB.cap(S, site), ps = JB.pets(S, site), sl = JB.slots(S, site), ph = JB.perHour(S, site), nx = JB.nextSec(S, site), uc = JB.upCost(S, site), nl = J.lvs[j.lv + 1];
@@ -1488,7 +1504,7 @@ function prodClick(e, o, P, again) {
   const lk = e.target.closest('[data-plock]'); if (lk) { const q = lk.dataset.plock; toast(`🔒 ${P.nm(q)} ปลดที่ Lv ${CR.recipeLock(S, q).lv}`); return true }
   const c = e.target.closest('[data-pr]'); if (c) { pSel[key] = c.dataset.pr; again(); return true }
   const m = e.target.closest('[data-pm]'); if (m) { const mx = o && !P.field ? Math.min(P.mx(pSel[key], o), CR.capN(S, o, pSel[key])) : P.mx(pSel[key]); if (!mx) { toast('ของไม่พอ'); return true } pNum[key] = Math.max(1, Math.min(mx, (pNum[key] || 1) + +m.dataset.pm)); again(); return true }
-  if (o && e.target.closest('[data-pup]')) { stOpen(o, again); return true }
+  if (o && e.target.closest('[data-pup]')) { upPop(JB.siteOfObj(o), again); return true }
   if (o && e.target.closest('[data-pswap]')) { jobPop(site, true, again); return true }
   if (o && e.target.closest('[data-sfeed]')) { if (!JB.pets(S, site).length) { toast(`🐾 ส่งน้องมา${JOB[o.k].verb}ก่อน`); jobPop(site, true, again); return true } workFeedPop(site, again); return true }
   { const bz = e.target.closest('[data-pbusy]'); if (bz && !bz.hasAttribute('data-pcancel')) { armStop(bz); return true } }
