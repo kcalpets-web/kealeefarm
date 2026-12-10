@@ -29,7 +29,7 @@ export const HP_MUL = 2.5; /* เลือดในสนามคูณเท�
 export const GAUGE = 10, HIT_POW = 40, SHIELD_NEED = 4, SWAP_CD = 3;
 export const SK_TIER = { s: { need: 3, pow: 60 }, m: { need: 5, pow: 110 }, h: { need: 8, pow: 190 } };
 export const gapOf = spd => Math.max(1, Math.min(2, 1.5 * Math.sqrt(10 / spd))); /* วินาทีต่อการตี 1 ครั้ง (ความเร็วพื้นฐาน Lv 1) */
-const SK_NAME = {
+export const SK_NAME = {
   leaf: { s: ['ใบมีดคม', '🍃'], m: ['ระเบิดเมล็ด', '🌰'], h: ['พายุใบไม้', '🌿'] },
   fire: { s: ['กัดไฟ', '🔥'], m: ['ลูกไฟ', '☄️'], h: ['พายุเพลิง', '🌋'] },
   water: { s: ['ฟองน้ำ', '🫧'], m: ['ปืนฉีดน้ำ', '💦'], h: ['คลื่นยักษ์', '🌊'] },

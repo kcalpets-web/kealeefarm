@@ -15,7 +15,7 @@ const CHEEK = (x, y, z, s = 1) => [O([.045 * s, .026 * s, .012 * s], [x, y, z], 
 // น้อง = ภูตจากฟาร์ม 60 ตัว (src/art/monsters.js) ตามลำดับ SPECIES · ย่อให้สูงตามระดับ (B .62 · R .7 · E .8 · L .95)
 const TALL = { B: .62, R: .7, E: .8, L: .95 };
 const fit = (parts, h) => { const top = Math.max(...parts.map(q => q.p[1] + q.z[1] / 2)), k = h / top; return parts.map(q => ({ ...q, z: q.z.map(v => v * k), p: q.p.map(v => v * k) })) };
-export const PETS = SPECIES.map(q => [q.name, ELEM[q.el], () => fit(MON_ART[q.name](), TALL[q.rar])]);
+export const PETS = SPECIES.map(q => [q.name, ELEM[q.el], () => fit(MON_ART[q.th || q.name](), TALL[q.rar])]);
 const BROW=(x,y,z,s=1,a=.5)=>[B([.09*s,.022*s,.02*s],[x,y,z],0x2a1a1a,{r:[0,0,-a],s:[4,3]}),B([.09*s,.022*s,.02*s],[-x,y,z],0x2a1a1a,{r:[0,0,a],s:[4,3]})];
 const SHROOM=()=>[CY(.12,.3,[0,.2,0],0xf4ead2,{rad2:.1,n:7}),O([.34,.2,.34],[0,.42,0],0xd84a3a,{k:.8,s:[9,5]}),O([.3,.04,.3],[0,.33,0],0xf0dcc0,{s:[9,3]}),
     ...[[.15,.55,.18],[-.18,.52,.14],[.02,.6,-.05],[.25,.46,-.12],[-.12,.5,-.2]].map(([x,y,z])=>O([.055,.03,.055],[x,y,z],0xfff6ea,{s:[5,3]})),

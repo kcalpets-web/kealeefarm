@@ -1,4 +1,5 @@
 // KEALEE FARM · บูต + หน้าจอ + HUD + ป๊อปอัป
+import './i18n/apply.js'; /* 🌐 ชื่ออังกฤษ (ต้องมาก่อนทุกอย่าง) */
 import * as THREE from '../lib/three.module.min.js';
 import { VER, CROPS, BUILD, DEBRIS, ITEMS, LOOK, QUAL, xpNeed, fmt } from './data/farm.js';
 import * as F from './farm/logic.js';
