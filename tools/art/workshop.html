@@ -1,0 +1,314 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>workshop</title>
+<!-- 🪚 ห้องทดลอง: โรงช่างไม้ (ผู้ออกแบบ 11 ธ.ค.) · เลื่อยไม้เอง → ประกอบเอง → ทาสี → ตรวจใช้งาน · ไม่แตะไฟล์เกม -->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#f4ecd8;font-family:'Noto Sans Thai',system-ui,sans-serif;color:#3a3020;user-select:none}
+#app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;position:relative}
+#top{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#7a5230;color:#fff4dc}
+#top b{flex:1;font-size:16px}
+.pill{background:#5a3a20;border-radius:12px;padding:3px 9px;font-size:13px}
+#v3{flex:1;position:relative;min-height:0}
+#v3 canvas{display:block;width:100%;height:100%;touch-action:none}
+#hint{position:absolute;left:8px;top:8px;right:8px;font-size:12px;background:#fff8e8cc;border-radius:8px;padding:4px 8px;pointer-events:none}
+#tray{display:flex;gap:6px;overflow-x:auto;padding:6px 8px;background:#e8dcc0;min-height:52px;align-items:center}
+#tray:empty::before{content:'ถาดชิ้นไม้ว่าง · ไปเลื่อยไม้ก่อน';font-size:12px;color:#8a7a5a}
+.chip{flex:none;background:#fff8e8;border:2px solid #b89868;border-radius:10px;padding:3px 7px;font-size:12px;text-align:center;line-height:1.2}
+.chip i{display:block;font-style:normal;font-size:10px;color:#8a7050}
+#pan{background:#fffaf0;border-top:3px solid #b89868;height:270px;display:flex;flex-direction:column}
+#tabs{display:flex}
+#tabs button{flex:1;border:0;background:#e8dcc0;padding:9px 0;font-size:14px;font-family:inherit;color:#5a4a30}
+#tabs button.on{background:#fffaf0;font-weight:bold;color:#3a2a10}
+#body{flex:1;padding:8px 10px;overflow:auto}
+.row{display:flex;gap:6px;align-items:center;margin:5px 0;flex-wrap:wrap}
+.b{border:0;border-radius:10px;background:#e0cfa8;padding:8px 11px;font-size:14px;font-family:inherit;color:#3a2a10;box-shadow:0 2px 0 #b89868}
+.b.go{background:#7cc070;color:#fff;box-shadow:0 2px 0 #4f8a48}
+.b.red{background:#e87a6a;color:#fff;box-shadow:0 2px 0 #a8483a}
+.b.sel{outline:3px solid #f0a020}
+.b:disabled{opacity:.4}
+#saw{width:100%;height:92px;display:block;touch-action:none;background:#f8f0dc;border-radius:8px}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #b89868}
+.sw.sel{box-shadow:0 0 0 3px #f0a020}
+small{color:#8a7050}
+#res{position:absolute;inset:0;background:#3a2a1888;display:none;align-items:center;justify-content:center;z-index:5}
+#res .card{background:#fffaf0;border-radius:16px;width:88%;max-width:420px;padding:12px;text-align:center}
+#res img{width:200px;height:200px;background:#f4ecd8;border-radius:12px}
+#res ul{text-align:left;font-size:14px;padding-left:18px;margin:6px 0}
+#mine{display:flex;gap:6px;overflow-x:auto}
+#mine img{width:56px;height:56px;background:#f4ecd8;border-radius:8px}
+</style></head><body><div id="app">
+<div id="top"><b>🪚 โรงช่างไม้ (ทดลอง)</b><span class="pill" id="wood">🪵 0</span><span class="pill" id="cnt">ชิ้น 0</span></div>
+<div id="v3"><div id="hint"></div></div>
+<div id="tray"></div>
+<div id="pan"><div id="tabs"><button data-t="saw">🪚 เลื่อย</button><button data-t="build">🔧 ประกอบ</button><button data-t="paint">🎨 สี</button><button data-t="done">✅ เสร็จ</button></div><div id="body"></div></div>
+<div id="res"><div class="card" id="rc"></div></div>
+</div>
+<script type="module">
+import * as THREE from '../../lib/three.module.min.js';
+import { model, part, setLineRes } from '../../src/art/kit.js';
+
+const U = .05, CM = 5;                    /* 1 ช่อง = 5 ซม. */
+const STOCK = {
+  board: { n: 'แผ่นไม้', l: 24, ws: [8, 6, 4], t: 1 },
+  post: { n: 'เสาไม้', l: 24, ws: [2], t: 2 },
+  slat: { n: 'ระแนง', l: 24, ws: [3], t: 1 },
+};
+const WOODS = [['สน', 0xdcaa6e], ['โอ๊ก', 0xb98049], ['วอลนัท', 0x86583a], ['เบิร์ช', 0xf0d8aa]];
+const PAINT = [['แดง', 0xe8705e], ['ส้ม', 0xf0a050], ['เหลือง', 0xf2cf5a], ['เขียว', 0x7cc070], ['ฟ้า', 0x6aa8e8], ['ม่วง', 0xa888d8], ['ชมพู', 0xf2a6c4], ['ขาว', 0xf6f1e6]];
+
+/* ---------- สถานะ ---------- */
+const W = { wood: 0, stock: 'board', sw: 8, cut: 9, left: {}, wc: WOODS[0][1], pieces: [], nid: 1, sel: null, tab: 'saw' };
+/* ชิ้นไม้ {id, d:[ยาว,กว้าง,หนา] ช่อง, c สี, on: วางแล้วไหม, o ท่าวาง, x z ช่อง (มุม), y} */
+
+const PERM = [[0, 2, 1], [1, 2, 0], [2, 0, 1], [2, 1, 0], [0, 1, 2], [1, 0, 2]];
+const dims = p => { const q = PERM[p.o]; return [p.d[q[0]], p.d[q[1]], p.d[q[2]]] };   /* ขนาดตามแกน x y z */
+const ORI = ['นอน', 'นอนขวาง', 'ตั้ง', 'ตั้งขวาง', 'ตะแคง', 'ตะแคงขวาง'];
+
+/* ---------- เลื่อย ---------- */
+function stockLeft(k, w) { return W.left[k + w] ?? 0 }
+function saw(n = 1) {
+  const S = STOCK[W.stock]; let made = 0;
+  for (let i = 0; i < n; i++) {
+    let rem = stockLeft(W.stock, W.sw);
+    if (rem < W.cut) { W.wood++; rem = S.l }          /* ท่อนใหม่ (เศษเหลือทิ้งไว้) */
+    W.left[W.stock + W.sw] = rem - W.cut;
+    W.pieces.push({ id: W.nid++, k: W.stock, d: [W.cut, W.sw, S.t], c: W.wc, on: false, o: 0, x: 0, z: 0, y: 0, ord: 0 });
+    made++;
+  }
+  return made;
+}
+
+/* ---------- ฉาก 3D ---------- */
+const box3 = document.getElementById('v3');
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.setClearColor(0xf4ecd8);
+box3.prepend(R.domElement);
+const sc = new THREE.Scene();
+sc.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const dl = new THREE.DirectionalLight(0xfff0d8, 1.7); dl.position.set(2, 4, 3); sc.add(dl);
+const cam = new THREE.PerspectiveCamera(35, 1, .05, 50);
+const orb = { th: .75, ph: .95, r: 3.4, tx: 0, ty: .3, tz: 0 };
+function camSet() { cam.position.set(orb.tx + orb.r * Math.sin(orb.ph) * Math.sin(orb.th), orb.ty + orb.r * Math.cos(orb.ph), orb.tz + orb.r * Math.sin(orb.ph) * Math.cos(orb.th)); cam.lookAt(orb.tx, orb.ty, orb.tz) }
+/* โต๊ะช่าง: แผ่นรองมีตาราง */
+const mat = model(THREE, [part('box', [1.7, .04, 1.7], [0, -.02, 0], 0x9ab77a), part('box', [1.8, .1, 1.8], [0, -.09, 0], 0x7a5a3a)], { shadow: 0 }); sc.add(mat);
+const grid = new THREE.GridHelper(1.6, 32, 0x6a8a50, 0x86a468); grid.position.y = .002; grid.material.transparent = true; grid.material.opacity = .45; sc.add(grid);
+const G = new THREE.Group(); sc.add(G);
+const selBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0xff9a10, depthTest: false })); selBox.renderOrder = 9; selBox.visible = false; sc.add(selBox);
+const ghost = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xff9a10, transparent: true, opacity: .3, depthWrite: false })); ghost.rotation.x = -Math.PI / 2; ghost.visible = false; sc.add(ghost);
+
+function settle() {
+  const on = W.pieces.filter(p => p.on).sort((a, b) => a.ord - b.ord);
+  for (let i = 0; i < on.length; i++) {
+    const p = on[i], [a, , c] = dims(p); let y = 0;
+    for (let j = 0; j < i; j++) {
+      const q = on[j], [qa, qb, qc] = dims(q);
+      if (p.x < q.x + qa && q.x < p.x + a && p.z < q.z + qc && q.z < p.z + c) y = Math.max(y, q.y + qb);
+    }
+    p.y = y;
+  }
+  on.sort((a, b) => a.y - b.y || a.ord - b.ord).forEach((p, i) => p.ord = i);   /* ลำดับใหม่ = ล่างขึ้นบน */
+}
+const meshOf = new Map();
+function partOf(p, off = [0, 0, 0]) { const [a, b, c] = dims(p); return part('box', [a * U, b * U, c * U], [(p.x + a / 2) * U + off[0], (p.y + b / 2) * U + off[1], (p.z + c / 2) * U + off[2]], p.c) }
+function draw() {
+  settle();
+  for (const [id, m] of meshOf) { G.remove(m); m.traverse(o => o.geometry?.dispose()) } meshOf.clear();
+  for (const p of W.pieces) if (p.on) { const m = model(THREE, [partOf(p)], { shadow: 0 }); m.userData.id = p.id; G.add(m); meshOf.set(p.id, m) }
+  const s = W.pieces.find(p => p.id === W.sel && p.on);
+  selBox.visible = ghost.visible = !!s;
+  if (s) { const [a, b, c] = dims(s); selBox.scale.set(a * U + .01, b * U + .01, c * U + .01); selBox.position.set((s.x + a / 2) * U, (s.y + b / 2) * U, (s.z + c / 2) * U); ghost.scale.set(a * U, c * U, 1); ghost.position.set((s.x + a / 2) * U, .004, (s.z + c / 2) * U) }
+  ui();
+}
+
+/* ---------- นิ้ว: แตะเลือก · ลากชิ้นที่เลือก = เลื่อน · ลากที่ว่าง = หมุนกล้อง · สองนิ้ว = ซูม ---------- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
+const ptr = new Map(); let drag = null, pinch = 0;
+function pick(e) {
+  const r = R.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam);
+  const h = ray.intersectObjects(G.children, true).find(i => i.object.name !== 'line'); let o = h?.object; while (o && o.userData.id == null) o = o.parent; return o?.userData.id ?? null;
+}
+function ground(e, y) { const r = R.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, cam); plane.constant = -y; return ray.ray.intersectPlane(plane, hitP) ? hitP.clone() : null }
+const cv = R.domElement;
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); drag = null; return }
+  const id = pick(e), p = W.pieces.find(q => q.id === id);
+  if (p) { if (W.sel !== id) { W.sel = id; if (W.tab === 'saw') tab('build'); draw() } const g = ground(e, p.y * U); drag = { p, g, x: p.x, z: p.z, moved: false } }
+  else drag = { orbit: true, x: e.clientX, y: e.clientY, moved: false };
+});
+cv.addEventListener('pointermove', e => {
+  if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y); orb.r = Math.min(7, Math.max(1.2, orb.r * pinch / d)); pinch = d; camSet(); return }
+  if (!drag) return;
+  if (drag.orbit) { orb.th -= (e.clientX - drag.x) * .008; orb.ph = Math.min(1.45, Math.max(.2, orb.ph - (e.clientY - drag.y) * .006)); drag.x = e.clientX; drag.y = e.clientY; camSet(); return }
+  const g = ground(e, drag.p.y * U); if (!g || !drag.g) return;
+  const nx = drag.x + Math.round((g.x - drag.g.x) / U), nz = drag.z + Math.round((g.z - drag.g.z) / U);
+  if (nx !== drag.p.x || nz !== drag.p.z) { drag.p.x = clampX(nx, drag.p); drag.p.z = clampZ(nz, drag.p); drag.p.ord = 1e9; drag.moved = true; draw() }
+});
+const up = e => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = 0; if (!ptr.size) { if (drag && drag.orbit && !drag.moved && W.sel) { /* แตะที่ว่าง = ยกเลิกเลือก */ } drag = null } };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { orb.r = Math.min(7, Math.max(1.2, orb.r * (e.deltaY > 0 ? 1.1 : .9))); camSet() }, { passive: true });
+const clampX = (x, p) => Math.max(-16, Math.min(16 - dims(p)[0], x)), clampZ = (z, p) => Math.max(-16, Math.min(16 - dims(p)[2], z));
+
+function resize() { const w = box3.clientWidth, h = box3.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); setLineRes(w, h) }
+addEventListener('resize', resize);
+(function loop() { R.render(sc, cam); requestAnimationFrame(loop) })();
+
+/* ---------- ตรวจผลงาน ---------- */
+function judge() {
+  const on = W.pieces.filter(p => p.on); settle();
+  const B = on.map(p => { const [a, b, c] = dims(p); return { p, x0: p.x, x1: p.x + a, y0: p.y, y1: p.y + b, z0: p.z, z1: p.z + c, a, b, c } });
+  if (!B.length) return null;
+  const ext = k => [Math.min(...B.map(q => q[k + '0'])), Math.max(...B.map(q => q[k + '1']))];
+  const [x0, x1] = ext('x'), [y0, y1] = ext('y'), [z0, z1] = ext('z');
+  /* ชิ้นที่ล้ม: จุดกลางไม่อยู่บนของที่รองรับ */
+  const wob = [];
+  for (const q of B) if (q.y0 > 0) {
+    const sup = B.filter(r => r !== q && r.y1 === q.y0 && r.x0 < q.x1 && q.x0 < r.x1 && r.z0 < q.z1 && q.z0 < r.z1);
+    const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2;
+    const sx0 = Math.min(...sup.map(r => Math.max(r.x0, q.x0))), sx1 = Math.max(...sup.map(r => Math.min(r.x1, q.x1)));
+    const sz0 = Math.min(...sup.map(r => Math.max(r.z0, q.z0))), sz1 = Math.max(...sup.map(r => Math.min(r.z1, q.z1)));
+    if (!(cx >= sx0 && cx <= sx1 && cz >= sz0 && cz <= sz1)) wob.push(q.p.id);
+  }
+  /* ผิวด้านบนที่ว่าง (ไม่มีอะไรทับ) */
+  const tops = B.filter(q => q.b <= Math.min(q.a, q.c) && !B.some(r => r !== q && r.y0 === q.y1 && r.x0 < q.x1 && q.x0 < r.x1 && r.z0 < q.z1 && q.z0 < r.z1 && (r.x1 - r.x0) * (r.z1 - r.z0) > q.a * q.c * .5));
+  const surf = h => {   /* ผิวบนที่ความสูงช่วง h · แผ่นที่สูงเท่ากันติดกัน = ผิวเดียว (กรอบรวม) */
+    let best = null;
+    for (const y of new Set(tops.filter(q => q.y1 >= h[0] && q.y1 <= h[1]).map(q => q.y1))) {
+      const s = tops.filter(q => q.y1 === y), g = { x0: Math.min(...s.map(q => q.x0)), x1: Math.max(...s.map(q => q.x1)), z0: Math.min(...s.map(q => q.z0)), z1: Math.max(...s.map(q => q.z1)), y1: y };
+      const area = s.reduce((m, q) => m + q.a * q.c, 0); g.a = g.x1 - g.x0; g.c = g.z1 - g.z0;
+      if (area >= g.a * g.c * .7 && (!best || g.a * g.c > best.a * best.c)) best = g;
+    }
+    return best;
+  };
+  const seat = surf([7, 11]), table = surf([13, 19]);
+  const seatOk = seat && seat.a >= 6 && seat.c >= 6;
+  const back = seatOk && B.some(q => q.y1 >= seat.y1 + 5 && q.y0 < seat.y1 + 1 && (q.x0 <= seat.x0 + 1 && q.x1 <= seat.x0 + 3 || q.x1 >= seat.x1 - 1 && q.x0 >= seat.x1 - 3 || q.z0 <= seat.z0 + 1 && q.z1 <= seat.z0 + 3 || q.z1 >= seat.z1 - 1 && q.z0 >= seat.z1 - 3));
+  const tableOk = table && table.a >= 10 && table.c >= 10;
+  const shelves = new Set(tops.filter(q => q.a >= 6 && q.c >= 3).map(q => q.y1)).size;
+  const legs = B.filter(q => q.y0 === 0).length;
+  let kind = '🎨 งานศิลป์', ic = '🎨';
+  if (seatOk && back) kind = '🪑 เก้าอี้'; else if (seatOk && Math.max(seat.a, seat.c) >= 16) kind = '🛋️ ม้านั่ง'; else if (seatOk) kind = '🪵 เก้าอี้ม้า';
+  if (tableOk && !(seatOk && back)) kind = '🍽️ โต๊ะ';
+  if (shelves >= 3 && !tableOk && !seatOk) kind = '📚 ชั้นวาง';
+  return { kind, seatOk, back, tableOk, shelves, wob, legs, size: [(x1 - x0) * CM, (y1 - y0) * CM, (z1 - z0) * CM], n: on.length, c: [(x0 + x1) / 2, (z0 + z1) / 2] };
+}
+function finalParts(j) { return W.pieces.filter(p => p.on).map(p => partOf(p, [-j.c[0] * U, 0, -j.c[1] * U])) }
+function snap(parts, sz = 400) {
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(sz, sz); r.setClearColor(0, 0); setLineRes(sz * .55, sz * .55);
+  const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xfaf6ff, 0x8a9a70, 1.9)); const d = new THREE.DirectionalLight(0xfff0d8, 1.7); d.position.set(2, 4, 3); s.add(d);
+  const m = model(THREE, parts, { shadow: .5 }); const bx = new THREE.Box3().setFromObject(m), v = bx.getSize(new THREE.Vector3()); const k = .95 / Math.max(v.x, v.y, v.z); m.scale.setScalar(k); m.position.y = -.05; s.add(m);
+  const c = new THREE.OrthographicCamera(-.62, .62, .62, -.62, .1, 20); c.position.set(1.6, 1.9, 3); c.lookAt(0, .32 * v.y * k / .64, 0);
+  r.render(s, c); const url = r.domElement.toDataURL(); r.dispose(); resize(); return url;
+}
+const SAVE = 'kf_workshop_v1', mine = () => JSON.parse(localStorage.getItem(SAVE) || '[]');
+
+/* ---------- แผงล่าง ---------- */
+const $ = s => document.querySelector(s), body = $('#body');
+function tab(t) { W.tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); ui() }
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => tab(b.dataset.t));
+const sizeTxt = p => `${p.d[0] * CM}×${p.d[1] * CM}×${p.d[2] * CM} ซม.`;
+function ui() {
+  $('#wood').textContent = '🪵 ' + W.wood; $('#cnt').textContent = 'ชิ้น ' + W.pieces.filter(p => p.on).length + '/' + W.pieces.length;
+  $('#tray').innerHTML = W.pieces.filter(p => !p.on).map(p => `<div class="chip" data-pc="${p.id}" style="border-color:#${p.c.toString(16).padStart(6, '0')}">${STOCK[p.k].n}<i>${p.d[0] * CM} ซม.</i></div>`).join('');
+  const s = W.pieces.find(p => p.id === W.sel && p.on);
+  $('#hint').textContent = W.tab === 'saw' ? 'ลากเส้นแดงเพื่อเลือกความยาว แล้วกด "ตัด" · ชิ้นที่ตัดลงถาดด้านล่าง'
+    : s ? `เลือก: ${STOCK[s.k].n} ${sizeTxt(s)} · ${ORI[s.o]} · ลากชิ้นเพื่อเลื่อน (วางทับ = ซ้อนขึ้นไป)` : 'แตะชิ้นในถาดเพื่อวาง · แตะชิ้นบนโต๊ะเพื่อเลือก · ลากที่ว่าง = หมุนมุมมอง · สองนิ้ว = ซูม';
+  if (W.tab === 'saw') {
+    const S = STOCK[W.stock];
+    body.innerHTML = `<div class="row">${Object.entries(STOCK).map(([k, v]) => `<button class="b ${k === W.stock ? 'sel' : ''}" data-st="${k}">${v.n}</button>`).join('')}</div>
+      <div class="row"><small>หน้ากว้าง</small>${S.ws.map(w => `<button class="b ${w === W.sw ? 'sel' : ''}" data-sw="${w}">${w * CM} ซม.</button>`).join('')}<small>หนา ${S.t * CM} ซม.</small></div>
+      <canvas id="saw"></canvas>
+      <div class="row"><button class="b" data-cl="-1">−</button><b style="min-width:82px;text-align:center">ยาว ${W.cut * CM} ซม.</b><button class="b" data-cl="1">＋</button>
+      <button class="b go" data-cut="1">🪚 ตัด</button><button class="b go" data-cut="4">×4</button></div>
+      <div class="row"><small>เนื้อไม้</small>${WOODS.map(([n, c]) => `<button class="b ${c === W.wc ? 'sel' : ''}" data-wc="${c}" style="background:#${c.toString(16)}">${n}</button>`).join('')}</div>`;
+    drawSaw();
+  } else if (W.tab === 'build') {
+    body.innerHTML = s ? `<div class="row"><button class="b" data-mv="-1,0">⬅</button><button class="b" data-mv="0,-1">⬆</button><button class="b" data-mv="0,1">⬇</button><button class="b" data-mv="1,0">➡</button>
+      <button class="b go" data-rot="1">🔄 หมุน (${ORI[s.o]})</button></div>
+      <div class="row"><button class="b" data-dup="1">⧉ ทำซ้ำ</button><button class="b red" data-del="1">↩ เก็บลงถาด</button><button class="b" data-un="1">✖ เลิกเลือก</button></div>
+      <small>ลากชิ้นไปวางบนชิ้นอื่น = ซ้อนขึ้นไปเอง (มีแรงโน้มถ่วง) · หมุนเพื่อตั้งเป็นขา</small>`
+      : `<div class="row"><button class="b go" data-demo="chair">📐 ตัวอย่าง: เก้าอี้</button><button class="b go" data-demo="table">📐 ตัวอย่าง: โต๊ะ</button></div>
+      <div class="row"><button class="b red" data-reset="1">🗑 เริ่มใหม่ทั้งหมด</button></div><small>แตะชิ้นไม้ในถาดเพื่อวางบนโต๊ะช่าง</small>`;
+  } else if (W.tab === 'paint') {
+    body.innerHTML = (s ? '<small>แตะสีเพื่อทาชิ้นที่เลือก</small>' : '<small>เลือกชิ้นบนโต๊ะก่อน · หรือทาทุกชิ้น</small>') +
+      `<div class="row">${[...WOODS, ...PAINT].map(([n, c]) => `<div class="sw ${s && s.c === c ? 'sel' : ''}" data-pt="${c}" title="${n}" style="background:#${c.toString(16).padStart(6, '0')}"></div>`).join('')}</div>
+      <div class="row"><label><input type="checkbox" id="all"> ทาทุกชิ้น</label></div>`;
+  } else {
+    const j = judge(), L = mine();
+    body.innerHTML = (j ? `<div class="row"><button class="b go" data-fin="1">✅ ประกอบเสร็จ · ตรวจงาน</button></div>` : '<small>ยังไม่มีชิ้นบนโต๊ะ</small>') +
+      `<div class="row"><small>งานของฉัน (${L.length})</small></div><div id="mine">${L.map((d, i) => `<div style="text-align:center"><img src="${d.img}"><br><small>${d.name}</small></div>`).join('')}</div>`;
+  }
+}
+function drawSaw() {
+  const c = $('#saw'); if (!c) return; const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio); c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const S = STOCK[W.stock], L = S.l, rem = stockLeft(W.stock, W.sw), cur = rem >= W.cut ? rem : L, px = (w - 24) / L, x0 = 12, th = 14 + W.sw * 3.2, y0 = 30;
+  g.fillStyle = '#c8b898'; g.fillRect(x0, y0, L * px, th); /* ท่อนเต็ม (จาง) */
+  g.fillStyle = '#' + W.wc.toString(16).padStart(6, '0'); g.fillRect(x0, y0, cur * px, th);
+  g.strokeStyle = '#00000022'; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(x0, y0 + th * i / 4 + Math.sin(i) * 2); g.bezierCurveTo(x0 + 80, y0 + th * i / 4 - 3, x0 + 200, y0 + th * i / 4 + 3, x0 + cur * px, y0 + th * i / 4); g.stroke() }
+  g.strokeStyle = '#3a2a26'; g.lineWidth = 2; g.strokeRect(x0, y0, cur * px, th);
+  g.fillStyle = '#5a4a30'; g.font = '10px sans-serif';
+  for (let i = 0; i <= L; i++) { const x = x0 + i * px; g.fillRect(x, y0 - (i % 4 ? 4 : 8), 1, i % 4 ? 4 : 8); if (i % 4 === 0) g.fillText(i * CM, x - 5, y0 - 10) }
+  g.fillStyle = '#f0a02055'; g.fillRect(x0, y0, W.cut * px, th);
+  const cx = x0 + W.cut * px; g.strokeStyle = '#e03020'; g.lineWidth = 3; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(cx, y0 - 6); g.lineTo(cx, y0 + th + 8); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#e03020'; g.beginPath(); g.arc(cx, y0 + th + 12, 7, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText('⇔', cx - 5, y0 + th + 16);
+  g.fillStyle = '#5a4a30'; g.fillText(rem >= W.cut ? `เหลือจากท่อนเดิม ${rem * CM} ซม.` : 'ท่อนใหม่ (ใช้ 🪵 1)', x0, h - 4);
+  const set = e => { const r = c.getBoundingClientRect(); const n = Math.max(1, Math.min(L, Math.round((e.clientX - r.left - x0) / px))); if (n !== W.cut) { W.cut = n; ui() } };
+  c.onpointerdown = e => { c.setPointerCapture(e.pointerId); set(e); c.onpointermove = set }; c.onpointerup = () => c.onpointermove = null;
+}
+body.addEventListener('click', e => {
+  const t = e.target.closest('[data-st],[data-sw],[data-cl],[data-cut],[data-wc],[data-mv],[data-rot],[data-dup],[data-del],[data-un],[data-pt],[data-fin],[data-demo],[data-reset]'); if (!t) return; const d = t.dataset;
+  const s = W.pieces.find(p => p.id === W.sel && p.on);
+  if (d.st) { W.stock = d.st; W.sw = STOCK[d.st].ws[0] }
+  if (d.sw) W.sw = +d.sw;
+  if (d.cl) W.cut = Math.max(1, Math.min(STOCK[W.stock].l, W.cut + +d.cl));
+  if (d.cut) saw(+d.cut);
+  if (d.wc) W.wc = +d.wc;
+  if (d.mv && s) { const [a, b] = d.mv.split(',').map(Number); s.x = clampX(s.x + a, s); s.z = clampZ(s.z + b, s); s.ord = 1e9 }
+  if (d.rot && s) { const cx = s.x + dims(s)[0] / 2, cz = s.z + dims(s)[2] / 2, was = dims(s).join(); let n = 0; do { s.o = (s.o + 1) % 6 } while (++n < 6 && dims(s).join() === was); s.x = clampX(Math.round(cx - dims(s)[0] / 2), s); s.z = clampZ(Math.round(cz - dims(s)[2] / 2), s); s.ord = 1e9 }
+  if (d.dup && s) { const n = { ...s, id: W.nid++, x: clampX(s.x + dims(s)[0] + 1, s), ord: 1e9 }; W.pieces.push(n); W.sel = n.id; usedCut(n) }
+  if (d.del && s) { s.on = false; W.sel = null }
+  if (d.un) W.sel = null;
+  if (d.pt) { const c = +d.pt; if ($('#all')?.checked) W.pieces.forEach(p => p.c = c); else if (s) s.c = c }
+  if (d.reset) { W.pieces = []; W.wood = 0; W.left = {}; W.sel = null }
+  if (d.demo) demo(d.demo);
+  if (d.fin) return finish();
+  if (W.tab === 'saw') ui(); else draw();
+});
+function usedCut(n) { /* ทำซ้ำ = เลื่อยชิ้นเท่าเดิมเพิ่ม 1 ชิ้น (หักไม้ตามจริง) */ const k = n.k + n.d[1], L = STOCK[n.k].l; let rem = W.left[k] ?? 0; if (rem < n.d[0]) { W.wood++; rem = L } W.left[k] = rem - n.d[0] }
+$('#tray').addEventListener('click', e => {
+  const t = e.target.closest('[data-pc]'); if (!t) return; const p = W.pieces.find(q => q.id === +t.dataset.pc);
+  p.on = true; p.o = p.k === 'post' ? 2 : 0; p.x = clampX(-Math.round(dims(p)[0] / 2), p); p.z = clampZ(-Math.round(dims(p)[2] / 2), p); p.ord = 1e9; W.sel = p.id; tab('build'); draw();
+});
+function finish() {
+  const j = judge(); if (!j) return; const img = snap(finalParts(j));
+  const ok = (b, t) => `<li>${b ? '✅' : '⬜'} ${t}</li>`;
+  $('#rc').innerHTML = `<h3 style="margin:4px 0">${j.kind}</h3><img src="${img}"><div style="font-size:13px">${j.size.join(' × ')} ซม. · ${j.n} ชิ้น · ใช้ไม้ 🪵 ${W.wood}</div>
+    <ul>${ok(j.seatOk, 'นั่งได้ (ที่นั่งสูง 35–55 ซม.)')}${ok(j.back, 'มีพนักพิง')}${ok(j.tableOk, 'วางของได้ (โต๊ะสูง 65–95 ซม.)')}${ok(j.shelves >= 2, `ชั้นวาง ${j.shelves} ชั้น`)}${ok(!j.wob.length, j.wob.length ? `มั่นคง (มี ${j.wob.length} ชิ้นจะล้ม!)` : 'มั่นคง ไม่ล้ม')}</ul>
+    <div class="row" style="justify-content:center"><input id="nm" value="${j.kind.slice(3)}ของฉัน" style="font:inherit;padding:6px;border-radius:8px;border:2px solid #b89868;width:60%"></div>
+    <div class="row" style="justify-content:center"><button class="b" id="rb">↩ แก้ต่อ</button><button class="b go" id="rs">💾 เก็บเข้าบ้าน</button></div>`;
+  $('#res').style.display = 'flex'; W.wobbly = j.wob;
+  $('#rb').onclick = () => $('#res').style.display = 'none';
+  $('#rs').onclick = () => { const L = mine(); L.unshift({ name: $('#nm').value, img: snap(finalParts(j), 128), parts: finalParts(j), kind: j.kind }); localStorage.setItem(SAVE, JSON.stringify(L.slice(0, 30))); $('#res').style.display = 'none'; ui() };
+}
+
+/* ---------- ตัวอย่าง (เลื่อยจริง หักไม้จริง) ---------- */
+function put(cut, k, w, o, x, z, c) { W.stock = k; W.sw = w; W.cut = cut; W.wc = c; saw(1); const p = W.pieces[W.pieces.length - 1]; p.on = true; p.o = o; p.x = x; p.z = z; p.ord = W.pieces.length; return p }
+function demo(k) {
+  W.pieces = []; W.wood = 0; W.left = {}; W.sel = null; const C = WOODS[1][1];
+  if (k === 'chair') {
+    for (const [x, z] of [[-4, -4], [2, -4], [-4, 2], [2, 2]]) put(9, 'post', 2, 2, x, z, C);   /* ขา 4 */
+    put(8, 'board', 8, 0, -4, -4, C);                                                     /* ที่นั่ง */
+    for (const x of [-4, 2]) put(5, 'post', 2, 2, x, -4, C);                              /* เสาพนักพิง (ตั้งบนที่นั่ง) */
+    put(8, 'slat', 3, 4, -4, -4, C); put(8, 'slat', 3, 4, -4, -4, C);                     /* ระแนงพนัก 2 แผ่น */
+  } else {
+    for (const [x, z] of [[-8, -6], [6, -6], [-8, 4], [6, 4]]) put(13, 'post', 2, 2, x, z, C);   /* ขา 65 ซม. */
+    for (const z of [-6, 5]) put(16, 'slat', 3, 4, -8, z, C);                             /* คานรับ */
+    for (const x of [-8, 0]) put(12, 'board', 8, 1, x, -6, WOODS[0][1]);                  /* หน้าโต๊ะ */
+  }
+  tab('build');
+}
+
+window.__ws = { W, saw, draw, judge, demo, finish, tab, orb, camSet };
+camSet(); resize(); tab('saw'); draw();
+document.title = 'ready';
+</script></body></html>
