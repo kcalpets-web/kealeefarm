@@ -7,6 +7,8 @@ import { farmerRig, animFarmer, makeDust } from '../art/rig.js';
 import { PETS, MOBS } from '../art/creatures.js';
 import { SCENES, OBS_ART, OBS_ROT, chestParts, place, campfire, REPAIR_ART, villager } from '../art/islands.js';
 import { ISLANDS, MOB_SEE, MOB_SPD, MOB_HOME } from '../data/islands.js';
+import { COZY } from '../core/cozy.js';
+import { NODE as GAT_ART } from '../art/islemats.js'; /* 🧺 จุดเก็บของบนเกาะ */ /* 🌸 cozy: มอนสเตอร์ไม่วิ่งไล่ (เดินชนเอง = สู้) */
 
 const SZ = .8, SPEED = 3.6, WDC = 0x8a5a2e, CAMP_R = 1.9, FOG_C = new THREE.Color(0x161a2c), GROUND = { forest: [0x8a6a48, 0xa07c52], dirt: [0xb08452, 0xcfa46a], grass: [0x8fd46a, 0xa6e07c], marsh: [0x8a7452, 0xa8905e], ash: [0x8a7468, 0xb09a88] };
 /* โทนฉากต่อเกาะ (เกาะ 2 = พลบค่ำ) */
@@ -32,7 +34,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   const glows = []; let GT = null; const glowTex = () => { if (GT) return GT; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.25, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return GT = new THREE.CanvasTexture(c) };
   function addGlow(x, y, z, col, r, still) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, blending: THREE.AdditiveBlending, transparent: true, opacity: .8, depthWrite: false })); m.position.set(x, y, z); m.scale.setScalar(r); world.add(m); const g = { m, x, y, z, r, still, ph: Math.random() * 6 }; glows.push(g); return g }
   function glowTick(T) { if (flare > 0) { flare = Math.max(0, flare - .006); for (const q of glows) q.m.scale.setScalar(q.r * (1 + 1.4 * Math.sin(flare * Math.PI))) } else if (glows.length && glows[0].m.scale.x !== glows[0].r) for (const q of glows) q.m.scale.setScalar(q.r); for (const q of glows) { q.m.visible = cfg.seenAt(q.x, q.z); if (!q.m.visible) continue; if (q.r < .6 && !q.still) { q.m.position.set(q.x + Math.sin(T * .7 + q.ph) * .4, q.y + Math.sin(T * 1.3 + q.ph) * .25, q.z + Math.cos(T * .6 + q.ph) * .4); q.m.material.opacity = .5 + .4 * Math.sin(T * 3 + q.ph) } } }
-  const objs = { obs: {}, chest: {}, node: {}, fix: {}, folk: [] }, labels = new Map(), mobs = []; let grace = 0;
+  const objs = { obs: {}, chest: {}, node: {}, fix: {}, folk: [], gat: {} }, labels = new Map(), mobs = []; let grace = 0;
 
   // ---------- สร้างเกาะ ----------
   function shape(o) { const s = new THREE.Shape(), X = I.hx + o, Z = I.hz + o, r = 6 + o * .5; let first = true;
@@ -42,7 +44,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   const slab = (o, h, c, y) => { const g = new THREE.ExtrudeGeometry(shape(o), { depth: h, bevelEnabled: false }); g.rotateX(Math.PI / 2); const m = new THREE.Mesh(g, flatMat(c)); m.position.y = y; world.add(m) };
   const inIsland = (x, z) => { const ax = Math.abs(x), az = Math.abs(z), X = I.hx - 1.2, Z = I.hz - 1.2; if (ax > X || az > Z) return false; const cx = I.hx - 6, cz = I.hz - 6; return !(ax > cx && az > cz && Math.hypot(ax - cx, az - cz) > 4.8) };
   function start(k, c) {
-    kid = k; I = ISLANDS[k]; cfg = c; if (world) scene.remove(world); world = new THREE.Group(); scene.add(world); ui.innerHTML = ''; labels.clear(); objs.obs = {}; objs.chest = {}; objs.node = {}; objs.fix = {}; objs.folk = [];
+    kid = k; I = ISLANDS[k]; cfg = c; if (world) scene.remove(world); world = new THREE.Group(); scene.add(world); ui.innerHTML = ''; labels.clear(); objs.obs = {}; objs.chest = {}; objs.node = {}; objs.fix = {}; objs.folk = []; objs.gat = {};
     const g = c.grid; FU.uO.value.set(-I.hx, -I.hz); FU.uS.value.set(g.W, g.H); fogData = new Uint8Array(g.W * g.H * 4); fogTex = new THREE.DataTexture(fogData, g.W, g.H); fogTex.magFilter = fogTex.minFilter = THREE.LinearFilter; FU.uFog.value = fogTex; fogSync();
     const TH = THEMES[I.theme] || THEMES.day; SEA.set(TH.sky); hemi.color.set(TH.hemi[0]); hemi.groundColor.set(TH.hemi[1]); hemi.intensity = TH.hemi[2]; sun.color.set(TH.sun[0]); sun.intensity = TH.sun[1];
     scene.background = c.snap ? null : SEA; FU.uFC.value.set(c.snap ? 0xeef3f8 : FOG_C); FU.uFA.value = c.snap ? .12 : .1; /* ภาพแผนที่โลก: ที่ยังไม่สำรวจ = เมฆขาว */ if (!c.snap) { const sea = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: TH.sea })); sea.rotation.x = -Math.PI / 2; sea.position.y = -.4; world.add(sea) }
@@ -111,6 +113,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
       objs.node[n] = { o, lead, won, x, z }; label('n' + n, 'iNode', x, z, st.boss ? 2.9 : 2.4) }
     for (const o of I.obs) label('o' + o.id, 'iObs', o.at[0], o.at[1], 2.4, o.ic);
     for (const ch of I.chests) label('c' + ch.id, 'iChest', ch.at[0], ch.at[1], 1.1, '🎁');
+    for (const G of c.gather || []) { const m = mdl(GAT_ART[G.mat](), .3); m.scale.setScalar(.85); m.position.set(G.x, 0, G.z); m.rotation.y = (G.x * 7 + G.z * 3) % 6.28; world.add(m); objs.gat[G.id] = m; label('g' + G.id, 'iChest', G.x, G.z, 1.2, G.ic || '✋') }
     for (const q of (I.village || {}).spots || []) label('f' + q.id, 'iObs iFix', q.at[0], q.at[1], PAD_H + 2.2, '🔨');
     refresh();
     if (farmer) scene.remove(farmer.root); farmer = farmerRig(THREE, c.look || {}, { scale: SZ }); scene.add(farmer.root); farmer.root.visible = !c.snap;
@@ -123,12 +126,12 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   function spawnMobs() { for (const m of mobs) world.remove(m.o); mobs.length = 0;
     for (const q of cfg.mobs || []) { const art = q.wild != null ? PETS[q.wild] && PETS[q.wild][2] : MOBS[q.k]; if (!art) continue; const o = mdl(art(), .26); /* 🪤 ภูตป่า = โมเดลน้อง */ o.scale.setScalar(SZ * 1.15); o.position.set(q.x, 0, q.z); world.add(o); mobs.push({ q, o, x: q.x, z: q.z, tx: q.x, tz: q.z, w: Math.random() * 2 }) } }
   function mobTick(dt, T) { let hit = null; grace = Math.max(0, grace - dt);
-    for (const m of mobs) { const vis = cfg.seenAt(m.x, m.z); m.o.visible = vis; const d = Math.hypot(m.x - pos.x, m.z - pos.y), run = vis && !frozen && !anim && grace <= 0 && d < MOB_SEE;
+    for (const m of mobs) { const vis = cfg.seenAt(m.x, m.z); m.o.visible = vis; const d = Math.hypot(m.x - pos.x, m.z - pos.y), awake = vis && !frozen && !anim && grace <= 0, run = !COZY && awake && d < MOB_SEE;
       if (run) { m.tx = pos.x; m.tz = pos.y } else if ((m.w -= dt) < 0) { m.w = 1.5 + Math.random() * 2.5; m.tx = m.q.x + (Math.random() - .5) * MOB_HOME * 2; m.tz = m.q.z + (Math.random() - .5) * MOB_HOME * 2 }
       const dx = m.tx - m.x, dz = m.tz - m.z, l = Math.hypot(dx, dz), st = Math.min(l, (run ? MOB_SPD : .8) * dt * (frozen ? 0 : 1));
       if (l > .1 && st > 0) { const nx = m.x + dx / l * st, nz = m.z + dz / l * st; if (cfg.walkAt(nx, nz)) { m.x = nx; m.z = nz } else m.w = 0; m.o.rotation.y = Math.atan2(dx, dz) }
       m.o.position.set(m.x, Math.abs(Math.sin(T * (run ? 12 : 7) + m.q.x)) * .06, m.z);
-      if (run && d < .8 && !hit) hit = m }
+      if ((run || COZY && awake) && d < (COZY ? .7 : .8) && !hit) hit = m }
     if (hit) { grace = 99; hooks.onMob && hooks.onMob(hit.q) } }
   // ---------- ✨ ท่าใช้ของเปิดทาง (ผู้ออกแบบ 6 ธ.ค.): ชาวสวนหันไปทำงาน · ของลอยเหนือหัว · เอฟเฟกต์ตามชนิด → อุปสรรคเปลี่ยนเป็นแบบเปิด (เด้ง + ฝุ่น) ----------
   const FX = { cliff: 'rope', door: 'key', gate: 'key', rubble: 'smash', boulder: 'smash', vine: 'fire', fire: 'water', cave: 'light', bridge: 'build', swamp: 'purify', lavaflow: 'water', ash: 'light', rockfall: 'smash', cbridge: 'build', geyser: 'water', sgolem: 'light', spikes: 'smash', nest: 'fire', dgate: 'key', smoke: 'light' };
@@ -225,6 +228,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
         world.add(m); objs.fix[q.id] = m }
       if (!objs.folk.length) for (const [x, z, look, ry, need] of V.folk) { const m = mdl(villager(look), .3); m.scale.setScalar(SZ); m.position.set(x, this_h(x, z), z); m.rotation.y = ry; world.add(m); objs.folk.push({ m, need }) }
       for (const f of objs.folk) f.m.visible = !f.need || !!(cfg.fixed && cfg.fixed(f.need)) }
+    for (const G of cfg.gather || []) if (objs.gat[G.id]) objs.gat[G.id].visible = !cfg.gotGat(G.id);
     for (const ch of I.chests) { const op = cfg.chestOpen(ch.id); if (objs.chest[ch.id] && objs.chest[ch.id].userData.open === op) continue; if (objs.chest[ch.id]) world.remove(objs.chest[ch.id]);
       const m = mdl(chestParts(op), .35); m.position.set(ch.at[0], 0, ch.at[1]); m.userData.open = op; world.add(m); objs.chest[ch.id] = m }
     for (const n of Object.keys(I.nodes)) { const st = cfg.nodeState(+n), el = labels.get('n' + n).el, C = objs.node[n], done = st.cls.includes('done'); el.className = 'iNode ' + st.cls; el.innerHTML = st.html; C.gone = !!st.gone; C.done = done; C.o.visible = !C.gone; if (C.lead) C.lead.visible = !C.gone; C.won.visible = done && !C.gone } /* ⛺ 3★ สัปดาห์นี้ = แคมป์หาย · ผ่านแล้ว = ธงเขียว หัวหน้ายังอยู่ (แตะ = สู้ซ้ำ) */
@@ -246,7 +250,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
   function scr(x, y, z) { v3.set(x, y, z).project(cam); const r = canvas.getBoundingClientRect(), o = overlay.getBoundingClientRect(); return [(v3.x + 1) / 2 * r.width + r.left - o.left, (1 - v3.y) / 2 * r.height + r.top - o.top] }
   function groundPt(x, y) { const r = canvas.getBoundingClientRect(), o = overlay.getBoundingClientRect(); ray.setFromCamera({ x: (x + o.left - r.left) / r.width * 2 - 1, y: -((y + o.top - r.top) / r.height * 2 - 1) }, cam); return ray.ray.intersectPlane(GP, hit) ? [hit.x, hit.z] : null }
   // ของที่แตะได้ (เห็นแล้วเท่านั้น): จุดด่าน · อุปสรรคที่ยังปิด · หีบที่ยังไม่เปิด
-  const targets = () => [...Object.entries(I.nodes).filter(([n]) => !(objs.node[n] && objs.node[n].gone)).map(([n, p]) => ({ t: 'node', n: +n, p, y: .5 })), ...I.obs.filter(o => !cfg.isOpen(o.id)).map(o => ({ t: 'obs', id: o.id, p: o.at, y: 1 })), ...I.chests.filter(c => !cfg.chestOpen(c.id)).map(c => ({ t: 'chest', id: c.id, p: c.at, y: .4 })), ...((I.village || {}).spots || []).filter(q => !cfg.fixed(q.id)).map(q => ({ t: 'fix', id: q.id, p: q.at, y: 1 }))].filter(q => cfg.seenAt(...q.p));
+  const targets = () => [...Object.entries(I.nodes).filter(([n]) => !(objs.node[n] && objs.node[n].gone)).map(([n, p]) => ({ t: 'node', n: +n, p, y: .5 })), ...I.obs.filter(o => !cfg.isOpen(o.id)).map(o => ({ t: 'obs', id: o.id, p: o.at, y: 1 })), ...(cfg.gather || []).filter(G => !cfg.gotGat(G.id) && cfg.seenAt(G.x, G.z)).map(G => ({ t: 'gat', id: G.id, p: [G.x, G.z], y: .4 })), ...I.chests.filter(c => !cfg.chestOpen(c.id)).map(c => ({ t: 'chest', id: c.id, p: c.at, y: .4 })), ...((I.village || {}).spots || []).filter(q => !cfg.fixed(q.id)).map(q => ({ t: 'fix', id: q.id, p: q.at, y: 1 }))].filter(q => cfg.seenAt(...q.p));
   function tap(x, y) {
     if (frozen) return; let best = null, bd = 46; for (const q of targets()) { const [a, b] = scr(q.p[0], q.y, q.p[1]), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = q } }
     if (best) return goTo(best);
@@ -277,7 +281,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     if (moving && T - lastStep > .15) { lastStep = T; if (hooks.onStep(pos.x, pos.y)) fogSync() }
   }
   function drawUi() { const W = overlay.clientWidth, H = overlay.clientHeight;
-    for (const [k, L] of labels) { const t = k[0], show = cfg.seenAt(L.x, L.z) && (t === 'n' ? !objs.node[k.slice(1)].gone : (t === 'o' ? !cfg.isOpen(k.slice(1)) : t === 'f' ? !cfg.fixed(k.slice(1)) : !cfg.chestOpen(k.slice(1)))); if (!show) { L.el.style.display = 'none'; continue }
+    for (const [k, L] of labels) { const t = k[0], show = cfg.seenAt(L.x, L.z) && (t === 'n' ? !objs.node[k.slice(1)].gone : (t === 'o' ? !cfg.isOpen(k.slice(1)) : t === 'f' ? !cfg.fixed(k.slice(1)) : t === 'g' ? !cfg.gotGat(k.slice(1)) : !cfg.chestOpen(k.slice(1)))); if (!show) { L.el.style.display = 'none'; continue }
       const [a, b] = scr(L.x, L.y, L.z); if (a < -40 || b < -40 || a > W + 40 || b > H + 40) { L.el.style.display = 'none'; continue } L.el.style.display = ''; if (t === 'f') L.el.classList.toggle('go', !!(cfg.fixReady && cfg.fixReady(k.slice(1)))); L.el.style.left = a + 'px'; L.el.style.top = b + 'px' } }
   function render() { cam.position.set(camC.x, camC.y + 10 * camC.zm, camC.z + 9 * camC.zm); cam.lookAt(camC.x, camC.y, camC.z - .2); renderer.render(scene, cam); if (active) drawUi() }
   // แผนที่ (เล็ก/ใหญ่): ทางที่เปิดแล้ว · จุดด่าน · ตัวเรา
@@ -296,6 +300,7 @@ export function createIslandView({ renderer, canvas, overlay, hooks }) {
     resize: (w, h) => { cam.aspect = w / h; cam.fov = w / h < .7 ? 50 : 45; cam.updateProjectionMatrix() },
     setActive: b => { active = b; ui.style.display = b ? '' : 'none'; if (!b) { down = null; pts.clear(); pinch = null } },
     freeze: b => { frozen = b; if (b) { path = null; goal = null; setDest(null) } },
+    gatherFx(id) { const m = objs.gat[id]; if (!m) return; m.visible = false; const G = cfg.gather.find(q => q.id === id); for (let i = 0; i < 14; i++) spark(G.x, .4, G.z, R(1.6), 2.5 + Math.random() * 2, R(1.6), pick([0xffe08a, 0xfff6c0, 0x9ae86a, 0xffb0d0]), .8) },
     pop(x, z, t) { const [a, b] = scr(x, 1.4, z), d = document.createElement('div'); d.className = 'exPop'; d.textContent = t; d.style.left = a + 'px'; d.style.top = b + 'px'; ui.appendChild(d); setTimeout(() => d.remove(), 1200) },
     get pos() { return [pos.x, pos.y] }, get walked() { return walked }, get busy() { return !!path }, tap, goTo, targets, backOff: () => { pos.copy(safe); petP.set(safe.x - .6, safe.y + .5); path = null; goal = null; setDest(null); campLock = 1.2 }, campLock: t => { campLock = t }, mobs: () => mobs.map(m => ({ ...m.q, x: m.x, z: m.z, vis: m.o.visible })),
     setMobs: list => { cfg.mobs = list; spawnMobs() }, scr: (x, y, z) => { const [a, b] = scr(x, y, z), o = overlay.getBoundingClientRect(); return [a + o.left, b + o.top] }, removeMob: id => { const i = mobs.findIndex(m => m.q.id === id); if (i >= 0) { world.remove(mobs[i].o); mobs.splice(i, 1) } }, grace: t => { grace = t }, tp: (x, z) => { pos.set(x, z); petP.set(x - .8, z + .6); path = null },

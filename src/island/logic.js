@@ -7,6 +7,8 @@ import { SPECIES } from '../data/pets.js';
 import { FOES } from '../data/battle.js';
 import * as SL from '../stage/logic.js';
 import * as BC from '../bag/core.js';
+import { COZY } from '../core/cozy.js';
+import { IMATS, GATHER_N, fixCost } from '../data/islemats.js';
 
 export const has = kid => !!ISLANDS[kid];
 // ---------- ตาราง (คำนวณครั้งเดียวต่อเกาะ) ----------
@@ -140,7 +142,7 @@ export function wildPool(kid) { const els = new Set(STAGES[kid].flatMap(st => st
   return SPECIES.map((q, i) => i).filter(i => (SPECIES[i].rar === 'B' || SPECIES[i].rar === 'R') && els.has(SPECIES[i].el)) }
 export function mobSpots(kid) {
   if (MS[kid]) return MS[kid];
-  return (MS[kid] = (ISLANDS[kid].mobs || []).map(([x, z, n], i) => { const st = STAGES[kid][n - 1], ks = mobKinds(st), m = { id: 'm' + i, x, z, n, ...mobOf(st, ks[i % ks.length]), tier: SL.tierOf(kid) };
+  return (MS[kid] = (ISLANDS[kid].mobs || []).map(([x, z, n], i) => [x, z, n, i]).filter(([, , , i]) => !COZY || i === 0 || i % 2).map(([x, z, n, i]) => /* 🌸 cozy มอนสเตอร์ 9 → 5 (เก็บภูตป่า) */ { const st = STAGES[kid][n - 1], ks = mobKinds(st), m = { id: 'm' + i, x, z, n, ...mobOf(st, ks[i % ks.length]), tier: SL.tierOf(kid) };
     if (i % 2) { const pool = wildPool(kid); if (pool.length) { m.wild = pool[(i * 7 + n) % pool.length]; m.k = 'pet' } } /* 🪤 v0.50 ภูตป่าเดินบนเกาะ (ทุกตัวที่ 2) */ return m }));
 }
 // 💨 v0.60.3 ภูตป่าหนีได้ (ผู้ออกแบบ 8 ธ.ค.): แพ้/จับไม่ได้/ปล่อย = หายจากแผนที่ · สุ่มใหม่ทุกครั้งที่เข้าเกาะตามระดับ (WILD_P) · ไม่ออก = มอนสเตอร์ธรรมดาแทน · keep = ยังไม่เคยจับ (สอนเล่น) โผล่ครบทุกจุด
@@ -160,3 +162,15 @@ export const fixCount = (s, kid) => { const V = ISLANDS[kid].village; return V ?
 export const finDone = (s, kid) => !!ensure(s, kid).fin;
 export const finDue = (s, kid) => { const F = ISLANDS[kid] && ISLANDS[kid].finale; return !!F && !finDone(s, kid) && !!SL.best(s, kid, F.n) };
 export const finish = (s, kid) => { if (!finDue(s, kid)) return false; ensure(s, kid).fin = 1; return true };
+
+// 🧺 v0.77.1 จุดเก็บของบนเกาะ (cozy): วางตามทางห่างจากแคมป์/อุปสรรค/หีบ/จุดซ่อม/จุดเกิดมอนสเตอร์ · ห่างกัน ≥ 5 · ชิดขอบทางสลับซ้ายขวา · ไม่เซฟ (กลับมาทุกครั้งที่เข้าเกาะ)
+const GS = {};
+export function gatherSpots(kid) { if (GS[kid]) return GS[kid]; const I = ISLANDS[kid], L = IMATS[kid]; if (!L) return (GS[kid] = []);
+  const avoid = [I.start, ...Object.values(I.nodes), ...I.obs.map(o => o.at), ...I.chests.map(c => c.at), ...((I.village || {}).spots || []).map(q => q.at), ...(I.mobs || []).map(m => [m[0], m[1]])];
+  const cand = []; I.paths.forEach((P, pi) => { for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); if (l < .5) continue;
+    for (let t = 1; t < l; t += 1) { const sd = (cand.length % 2 ? 1 : -1) * .6, x = a[0] + dx * t / l - dz / l * sd, z = a[1] + dz * t / l + dx / l * sd; if (avoid.every(([ax, az]) => Math.hypot(ax - x, az - z) >= 1.8)) cand.push([x, z]) } } });
+  const out = []; let mind = 6; while (out.length < GATHER_N && mind >= 2.5) { for (const c of cand) { if (out.length >= GATHER_N) break; if (out.every(o => Math.hypot(o[0] - c[0], o[1] - c[1]) >= mind)) out.push(c) } mind -= .5 }
+  return (GS[kid] = out.map(([x, z], i) => ({ id: 'g' + i, x: +x.toFixed(2), z: +z.toFixed(2), mat: L[i % 3][0] }))) }
+export const gatherGive = (rnd = Math.random) => 2 + (rnd() < .5 ? 1 : 0);
+/* 🔨 ค่าซ่อม: cozy = ของเก็บบนเกาะ · ปกติ = q.cost เดิม */
+export function costOf(kid, id) { const V = ISLANDS[kid].village, i = V.spots.findIndex(q => q.id === id), q = V.spots[i]; return (COZY && fixCost(kid, q, i)) || q.cost }

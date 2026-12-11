@@ -1,6 +1,8 @@
 // KEALEE FARM · เซฟบนเครื่องผู้เล่น (localStorage)
 // เซฟแยกตามผู้เล่น: Guest = kealeefarm_save_v1 · Google = kealeefarm_save_v1_g_<uid>
-import { SAVE_KEY } from '../data/farm.js';
+import { SAVE_KEY as SK0 } from '../data/farm.js';
+import { COZY } from './cozy.js';
+const SAVE_KEY = COZY ? SK0 + '_cozy' : SK0; /* 🌸 โหมด cozy เซฟแยก */
 let who = ''; // '' = Guest · 'g_<uid>' = บัญชี Google
 export const setWho = w => { who = w || '' };
 export const getWho = () => who;

@@ -10,13 +10,14 @@ const CONFIG = {
   messagingSenderId: '621382470544',
   appId: '1:621382470544:web:83d81c3f2d08b875878115',
 };
+import { COZY } from './cozy.js'; /* 🌸 โหมด cozy ไม่มีคลาวด์ (เซฟแยกบนเครื่อง) */
 const VER = '10.12.2', COL = 'kealeefarm';
 let fb = null;
 const script = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s) });
 const timeout = (p, ms) => Promise.race([p, new Promise((_, bad) => setTimeout(() => bad(new Error('timeout')), ms))]);
 
 // ใช้ได้เฉพาะบนเว็บจริง (https) · บนเครื่อง/ทดสอบ = ไม่มีปุ่ม Google
-export const available = () => location.protocol === 'https:' && location.hostname.endsWith('github.io');
+export const available = () => !COZY && location.protocol === 'https:' && location.hostname.endsWith('github.io');
 export async function init(onUser) {
   if (!available()) return false;
   try {
