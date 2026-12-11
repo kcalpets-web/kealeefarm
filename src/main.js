@@ -519,19 +519,19 @@ function islEnter(kid) {
   if (!S.team.some(id => S.pets.find(p => p.id === id))) return toast('ยังไม่มีสัตว์ในทีม');
   IL.ensure(S, kid); closeStages(); stg = null; $('stgUi').className = ''; if (build) nav('farm'); view.setActive(false); view.hideTools(); $('hud').style.display = 'none'; $('nav').style.display = 'none';
   if (!iv) iv = createIslandView({ renderer: R, canvas: cv, overlay: ov, hooks: { onStep: islStep, onArrive: islArrive, onMob: islMob, onCamp: n => islFight(n), onCine: on => { const h = $('islHud'); h.style.transition = 'opacity .4s'; h.style.opacity = on ? 0 : ''; h.style.pointerEvents = on ? 'none' : '' }, onFar: () => toast('🌫️ ยังไปทางนั้นไม่ได้') } });
-  isl = { kid, blk: IL.blocked(S, kid), saveT: 0, dead: new Set(), gat: new Set(), /* 🧺 จุดเก็บที่เก็บแล้วรอบนี้ */ mobs: S.tut ? tutMobs(kid, IL.entry(S, kid)) : IL.rollMobs(kid, Math.random, CT.first(S)) }; const p = IL.entry(S, kid); IL.reveal(S, kid, ...p); iv.start(kid, islCfg(kid)); iv.fogSync();
+  isl = { kid, blk: IL.blocked(S, kid), saveT: 0, dead: new Set(), gat: new Set(), /* 🧺 จุดเก็บที่เก็บแล้วรอบนี้ */ mobs: S.tut ? tutMobs(kid, IL.entry(S, kid)) : IL.rollMobs(kid, Math.random, CT.first(S)).filter(m => !COZY || m.wild != null) }; /* 🌸 cozy มีแต่ภูตป่า */ const p = IL.entry(S, kid); IL.reveal(S, kid, ...p); iv.start(kid, islCfg(kid)); iv.fogSync();
   mode = 'island'; iv.setActive(true); resize(); $('islHud').classList.add('on'); $('islHud').innerHTML = ''; islHud(); save(S);
-  toast(`🏝️ ${ISLANDS[kid].name} · แตะพื้นเพื่อเดิน แตะ ⭕ จุดด่านเพื่อสู้`);
+  toast(`🏝️ ${ISLANDS[kid].name} · แตะพื้นเพื่อเดิน ${COZY ? 'แวะ ⛺ แคมป์เพื่อช่วยเหลือ · เก็บของตามทาง' : 'แตะ ⭕ จุดด่านเพื่อสู้'}`);
   if (IL.finDue(S, kid)) setTimeout(() => { if (isl && isl.kid === kid && mode === 'island' && !iv.cine) islFinale(kid) }, 900);
   if (egEvDue()) setTimeout(egEvStart, 1400); /* 🥚 v0.76.6 */ /* เซฟเก่าชนะบอสแล้วแต่ยังไม่เห็นฉากจบ */
 }
 /* 🥚 v0.76.6 อีเวนต์แจกไข่ (ผู้ออกแบบ 10 ธ.ค.): Lv 3 เข้าเกาะ → ราชาตอไม้โผล่ (เกินกำลัง แพ้แน่) → ผู้ใหญ่บ้าน "ต้องมีเพื่อนมากกว่านี้" → ไข่ 3 แบบอย่างละใบ → ร้านแท็บไข่ · S.egEv = ทำแล้ว */
 const EGEV_LV = 3, egEvDue = () => !S.egEv && !S.tut && (S.lv || 1) >= EGEV_LV && !window.__kfNoEgEv;
 function egEvStart() { if (!isl || !egEvDue() || bat || iv.cine) return; const f = SL.foes('k1', 10)[0]; Object.assign(f, { lv: 30, guardian: true, gm: { hp: 6, pow: 4 } });
-  iv.setActive(false); $('islHud').classList.remove('on'); startBattle([f], { kind: 'egEv', egEv: 1, island: 1, kid: isl.kid, label: '👑 ราชาตอไม้' }, '👑 ราชาตอไม้ตื่นแล้ว! ตัวใหญ่มาก…') }
+  iv.setActive(false); $('islHud').classList.remove('on'); if (COZY) return peaceWin([f], { egEv: 1, island: 1, kid: isl.kid }); startBattle([f], { kind: 'egEv', egEv: 1, island: 1, kid: isl.kid, label: '👑 ราชาตอไม้' }, '👑 ราชาตอไม้ตื่นแล้ว! ตัวใหญ่มาก…') }
 function egEvEnd(r) { S.egEv = 1; S.eggs = S.eggs || {}; for (const k of ['egg0', 'egg', 'egg2']) S.eggs[k] = (S.eggs[k] || 0) + 1; save(S); bv.setActive(false); $('batHud').classList.remove('on'); bat = null;
   mode = 'island'; iv.setActive(true); iv.grace(3); $('islHud').classList.add('on'); resize(); islSync(); const V = ISLANDS.k1.village;
-  pop(`<h2>${r === 'win' ? '😮 ชนะได้ด้วย!' : '😵 ราชาตอไม้แข็งแกร่งเกินไป'}</h2><div style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 10px"><b style="font-size:30px">${V.chief.split(' ')[0]}</b><div class="s" style="background:#fff7e0;border-radius:12px;padding:8px 10px;text-align:left"><small>${V.chief.split(' ').slice(1).join(' ')}</small><br>เป็นอะไรไหม! ${r === 'win' ? 'เก่งมาก แต่' : 'ราชาตอไม้ยังเกินกำลังเรา · '}ทีมเดียวลุยต่อไม่ไหวหรอก ต้องมีเพื่อนมากกว่านี้<br>เอาไข่พวกนี้ไปนะ ฟักออกมาช่วยทั้งสู้ทั้งทำงานในฟาร์ม</div></div>
+  pop(`<h2>${r === 'peace' ? '👑 ราชาตอไม้มาทักทาย!' : r === 'win' ? '😮 ชนะได้ด้วย!' : '😵 ราชาตอไม้แข็งแกร่งเกินไป'}</h2><div style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 10px"><b style="font-size:30px">${V.chief.split(' ')[0]}</b><div class="s" style="background:#fff7e0;border-radius:12px;padding:8px 10px;text-align:left"><small>${V.chief.split(' ').slice(1).join(' ')}</small><br>เป็นอะไรไหม! ${r === 'win' ? 'เก่งมาก แต่' : 'ราชาตอไม้ยังเกินกำลังเรา · '}ทีมเดียวลุยต่อไม่ไหวหรอก ต้องมีเพื่อนมากกว่านี้<br>เอาไข่พวกนี้ไปนะ ฟักออกมาช่วยทั้งสู้ทั้งทำงานในฟาร์ม</div></div>
     <div class="grid">${Object.entries(EGGS).map(([k, e]) => `<div class="cell"><span>${e.ic}</span><b>${e.name}</b><small>ฟรี 1 ใบ</small></div>`).join('')}</div>
     <div class="btn big" data-eg style="margin-top:12px">🥚 ไปเปิดไข่</div>`, e => { if (!e.target.closest('[data-eg]')) return; close(); islLeave(); bcat = 'egg'; nav('build') }) }
 function islLeave(msg) { if (!isl) return; IL.savePos(S, isl.kid, iv.pos); iv.setActive(false); $('islHud').classList.remove('on'); isl = null; mode = 'game'; $('hud').style.display = ''; $('nav').style.display = ''; view.setActive(true); resize(); view.sync(); save(S); hud(); if (msg) toast(msg) }
@@ -603,10 +603,12 @@ function islBagPop(tab = 'item', sel, go) {
 }
 // 👾 ชนมอนสเตอร์เดินในทาง → สู้ 1 ตัว (ลูกกระจ๊อก) · ได้ EXP เหรียญ วัตถุดิบ · เลือดค้างเหมือนจุดด่าน
 function islMob(m) {
+  if (COZY) { iv.setActive(false); iv.freeze(false); return peaceWin([{ k: m.k, lv: m.lv, tier: m.tier, wild: m.wild }], { kind: 'mob', island: 1, kid: isl.kid, n: m.n, mob: m.id, mk: m.k }) } /* 🌸 ภูตป่า → จับเลย */
   iv.setActive(false); $('islHud').classList.remove('on'); iv.freeze(false);
   const nm = m.wild != null ? 'ภูตป่า ' + SPECIES[m.wild].name : FOES[m.k].name; startBattle([{ k: m.k, lv: m.lv, tier: m.tier, wild: m.wild }], { kind: 'mob', island: 1, kid: isl.kid, n: m.n, mob: m.id, mk: m.k, label: `👾 ${nm}` }, `👾 เจอ${nm}! ` + (m.wild != null ? 'ชนะแล้วจับได้ 🃏' : `ชนะภายใน ${BAT_SEC / 60} นาที`));
 }
 function islNodePop(n) {
+  if (COZY) return campPop(n);
   const kid = isl.kid, st = STAGES[kid][n - 1], b = SL.best(S, kid, n), I = ISLANDS[kid], it = I.rew[n] && IITEMS[I.rew[n]];
   const foes = SL.foes(kid, n).map(e => { const sp = e.wild != null ? SPECIES[e.wild] : FOES[e.k]; return `<div class="cell"><span>${sp.ic}</span><b>Lv ${e.lv}</b><small>${e.guardian ? (st.boss ? '👑 บอส' : '⚔️ ตัวคุม') : 'ธาตุ' + ELEM[sp.el]}</small></div>` }).join('');
   const cond = [['⚔️ ชนะ (หลัก)'], ['🛡️ น้องในทีมรอดทุกตัว'], [`⏱️ ชนะภายใน ${STAR_SEC(st)} วิ`]].map(([t], i) => `<div class="scond ${b > i ? 'on' : ''}"><i>★</i>${t}</div>`).join('');
@@ -623,10 +625,20 @@ function islNodePop(n) {
     e => { if (e.target.closest('[data-sw]')) { if (!SL.canSweep(S, kid, n)) return toast('ครบโควตาสัปดาห์นี้แล้ว'); sweepOne(kid, n); close(); islSync(); return }
       if (!e.target.closest('[data-go]')) return; close(); islFight(n) });
 }
+// 🌸 cozy: แคมป์ = แวะช่วยหัวหน้าแคมป์ (ไม่มีต่อสู้) · ครั้งแรกได้ของ/เศษแผนที่เหมือนเดิม
+const CAMP_ASK = ['หิวมาก ไม่ได้กินอะไรมาหลายวัน', 'ทำของหาย หาไม่เจอ', 'เหงา อยากมีเพื่อนเล่น', 'เต็นท์พัง นอนไม่หลับ', 'หลงทาง กลับบ้านไม่ถูก'];
+function campPop(n) { const kid = isl.kid, st = STAGES[kid][n - 1], b = SL.best(S, kid, n), f = SL.foes(kid, n)[0], Q = f.wild != null ? SPECIES[f.wild] : FOES[f.k], it = ISLANDS[kid].rew[n] && IITEMS[ISLANDS[kid].rew[n]];
+  const who = st.boss ? '👑 ' + Q.name : Q.name, ask = CAMP_ASK[(n + kid.charCodeAt(1)) % CAMP_ASK.length], icon = f.wild != null ? pic(f.wild, 72) : `<b style="font-size:56px">${Q.ic}</b>`;
+  pop(`<h2>⛺ แคมป์ ${SL.gNum(kid, n)}</h2><div style="text-align:center;margin:4px 0">${icon}</div><div class="s" style="text-align:center;background:#fff7e0;border-radius:12px;padding:8px 10px;margin-bottom:8px">${b ? `${who} ดีใจที่เจอเพื่อนอีกครั้ง 💕` : `${who} ${ask}…<br>ช่วยหน่อยได้ไหม?`}</div>
+    ${!b && (it || FRAG_AT.includes(n)) ? `<div class="row" style="background:#fff3c8"><span class="ic">${it ? it.ic : '🗺️'}</span><div><b>ช่วยแล้วได้ ${[it && `${it.ic} ${it.t}`, FRAG_AT.includes(n) && '🗺️ เศษแผนที่'].filter(Boolean).join(' + ')}</b></div></div>` : ''}
+    <div style="display:flex;gap:8px;margin-top:10px"><div class="btn big sec" data-x style="flex:1">ไว้ก่อน</div><div class="btn big" data-help style="flex:2">${b ? '👋 แวะทักทาย' : '💕 ช่วยเลย'}</div></div>`,
+    e => { if (e.target.closest('[data-x]')) return iv.backOff(); if (!e.target.closest('[data-help]')) return; close(); iv.setActive(false); sfx('levelup'); iv.pop(...ISLANDS[kid].nodes[n], '💕');
+      setTimeout(() => peaceWin(SL.foes(kid, n), { kind: 'lead', island: 1, kid, n, guard: !!st.g }), 700) }) }
 // ⛺ สู้หัวหน้าแคมป์ (เดินเข้ารัศมี หรือกด ⚔️ สู้ซ้ำในป๊อปอัป)
 function islFight(n) {
   if (S.tut) { iv.backOff(); return toast('⛺ แคมป์หัวหน้า · เล่นตามสอนก่อนนะ') }
   const kid = isl.kid, st = STAGES[kid][n - 1];
+  if (COZY) return campPop(n);
   iv.setActive(false); $('islHud').classList.remove('on');
   startBattle(SL.foes(kid, n), { kind: 'lead', island: 1, kid, n, guard: !!st.g, label: st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : `⭐ ด่าน ${SL.gNum(kid, n)}` }, `⛺ ${st.boss ? '👑 บอส' : st.g ? '⚔️ ตัวคุม' : 'หัวหน้าแคมป์'}ด่าน ${SL.gNum(kid, n)} ออกมาแล้ว! ชนะภายใน ${batSec(!!st.g) / 60} นาที`);
 }
@@ -638,15 +650,15 @@ function islBattleEnd(r, c, cg = []) {
   if (wm && !S.tut && !COZY && !(r === 'win' && cg.some(([sp, g]) => sp === wm.wild && g))) { if (r !== 'win') { isl.dead.add(c.mob); iv.removeMob(c.mob) } setTimeout(() => toast(`💨 ${SPECIES[wm.wild].name}หนีไปแล้ว · อาจโผล่อีกตอนมาเกาะครั้งหน้า`), r === 'win' ? 1600 : 400) } /* 💨 v0.60.3 ภูตป่าหนี */
   const ki = Math.max(0, KINGDOMS.findIndex(k => k.id === kid)); /* 🏜️ v0.71 ดินจากผจญภัย */
   if (r === 'win' && c.kind === 'mob') { const sp = spoils(), got = { coin: sp.coin, soil: SOIL.mob(ki) }; for (const [k, v] of Object.entries((FOES[c.mk] || {}).drop || {})) got[k] = (got[k] || 0) + v;
-    islLoot(got); isl.dead.add(c.mob); iv.removeMob(c.mob); toast(`🏆 ชนะ! ✨+${sp.exp} · ` + Object.entries(got).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); if (sp.ups.length) toast('✨ พร้อมอัปเลเวล: ' + sp.ups.join(' · ')) }
+    islLoot(got); isl.dead.add(c.mob); iv.removeMob(c.mob); toast(`${COZY ? '💕 เป็นเพื่อนกันแล้ว!' : '🏆 ชนะ!'} ✨+${sp.exp} · ` + Object.entries(got).map(([k, v]) => `+${v}${ITEMS[k].ic}`).join(' ')); if (sp.ups.length) toast('✨ พร้อมอัปเลเวล: ' + sp.ups.join(' · ')) }
   else if (r === 'win') { const sp = spoils(), stars = 1 + (allies.every(u => u.hp > 0) ? 1 : 0) + (fast ? 1 : 0), rec = SL.record(S, kid, n, stars), got = { coin: sp.coin, soil: SOIL.stage(ki) }; let extra = '';
     if (rec.first) { const bonus = FIRST_COIN(SL.gNum(kid, n), st); got.coin += bonus; const gm = FIRST_GEM(st); if (gm) got.gem = gm;
       const g = IL.grant(S, kid, n); if (g && g.item) extra += `<div class="row" style="background:#fff3c8"><span class="ic">${IITEMS[g.item].ic}</span><div><b>ได้ ${IITEMS[g.item].t}!</b><div class="s">ใช้เปิดทางบนเกาะ · ดูใน 🎒 ของผจญภัย</div></div></div>`;
       if (g && g.frag) extra += `<div class="row" style="background:#e8f4ff"><span class="ic">🗺️</span><div><b>เศษแผนที่ ${IL.ensure(S, kid).frag}/${FRAG_NEED}</b><div class="s">${IL.ensure(S, kid).frag >= FRAG_NEED ? 'ครบแล้ว! เปิดเกาะถัดไปได้' : 'ครบ 4 ชิ้น = เปิดเกาะถัดไป'}</div></div></div>` }
     if (SL.shardSp(kid, n) != null) { const sh = SL.claimShard(S, kid, n), q = SL.shardSp(kid, n); if (sh) extra += `<div class="row" style="background:#f4ecff"><span class="ic">${pic(q)}${rtag(q)}</span><div><b>🧩 เศษ${SPECIES[q].name} +${sh.n}</b><div class="s">ได้สัปดาห์ละครั้งต่อด่าน</div></div></div>` }
     islLoot(got); if (sp.ups.length) toast('✨ พร้อมอัปเลเวล: ' + sp.ups.join(' · '));
-    html = `<h2>🏆 ผ่านด่าน ${SL.gNum(kid, n)}!</h2><div class="sstar big" style="text-align:center">${starRow(stars)}</div>
-      ${['⚔️ ชนะ', `🛡️ รอดทุกตัว ${allies.every(u => u.hp > 0) ? '✓' : '✗'}`, `⏱️ ภายใน ${STAR_SEC(st)} วิ (${secs} วิ)`].map((t, i) => `<div class="scond ${(i === 0 || (i === 1 ? allies.every(u => u.hp > 0) : fast)) ? 'on' : ''}"><i>★</i>${t}</div>`).join('')}
+    html = `<h2>${COZY ? '💕 ช่วยแคมป์' : '🏆 ผ่านด่าน'} ${SL.gNum(kid, n)}!</h2><div class="sstar big" style="text-align:center">${starRow(stars)}</div>
+      ${COZY ? '' : ['⚔️ ชนะ', `🛡️ รอดทุกตัว ${allies.every(u => u.hp > 0) ? '✓' : '✗'}`, `⏱️ ภายใน ${STAR_SEC(st)} วิ (${secs} วิ)`].map((t, i) => `<div class="scond ${(i === 0 || (i === 1 ? allies.every(u => u.hp > 0) : fast)) ? 'on' : ''}"><i>★</i>${t}</div>`).join('')}
       <div class="s" style="margin:8px 2px 4px">ของที่ได้ · ✨ +${sp.exp}</div><div class="grid">${itemCells(got)}</div>${extra}<div class="btn big" data-x style="margin-top:10px">กลับเกาะ</div>` }
   save(S); bv.setActive(false); $('batHud').classList.remove('on'); bat = null;
   /* v0.60 ไม่มีเลือดค้าง: แพ้ = กลับเกาะ ถอยออกจากแคมป์ */
@@ -683,6 +695,12 @@ const batLeft = () => bat ? (bat.lim ? Math.max(0, bat.lim - bat.t) : bat.t) : 0
 // เริ่มต่อสู้ · enc = [{k, lv, wild?, guardian?, gm?}] · ctx = { kind:'mob'|'lead', guard, label, kid, n } · เลือดเต็มทุกครั้ง
 // ⚔️ v0.75.1 เลือกตัวลงสนาม (ผู้ออกแบบ 9 ธ.ค.): สู้บนเกาะ = ฉากหยุดรอ · การ์ดทีม 3 ตัว + ป้ายชนะทาง/แพ้ทางเทียบศัตรูตัวแรก · แตะ 1 ตัว = ลงสนามแล้วเริ่มสู้ (เทสต์อื่นปิดด้วย window.__kfNoPick)
 const elFit = (el, fe) => { const w = fe.filter(f => BEATS[el] === f).length, l = fe.filter(f => BEATS[f] === el).length; return w > l ? 1 : l > w ? -1 : 0 };
+/* 🌸 cozy ไม่มีต่อสู้: จบแบบชนะทันที (ทีมรอดทุกตัว · เร็ว = 3 ดาว) → ใช้ทางเดิม (ของ · เศษแผนที่ · จับภูต · สรุป) */
+async function peaceWin(enc, ctx) { const team = teamPets(); if (!team.length) return toast('ยังไม่มีสัตว์ในทีม'); if (bat) return;
+  if (!bv) bv = createBattleView({ renderer: R, canvas: cv, overlay: ov, hooks: {} });
+  bat = BL.create(team.map((p, i) => BL.petUnit(p, i)), enc.map((e, i) => BL.foeUnit(e.k, e.lv, i, { guardian: e.guardian, wild: e.wild, gm: e.gm, tier: e.tier || 0 })), { lim: 0 });
+  for (const u of bat.units) if (u.side === 'f') u.hp = 0; bat.t = 1; bat.over = 'win'; bctx = ctx; bend = true;
+  if (ctx.egEv) return egEvEnd('peace'); const cg = await catchFlow(); return islBattleEnd('win', ctx, cg) }
 function startBattle(enc, ctx, msg) {
   const team = teamPets(); if (!team.length) return toast('ยังไม่มีสัตว์ในทีม'); if (bat) return;
   if (!bv) bv = createBattleView({ renderer: R, canvas: cv, overlay: ov, hooks: { onHit: sk => sfx(sk ? 'win' : 'hit'), onBlock: () => sfx('levelup') } });
@@ -829,7 +847,7 @@ function catchAsk(sp) { return new Promise(res0 => { let got = false; const res 
     lm = msg || ''; const fok = !S.tut && !CT.first(S);
     popR(`<div class="chd"><h2>🃏 จับ${Q.name}?</h2>${fok ? `<span class="cfeed ${aff >= CT.FEED_MAX - 1e-9 || !fdKeys().length ? 'off' : ''}" data-cfd>🍲 ป้อน</span>` : ''}</div><div class="s" style="text-align:left">${rtag(sp)} ${own ? 'มีแล้ว (จับได้ = 🧩 เศษ)' : '📖 การ์ดใหม่!'}${aff ? ` · <span class="caff">❤️ ชอบ +${Math.round(aff * 100)}%</span>` : fok ? ' · ป้อนอาหาร = โอกาสจับเพิ่ม' : ''}</div>
       ${msg || ''}<div class="ctiles">${cs.map(k => { const C = CT.CARDS[k], n = S.inv[k] || 0; return `<div class="ctile tap ${k === sel ? 'on' : ''} ${n ? '' : 'off'}" data-cs="${k}"><b>${C.ic}</b><span>${C.name}</span><small>มี ${n} · ${Math.round(CT.oddsB(S, sp, k, aff) * 100)}%</small></div>` }).join('')}</div>
-      <div class="s" style="text-align:center;margin-top:6px">${CT.first(S) || S.tut ? 'จับได้แน่! · ' : ''}พลาด = การ์ดหาย · ทำการ์ดเพิ่มที่ 🃏 โต๊ะทำการ์ด</div>
+      <div class="s" style="text-align:center;margin-top:6px">${CT.first(S) || S.tut ? 'จับได้แน่! · ' : ''}พลาด = การ์ด${COZY ? "ไม่หาย" : "หาย"} · ทำการ์ดเพิ่มที่ 🃏 โต๊ะทำการ์ด</div>
       <div style="display:flex;gap:8px;margin-top:10px">${S.tut ? '' : '<div class="btn big sec" data-cx style="flex:1">ปล่อยไป</div>'}<div class="btn big ${S.inv[sel] > 0 ? '' : 'off'}" data-cg="${sel}" style="flex:2">🃏 จับ ${Math.round(CT.oddsB(S, sp, sel, aff) * 100)}%</div></div>`, hnd, res); modal.classList.add('csheet') };
   const feedDraw = () => { const ks = fdKeys().slice().reverse(), nm = k => (FOODS[k] || ITEMS[k] || {}).name || k;
     popR(`<div class="chd"><h2>🍲 ป้อน${Q.name}</h2><span class="cfeed" data-fback>↩ กลับ</span></div><div class="s" style="text-align:left">อาหารดี = ชอบมาก · <span class="caff">❤️ +${Math.round(aff * 100)}/${Math.round(CT.FEED_MAX * 100)}%</span></div>
@@ -2269,7 +2287,7 @@ const TUT_AT = { field: [-5, 0], granary: [0, 1], cardbench: [4, 1], mill: [-4, 
 const TUT_OPENS = () => [BUILD.field, BUILD.cardbench, BUILD.mill, BUILD.granary];
 const TUT_Q = ['boat', 'catch', 'plot', 'mill', 'staff', 'cardbench', 'egg', 'cook']; /* เควสที่สอนแล้ว → ทำเครื่องหมายเสร็จ (ไม่ซ้ำ) */
 /* ฟาร์มใหม่: ยังไม่มีแปลง/หม้อ (สอนสร้างเอง) */
-function tutNew() { if (window.__kfNoTut) return; /* เทสต์ระบบอื่น */ S.tut = { s: 0, f: {} }; for (const o of S.objs) if (o.k === 'field') o.wild = 1 } /* v0.70 ที่ทำงานวางรอแบบรกอยู่แล้ว · สอนถาง (แปลงแรกด้วย) */
+function tutNew() { if (window.__kfNoTut) return; if (COZY) { S.tut = { s: 0, f: {} }; for (const o of S.objs) if (o.k === 'field') o.wild = 1; return setTimeout(() => S.tut && tutSkip(), 300) } /* 🌸 cozy ยังไม่มีสอนเล่น (สอนเดิมมีต่อสู้) → ข้ามให้ */ /* เทสต์ระบบอื่น */ S.tut = { s: 0, f: {} }; for (const o of S.objs) if (o.k === 'field') o.wild = 1 } /* v0.70 ที่ทำงานวางรอแบบรกอยู่แล้ว · สอนถาง (แปลงแรกด้วย) */
 /* ภูตในสอนเล่น: รอบแรก = ภูต 1 + มอนสเตอร์ · รอบสอง = ภูต 2 ใกล้ตัว */
 function tutMobs(kid, pos) { const i = S.tut.s, at = id => TUT.findIndex(q => q.id === id), sk = IL.mobSpots(kid)[0];
   const mk = (id, x, z, wild) => { IL.reveal(S, kid, x, z, 2.5); return wild != null ? { id, x, z, n: 1, k: 'pet', lv: 1, tier: 0, wild } : { id, x, z, n: 1, k: sk.k, lv: 1, tier: 0 } };

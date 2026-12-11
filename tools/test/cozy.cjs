@@ -18,7 +18,7 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   ok(await ev(() => !!localStorage.getItem('kealeefarm_save_v1_cozy') && !localStorage.getItem('kealeefarm_save_v1')), 'เซฟ cozy ไม่แยก');
   await ev(() => document.querySelector('[data-tab="adv"]').click()); await p.waitForTimeout(2500); await p.click('.bCine b').catch(() => {}); await p.waitForTimeout(1500);
   ok(await ev(() => !!__kf.isl && __kf.isl.kid === 'k1'), 'ไม่เข้าเกาะ');
-  ok(await ev(() => __kf.iv.mobs().length === 5), 'มอนสเตอร์ต้องเหลือ 5 ตัว: ' + await ev(() => __kf.iv.mobs().length));
+  ok(await ev(() => __kf.iv.mobs().length <= 5), 'มอนสเตอร์ต้องไม่เกิน 5 ตัว');
   const G = await ev(() => __kf.islLogic.gatherSpots('k1')); ok(G.length === 12, 'จุดเก็บต้องมี 12 จุด');
   await shot('01-enter');
   // 🧺 เก็บของ: เปิดหมอกรอบจุดแรก แล้วเดินไปเก็บ
@@ -37,11 +37,15 @@ fs.mkdirSync(OUT, { recursive: true }); const errs = [];
   await p.waitForTimeout(600); await shot('05-fixed'); ok((await modal()).includes('ชิ้นเดียว'), 'ซ่อมเสร็จไม่บอกว่าได้ของ');
   ok(await ev(() => (__kf.S.store || {}).pumpkinHouse === 1 && __kf.S.inv.im_straw < 20), 'ซ่อมแล้วต้องได้ของแต่งเข้าคลัง + หักของ');
   ok(await ev(() => __kf.S.inv.coin === 0), 'ซ่อมต้องไม่ใช้เงิน'); await p.click('#modal [data-x]').catch(() => {});
-  // ⚔️ เดินชนมอนสเตอร์ = สู้ · ไม่จับเวลา
-  const m0 = (await ev(() => __kf.iv.mobs()))[0]; await ev(([x, z]) => { __kf.islLogic.reveal(__kf.S, 'k1', x, z, 3); __kf.iv.fogSync(); __kf.iv.grace(0); __kf.iv.tp(x + 2.2, z) }, [m0.x, m0.z]); await p.waitForTimeout(1500);
-  ok(await ev(() => !__kf.bat), 'มอนสเตอร์ต้องไม่วิ่งไล่');
-  await p.waitForFunction(() => { if (__kf.bat) return true; const m = __kf.iv.mobs()[0]; __kf.iv.tp(m.x, m.z); return false }, null, { timeout: 6000, polling: 200 }).catch(() => errs.push('เดินชนมอนสเตอร์แล้วไม่สู้'));
-  if (await ev(() => !!__kf.bat)) { ok(await ev(() => __kf.bat.lim === 0), 'cozy ต้องไม่จับเวลา'); await p.waitForTimeout(2500); await shot('06-battle') }
+  // 🕊️ ไม่มีต่อสู้: แคมป์ = ช่วยเหลือ → ผ่านด่าน 3 ดาว + ได้ของ · มีแต่ภูตป่า (ชนแล้วจับเลย)
+  ok(await ev(() => __kf.iv.mobs().every(m => m.wild != null)), 'cozy ต้องมีแต่ภูตป่า');
+  await ev(() => __kf.islNodePop(2)); await p.waitForTimeout(300); ok((await modal()).includes('ช่วย'), 'แคมป์ต้องเป็นหน้าช่วยเหลือ: ' + (await modal()).slice(0, 60)); await shot('06-camp');
+  ok(!(await modal()).includes('⚔️'), 'หน้าแคมป์ต้องไม่มีปุ่มสู้');
+  await p.click('[data-help]'); await p.waitForFunction(() => document.getElementById('modal').innerText.includes('ช่วยแคมป์'), null, { timeout: 8000 }).catch(() => errs.push('ช่วยแคมป์แล้วไม่สรุป'));
+  ok(await ev(() => __kf.stageLogic.best(__kf.S, 'k1', 2) === 3 && !__kf.bat && __kf.islLogic.items(__kf.S).key > 0), 'ช่วยแคมป์แล้วต้องได้ 3 ดาว + 🗝️ กุญแจ'); await shot('07-camp-done'); await p.click('#modal [data-x]').catch(() => {});
+  const w = (await ev(() => __kf.iv.mobs()))[0];
+  if (w) { await ev(() => { __kf.S.inv.card1 = 3; __kf.iv.grace(0) }); await p.waitForFunction(() => { if (document.getElementById('modal').classList.contains('on')) return true; const m = __kf.iv.mobs()[0]; if (m) { __kf.islLogic.reveal(__kf.S, 'k1', m.x, m.z, 3); __kf.iv.fogSync(); __kf.iv.tp(m.x, m.z) } return false }, null, { timeout: 8000, polling: 200 }).catch(() => errs.push('ชนภูตป่าแล้วไม่ขึ้นหน้าจับ'));
+    ok(await ev(() => !__kf.bat || __kf.bat.over === 'win') && await ev(() => document.getElementById('batHud').classList.contains('on')) === false, 'ชนภูตป่าต้องไม่เข้าฉากสู้'); await p.waitForTimeout(500); await shot('08-wild') }
   await b.close();
   if (errs.length) { console.log('❌', errs.join('\n')); process.exit(1) } console.log('✅ ผ่าน');
 })();
